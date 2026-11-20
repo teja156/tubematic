@@ -16,7 +16,8 @@ corner unless you turn it off on **Settings → Rendering**.
 Videos get quiet sound effects under the narration: a soft sound when the picture changes scene or
 an insert scene comes in, and a short chime on the last word. Night Signal, Paper Diorama and Format
 Packs also sound their own motion, such as a stamp landing, a message arriving or a tick appearing.
-Every effect sits well under the voice, and the voice itself is never made quieter. The sounds are
+Most effects sit under the voice; a payoff hit or a stamp is about as loud as the voice's stressed
+words. The voice itself is never made quieter. The sounds are
 made by Tubematic when the video is submitted for rendering, so they cost nothing.
 
 Turn them off with **Sound effects** on **Settings → Rendering**. The change applies to videos

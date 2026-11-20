@@ -72,8 +72,8 @@ plays a soft pop as each line slides in.
 - `clock` `"scene"` (the default) counts frames from the scene's start, as `useCurrentFrame()` does.
 - `offset` moves the sound to where the motion lands, not where it starts: a line that slides in over 8
   frames sounds at about 3.
-- `role` decides the level, from a payoff hit (3 dB under the voice) down to a connector line
-  (18 dB under). The roles and their levels head `reference/sounds.md`; use the one that names the moment.
+- `role` decides the level, from a payoff hit (3 dB over the voice's typical level) down to a
+  connector line (12 dB under). The roles and their levels head `reference/sounds.md`; use the one that names the moment.
 - `palette` maps a role to a sound from the bank: `id` (one id, or up to four taken in turn),
   `align` `onset` (the attack on the frame) or `peak` (the loudest moment on it: whooshes, swipes),
   `dur` and `pitch` (a note such as `"G4"`), `gain_db` from -3 to 3. `null` silences a role in your

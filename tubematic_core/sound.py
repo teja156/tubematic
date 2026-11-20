@@ -11,10 +11,10 @@ submitted by renderer/remotion/sound-tools/sfx_mix.py). Cues come from two place
   where the motion lands) and a palette naming the bank sound for each role.
 
 The level belongs to the role, never to the style: an effect's loudest 50 ms
-sits ROLES[role] dB under the voice's median speech level (the "medium" level
-the owner chose by ear in the TMDEV-247 spike), moved at most +/-3 dB by a
-palette's gain_db. A style can pick sounds and silence roles; it cannot make
-one loud.
+sits ROLES[role] dB from the voice's median speech level (the TMDEV-247 spike's
+"medium" level raised 6 dB, chosen by the owner by ear), moved at most +/-3 dB by a
+palette's gain_db. A style can pick sounds and silence roles; it cannot set
+its own loudness.
 
 Pure Python and free of I/O beyond reading the bank's id list once: the pack
 checker (visual_styles), the MCP server and the gallery scan all import it,
@@ -28,13 +28,14 @@ import re
 
 from . import inserts as tinserts
 
-# Role -> dB under the voice's median speech level (loudest 50 ms of the effect).
+# Role -> dB against the voice's median speech level (loudest 50 ms of the effect). The owner chose these by
+# ear on 2026-11-20: the spike's "medium" level raised 6 dB (medium sounded too low in the finished mix).
 ROLES = {
-    "payoff_hit": -3, "drop": -5, "threat": -6, "stamp": -6, "message_in": -6, "tear": -7,
-    "check": -8, "cross": -8, "message_sent": -8, "glitch_cut": -9, "insert_in": -9, "ending": -9,
-    "pop_in": -10, "swap": -11, "bubble": -12, "zoom": -12, "insert_out": -13, "mark": -13,
-    "cut": -14, "glitch_tail": -14, "slide": -15, "label": -15, "step": -16, "ring": -16,
-    "route": -16, "exit": -16, "scene_change": -16, "move": -17, "connector": -18,
+    "payoff_hit": 3, "drop": 1, "threat": 0, "stamp": 0, "message_in": 0, "tear": -1,
+    "check": -2, "cross": -2, "message_sent": -2, "glitch_cut": -3, "insert_in": -3, "ending": -3,
+    "pop_in": -4, "swap": -5, "bubble": -6, "zoom": -6, "insert_out": -7, "mark": -7,
+    "cut": -8, "glitch_tail": -8, "slide": -9, "label": -9, "step": -10, "ring": -10,
+    "route": -10, "exit": -10, "scene_change": -10, "move": -11, "connector": -12,
 }
 
 # Where a sound's frame sits on the take: its attack (onset) or its loudest moment (peak).

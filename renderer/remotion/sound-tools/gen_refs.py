@@ -39,12 +39,13 @@ def sounds_md() -> str:
            "",
            "## Roles",
            "",
-           "A role names the moment and sets the level: the effect's loudest 50 ms sits this many dB under",
-           "the voice's speech level. The default sound is what plays when a style's palette names none.",
+           "A role names the moment and sets the level: the effect's loudest 50 ms sits this many dB from",
+           "the voice's typical speech level (above it when positive, below when negative). The default",
+           "sound is what plays when a style's palette names none.",
            "",
-           "| role | dB under the voice | default sound |",
+           "| role | dB from the voice | default sound |",
            "|---|---|---|"]
-    out += [f"| `{role}` | {-level} | `{sound.DEFAULT_PALETTE[role]['id']}` |"
+    out += [f"| `{role}` | {level:+d} | `{sound.DEFAULT_PALETTE[role]['id']}` |"
             for role, level in sorted(sound.ROLES.items(), key=lambda kv: (-kv[1], kv[0]))]
     out.append("")
     for family in sorted(by_family):

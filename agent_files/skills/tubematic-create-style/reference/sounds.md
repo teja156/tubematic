@@ -6,40 +6,41 @@ Ids not in this list are refused.
 
 ## Roles
 
-A role names the moment and sets the level: the effect's loudest 50 ms sits this many dB under
-the voice's speech level. The default sound is what plays when a style's palette names none.
+A role names the moment and sets the level: the effect's loudest 50 ms sits this many dB from
+the voice's typical speech level (above it when positive, below when negative). The default
+sound is what plays when a style's palette names none.
 
-| role | dB under the voice | default sound |
+| role | dB from the voice | default sound |
 |---|---|---|
-| `payoff_hit` | 3 | `cut_hit/punch` |
-| `drop` | 5 | `knock/desk` |
-| `message_in` | 6 | `pro_notify/ding_2045` |
-| `stamp` | 6 | `shutter/snap` |
-| `threat` | 6 | `cut_hit/sub` |
-| `tear` | 7 | `swipe/paper` |
-| `check` | 8 | `pro_notify/ding_1930` |
-| `cross` | 8 | `knock/snap` |
-| `message_sent` | 8 | `pro_pop/thup` |
-| `ending` | 9 | `mallet/marimba` |
-| `glitch_cut` | 9 | `glitch/mid` |
-| `insert_in` | 9 | `swipe/glide` |
-| `pop_in` | 10 | `pro_pop_in/round` |
-| `swap` | 11 | `toggle/micro` |
-| `bubble` | 12 | `pro_pop/tink` |
-| `zoom` | 12 | `whoosh_fast/tight` |
-| `insert_out` | 13 | `swipe/flick` |
-| `mark` | 13 | `swipe/cloth` |
-| `cut` | 14 | `fit/land.light/fingertip_book` |
-| `glitch_tail` | 14 | `pro_glitch/sparse` |
-| `label` | 15 | `pro_pop/tink` |
-| `slide` | 15 | `swish/soft` |
-| `exit` | 16 | `pro_zip/down` |
-| `ring` | 16 | `swipe/cloth` |
-| `route` | 16 | `swipe/glide` |
-| `scene_change` | 16 | `swish/soft` |
-| `step` | 16 | `swish/flick` |
-| `move` | 17 | `swish/stick` |
-| `connector` | 18 | `swipe/flick` |
+| `payoff_hit` | +3 | `cut_hit/punch` |
+| `drop` | +1 | `knock/desk` |
+| `message_in` | +0 | `pro_notify/ding_2045` |
+| `stamp` | +0 | `shutter/snap` |
+| `threat` | +0 | `cut_hit/sub` |
+| `tear` | -1 | `swipe/paper` |
+| `check` | -2 | `pro_notify/ding_1930` |
+| `cross` | -2 | `knock/snap` |
+| `message_sent` | -2 | `pro_pop/thup` |
+| `ending` | -3 | `mallet/marimba` |
+| `glitch_cut` | -3 | `glitch/mid` |
+| `insert_in` | -3 | `swipe/glide` |
+| `pop_in` | -4 | `pro_pop_in/round` |
+| `swap` | -5 | `toggle/micro` |
+| `bubble` | -6 | `pro_pop/tink` |
+| `zoom` | -6 | `whoosh_fast/tight` |
+| `insert_out` | -7 | `swipe/flick` |
+| `mark` | -7 | `swipe/cloth` |
+| `cut` | -8 | `fit/land.light/fingertip_book` |
+| `glitch_tail` | -8 | `pro_glitch/sparse` |
+| `label` | -9 | `pro_pop/tink` |
+| `slide` | -9 | `swish/soft` |
+| `exit` | -10 | `pro_zip/down` |
+| `ring` | -10 | `swipe/cloth` |
+| `route` | -10 | `swipe/glide` |
+| `scene_change` | -10 | `swish/soft` |
+| `step` | -10 | `swish/flick` |
+| `move` | -11 | `swish/stick` |
+| `connector` | -12 | `swipe/flick` |
 
 ## click
 

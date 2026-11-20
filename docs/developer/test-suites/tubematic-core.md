@@ -424,7 +424,7 @@ packs.
   `reference/sounds.md` match the bank (`gen_refs.py` writes both). Without it this test skips.
 
 Trap: the levels belong to the roles, never to a style. A pack may nudge a role by 3 dB at most, so an
-external package cannot make its effects loud.
+external package cannot set its own loudness.
 
 ### `test_style_routing.py`
 

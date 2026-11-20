@@ -53,7 +53,8 @@ To move an install to a newer version, follow [Upgrading](user-guide/07-upgradin
 - Sound effects. Every video gets quiet sound effects under its narration: a soft sound at each
   change of scene and each insert scene, and a short chime on the last word. Night Signal, Paper
   Diorama and Format Packs also sound their own motion, such as a stamp landing, a message arriving
-  or a tick appearing. Each effect sits well under the voice, and the voice is never made quieter.
+  or a tick appearing. Most effects sit under the voice, the strongest (a payoff hit, a stamp) about
+  as loud as its stressed words, and the voice is never made quieter.
   The sounds are made on your machine from a built-in sound bank and cost nothing. Turn them off
   with **Sound effects** on **Settings → Rendering**. Cartoon 3D and Low-Poly Skit keep the
   soundtrack their agent writes.

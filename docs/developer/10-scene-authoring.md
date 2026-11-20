@@ -740,11 +740,12 @@ A cue is a frame, a role and a bank sound. Cues come from two places:
 - The `sound` block of the video's style pack, read from each scene's props, and the `sound` block
   of each insert's own style, read from the insert's props.
 
-The level belongs to the role. An effect's loudest 50 ms sits the role's level under the voice's
+The level belongs to the role. An effect's loudest 50 ms sits the role's level from the voice's
 median speech level, measured in 50 ms windows over the parts louder than -45 dBFS. The levels run
-from -3 dB (`payoff_hit`) to -18 dB (`connector`); `sound.py::ROLES` holds them all and
+from +3 dB (`payoff_hit`, a short hit about as loud as the voice's stressed syllables) to -12 dB
+(`connector`); `sound.py::ROLES` holds them all and
 `agent_files/skills/tubematic-create-style/reference/sounds.md` lists them beside the bank. A style
-picks the sound for a role and may move it by at most 3 dB, so no style can make an effect loud. The
+picks the sound for a role and may move it by at most 3 dB, so no style sets its own loudness. The
 voice is never turned down: where voice and effects together pass -1 dBFS, only the excess is
 softened.
 

@@ -28,7 +28,11 @@ from tubematic_core import visual_styles as tvs  # noqa: E402
 FIXTURES = pathlib.Path(__file__).resolve().parent / "fixtures" / "sound"
 SPIKE = json.loads((FIXTURES / "spike-cues.json").read_text())
 
-# Where the general rules part from the spike's hand-made sheets (frame, id, level).
+# The owner raised every level 6 dB over the spike's "medium" sheets after hearing the finished mix (2026-11-20).
+# The sheets stay as approved; this is the one offset between them and ROLES.
+ABOVE_SPIKE = 6
+
+# Where the general rules part from the spike's hand-made sheets (frame, id, level on the sheet's scale).
 DEVIATIONS = {
     # a bubble 3 frames after a louder threat, and the glitch tail under the payoff punch: the spacing rule
     "night_signal": ({(1211, "pro_pop/tink", -12), (1354, "pro_glitch/sparse", -14)}, set()),
@@ -52,7 +56,7 @@ def _cues(name, style, timeline=None):
 @pytest.mark.parametrize("name,style", [("night_signal", "night_signal"), ("paper_diorama", "paper_diorama"),
                                         ("hi_mum", None)])
 def test_the_packs_reproduce_the_approved_spike_cue_sheets(name, style):
-    ours = {(c["frame"], c["id"], c["level_db"]) for c in _cues(name, style)}
+    ours = {(c["frame"], c["id"], c["level_db"] - ABOVE_SPIKE) for c in _cues(name, style)}
     spike = {tuple(c) for c in SPIKE[name]}
     missing, extra = DEVIATIONS[name]
     assert spike - ours == missing
@@ -63,7 +67,7 @@ def test_the_ending_lands_on_the_last_spoken_word_and_a_palette_can_silence_it()
     words = {"words": [{"word": "a", "startFrame": 10, "endFrame": 20}, {"word": "end", "startFrame": 1400,
                                                                      "endFrame": 1430}]}
     pd = [c for c in _cues("paper_diorama", "paper_diorama", words) if c["role"] == "ending"]
-    assert [(c["frame"], c["id"], c["pitch"], c["level_db"]) for c in pd] == [(1430, "mallet/marimba", "G4", -9)]
+    assert [(c["frame"], c["id"], c["pitch"], c["level_db"]) for c in pd] == [(1430, "mallet/marimba", "G4", -3)]
     assert not [c for c in _cues("night_signal", "night_signal", words) if c["role"] == "ending"]
 
 
@@ -226,7 +230,7 @@ def test_a_3d_world_pack_takes_no_sound_block():
 
 def test_every_role_has_a_level_and_a_default_sound_from_the_bank():
     assert set(sound.ROLES) == set(sound.DEFAULT_PALETTE)
-    assert all(-18 <= level <= -3 for level in sound.ROLES.values())
+    assert all(-12 <= level <= 3 for level in sound.ROLES.values())
     for entry in sound.DEFAULT_PALETTE.values():
         assert entry["id"] in sound.BANK_IDS and entry["align"] in sound.ALIGNS
 
