@@ -1220,6 +1220,7 @@ def _external_package(env, sid, scene_api=None):
                 external={"version": "1", "author": "a", "source": "s", "licence": "MIT",
                           "scene_api": scene_api or ext.SCENE_API, "props_key": "k"})
     pack["messages"] = dict(pack["messages"], inserts="No inserts.")
+    pack.pop("sound", None)  # its events read nightSignal's props, not this package's props_key
     (d / "style.json").write_text(json.dumps(pack))
     for name, body in (("schema.json", "{}"), ("guide/guide.md", "#"), ("guide/example-config.json", "{}"),
                        ("components/Main.tsx", "x"), ("preview.mp4", "x"), ("preview.webp", "x")):
