@@ -63,6 +63,9 @@ def test_the_music_ducks_under_an_event_and_the_sheet_says_what_the_band_covers(
                                              {"t": 5.9, "gen": "hammer_hit", "naive": -18, "dist": 30, "desc": "buried hit at the very end"}]}}
     out, loud, sheet = _run(tmp_path, loud_band)
     assert loud["events"] == 3 and loud["events_under_music"] == 2
+    # TMDEV-261: a hit as loud as the voice and a band at -8 LU drown the narration; both are counted as a fix
+    assert loud["events_too_loud"] == 1 and loud["sections_too_loud"] == ["all"]
+    assert "**1 events too loud**" in sheet and "**Music too loud** in all" in sheet
     assert "| over music LU |" in sheet and "**2 under the music**" in sheet
     rows = [l for l in sheet.splitlines() if "| hammer_hit |" in l]
     assert len(rows) == 3

@@ -176,7 +176,8 @@ With the shots final, write the soundtrack spec (`reference/soundtrack.md`): mus
 their spans in seconds, hits on the impacts, dips under quiet sentence ends; sound-effect cues on the frames
 of the things the picture shows (a bell when the bell is struck, hooves while the horse walks, a bed of the
 place under every section). Call `cartoon_soundtrack(video_id, spec)` (about a minute); read its `cues`
-sheet for the levels and its `loudness`; fix a refused cue by name. The render muxes the mix in place of the
+sheet for the levels and its `loudness`; fix a refused cue by name. The voice leads: hand the video over with
+`loudness.events_under_music` and `loudness.events_too_loud` at 0 and `loudness.sections_too_loud` empty. The render muxes the mix in place of the
 bare voice. Calling it again replaces the mix.
 
 ## Step 6 — validate and submit

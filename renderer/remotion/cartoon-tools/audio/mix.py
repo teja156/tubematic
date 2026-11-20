@@ -25,6 +25,10 @@ CEIL_DBTP = -1.5   # the AAC encode in the mux adds ~0.2-0.3 dB of peak; -1.5 on
 DUCK_DB = -3.0            # the music under every spoken word
 EVENT_DUCK_DB = -5.0      # ...and under every sound-effect event, for the event's length (EVENT_DUCK_MAX_S at most)
 EVENT_DUCK_MAX_S = 3.0
+# Too loud (TMDEV-261): an event louder than the voice minus 4 LU, or a music section set louder than
+# -14 LU under it, drowns the narration; the cue sheet and loudness.json count both, as a fix.
+EVENT_MAX_LU = -4.0
+MUSIC_MAX_LU = -14.0
 
 
 def log(*a):
@@ -200,6 +204,12 @@ def write_cues(path, C, b, stats, rows, G, secs, fps, dur):
     w(f"- Events over the music: {n_ev - n_under} of {n_ev} sit above the music at their moment"
       + (" — every effect is audible" if not n_under else
          f"; **{n_under} under the music** (see the `over music` column): raise their naive level or quieten the section"))
+    if stats["events_too_loud"]:
+        w(f"- **{stats['events_too_loud']} events too loud**: louder than the voice minus {-EVENT_MAX_LU:.0f} LU "
+          f"(see `mix LUFS`): lower their naive level")
+    if stats["sections_too_loud"]:
+        w(f"- **Music too loud** in {', '.join(stats['sections_too_loud'])}: a section's level must be "
+          f"{MUSIC_MAX_LU:.0f} LU or quieter under the voice")
     gr = stats["gr"]
     w(f"- Limiter (ceiling {CEIL_DBTP} dBTP): max gain reduction {gr['max']:.2f} dB, active (>0.1 dB) on {gr['pct_over_0_1']:.2f} % of samples")
     w("")
@@ -263,7 +273,7 @@ def main():
     b = score.build(music_spec, dur)
     m_raw, levels = score.render(b, ref=-20.0)
     log("music rendered", f"{lufs(m_raw):.2f} LUFS raw", levels)
-    secs = score.sections(music_spec, dur) or [("all", 0.0, dur, -10.0, "march")]
+    secs = score.sections(music_spec, dur) or [("all", 0.0, dur, -18.0, "march")]
 
     # ---------------- sfx (before the music's gains: the music ducks under every event)
     C = CU.from_spec(spec.get("sfx", {"cues": spec.get("cues", [])}), dur, fps)
@@ -299,6 +309,8 @@ def main():
     gv, gm, gs = v * dbg(G), m * dbg(G), s_st * dbg(G)
     under = event_margins(C, gm, v_ref + G)
     n_events = sum(1 for c in C if c.kind == "event")
+    too_loud = sum(1 for c in C if c.kind == "event" and c.measured is not None and c.measured > EVENT_MAX_LU)
+    loud_secs = [name for name, _a, _b, level, _style in secs if level > MUSIC_MAX_LU]
     log(f"events over the music: {n_events - under} of {n_events}" + (f" ({under} under)" if under else ""))
     write_wav(os.path.join(a.out, "mix.wav"), y)
     write_wav(os.path.join(a.out, "stem_voice.wav"), gv)
@@ -314,7 +326,8 @@ def main():
     rows = section_table(gv, gm, gs, words, secs)
     stats = dict(I=I_, TP=TP, LRA=LRA, Mmax=Mmax, Smax=Smax, G=G, gr=gr_stats, v_ref=v_ref,
                  voice_I=lufs(gv), music_I=lufs(gm), sfx_I=lufs(gs), sec_gains=sec_gains,
-                 events=n_events, events_under_music=under)
+                 events=n_events, events_under_music=under, events_too_loud=too_loud,
+                 sections_too_loud=loud_secs)
     log(json.dumps({k: (round(x, 2) if isinstance(x, float) else x) for k, x in stats.items() if k not in ("gr", "sec_gains")}))
     for r in rows:
         log(f"{r[0]:<15} voice {r[3]:6.1f}  music {r[4]:6.1f}  sfx {r[5]:6.1f}  bed {r[6]:6.1f}  margin {r[7]:5.1f}  speech med {r[9]:5.1f} p10 {r[8]:5.1f}")
