@@ -1,0 +1,8 @@
+# The sound-effects engine (sfx_mix.py, TMDEV-261), run by the MCP server at submit_render.
+# numpy comes with mcp/requirements.txt. The earshot bank itself is installed by renderer/Dockerfile
+# from a pinned GitHub archive with --no-deps: the PyPI package named "earshot" is a different
+# project, and earshot's own dependency list pulls torch for a half this engine does not use.
+soundfile>=0.12,<1
+soxr>=0.3,<2
+# optional for earshot, but it renders ~15x faster with it (98 s against 6.5 s for 54 sounds)
+numba>=0.60,<1

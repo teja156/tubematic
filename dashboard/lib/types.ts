@@ -430,6 +430,9 @@ export interface Settings {
   /** Burn the "Made with tubematic.ai" mark into every render. Human-only:
    *  nothing in scene-config.json can switch it. */
   watermark_enabled: boolean;
+  /** Mix sound effects under the narration when a video is submitted for
+   *  rendering. On by default. Optional: an older API does not send it. */
+  sound_effects_enabled?: boolean;
   /** Whether Auto may pick a script formula marked experimental. Off by
    *  default. Optional: an older API does not send it. */
   auto_experimental_formulas?: boolean;

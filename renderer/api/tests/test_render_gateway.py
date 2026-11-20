@@ -802,6 +802,20 @@ def test_the_mix_is_bundled_only_when_it_is_not_older_than_the_voice(env):
     assert members["cartoon/audio/mix/mix.wav"] == b"MIX"
 
 
+def test_the_sound_effects_mix_is_bundled_only_when_it_is_not_older_than_the_voice(env):
+    # TMDEV-261: submit_render's mix for any style, on the Cartoon 3D mix's staleness rule
+    _claimed(env)
+    mix = env.jobs / "vid-1" / "sound" / "mix.wav"
+    mix.parent.mkdir(parents=True)
+    mix.write_bytes(b"FX")
+    (mix.parent / "cues.md").write_text("cues")
+    os.utime(mix, (time.time() - 100, time.time() - 100))
+    assert "sound/mix.wav" not in _members(env.client.get("/v1/jobs/vid-1/bundle", headers=J(env)))
+    os.utime(mix, (time.time() + 100, time.time() + 100))
+    members = _members(env.client.get("/v1/jobs/vid-1/bundle", headers=J(env)))
+    assert members["sound/mix.wav"] == b"FX" and "sound/cues.md" not in members
+
+
 def test_a_mascot_video_bundles_its_pinned_versions_code(env):
     _gpu(env)
     _sql(env, "INSERT INTO mascots (id, name, status, approved_version) VALUES ('m1', 'M', 'READY', 2)")

@@ -171,7 +171,7 @@ def test_submit_records_the_package_fingerprint(env, monkeypatch):
     monkeypatch.setattr(server, "_preview_block", lambda video_id: None)
     vid = env["video"]("vid_submit")
     assert server.write_scene_config(vid, _config()).get("error") is None
-    assert server.submit_render(vid) == {"status": "queued", "video_id": vid}
+    assert server.submit_render(vid) == {"status": "queued", "video_id": vid, "sound": {"ok": False, "reason": "not mixed in tests"}}
     record = json.loads((server.JOBS_DIR / vid / "style-source.json").read_text())
     assert record["style"] == "ext_dom" and record["fingerprint"] == ext.fingerprint("ext_dom")
 

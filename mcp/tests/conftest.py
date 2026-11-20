@@ -53,3 +53,13 @@ def looked(monkeypatch):
     look (TMDEV-241) passes: for tests that are about something else in the submit."""
     import frame_preview
     monkeypatch.setattr(frame_preview, "look_recorded", lambda jobs_dir, video_id: True)
+
+
+@pytest.fixture(autouse=True)
+def no_sound_mix(monkeypatch):
+    """submit_render mixes sound effects into the job folder (TMDEV-261), which runs ffmpeg and
+    the engine against JOBS_DIR. Tests about something else get a stand-in; test_sound.py keeps
+    a reference to the real step and tests it on its own job folders."""
+    import server
+
+    monkeypatch.setattr(server, "_sound_block", lambda video_id: {"ok": False, "reason": "not mixed in tests"})

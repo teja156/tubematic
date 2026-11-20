@@ -454,7 +454,7 @@ def test_submit_render_refuses_an_ungated_cartoon_video_and_queues_a_gated_one(j
         assert con.execute("SELECT status FROM videos WHERE id = ?", (VID,)).fetchone()["status"] == "VOICE_READY"
     assert not (jobs / VID / "cartoon" / "source.json").exists()
     monkeypatch.setattr(cartoon, "readiness", lambda *a: [])
-    assert server.submit_render(VID) == {"status": "queued", "video_id": VID}
+    assert server.submit_render(VID) == {"status": "queued", "video_id": VID, "sound": {"ok": False, "reason": "not mixed in tests"}}
     # the gated source is frozen with the queue: the worker renders this tree or nothing
     from tubematic_core import jobfiles as tjobs
     record = json.loads((jobs / VID / "cartoon" / "source.json").read_text())
@@ -486,7 +486,7 @@ def test_submit_render_does_not_ask_readiness_of_a_video_that_is_not_cartoon(job
     def boom(*a):
         raise AssertionError("readiness must not run for a non-Cartoon video")
     monkeypatch.setattr(cartoon, "readiness", boom)
-    assert server.submit_render("vid-plain") == {"status": "queued", "video_id": "vid-plain"}
+    assert server.submit_render("vid-plain") == {"status": "queued", "video_id": "vid-plain", "sound": {"ok": False, "reason": "not mixed in tests"}}
 
 
 def test_validate_job_carries_the_readiness_errors_and_hands_over_the_scene_tree(job_db, jobs, scenes, monkeypatch):

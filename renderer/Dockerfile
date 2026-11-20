@@ -44,6 +44,19 @@ WORKDIR /app/mcp
 COPY mcp/requirements.txt ./
 RUN pip3 install --no-cache-dir --break-system-packages -r requirements.txt
 
+# ── Sound effects engine (TMDEV-261) ──────────────────────────
+# renderer/remotion/sound-tools/sfx_mix.py, run by the MCP server at submit_render. The earshot
+# bank comes from a pinned GitHub archive, by hash and with --no-deps: the PyPI package named
+# "earshot" is a different project, and earshot's own dependency list pulls torch for its
+# audio-description models, which Tubematic does not use. Rendering two sounds at build time
+# compiles numba's cache into the image, so the first submit does not pay for it.
+COPY renderer/remotion/sound-tools/requirements.txt /tmp/sound-requirements.txt
+RUN pip3 install --no-cache-dir --break-system-packages -r /tmp/sound-requirements.txt \
+ && pip3 install --no-cache-dir --break-system-packages --no-deps \
+    "earshot @ https://github.com/Leonxlnx/earshot/archive/4ac3d2ac2b151e1c23376f9ce7f3047a17050013.tar.gz#sha256=b32e4f94de658a7cb844b2d91f80eeb5640acb4e769a3bd9b3f98d05d7530859" \
+ && python3 -c "from earshot.forge import bank; bank.render('knock/wood'); bank.render('swipe/glide')" \
+ && rm /tmp/sound-requirements.txt
+
 COPY mcp/ .
 
 # ── Code sandbox daemon (TMDEV-242) ───────────────────────────
