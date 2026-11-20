@@ -316,5 +316,15 @@
         "acts": []
       }
     }
+  },
+  "sound": {
+    "events": [
+      {
+        "path": "midcenturyHowTo.shots[]",
+        "frame": "start",
+        "offset": 0,
+        "role": "scene_change"
+      }
+    ]
   }
 }

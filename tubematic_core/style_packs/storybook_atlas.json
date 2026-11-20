@@ -755,5 +755,15 @@
         ]
       }
     }
+  },
+  "sound": {
+    "events": [
+      {
+        "path": "storybookAtlas.chapters[]",
+        "frame": "start",
+        "offset": 0,
+        "role": "scene_change"
+      }
+    ]
   }
 }

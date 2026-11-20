@@ -363,5 +363,144 @@
         220
       ]
     }
+  },
+  "sound": {
+    "clock": "video",
+    "events": [
+      {
+        "path": "paperDiorama.sets[]",
+        "frame": "start",
+        "offset": 6,
+        "role": "tear",
+        "when": {
+          "cut": "tear"
+        }
+      },
+      {
+        "path": "paperDiorama.sets[]",
+        "frame": "start",
+        "offset": 0,
+        "role": "cut",
+        "when": {
+          "cut": [
+            "cut",
+            null
+          ]
+        }
+      },
+      {
+        "path": "paperDiorama.sets[].items[]",
+        "frame": "at",
+        "offset": 3,
+        "role": "pop_in",
+        "when": {
+          "enter": [
+            "pop",
+            null
+          ]
+        }
+      },
+      {
+        "path": "paperDiorama.sets[].items[]",
+        "frame": "at",
+        "offset": 6,
+        "role": "slide",
+        "when": {
+          "enter": "slide"
+        }
+      },
+      {
+        "path": "paperDiorama.sets[].items[]",
+        "frame": "at",
+        "offset": 8,
+        "role": "drop",
+        "when": {
+          "enter": "drop"
+        }
+      },
+      {
+        "path": "paperDiorama.sets[].events[]",
+        "frame": "at",
+        "offset": 4,
+        "role": "stamp",
+        "when": {
+          "do": "stamp"
+        }
+      },
+      {
+        "path": "paperDiorama.sets[].events[]",
+        "frame": "at",
+        "offset": 5,
+        "role": "ring",
+        "when": {
+          "do": "ring"
+        }
+      },
+      {
+        "path": "paperDiorama.sets[].events[]",
+        "frame": "at",
+        "offset": 10,
+        "role": "route",
+        "when": {
+          "do": "route"
+        }
+      },
+      {
+        "path": "paperDiorama.sets[].events[]",
+        "frame": "at",
+        "offset": 2,
+        "role": "label",
+        "when": {
+          "do": "label"
+        }
+      },
+      {
+        "path": "paperDiorama.sets[].events[]",
+        "frame": "at",
+        "offset": 3,
+        "role": "zoom",
+        "when": {
+          "do": "zoom"
+        }
+      },
+      {
+        "path": "paperDiorama.sets[].events[]",
+        "frame": "at",
+        "offset": 0,
+        "role": "exit",
+        "when": {
+          "do": "exit"
+        }
+      },
+      {
+        "path": "paperDiorama.sets[].events[]",
+        "frame": "at",
+        "offset": 0,
+        "role": "swap",
+        "when": {
+          "do": "swap"
+        }
+      },
+      {
+        "path": "paperDiorama.sets[].events[]",
+        "frame": "at",
+        "offset": 6,
+        "role": "move",
+        "when": {
+          "do": "move"
+        }
+      }
+    ],
+    "palette": {
+      "pop_in": {
+        "id": "knock/wood",
+        "align": "onset"
+      },
+      "ending": {
+        "id": "mallet/marimba",
+        "align": "onset",
+        "pitch": "G4"
+      }
+    }
   }
 }

@@ -115,5 +115,15 @@
       "print": "Illustration",
       "recreation": "Recreation"
     }
+  },
+  "sound": {
+    "events": [
+      {
+        "path": "collage.stations[]",
+        "frame": "start",
+        "offset": 0,
+        "role": "scene_change"
+      }
+    ]
   }
 }

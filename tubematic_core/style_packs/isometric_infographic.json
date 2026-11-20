@@ -220,5 +220,15 @@
       "dam": 0.8,
       "silo": 0.3
     }
+  },
+  "sound": {
+    "events": [
+      {
+        "path": "isometric.boards[]",
+        "frame": "start",
+        "offset": 0,
+        "role": "scene_change"
+      }
+    ]
   }
 }

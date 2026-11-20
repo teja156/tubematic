@@ -24,6 +24,7 @@ import re
 import stat
 
 from . import jobfiles
+from . import sound as tsound
 
 SCENE_API = 1
 ID_RE = re.compile(r"ext_[a-z0-9_]{1,40}")
@@ -127,6 +128,11 @@ def _check_external_rules(sid: str, pack: dict) -> None:
         raise _Bad(f"external.scene_api is {block['scene_api']}, and this Tubematic draws scene_api {SCENE_API}")
     if not PROPS_KEY_RE.fullmatch(block["props_key"]):
         raise _Bad("external.props_key must be a plain identifier")
+    # a sound event reads the scene's own props (TMDEV-261), which live under props_key
+    for ev in (pack.get("sound") or {}).get("events", []):
+        if tsound.path_root(ev["path"]) != block["props_key"]:
+            raise _Bad(f"sound event path {ev['path']!r} must start at the props key "
+                       f"{block['props_key']!r}: an event reads the scene's own props")
 
 
 def _check_files(pack: dict, files: dict[str, pathlib.Path]) -> None:
