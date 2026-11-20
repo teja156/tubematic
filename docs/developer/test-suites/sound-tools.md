@@ -15,8 +15,8 @@ python -m pytest renderer/remotion/sound-tools/tests
 
 Runs the engine on a synthetic voice: tone bursts with silences, at a known speech level.
 
-- Each effect's loudest 50 ms sits within 1 dB of its cue's level under the voice's median speech
-  level, the measure the owner approved by ear. A level wrong by several dB would make every
+- Each effect's loudest 50 ms sits within 1 dB of its cue's level from the voice's median speech
+  level, below it and above it (the current role levels), the measure the owner approved by ear. A level wrong by several dB would make every
   effect too loud or inaudible, and nothing else would notice.
 - Where a loud voice and an effect together pass -1 dBFS, only the excess is softened, and the
   voice where no effect plays comes out sample for sample unchanged. The voice is never turned down.

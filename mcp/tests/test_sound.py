@@ -150,3 +150,6 @@ def test_a_config_with_fields_of_the_wrong_kind_falls_back_to_the_voice(job):
     assert not (d / "sound").exists()
     (d / "scene-config.json").write_text("[]")
     assert "not a JSON object" in server._sound_block(VID)["reason"]
+    # an overflowing JSON number reads as infinity, and int(inf) raises OverflowError (review round 2)
+    (d / "scene-config.json").write_text('{"totalFrames": 300, "scenes": [{"startFrame": 1e309}]}')
+    assert "wrong kind" in server._sound_block(VID)["reason"]

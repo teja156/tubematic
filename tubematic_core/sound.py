@@ -72,6 +72,8 @@ MAX_EVENTS = 40
 # A video's cues are capped: a package's event paths walk lists its own schema sizes, and the walk runs in
 # the MCP process, before the engine's timeout applies. Ten cues a second over three minutes is far past any style.
 MAX_CUES = 1800
+# ...and so is the walk itself: an event whose `when` matches nothing yields no cue but still visits every item.
+MAX_VISITS = 50000
 CLOCKS = ("scene", "video")
 
 BANK_IDS = frozenset(json.loads((pathlib.Path(__file__).resolve().parent / "sfx_bank_ids.json")
@@ -161,8 +163,9 @@ def path_root(path: str) -> str:
     return path.split(".", 1)[0].removesuffix("[]")
 
 
-def _walk(node, parts):
-    """Every element a path reaches from `node` (a scene's props)."""
+def _walk(node, parts, budget):
+    """Every element a path reaches from `node` (a scene's props). Each list item visited spends one of
+    budget[0]; the walk stops when it is spent."""
     if not parts:
         yield node
         return
@@ -171,9 +174,12 @@ def _walk(node, parts):
     value = node.get(head.removesuffix("[]")) if isinstance(node, dict) else None
     if many:
         for item in value if isinstance(value, list) else []:
-            yield from _walk(item, rest)
+            if budget[0] <= 0:
+                return
+            budget[0] -= 1
+            yield from _walk(item, rest, budget)
     elif value is not None:
-        yield from _walk(value, rest)
+        yield from _walk(value, rest, budget)
 
 
 def _matches(element, when: dict) -> bool:
@@ -192,12 +198,14 @@ def _frame_of(element, field):
     return value
 
 
-def event_frames(block: dict, props: dict, origin: int):
+def event_frames(block: dict, props: dict, origin: int, budget=None):
     """(frame, role) for every event of a `sound` block in one scene's props.
-    `origin` is the scene's first video frame; a "video" clock ignores it."""
+    `origin` is the scene's first video frame; a "video" clock ignores it. `budget` ([n], shared across
+    a video's scenes) caps the list items walked."""
+    budget = budget if budget is not None else [MAX_VISITS]
     base = 0 if block.get("clock", "scene") == "video" else origin
     for ev in block.get("events", []):
-        for el in _walk(props, ev["path"].split(".")):
+        for el in _walk(props, ev["path"].split("."), budget):
             if not _matches(el, ev.get("when", {})):
                 continue
             frame = _frame_of(el, ev.get("frame"))
@@ -222,16 +230,20 @@ def cues(config: dict, timeline: dict, main_pack, insert_pack_for) -> list[dict]
     total = int(config.get("totalFrames") or timeline.get("totalFrames") or 0)
     main_sound = (main_pack or {}).get("sound") or {}
     palette = main_sound.get("palette", {})
-    raw = []  # (frame, role, palette)
+    # (frame, role, palette). Structural cues are kept apart so a style's events can never crowd them out.
+    structural, events, budget = [], [], [MAX_VISITS]
+
+    def add_events(block, props, start, pal):
+        room = max(0, MAX_CUES - len(events))
+        events.extend((f, r, pal) for f, r in itertools.islice(event_frames(block, props, start, budget), room))
 
     scenes = [s for s in config.get("scenes") or [] if isinstance(s, dict)]
     for i, scene in enumerate(scenes):
         start = int(scene.get("startFrame") or 0)
         if i > 0:
-            raw.append((start, "scene_change", palette))
+            structural.append((start, "scene_change", palette))
         if main_sound and isinstance(scene.get("props"), dict):
-            raw += [(f, r, palette) for f, r in itertools.islice(
-                event_frames(main_sound, scene["props"], start), max(0, MAX_CUES - len(raw)))]
+            add_events(main_sound, scene["props"], start, palette)
 
     t = tinserts.TRANSITION_FRAMES.get(config.get("insertTransition") or "cut", 0) // 2
     for ins in config.get("inserts") or []:
@@ -240,19 +252,19 @@ def cues(config: dict, timeline: dict, main_pack, insert_pack_for) -> list[dict]
         start, length = int(ins.get("startFrame") or 0), int(ins.get("durationInFrames") or 0)
         # the way in runs over the n frames before the window and the way out over the n after it
         # (renderer/remotion/src/inserts/transitions.ts): each sound sits halfway through its transition
-        raw.append((start - t, "insert_in", palette))
-        raw.append((start + length + t, "insert_out", palette))
+        structural.append((start - t, "insert_in", palette))
+        structural.append((start + length + t, "insert_out", palette))
         own = (insert_pack_for(ins.get("style") or "") or {}).get("sound") or {}
         if own and isinstance(ins.get("props"), dict):
-            raw += [(f, r, own.get("palette", {})) for f, r in itertools.islice(
-                event_frames(own, ins["props"], start), max(0, MAX_CUES - len(raw)))]
+            add_events(own, ins["props"], start, own.get("palette", {}))
 
     words = [w for w in timeline.get("words") or [] if isinstance(w, dict) and "endFrame" in w]
     if words:
-        raw.append((int(words[-1]["endFrame"]), "ending", palette))
+        structural.append((int(words[-1]["endFrame"]), "ending", palette))
 
+    raw = structural + events[:max(0, MAX_CUES - len(structural))]
     out, turns = [], {}
-    for frame, role, pal in sorted(raw[:MAX_CUES], key=lambda r: r[0]):
+    for frame, role, pal in sorted(raw, key=lambda r: r[0]):
         if not 0 < frame < total:  # nothing on the very first frame or past the end
             continue
         snd = _sound(role, pal)

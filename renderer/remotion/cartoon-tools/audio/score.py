@@ -16,7 +16,7 @@
 #   top), turn (a low dry timpani/brass knock; "step" semitones up), reveal (soft timpani, vibes chord, cymbal
 #   swell), chime (the final chord: vibes, glock, soft brass, rings).
 # Chicago additions: the creep style, hit kinds, silence sections gated to true silence.
-# `level` is the section's music loudness in LU relative to the voice (after ducking); default -10.
+# `level` is the section's music loudness in LU relative to the voice (after ducking); default -18.
 import numpy as np
 from dsp import ns, rng
 import instruments as I

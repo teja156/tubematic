@@ -410,7 +410,9 @@ packs.
 - A malformed block is refused with a reason, through the shared pack checker as well: unknown keys,
   a bad path, an offset out of range, an unknown role, an id outside the bank, a sound file, an
   out-of-range `gain_db`.
-- A package cannot expand its events past `MAX_CUES`, however long the lists its paths walk. A `NaN`
+- A package cannot expand its events past `MAX_CUES`, however long the lists its paths walk, and the
+  walk stops after `MAX_VISITS` list items even when no item yields a cue. Events at the cap never
+  crowd out a scene change or the ending. A `NaN`
   or infinite `gain_db` is refused, and a non-finite frame yields no cue: Python's JSON reader accepts
   both, and `abs(NaN) > 3` is false. A 3D world pack with a `sound` block is refused, because its
   soundtrack comes whole from `cartoon_soundtrack` and the block would never be heard.

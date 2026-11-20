@@ -7,8 +7,8 @@ tubematic_core/sound.py::cues makes it (the MCP server writes it at submit_rende
 a subprocess: no numpy may be imported under mcp/). Writes DIR/mix.wav (the voice untouched plus the
 effects, 48 kHz stereo, as long as the voice) and DIR/cues.md, and prints a JSON summary.
 
-Each effect's loudest 50 ms is set level_db under the voice's median 50 ms speech level (the frames
-above -45 dBFS): the measure the owner approved by ear in the TMDEV-247 spike. Three takes per sound
+Each effect's loudest 50 ms is set level_db from the voice's median 50 ms speech level (the frames
+above -45 dBFS; negative is below it, positive above): the measure the owner approved by ear. Three takes per sound
 (seeds) are cycled so a repeated sound is never the same sample twice. Where the sum would pass
 -1 dBFS the excess is softened; the voice is never turned down.
 
@@ -100,8 +100,8 @@ def main(argv=None) -> int:
     with open(f"{args.out}/cues.md", "w", encoding="utf-8") as fh:
         fh.write(f"# Sound effects: {len(rows)} cues, {takes} takes\n\n"
                  f"Speech level (median 50 ms RMS while talking): {ref:.1f} dBFS. Level = the effect's loudest "
-                 f"50 ms in dB under it.\n\n| frame | time | sound | role | level dB |\n|---|---|---|---|---|\n")
-        fh.writelines(f"| {r[0]} | {r[1]:.2f} s | `{r[2]}` | {r[3]} | {r[4]} |\n" for r in rows)
+                 f"50 ms in dB from it (negative is below the voice, positive above).\n\n| frame | time | sound | role | level dB from the voice |\n|---|---|---|---|---|\n")
+        fh.writelines(f"| {r[0]} | {r[1]:.2f} s | `{r[2]}` | {r[3]} | {r[4]:+g} |\n" for r in rows)
         if warnings:
             fh.write("\n## Bank audit warnings\n\n" + "".join(f"- {w}\n" for w in warnings))
     print(json.dumps({"cues": len(rows), "takes": takes, "speech_db": round(ref, 1),

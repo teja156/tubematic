@@ -117,7 +117,7 @@ def test_every_built_in_event_path_reaches_its_frame_field_in_an_example(style):
     scenes = _example_configs(style)
     assert scenes, f"{style} has no example config to check its sound block against"
     for ev in tvs.pack(style)["sound"]["events"]:
-        reached = [el for s in scenes for el in sound._walk(s["props"], ev["path"].split("."))]
+        reached = [el for s in scenes for el in sound._walk(s["props"], ev["path"].split("."), [sound.MAX_VISITS])]
         assert reached, f"{style}: {ev['path']} reaches nothing in the examples"
         if "frame" in ev:
             assert any(isinstance(el, dict) and ev["frame"] in el for el in reached), \
@@ -209,6 +209,31 @@ def test_a_package_cannot_expand_its_events_past_the_cue_cap():
     pack = {"sound": {"events": [{"path": "p.items[]", "role": "scene_change"}] * sound.MAX_EVENTS}}
     config = _config([{"startFrame": 0, "props": {"p": {"items": list(range(1, 50001))}}}], total=10 ** 6)
     assert len(sound.cues(config, {}, pack, tvs.pack)) == sound.MAX_CUES
+
+
+def test_the_walk_itself_is_capped_even_when_nothing_matches():
+    # review round 2: an event whose `when` matches nothing yields no cue, so a cue cap alone never stops it
+    class Counting(list):
+        seen = 0
+
+        def __iter__(self):
+            for x in super().__iter__():
+                Counting.seen += 1
+                yield x
+    items = Counting({"at": i} for i in range(200000))
+    pack = {"sound": {"events": [{"path": "p.items[]", "frame": "at", "role": "pop_in", "when": {"kind": "x"}}]
+                      * sound.MAX_EVENTS}}
+    sound.cues(_config([{"startFrame": 0, "props": {"p": {"items": items}}}], total=10 ** 6), {}, pack, tvs.pack)
+    assert Counting.seen <= sound.MAX_VISITS + sound.MAX_EVENTS
+
+
+def test_events_at_the_cap_never_crowd_out_structural_cues():
+    pack = {"sound": {"events": [{"path": "p.at[]", "role": "pop_in"}]}}
+    config = _config([{"startFrame": 0, "props": {"p": {"at": list(range(1, 1900))}}}, {"startFrame": 1950}],
+                     total=3000)
+    got = sound.cues(config, {"words": [{"endFrame": 1990}]}, pack, tvs.pack)
+    roles = [(c["frame"], c["role"]) for c in got if c["role"] != "pop_in"]
+    assert roles == [(1950, "scene_change"), (1990, "ending")]
 
 
 def test_a_non_finite_number_is_refused_or_ignored():

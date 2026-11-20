@@ -1763,8 +1763,8 @@ stand-in ffmpeg copies its input, so the suite needs neither; the real engine is
 - `submit_render` answers with the sound result and queues the video.
 - A submit that waited on the source lock behind one that queued the video answers `status_mismatch`
   and leaves the mix alone, since a renderer may already be bundling it.
-- A scene-config whose fields have the wrong kind, or that is not an object, falls back to the voice
-  alone with the reason.
+- A scene-config whose fields have the wrong kind, that is not an object, or that holds a number too
+  large for a float (JSON's `1e309` reads as infinity), falls back to the voice alone with the reason.
 
 Trap: a mix that cannot be built must never refuse a submit, and must never leave an older mix in
 place, because its cues may belong to scenes that were rewritten since.

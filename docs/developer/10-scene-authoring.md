@@ -751,9 +751,10 @@ softened.
 
 Two effects on one motion sound like a mistake, so an event cue within 3 frames of a louder kept one
 is dropped (`SPACING_FRAMES`). Structural cues are never dropped and never drop another. No cue sits
-on frame 0 or at or after `totalFrames`, and a video keeps at most 1800 cues (`MAX_CUES`), counted
-while the paths are walked: a package's paths walk lists that its own schema sizes, in the MCP
-process, before the engine's time limit applies.
+on frame 0 or at or after `totalFrames`. A package's paths walk lists that its own schema sizes, in
+the MCP process and before the engine's time limit applies, so a video's walk visits at most 50000
+list items (`MAX_VISITS`) and keeps at most 1800 event cues (`MAX_CUES`). Structural cues sit
+outside that budget, so events never crowd them out.
 
 ### The `sound` block
 
