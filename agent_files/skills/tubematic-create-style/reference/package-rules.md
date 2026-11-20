@@ -45,6 +45,39 @@ Write these fields from your study, not from the template:
 - `picture`: `opening`, `turn`, `payoff`, `ending`: what the screen does at each.
 - `routing`: `best_for`, `avoid_for`, `signals`, `moods`, `cannot_show` (one sentence), `images` 0.
 
+## Sound (`style.json` `sound`)
+
+Every video gets sound effects mixed under its narration when it is submitted: a sound on each scene
+change and at the end, with no work from you. The optional `sound` block adds the moments your style
+marks (a line landing, a card stamping, a part dropping in) and picks the sounds. The template's block
+plays a soft pop as each line slides in.
+
+```json
+"sound": {
+  "clock": "scene",
+  "events": [{"path": "card.lineAt[]", "offset": 3, "role": "label"},
+             {"path": "card.parts[]", "frame": "at", "offset": 6, "role": "drop", "when": {"kind": "box"}}],
+  "palette": {"label": {"id": "pro_pop/tink"}, "drop": {"id": ["knock/desk", "knock/wood"], "gain_db": -2}}
+}
+```
+
+- `path` reads your scene's props: it starts at your `props_key`, keys joined by dots, `[]` after a key
+  that holds a list. `frame` names the field holding the frame; leave it out when the path ends on the
+  frame numbers themselves (as `lineAt[]` does). `when` keeps only the elements whose fields have those
+  values (a list allows several; `null` matches a missing field).
+- `clock` `"scene"` (the default) counts frames from the scene's start, as `useCurrentFrame()` does.
+- `offset` moves the sound to where the motion lands, not where it starts: a line that slides in over 8
+  frames sounds at about 3.
+- `role` decides the level, from a payoff hit (3 dB under the voice) down to a connector line
+  (18 dB under). The roles and their levels head `reference/sounds.md`; use the one that names the moment.
+- `palette` maps a role to a sound from the bank: `id` (one id, or up to four taken in turn),
+  `align` `onset` (the attack on the frame) or `peak` (the loudest moment on it: whooshes, swipes),
+  `dur` and `pitch` (a note such as `"G4"`), `gain_db` from -3 to 3. `null` silences a role in your
+  style. A role you leave out uses Tubematic's default sound.
+- Sounds come from the bank only: every id is listed in `reference/sounds.md`. A package carries no
+  sound files, and a palette entry that names a file is refused.
+- Sound few moments. One sound per thing that arrives or changes; nothing for a motion that repeats.
+
 ## The schema carries the style's rules
 
 A schema that only says `{"type": "object"}` lets an agent write anything, and the style's rules then

@@ -155,7 +155,10 @@ before you build.
    submitting. Write `guide/example-config.json` as a complete video that validates against the schema.
 6. Fill `style.json` from your findings: `label`, `tagline`, `review`, `captions`, `script`, `picture`,
    `routing`, and the `external` block (`version` `0.1.0`, `author` the person's name or handle,
-   `source` where the style will live, `licence`).
+   `source` where the style will live, `licence`). Then its `sound` block: the moments your components mark
+   (an element arriving, a stamp, a hit), each with the offset where its motion lands, and bank sounds
+   that fit the look, from `reference/sounds.md` ("Sound" in `reference/package-rules.md`). Bank sounds
+   only: never a sound file, and never audio from a reference video.
 7. Placeholder previews until a sample exists:
    `python3 <skill>/scripts/make_preview.py "$W/package/<id>" --placeholder "<main background hex>"`.
 8. Last, every time anything changed: `python3 <skill>/scripts/manifest.py "$W/package/<id>"`.

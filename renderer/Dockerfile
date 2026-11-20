@@ -50,12 +50,11 @@ RUN pip3 install --no-cache-dir --break-system-packages -r requirements.txt
 # "earshot" is a different project, and earshot's own dependency list pulls torch for its
 # audio-description models, which Tubematic does not use. Rendering two sounds at build time
 # compiles numba's cache into the image, so the first submit does not pay for it.
-COPY renderer/remotion/sound-tools/requirements.txt /tmp/sound-requirements.txt
-RUN pip3 install --no-cache-dir --break-system-packages -r /tmp/sound-requirements.txt \
- && pip3 install --no-cache-dir --break-system-packages --no-deps \
-    "earshot @ https://github.com/Leonxlnx/earshot/archive/4ac3d2ac2b151e1c23376f9ce7f3047a17050013.tar.gz#sha256=b32e4f94de658a7cb844b2d91f80eeb5640acb4e769a3bd9b3f98d05d7530859" \
+COPY renderer/remotion/sound-tools/requirements.txt renderer/remotion/sound-tools/earshot.txt /tmp/sound/
+RUN pip3 install --no-cache-dir --break-system-packages -r /tmp/sound/requirements.txt \
+ && pip3 install --no-cache-dir --break-system-packages --no-deps -r /tmp/sound/earshot.txt \
  && python3 -c "from earshot.forge import bank; bank.render('knock/wood'); bank.render('swipe/glide')" \
- && rm /tmp/sound-requirements.txt
+ && rm -r /tmp/sound
 
 COPY mcp/ .
 

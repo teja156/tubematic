@@ -1,0 +1,4 @@
+# The earshot sound bank (github.com/Leonxlnx/earshot, MIT, v0.4.1), pinned to a commit by hash.
+# Install with --no-deps: its own dependency list pulls torch for the half Tubematic does not use, and
+# the PyPI package named "earshot" is a different project. Read by renderer/Dockerfile and ci.yml.
+earshot @ https://github.com/Leonxlnx/earshot/archive/4ac3d2ac2b151e1c23376f9ce7f3047a17050013.tar.gz#sha256=b32e4f94de658a7cb844b2d91f80eeb5640acb4e769a3bd9b3f98d05d7530859
