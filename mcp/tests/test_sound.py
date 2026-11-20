@@ -118,3 +118,35 @@ def test_submit_render_returns_the_sound_answer_and_queues(job, looked):
         con.execute("UPDATE videos SET scene_config_path = ? WHERE id = ?", (str(d / "scene-config.json"), VID))
     got = server.submit_render(VID)
     assert got == {"status": "queued", "video_id": VID, "sound": {"ok": True, "cues": 2}}
+
+
+def test_a_submit_that_waited_behind_one_that_queued_leaves_the_mix_alone(job, looked, monkeypatch):
+    # Review round 1: two submits both saw VOICE_READY; the second, waiting on the source lock, must not
+    # rebuild (or remove) the mix of a video a renderer may already be bundling.
+    import contextlib
+    d, engine = job
+    with server._conn() as con:
+        con.execute("UPDATE videos SET scene_config_path = ? WHERE id = ?", (str(d / "scene-config.json"), VID))
+    server._sound_block(VID)
+    before = (d / "sound" / "mix.wav").stat().st_mtime_ns
+    engine.write_text("import sys\nsys.exit('must not run')\n")
+
+    @contextlib.contextmanager
+    def first_submit_queued_while_we_waited(video_id):
+        server._set_status(video_id, "RENDER_QUEUED", only_if="VOICE_READY")
+        yield
+    monkeypatch.setattr(server, "_source_lock", first_submit_queued_while_we_waited)
+    got = server.submit_render(VID)
+    assert got == {"error": "status_mismatch", "current_status": "RENDER_QUEUED", "expected": "VOICE_READY"}
+    assert (d / "sound" / "mix.wav").stat().st_mtime_ns == before
+
+
+def test_a_config_with_fields_of_the_wrong_kind_falls_back_to_the_voice(job):
+    d, _ = job
+    server._sound_block(VID)
+    (d / "scene-config.json").write_text(json.dumps({"totalFrames": "many", "scenes": []}))
+    got = server._sound_block(VID)
+    assert got["ok"] is False and "wrong kind" in got["reason"]
+    assert not (d / "sound").exists()
+    (d / "scene-config.json").write_text("[]")
+    assert "not a JSON object" in server._sound_block(VID)["reason"]

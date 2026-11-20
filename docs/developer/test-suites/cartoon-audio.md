@@ -27,6 +27,7 @@ Covers `cues.py::Cue`, and `mix.py` run as a command on a synthetic voice, a tim
 - An event louder than the voice minus 4 LU counts in `events_too_loud`, and a music section set
   above -14 LU is listed in `sections_too_loud`. Both show on the cue sheet, because an effect as
   loud as the voice drowns the narration and the skill treats either as a fix.
+- A music section that names no level gets one inside the guidance's quiet range.
 - An event in the last 200 ms of the mix is measured like any other.
 
 Trap: `SFX_DB` is a fixed offset added to every event, and it must stay 0. A negative offset puts

@@ -20,7 +20,9 @@ Pure Python and free of I/O beyond reading the bank's id list once: the pack
 checker (visual_styles), the MCP server and the gallery scan all import it,
 and none of them may need numpy.
 """
+import itertools
 import json
+import math
 import pathlib
 import re
 
@@ -66,6 +68,9 @@ MAX_IDS = 4
 NUDGE_DB = 3.0
 OFFSET_RANGE = (-30, 90)
 MAX_EVENTS = 40
+# A video's cues are capped: a package's event paths walk lists its own schema sizes, and the walk runs in
+# the MCP process, before the engine's timeout applies. Ten cues a second over three minutes is far past any style.
+MAX_CUES = 1800
 CLOCKS = ("scene", "video")
 
 BANK_IDS = frozenset(json.loads((pathlib.Path(__file__).resolve().parent / "sfx_bank_ids.json")
@@ -145,7 +150,8 @@ def check_sound(block, fail) -> None:
         if pitch is not None and not (isinstance(pitch, str) and _PITCH_RE.fullmatch(pitch)):
             fail(f"{where}.pitch must be a note name such as \"G4\"")
         gain = entry.get("gain_db", 0)
-        if not isinstance(gain, (int, float)) or isinstance(gain, bool) or abs(gain) > NUDGE_DB:
+        if not isinstance(gain, (int, float)) or isinstance(gain, bool) or not math.isfinite(gain) \
+                or abs(gain) > NUDGE_DB:
             fail(f"{where}.gain_db must be a number from -{NUDGE_DB:g} to {NUDGE_DB:g}: the level belongs to the role")
 
 
@@ -180,7 +186,7 @@ def _matches(element, when: dict) -> bool:
 
 def _frame_of(element, field):
     value = element if field is None else (element.get(field) if isinstance(element, dict) else None)
-    if isinstance(value, bool) or not isinstance(value, (int, float)):
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
         return None
     return value
 
@@ -223,25 +229,29 @@ def cues(config: dict, timeline: dict, main_pack, insert_pack_for) -> list[dict]
         if i > 0:
             raw.append((start, "scene_change", palette))
         if main_sound and isinstance(scene.get("props"), dict):
-            raw += [(f, r, palette) for f, r in event_frames(main_sound, scene["props"], start)]
+            raw += [(f, r, palette) for f, r in itertools.islice(
+                event_frames(main_sound, scene["props"], start), max(0, MAX_CUES - len(raw)))]
 
     t = tinserts.TRANSITION_FRAMES.get(config.get("insertTransition") or "cut", 0) // 2
     for ins in config.get("inserts") or []:
         if not isinstance(ins, dict):
             continue
         start, length = int(ins.get("startFrame") or 0), int(ins.get("durationInFrames") or 0)
-        raw.append((start + t, "insert_in", palette))
-        raw.append((start + length - t, "insert_out", palette))
+        # the way in runs over the n frames before the window and the way out over the n after it
+        # (renderer/remotion/src/inserts/transitions.ts): each sound sits halfway through its transition
+        raw.append((start - t, "insert_in", palette))
+        raw.append((start + length + t, "insert_out", palette))
         own = (insert_pack_for(ins.get("style") or "") or {}).get("sound") or {}
         if own and isinstance(ins.get("props"), dict):
-            raw += [(f, r, own.get("palette", {})) for f, r in event_frames(own, ins["props"], start)]
+            raw += [(f, r, own.get("palette", {})) for f, r in itertools.islice(
+                event_frames(own, ins["props"], start), max(0, MAX_CUES - len(raw)))]
 
     words = [w for w in timeline.get("words") or [] if isinstance(w, dict) and "endFrame" in w]
     if words:
         raw.append((int(words[-1]["endFrame"]), "ending", palette))
 
     out, turns = [], {}
-    for frame, role, pal in sorted(raw, key=lambda r: r[0]):
+    for frame, role, pal in sorted(raw[:MAX_CUES], key=lambda r: r[0]):
         if not 0 < frame < total:  # nothing on the very first frame or past the end
             continue
         snd = _sound(role, pal)

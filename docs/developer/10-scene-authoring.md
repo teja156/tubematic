@@ -526,7 +526,7 @@ package](#installing-a-package)).
   The fingerprint covers the folder alone and a remote renderer stages it alone, so a package
   reaches the rest of the renderer only through `@tubematic/scene-api` and its npm packages;
 - every event `path` of its [`sound`](#sound-effects) block starts at its `props_key`. A package
-  names bank sounds only and carries no audio file.
+  names bank sounds only and carries no audio file, and a world style carries no `sound` block.
 
 A package that passes is usable only once a person approved it: `~/.tubematic-data/styles/.installed.json` records
 each approved package's fingerprint, and a package with no record, or whose files changed after
@@ -730,8 +730,8 @@ is submitted, so a release ships no audio files. `tubematic_core/sound.py` decid
 A cue is a frame, a role and a bank sound. Cues come from two places:
 
 - The video's structure, for every style: `scene_change` at each top-level scene after the first,
-  `insert_in` and `insert_out` halfway through an insert's transition, and `ending` on the last
-  spoken word's `endFrame`.
+  `insert_in` and `insert_out` halfway through an insert's transitions (which run over the frames
+  just before and just after its window), and `ending` on the last spoken word's `endFrame`.
 - The `sound` block of the video's style pack, read from each scene's props, and the `sound` block
   of each insert's own style, read from the insert's props.
 
@@ -745,7 +745,9 @@ softened.
 
 Two effects on one motion sound like a mistake, so an event cue within 3 frames of a louder kept one
 is dropped (`SPACING_FRAMES`). Structural cues are never dropped and never drop another. No cue sits
-on frame 0 or at or after `totalFrames`.
+on frame 0 or at or after `totalFrames`, and a video keeps at most 1800 cues (`MAX_CUES`), counted
+while the paths are walked: a package's paths walk lists that its own schema sizes, in the MCP
+process, before the engine's time limit applies.
 
 ### The `sound` block
 
@@ -773,6 +775,7 @@ on frame 0 or at or after `totalFrames`.
 In a palette entry, `id` is a bank sound id or a list of up to four taken in turn, `align` is
 `onset` (the frame is the sound's attack) or `peak` (the frame is its loudest moment), `dur` is a
 length in seconds, `pitch` a note name such as `G4`, and `gain_db` the nudge of at most 3 dB.
+A `sound` block is for scene styles; the pack check refuses one on a `cartoon_3d` pack.
 `visual_styles._check_pack` refuses a malformed block through `sound.py::check_sound`, for built-in
 packs, installed packages, the gallery scan and the create-style skill's staging alike. An `id`
 outside `tubematic_core/sfx_bank_ids.json` is refused, which keeps sound files out of packages: a

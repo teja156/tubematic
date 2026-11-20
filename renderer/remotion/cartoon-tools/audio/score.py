@@ -305,5 +305,5 @@ def sections(spec, dur):
     """[(name, start, end, level LU rel voice)] with silence sections kept (level ignored)"""
     out = []
     for i, s in enumerate(spec.get("sections", [])):
-        out.append((s.get("name", f"s{i}"), float(s["start"]), float(min(s["end"], dur)), float(s.get("level", -10.0)), s.get("style", "march")))
+        out.append((s.get("name", f"s{i}"), float(s["start"]), float(min(s["end"], dur)), float(s.get("level", -18.0)), s.get("style", "march")))
     return out

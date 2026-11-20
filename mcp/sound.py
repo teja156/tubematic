@@ -50,7 +50,12 @@ def build(jobs_dir, video_id: str, remotion_dir: Path, visual_style: str) -> dic
         timeline = json.loads(timeline_path.read_text(encoding="utf-8"))
     except ValueError as e:
         raise SoundError(f"the scene-config or timeline is not JSON: {e}") from None
-    cues = cue_list(config, timeline, visual_style)
+    if not isinstance(config, dict) or not isinstance(timeline, dict):
+        raise SoundError("the scene-config or timeline is not a JSON object")
+    try:
+        cues = cue_list(config, timeline, visual_style)
+    except (TypeError, ValueError, AttributeError, KeyError) as e:  # a hand-edited file: the voice alone
+        raise SoundError(f"the scene-config or timeline has a field of the wrong kind: {e}") from None
     engine = _engine(remotion_dir)
     python, ffmpeg = shutil.which("python3") or shutil.which("python"), shutil.which("ffmpeg")
     if not engine.is_file() or not python or not ffmpeg:

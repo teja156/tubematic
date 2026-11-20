@@ -47,8 +47,12 @@ Write these fields from your study, not from the template:
 
 ## Sound (`style.json` `sound`)
 
-Every video gets sound effects mixed under its narration when it is submitted: a sound on each scene
-change and at the end, with no work from you. The optional `sound` block adds the moments your style
+This section is for scene styles (`renderer` `dom`). A 3D world style (`cartoon_3d`) leaves `sound`
+out, and the install check refuses one that has it: its agent writes the whole soundtrack with
+`cartoon_soundtrack`, music included.
+
+Every video of a scene style gets sound effects mixed under its narration when it is submitted: a
+sound on each scene change and at the end, with no work from you. The optional `sound` block adds the moments your style
 marks (a line landing, a card stamping, a part dropping in) and picks the sounds. The template's block
 plays a soft pop as each line slides in.
 

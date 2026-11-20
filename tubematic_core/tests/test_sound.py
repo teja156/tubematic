@@ -37,7 +37,10 @@ DEVIATIONS = {
     "paper_diorama": ({(240, "fit/land.light/fingertip_book", -14), (749, "fit/land.light/fingertip_book", -14),
                        (1435, "mallet/marimba", -9)},
                       {(243, "knock/wood", -10), (752, "knock/wood", -10)}),
-    "hi_mum": (set(), set()),
+    # the insert's wipe runs over the 12 frames before its window and the 12 after it (transitions.ts): the
+    # spike put both sounds inside the window, 12 frames late going in and 12 early going out (review round 1)
+    "hi_mum": ({(560, "swipe/glide", -9), (755, "swipe/flick", -13)},
+               {(548, "swipe/glide", -9), (767, "swipe/flick", -13)}),
 }
 
 
@@ -158,8 +161,9 @@ def test_structural_cues_need_no_sound_block():
     config = _config([{"startFrame": 0}, {"startFrame": 120}, {"startFrame": 300}],
                      [{"style": "format_packs", "startFrame": 200, "durationInFrames": 60, "props": {}}])
     got = [(c["frame"], c["role"]) for c in sound.cues(config, {"words": [{"endFrame": 580}]}, None, tvs.pack)]
-    # a wipe is 12 frames: the insert's sounds sit in the middle of its wipe in and its wipe out
-    assert got == [(120, "scene_change"), (206, "insert_in"), (254, "insert_out"), (300, "scene_change"),
+    # a wipe is 12 frames, run just outside the insert's window (200-259): the sounds sit in the middle of
+    # the wipe in (188-199) and the wipe out (260-271)
+    assert got == [(120, "scene_change"), (194, "insert_in"), (266, "insert_out"), (300, "scene_change"),
                    (580, "ending")]
 
 
@@ -194,6 +198,30 @@ def test_spacing_drops_the_quieter_event_but_never_a_structural_cue():
     got = [(c["frame"], c["role"]) for c in sound.cues(config, {}, pack, tvs.pack)]
     # 102 is 2 frames from a louder hit; 104 is 4; the pop at 300 keeps its place beside the scene change
     assert got == [(100, "payoff_hit"), (104, "pop_in"), (300, "pop_in"), (301, "scene_change")]
+
+
+def test_a_package_cannot_expand_its_events_past_the_cue_cap():
+    # 40 events over a list the package's own schema sizes would otherwise walk without end in the MCP process
+    pack = {"sound": {"events": [{"path": "p.items[]", "role": "scene_change"}] * sound.MAX_EVENTS}}
+    config = _config([{"startFrame": 0, "props": {"p": {"items": list(range(1, 50001))}}}], total=10 ** 6)
+    assert len(sound.cues(config, {}, pack, tvs.pack)) == sound.MAX_CUES
+
+
+def test_a_non_finite_number_is_refused_or_ignored():
+    # Python's JSON reader accepts NaN and Infinity; abs(NaN) > 3 is false
+    assert "gain_db" in _bad({"palette": {"label": {"id": "pro_pop/tink", "gain_db": float("nan")}}})
+    assert "gain_db" in _bad({"palette": {"label": {"id": "pro_pop/tink", "gain_db": float("inf")}}})
+    pack = {"sound": {"events": [{"path": "p.at[]", "role": "pop_in"}]}}
+    got = sound.cues(_config([{"startFrame": 0, "props": {"p": {"at": [float("nan"), float("inf"), 9]}}}]), {},
+                     pack, tvs.pack)
+    assert [c["frame"] for c in got] == [9]
+
+
+def test_a_3d_world_pack_takes_no_sound_block():
+    # its soundtrack comes whole from cartoon_soundtrack; a block would be accepted and never heard
+    pack = dict(tvs.pack("cartoon_3d"), sound={"palette": {"ending": None}})
+    with pytest.raises(tvs.PackError, match="cartoon_soundtrack"):
+        tvs._check_pack(pathlib.Path("cartoon_3d.json"), pack)
 
 
 def test_every_role_has_a_level_and_a_default_sound_from_the_bank():

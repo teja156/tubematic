@@ -1761,6 +1761,10 @@ stand-in ffmpeg copies its input, so the suite needs neither; the real engine is
 - Cartoon 3D keeps the soundtrack its agent wrote, and gets no mix.
 - The style pack's `sound` block supplies event cues with that style's own sounds.
 - `submit_render` answers with the sound result and queues the video.
+- A submit that waited on the source lock behind one that queued the video answers `status_mismatch`
+  and leaves the mix alone, since a renderer may already be bundling it.
+- A scene-config whose fields have the wrong kind, or that is not an object, falls back to the voice
+  alone with the reason.
 
 Trap: a mix that cannot be built must never refuse a submit, and must never leave an older mix in
 place, because its cues may belong to scenes that were rewritten since.

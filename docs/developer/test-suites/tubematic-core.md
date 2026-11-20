@@ -397,7 +397,9 @@ packs.
 - Night Signal, Paper Diorama and a mixed-scenes video with an insert (the three videos of the
   listening test) reproduce the hand-made cue sheets the owner approved by ear
   (`fixtures/sound/spike-cues.json`), apart from a short list of named deviations the general rules
-  cause. A new deviation fails, so a change in what a video sounds like is a decision.
+  cause. A new deviation fails, so a change in what a video sounds like is a decision. One deviation
+  corrects the hand-made sheet: an insert's sounds sit in the middle of its transitions, which run
+  just outside its window, where the sheet had put them inside it.
 - The ending sounds on the last spoken word, and a palette can silence it.
 - Every event offset stays inside the animation it sounds, read from each component's timing
   (Night Signal's fixture, Paper Diorama's `contract.ts`, Format Packs' fixture). A sound that lands
@@ -408,6 +410,10 @@ packs.
 - A malformed block is refused with a reason, through the shared pack checker as well: unknown keys,
   a bad path, an offset out of range, an unknown role, an id outside the bank, a sound file, an
   out-of-range `gain_db`.
+- A package cannot expand its events past `MAX_CUES`, however long the lists its paths walk. A `NaN`
+  or infinite `gain_db` is refused, and a non-finite frame yields no cue: Python's JSON reader accepts
+  both, and `abs(NaN) > 3` is false. A 3D world pack with a `sound` block is refused, because its
+  soundtrack comes whole from `cartoon_soundtrack` and the block would never be heard.
 - Structural cues need no `sound` block; frames count from the scene unless the clock is `video`;
   `when` with `null` matches an absent field; a list of ids is taken in turn; nothing sounds on
   frame 0 or at or after the last frame.

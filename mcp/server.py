@@ -6507,6 +6507,14 @@ def submit_render(video_id: str) -> dict:
     # between the beat gate's answer, the frozen fingerprint and the status
     # that makes every later write refuse (TMDEV-185).
     with _source_lock(video_id):
+        # Again under the lock: a second submit that waited here behind the first must not rewrite the
+        # files of a video already queued (the sound mix, the frozen fingerprints) before its guarded
+        # UPDATE loses (TMDEV-261 review).
+        with _conn() as con:
+            locked = con.execute("SELECT status FROM videos WHERE id = ?", (video_id,)).fetchone()
+        if not locked or locked["status"] != "VOICE_READY":
+            return {"error": "status_mismatch", "current_status": locked["status"] if locked else "unknown",
+                    "expected": "VOICE_READY"}
         cartoon_err = _cartoon_block(video_id)
         if cartoon_err:
             return cartoon_err

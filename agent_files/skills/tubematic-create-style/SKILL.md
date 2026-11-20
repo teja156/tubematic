@@ -158,7 +158,8 @@ before you build.
    `source` where the style will live, `licence`). Then its `sound` block: the moments your components mark
    (an element arriving, a stamp, a hit), each with the offset where its motion lands, and bank sounds
    that fit the look, from `reference/sounds.md` ("Sound" in `reference/package-rules.md`). Bank sounds
-   only: never a sound file, and never audio from a reference video.
+   only: never a sound file, and never audio from a reference video. A 3D world style (`renderer`
+   `cartoon_3d`) leaves `sound` out: its videos get their whole soundtrack from `cartoon_soundtrack`.
 7. Placeholder previews until a sample exists:
    `python3 <skill>/scripts/make_preview.py "$W/package/<id>" --placeholder "<main background hex>"`.
 8. Last, every time anything changed: `python3 <skill>/scripts/manifest.py "$W/package/<id>"`.
