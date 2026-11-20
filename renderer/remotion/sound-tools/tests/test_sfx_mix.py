@@ -64,13 +64,14 @@ def test_a_sum_past_minus_one_dbfs_is_softened_and_the_quiet_voice_is_left_alone
 def test_the_command_writes_the_mix_and_a_cue_sheet(tmp_path):
     sf.write(tmp_path / "voice.wav", _voice(3.0), SR, subtype="PCM_16")
     (tmp_path / "cues.json").write_text(json.dumps({"fps": 30, "cues": [
-        {"frame": 20, "role": "label", "id": "pro_pop/tink", "align": "onset", "level_db": -9}]}))
+        {"frame": 20, "role": "label", "id": "pro_pop/tink", "align": "onset", "level_db": -9},
+        {"frame": 60, "role": "payoff_hit", "id": "cut_hit/punch", "align": "onset", "level_db": 3}]}))
     p = subprocess.run([sys.executable, "-I", str(HERE / "sfx_mix.py"), "--voice", str(tmp_path / "voice.wav"),
                         "--cues", str(tmp_path / "cues.json"), "--out", str(tmp_path)],
                        capture_output=True, text=True, timeout=300)
     assert p.returncode == 0, p.stderr
-    assert json.loads(p.stdout)["cues"] == 1
+    assert json.loads(p.stdout)["cues"] == 2
     mixed, sr = sf.read(tmp_path / "mix.wav")
     assert sr == SR and mixed.shape == (3 * SR, 2)
     sheet = (tmp_path / "cues.md").read_text()
-    assert "`pro_pop/tink`" in sheet and "| -9 |" in sheet and "positive above" in sheet
+    assert "`pro_pop/tink`" in sheet and "| -9 |" in sheet and "| +3 |" in sheet and "positive above" in sheet
