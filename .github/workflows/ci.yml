@@ -68,6 +68,7 @@ jobs:
           - scripts/tests
           - vqa/tests
           - renderer/remotion/cartoon-tools/audio/tests
+          - renderer/remotion/sound-tools/tests
     steps:
       - uses: actions/checkout@v6
 
@@ -88,6 +89,9 @@ jobs:
           pip install -r scripts/requirements.txt
           pip install -r mcp/requirements.txt
           pip install -r renderer/api/requirements.txt
+          # the sound-effects engine and its pinned bank (TMDEV-261), as renderer/Dockerfile installs them
+          pip install -r renderer/remotion/sound-tools/requirements.txt
+          pip install --no-deps -r renderer/remotion/sound-tools/earshot.txt
 
       - name: Run ${{ matrix.suite }}
         run: python -m pytest ${{ matrix.suite }} -q

@@ -22,6 +22,7 @@ from tubematic_core import visual_styles as tvs  # noqa: E402
 def base_pack(sid, renderer="dom", gpu=False):
     p = json.loads((tvs.PACKS_DIR / "night_signal.json").read_text())
     p.pop("extra", None)
+    p.pop("sound", None)  # its event paths start at nightSignal, not this package's props key
     p.update({
         "id": sid, "label": f"Test {sid}", "order": 9000,
         "inserts": {"host": False},
@@ -68,6 +69,24 @@ def test_a_valid_dom_package_loads(tmp_path):
     got = ext.load(tmp_path)["ext_test"]
     assert got.ok, got.reason
     assert got.pack["id"] == "ext_test" and got.pack["external"]["props_key"] == "testStyle"
+
+
+def test_a_package_sound_block_reads_its_own_props_and_names_bank_sounds_only(tmp_path):
+    # TMDEV-261: a package's sound events start at its props key; its palette names bank sounds
+    good = dict(base_pack("ext_test"), sound={"events": [{"path": "testStyle.lines[]", "frame": "at",
+                                                          "role": "label"}],
+                                              "palette": {"label": {"id": "pro_pop/tink"}}})
+    make_package(tmp_path, pack=good)
+    got = ext.load(tmp_path)["ext_test"]
+    assert got.ok, got.reason
+    other = dict(good, sound={"events": [{"path": "nightSignal.scenes[]", "frame": "start", "role": "cut"}]})
+    make_package(tmp_path / "b", pack=other)
+    got = ext.load(tmp_path / "b")["ext_test"]
+    assert not got.ok and "must start at the props key 'testStyle'" in got.reason
+    own = dict(good, sound={"palette": {"label": {"id": "sounds/ding.wav"}}})
+    make_package(tmp_path / "c", pack=own)
+    got = ext.load(tmp_path / "c")["ext_test"]
+    assert not got.ok and "own sound files are not supported" in got.reason
 
 
 def test_a_valid_runner_package_with_a_gpu_loads(tmp_path):

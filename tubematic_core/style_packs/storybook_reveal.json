@@ -105,5 +105,15 @@
       "colour",
       "push"
     ]
+  },
+  "sound": {
+    "events": [
+      {
+        "path": "reveal.pages[]",
+        "frame": "start",
+        "offset": 0,
+        "role": "scene_change"
+      }
+    ]
   }
 }

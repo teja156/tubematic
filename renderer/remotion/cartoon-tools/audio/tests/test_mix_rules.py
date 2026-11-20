@@ -63,6 +63,9 @@ def test_the_music_ducks_under_an_event_and_the_sheet_says_what_the_band_covers(
                                              {"t": 5.9, "gen": "hammer_hit", "naive": -18, "dist": 30, "desc": "buried hit at the very end"}]}}
     out, loud, sheet = _run(tmp_path, loud_band)
     assert loud["events"] == 3 and loud["events_under_music"] == 2
+    # TMDEV-261: a hit as loud as the voice and a band at -8 LU drown the narration; both are counted as a fix
+    assert loud["events_too_loud"] == 1 and loud["sections_too_loud"] == ["all"]
+    assert "**1 events too loud**" in sheet and "**Music too loud** in all" in sheet
     assert "| over music LU |" in sheet and "**2 under the music**" in sheet
     rows = [l for l in sheet.splitlines() if "| hammer_hit |" in l]
     assert len(rows) == 3
@@ -81,3 +84,11 @@ def test_the_music_ducks_under_an_event_and_the_sheet_says_what_the_band_covers(
     before = level(m_plain, 1.9) - level(m_hit, 1.9)
     during = level(m_plain, 2.62) - level(m_hit, 2.62)
     assert during - before > 3.0, (before, during)
+
+
+def test_a_music_section_with_no_level_sits_in_the_quiet_range():
+    # TMDEV-261 review: the guidance is -16..-20 LU and the too-loud line -14; a section that names no
+    # level must not fall back to -10, louder than either
+    import score
+    (_name, _a, _b, level, _style), = score.sections({"sections": [{"start": 0, "end": 4, "style": "tutti"}]}, 6.0)
+    assert -20 <= level <= -16

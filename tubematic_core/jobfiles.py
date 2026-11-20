@@ -59,6 +59,9 @@ RUNS = "runs"
 # The fingerprint of a video's external style package (TMDEV-252), written by
 # submit_render and compared by the renderer before it compiles the package.
 STYLE_SOURCE = "style-source.json"
+# The sound-effects mix (TMDEV-261), written by submit_render: sound/mix.wav. The
+# renderer plays it in place of the voice while it is at least as new as the voice.
+SOUNDTRACK = ("sound", "mix.wav")
 
 
 class UnsafePath(ValueError):

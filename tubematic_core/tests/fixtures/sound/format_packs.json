@@ -1,0 +1,9 @@
+{
+ "_about": "The list and quiz shapes of a Format Packs insert (contract.ts ListData, QuizData), which its skill's worked example (a chat) does not show; test_sound.py checks the sound block's paths reach them.",
+ "scenes": [
+  {"props": {"formatPacks": {"format": "list", "title": "Three signs", "items": [
+   {"at": 10, "lead": "One", "text": "A new number"}, {"at": 40, "lead": "Two", "text": "Urgency"}]}}},
+  {"props": {"formatPacks": {"format": "quiz", "question": "Which is safe?", "options": [
+   {"at": 10, "text": "Call back"}, {"at": 30, "text": "Pay now"}], "answer": 0, "lockAt": 60}}}
+ ]
+}

@@ -120,6 +120,7 @@ import editorial_collage  # the Editorial Collage checks (TMDEV-229), the same w
 import storybook_reveal  # the Storybook Reveal checks (TMDEV-231), the same way
 import night_signal  # the Night Signal checks (TMDEV-238), the same way
 import external_style  # installed external style packages (TMDEV-252): one generic path, no per-style code
+import sound  # sound effects mixed at submit_render (TMDEV-261); runs its engine as a subprocess
 import flat_vector_science  # the Flat Vector Science checks (TMDEV-236), the same way
 import isometric_infographic  # the Isometric Infographic checks (TMDEV-237), the same way
 import mascot_sheets  # renders a mascot's model sheets (a Node script on software GL)
@@ -6401,6 +6402,37 @@ def _external_block(video_id: str) -> dict | None:
     return None
 
 
+def _sound_block(video_id: str) -> dict:
+    """Mix the video's sound effects under its voice (TMDEV-261), or take an
+    old mix away when they are off. Never refuses: a failure leaves the voice
+    alone, and the answer says why."""
+    try:
+        path = tjobs.job_file(JOBS_DIR, video_id, tjobs.SCENE_CONFIG)
+        config = json.loads(path.read_text(encoding="utf-8")) if path.is_file() and not path.is_symlink() else None
+    except (OSError, ValueError, tjobs.UnsafePath):
+        config = None
+    if isinstance(config, dict) and cartoon.is_cartoon(config):
+        try:
+            sound.remove(JOBS_DIR, video_id)  # left from before a style change; cartoon_soundtrack's mix plays
+        except (tjobs.UnsafePath, OSError):
+            pass
+        return {"ok": False, "reason": "this style writes its own soundtrack with cartoon_soundtrack"}
+    try:
+        if _get_setting("sound_effects_enabled", "true").strip().lower() != "true":
+            sound.remove(JOBS_DIR, video_id)
+            return {"ok": False, "reason": "sound effects are off in Settings"}
+        with _conn() as con:
+            row = con.execute("SELECT visual_style FROM videos WHERE id = ?", (video_id,)).fetchone()
+        got = sound.build(JOBS_DIR, video_id, REPO_ROOT / "remotion", (row["visual_style"] if row else "") or "")
+    except (sound.SoundError, tjobs.UnsafePath, OSError) as e:
+        try:
+            sound.remove(JOBS_DIR, video_id)  # an older mix would carry old cues; the voice alone is safer
+        except (tjobs.UnsafePath, OSError):
+            pass
+        return {"ok": False, "reason": f"no sound effects: {e}"}
+    return {"ok": True, "cues": got["cues"]}
+
+
 def _cartoon_block(video_id: str) -> dict | None:
     """Why a Cartoon 3D video may not be queued, as a tool error; None for a
     video that is not Cartoon 3D, has no scene-config yet (validate_job's
@@ -6443,7 +6475,13 @@ def submit_render(video_id: str) -> dict:
     current scene-config and timeline (Cartoon 3D excepted: its beat gate is
     its look). A tool that cannot draw records that, and the check passes.
 
-    Returns {status: "queued", video_id} on success, {error} on failure.
+    Sound effects are mixed under the voice here, from the scene-config and
+    the style (sound/mix.wav), unless they are off in Settings. A failed mix
+    never stops the submit: the video renders with the voice alone, and
+    `sound` says why. Cartoon 3D keeps the soundtrack cartoon_soundtrack made.
+
+    Returns {status: "queued", video_id, sound: {ok, cues} or {ok: false,
+    reason}} on success, {error} on failure.
     """
     _init_db()
     with _conn() as con:
@@ -6469,6 +6507,14 @@ def submit_render(video_id: str) -> dict:
     # between the beat gate's answer, the frozen fingerprint and the status
     # that makes every later write refuse (TMDEV-185).
     with _source_lock(video_id):
+        # Again under the lock: a second submit that waited here behind the first must not rewrite the
+        # files of a video already queued (the sound mix, the frozen fingerprints) before its guarded
+        # UPDATE loses (TMDEV-261 review).
+        with _conn() as con:
+            locked = con.execute("SELECT status FROM videos WHERE id = ?", (video_id,)).fetchone()
+        if not locked or locked["status"] != "VOICE_READY":
+            return {"error": "status_mismatch", "current_status": locked["status"] if locked else "unknown",
+                    "expected": "VOICE_READY"}
         cartoon_err = _cartoon_block(video_id)
         if cartoon_err:
             return cartoon_err
@@ -6481,6 +6527,7 @@ def submit_render(video_id: str) -> dict:
         external_err = _external_block(video_id)
         if external_err:
             return external_err
+        sound_result = _sound_block(video_id)
 
         # Atomically claim the VOICE_READY → RENDER_QUEUED transition — the guard
         # is expressed in the UPDATE's own WHERE clause (not a separate
@@ -6499,7 +6546,7 @@ def submit_render(video_id: str) -> dict:
     # by construction rather than by inference from the check twelve lines up.
     _release_scene_claim(video_id, _session_owner())
 
-    return {"status": "queued", "video_id": video_id}
+    return {"status": "queued", "video_id": video_id, "sound": sound_result}
 
 
 # ── Group 4: Scheduling / config tools ─────────────────────────────────────

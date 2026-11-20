@@ -42,3 +42,6 @@ holds; write down in the review why each flag in the scan is harmless.
       five seconds in the example.
 - [ ] It renders on a CPU in reasonable time, or declares `needs.gpu` true.
 - [ ] The label, tagline and routing describe the style honestly.
+- [ ] A `sound` block in `style.json`, when there is one, sounds the style's own motion: each event
+      names a moment something appears or lands, not every frame or every word. The scan already
+      refuses sound files and sounds outside Tubematic's bank.

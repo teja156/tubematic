@@ -23,9 +23,9 @@ Needs numpy and scipy.
     "theme":  [[1, 0, 1, 82], [1, 1, 0.75, 82], ...],   // optional: own tune, (bar, beat, quarters, midi) in Bb
     "chords": {"1": ["Bb","Bb","Bb","Bb"], "2": ["F","F","Bb","Bb"], ...},   // optional, per bar, in Bb
     "sections": [                                       // the score, one entry per mood, times in seconds
-      {"name": "hook",  "start": 0,     "end": 5.57,  "style": "tutti", "level": -9.5},
-      {"name": "story", "start": 5.57,  "end": 11.53, "style": "light", "level": -10.5},
-      {"name": "fog",   "start": 21.63, "end": 25.43, "style": "sway",  "level": -12}
+      {"name": "hook",  "start": 0,     "end": 5.57,  "style": "tutti", "level": -17},
+      {"name": "story", "start": 5.57,  "end": 11.53, "style": "light", "level": -18},
+      {"name": "fog",   "start": 21.63, "end": 25.43, "style": "sway",  "level": -19}
     ],
     "hits": [25.73],                                    // brass stab + timpani (a hammer blow, a landing)
     "dips": [[5.0, 5.6, -3.0]]                          // music rides under quiet sentence-final words
@@ -34,8 +34,8 @@ Needs numpy and scipy.
     "seed": 1870,
     "cues": [
       {"t": 0,    "gen": "bed_day",       "args": {"dur": 21.6, "river": 0.7}, "naive": -30, "kind": "bed", "desc": "river air"},
-      {"f": 24,   "gen": "steam_whistle", "args": {"dur": 1.4, "notes": [53, 57, 60]}, "naive": -5, "pan": 0.3, "dist": 20, "desc": "the Lee"},
-      {"t": 11.8, "gen": "telegraph_key", "args": {"dur": 2.2, "wpm": 20}, "naive": -10, "desc": "the operator keys the bulletin"}
+      {"f": 24,   "gen": "steam_whistle", "args": {"dur": 1.4, "notes": [53, 57, 60]}, "naive": -8, "pan": 0.3, "dist": 20, "desc": "the Lee"},
+      {"t": 11.8, "gen": "telegraph_key", "args": {"dur": 2.2, "wpm": 20}, "naive": -13, "desc": "the operator keys the bulletin"}
     ]
   }
 }
@@ -44,11 +44,12 @@ Needs numpy and scipy.
 **Styles** (`score.py`): `tutti` full band with a whistling crowd, `march`, `light`, `vamp` (no melody), `whistle`
 (one whistler, then the crowd joins), `tension` (dominant pedal, chromatic climb, roll, dead stop at the end),
 `silence`, `sway` (warm pad, soft brass, vibes), `waltz` (music box, 3/4), `soft` (golden, quiet), `swing`
-(lazy, vibes and brushes), `pad`. `level` = the music's loudness in LU under the voice in that section (−14 loud,
-−18 quiet); the music is also ducked 3 dB under every spoken word and 5 dB under every event.
+(lazy, vibes and brushes), `pad`. `level` = the music's loudness in LU under the voice in that section (−16 loud,
+−20 quiet; a section louder than −14 is counted in `loudness.json` as `sections_too_loud`); the music is also ducked 3 dB under every spoken word and 5 dB under every event.
 
 **Cues** (`cues.py`): `naive` = the event's loudness in LU relative to the voice stem (0 = as loud as the voice;
 an event is placed at exactly that level and the music ducks 5 dB under it for its length; beds are not reduced).
+Events sit at −6 to −14; one louder than the voice minus 4 LU is counted in `loudness.json` as `events_too_loud`.
 `dist` in metres adds the camera-distance loss, low-pass and reverb. The cue sheet's `over music` column gives every
 event against the music at its moment, and `loudness.json` counts the events under the music. Generators: beds `bed_day`, `bed_golden`, `bed_night`, `bed_water`, `bed_town`; crowds
 `murmur`, `cheer`, `oofs`, `whoas`, `groans`, `scuffle`, `footsteps`; things `steam_whistle`, `bell`, `paddle_churn`,

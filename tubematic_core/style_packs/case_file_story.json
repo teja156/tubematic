@@ -126,5 +126,15 @@
       "key",
       "goldbar"
     ]
+  },
+  "sound": {
+    "events": [
+      {
+        "path": "caseFile.beats[]",
+        "frame": "start",
+        "offset": 0,
+        "role": "scene_change"
+      }
+    ]
   }
 }

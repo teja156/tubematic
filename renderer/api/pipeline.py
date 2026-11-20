@@ -184,6 +184,10 @@ SETTINGS_SPEC = {
     # switch the mark off. The render gateway sends it with each claim and the
     # renderer passes it to the composition as a prop.
     "watermark_enabled":      ("bool",      "true"),
+    # Sound effects mixed under the narration at submit_render (TMDEV-261). On
+    # by default, upgrades included. mcp/server.py::_sound_block holds its own
+    # copy of the default ("true"): the MCP server does not read this spec.
+    "sound_effects_enabled":  ("bool",      "true"),
     # Publishing to social platforms via postforme.dev (TMDEV-83). Off by
     # default — an install with no postforme account must behave exactly as it
     # did before the feature existed, with VIDEO_APPROVED reading as terminal.

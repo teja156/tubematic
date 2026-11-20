@@ -161,6 +161,7 @@ uncompressed tar, streamed so that neither side holds a whole job in memory.
 | `images/**` | The video has generated images |
 | `cartoon/source.json` | A Cartoon 3D video: the fingerprint of the source `submit_render` queued |
 | `cartoon/audio/mix/mix.wav` | A Cartoon 3D soundtrack at least as new as `audio.mp3` |
+| `sound/mix.wav` | A [sound-effects mix](09-remotion-project.md#sound-effects) at least as new as `audio.mp3` |
 | `mascot.js` | A mascot video: the pinned version's drawing code |
 | `scenes/<video_id>/**` | The video's generated scene tree |
 | `scenes/_flat/<name>.tsx` | Each legacy flat generated scene the scene-config names |
@@ -175,7 +176,8 @@ The renderer unpacks the bundle (`_download_bundle`) into its own job directory,
 refuses a member whose name is absolute, holds `..`, is not listed above, or is not a regular file.
 
 Remotion serves assets from `public/`, so the renderer copies the job into
-`/app/remotion/public/<video_id>/` (`_stage`), skipping symlinks inside `images/`. The built-in
+`/app/remotion/public/<video_id>/` (`_stage`), skipping symlinks inside `images/`. A
+`sound/mix.wav` at least as new as `audio.mp3` is staged as `soundtrack.wav`. The built-in
 renderer ignores the bundle's scenes and compiles the shared `src/scenes/generated/` volume the
 agent writes. A remote renderer
 [stages them from the bundle](20-gpu-and-remote-renderers.md#scenes-on-a-remote-renderer). The same
@@ -201,7 +203,8 @@ npx remotion render Composition /tmp/tubematic-render/<video_id>/output.mp4 \
     --browser-executable-path /usr/bin/chromium
 ```
 
-- The paths are `/public/<video_id>/scene-config.json`, `timeline.json` and `audio.mp3`. A mascot
+- The paths are `/public/<video_id>/scene-config.json`, `timeline.json` and `audio.mp3`, or
+  `soundtrack.wav` in place of `audio.mp3` when a sound-effects mix was staged. A mascot
   video also gets `mascotPath`, pointing at the staged `mascot.js`.
 - `watermark` is the `watermark_enabled` setting. It is a render prop because the agent writes
   `scene-config.json` ([Watermark](09-remotion-project.md#watermark)).

@@ -210,7 +210,17 @@ The music volume callback receives a frame relative to the music's own sequence.
 `fadeOutFrames` produces `NaN`. Supply both.
 
 A renderer stages `audio.mp3`, `timeline.json`, `scene-config.json`, `images/` and the mascot's code
-for a job (`render_agent.py::_stage`). It stages no music or SFX file, and no MCP tool creates one.
+for a job (`render_agent.py::_stage`). No MCP tool writes a `music` or `sfx` file for these keys.
+
+### Sound effects
+
+Sound effects reach a video as one finished track, mixed before the render. At `submit_render` the
+MCP server mixes bank sounds under the voice into `<job>/sound/mix.wav`
+([Sound effects](10-scene-authoring.md#sound-effects) says which sounds and when). `_stage` copies
+that file to `public/<id>/soundtrack.wav` while it is at least as new as `audio.mp3`, and the
+renderer passes it as `audioPath`, so the voiceover `<Audio>` plays the mix. Without a fresh mix,
+`audioPath` names `audio.mp3`. A video voiced again after its submit therefore renders with the voice
+alone until its next submit mixes it again. `CompositionBuilder` has no code for sound effects.
 
 ## Captions
 

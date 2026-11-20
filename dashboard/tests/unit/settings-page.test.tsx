@@ -35,6 +35,7 @@ const MOCK_SETTINGS: Settings = {
   render_timeout_secs: 2400,
   render_stall_timeout_secs: 600,
   watermark_enabled: true,
+  sound_effects_enabled: true,
   max_concurrent_agent_sessions: 3,
   agent_session_timeout_secs: 5400,
   elevenlabs_api_key: "••••••••4f2a",
@@ -1020,6 +1021,28 @@ describe("SettingsPage", () => {
       expect.objectContaining({
         method: "POST",
         body: JSON.stringify({ watermark_enabled: false }),
+      }),
+    );
+  });
+
+  it("switching sound effects off patches sound_effects_enabled", async () => {
+    const fetchMock = vi.mocked(fetch);
+    render(<SettingsPage />);
+    await waitFor(() => screen.getByTestId("tab-rendering"));
+    await openTab("rendering");
+    await waitFor(() => screen.getByTestId("toggle-sound-effects"));
+
+    const toggle = screen.getByTestId("toggle-sound-effects");
+    expect(toggle.textContent).toBe("ON");
+    fireEvent.click(toggle);
+    expect(toggle.textContent).toBe("OFF");
+
+    await flushSaves();
+    expect(fetchMock).toHaveBeenCalledWith(
+      expect.stringContaining("/settings"),
+      expect.objectContaining({
+        method: "POST",
+        body: JSON.stringify({ sound_effects_enabled: false }),
       }),
     );
   });

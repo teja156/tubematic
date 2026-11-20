@@ -379,5 +379,15 @@
       "flash",
       "push"
     ]
+  },
+  "sound": {
+    "events": [
+      {
+        "path": "flatVector.shots[]",
+        "frame": "start",
+        "offset": 0,
+        "role": "scene_change"
+      }
+    ]
   }
 }

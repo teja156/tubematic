@@ -976,6 +976,10 @@ def create_gateway_app(db_path, jobs_dir, output_dir, secrets_dir=None, remotion
             # a re-voiced video makes an older mix stale: the voice alone is muxed then
             if _is_plain_file(mix) and mix.stat().st_mtime >= audio.stat().st_mtime:
                 members.append(("/".join(CARTOON_MIX), mix))
+            # the sound-effects mix submit_render made (TMDEV-261), on the same rule
+            effects = tjobs.join_below(job, *tjobs.SOUNDTRACK)
+            if _is_plain_file(effects) and effects.stat().st_mtime >= audio.stat().st_mtime:
+                members.append(("/".join(tjobs.SOUNDTRACK), effects))
             if video["mascot_id"]:
                 try:
                     members.append((MASCOT_MEMBER, mascot_code(video).encode("utf-8")))

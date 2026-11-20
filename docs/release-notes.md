@@ -21,6 +21,10 @@ To move an install to a newer version, follow [Upgrading](user-guide/07-upgradin
    [rollback policy](https://docs.tubematic.ai/user-guide/upgrading#rollback-policy). Videos in an
    external style cannot be finished on 2.3.x; switch them to another style first, or finish them
    before you go back.
+3. Videos now get sound effects, and the setting is on after you upgrade. Every video you submit
+   for rendering from then on has them, including revisions of older videos. To keep your videos as
+   they were, turn off **Sound effects** on **Settings → Rendering** before your agent submits the
+   next one.
 
 ### Added
 
@@ -46,6 +50,18 @@ To move an install to a newer version, follow [Upgrading](user-guide/07-upgradin
 - `/tubematic-install-style` in Claude Code and OpenCode stages a style from a folder, a zip, a git
   repository or the gallery, reads its code, writes its opinion onto the install screen and gives you
   the link. Only you can install it there.
+- Sound effects. Every video gets quiet sound effects under its narration: a soft sound at each
+  change of scene and each insert scene, and a short chime on the last word. Night Signal, Paper
+  Diorama and Format Packs also sound their own motion, such as a stamp landing, a message arriving
+  or a tick appearing. Most effects sit under the voice, the strongest (a payoff hit, a stamp) about
+  as loud as its stressed words, and the voice is never made quieter.
+  The sounds are made on your machine from a built-in sound bank and cost nothing. Turn them off
+  with **Sound effects** on **Settings → Rendering**. Cartoon 3D and Low-Poly Skit keep the
+  soundtrack their agent writes.
+  [Sound effects](https://docs.tubematic.ai/user-guide/visual-styles-and-mascots#sound-effects)
+  describes them.
+- An external style can name which of the built-in sounds its own motion makes, and
+  `/tubematic-create-style` sets this up for the styles it builds. A style cannot carry sound files.
 
 ### Changed
 
@@ -58,6 +74,10 @@ To move an install to a newer version, follow [Upgrading](user-guide/07-upgradin
   approvals.
   [Domain instructions](https://docs.tubematic.ai/user-guide/using-tubematic#domain-instructions)
   describes it.
+- Cartoon 3D and Low-Poly Skit soundtracks are quieter under the narration. Their sound effects
+  could land as loud as the voice or louder, and the music could sit close to it. The agent now keeps
+  effects well under the voice and the music lower, and fixes a soundtrack whose effects or music
+  come out too loud before it submits the video.
 
 ## v2.3.1
 

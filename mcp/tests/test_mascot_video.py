@@ -504,7 +504,7 @@ def test_submit_render_refuses_a_mascot_video_without_cues_and_queues_one_with(d
     out = server.submit_render(VID)
     assert out["error"] == "mascot_cues_missing" and _col("status") == "VOICE_READY"
     _job_files(config=_config(CUES))
-    assert server.submit_render(VID) == {"status": "queued", "video_id": VID}
+    assert server.submit_render(VID) == {"status": "queued", "video_id": VID, "sound": {"ok": False, "reason": "not mixed in tests"}}
 
 
 # ── the text audit's mascot warning ─────────────────────────────────────────

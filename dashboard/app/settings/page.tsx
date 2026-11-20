@@ -1264,6 +1264,30 @@ function SettingsBody() {
         </button>
       </Row>
       <Row
+        label="Sound effects"
+        note="Mix short sound effects under the narration: a sound on scene changes, inserts and the ending, and on the moments a style marks (a pop, a stamp, a message arriving). Applies to videos submitted for rendering after saving. Cartoon 3D and Low-Poly Skit keep the soundtrack their agent writes."
+      >
+        <SaveStatus status={statuses.get("sound_effects_enabled")} testId="status-toggle-sound-effects" />
+        <button
+          data-testid="toggle-sound-effects"
+          onClick={() => choose("sound_effects_enabled", !val("sound_effects_enabled"))}
+          style={{
+            fontFamily: "var(--mono)",
+            fontSize: 11,
+            fontWeight: 700,
+            letterSpacing: "0.06em",
+            padding: "7px 16px",
+            border: `1px solid ${val("sound_effects_enabled") ? "var(--green)" : "var(--border)"}`,
+            background: val("sound_effects_enabled") ? "rgba(74,222,128,0.1)" : "var(--panel)",
+            color: val("sound_effects_enabled") ? "var(--green)" : "var(--mute)",
+            cursor: "pointer",
+            transition: "all .15s",
+          }}
+        >
+          {val("sound_effects_enabled") ? "ON" : "OFF"}
+        </button>
+      </Row>
+      <Row
         label="Default mascot (experimental)"
         note="The mascot new videos start with, unless their domain has its own. Off by default. A video only gets one while the GPU is working, and never on Cartoon 3D. Draw and approve mascots on the Profiles tab."
       >

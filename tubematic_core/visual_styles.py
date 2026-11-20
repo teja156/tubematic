@@ -34,6 +34,7 @@ import pathlib
 import re
 
 from . import inserts as tinserts
+from . import sound as tsound
 
 PACKS_DIR = pathlib.Path(__file__).resolve().parent / "style_packs"
 
@@ -266,6 +267,11 @@ def _check_pack(path: pathlib.Path, data) -> dict:
     # by its renderer.
     if "pictures" in data:
         _check_pictures(data, fail)
+    # Optional (TMDEV-261): the style's sound-effect events and palette (tubematic_core/sound.py).
+    if "sound" in data:
+        if data.get("renderer") == "cartoon_3d":
+            fail("sound is for scene styles: a 3D world style writes its whole soundtrack with cartoon_soundtrack")
+        tsound.check_sound(data["sound"], fail)
     if "mascot" in data and not isinstance(data["mascot"], bool):
         fail("mascot, when present, must be true or false")
     if data.get("mascot") is False and not (isinstance(messages.get("mascot"), str) and messages["mascot"].strip()):

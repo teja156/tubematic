@@ -164,7 +164,8 @@ music sections by mood with spans in seconds, hits on the impacts, dips under qu
 cues on the frames of what the picture shows. For this style: a low boom on every footstep (the `footfalls()`
 frames), a hit sound on every burst, a short silence in the music for a deadpan beat, and a bed of the place
 under each section. Call `cartoon_soundtrack(video_id, spec)`; read its `cues` sheet and `loudness`; fix a
-refused cue by name. The render muxes the mix in place of the bare voice. Calling it again replaces the mix.
+refused cue by name. The voice leads: hand the video over with
+`loudness.events_under_music` and `loudness.events_too_loud` at 0 and `loudness.sections_too_loud` empty. The render muxes the mix in place of the bare voice. Calling it again replaces the mix.
 
 ## Step 6: validate and submit
 

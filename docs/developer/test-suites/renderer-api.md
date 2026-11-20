@@ -747,7 +747,8 @@ one certificate test serve the app over real TLS on 127.0.0.1 and talk to it ove
   lost gets the same video and claim id again, and two claims racing from one renderer cannot both
   win.
 - The bundle is one uncompressed tar streamed in chunks. It holds no symlink, the Cartoon 3D mix
-  only when it is not older than the voice, and `mascot.js` for a mascot video only. An
+  and the sound-effects mix (`sound/mix.wav`) only when each is not older than the voice, and
+  `mascot.js` for a mascot video only. An
   external-style video's bundle holds its `style-source.json` and the one package that record
   names, a record that names no external style makes the bundle unavailable, and a built-in style's
   bundle holds no package.
@@ -803,6 +804,9 @@ path. One test runs enrollment and a heartbeat over real TLS.
   needs an upgrade or is disabled keeps sending heartbeats and claims nothing.
 - The timeouts and the watermark come from the claim and are not read from the agent-written
   `scene-config.json`. Only a mascot video gets its pinned version's code and the `mascotPath` prop.
+- A sound-effects mix at least as new as the voice is staged as `soundtrack.wav` and becomes
+  `audioPath`. A mix older than the voice (the video was voiced again after its submit) is left out
+  and the render plays `audio.mp3`, since its cues belong to the earlier narration.
 - Each ending is reported with the text of the video's comment: Remotion's error,
   `Render stalled: no progress for …`, `Render timed out after …s`, or
   `The renderer hit an error: …`. The job directory and the staged public files are removed after

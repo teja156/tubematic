@@ -109,5 +109,15 @@
       "blue",
       "gold"
     ]
+  },
+  "sound": {
+    "events": [
+      {
+        "path": "underTheHood.plates[]",
+        "frame": "start",
+        "offset": 0,
+        "role": "scene_change"
+      }
+    ]
   }
 }

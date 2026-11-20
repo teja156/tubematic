@@ -73,5 +73,20 @@
   "licence": "MIT",
   "scene_api": 1,
   "props_key": "card"
+ },
+ "sound": {
+  "events": [
+   {
+    "path": "card.lineAt[]",
+    "offset": 3,
+    "role": "label"
+   }
+  ],
+  "palette": {
+   "label": {
+    "id": "pro_pop/tink",
+    "align": "onset"
+   }
+  }
  }
 }

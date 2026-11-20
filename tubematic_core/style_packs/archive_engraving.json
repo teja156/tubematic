@@ -123,5 +123,15 @@
       "chart": "Illustration",
       "document": "Recreation"
     }
+  },
+  "sound": {
+    "events": [
+      {
+        "path": "archive.beats[]",
+        "frame": "start",
+        "offset": 0,
+        "role": "scene_change"
+      }
+    ]
   }
 }

@@ -46,6 +46,7 @@ import ssl
 import stat
 import tarfile
 import threading
+import time
 import unittest.mock as mock
 
 import httpx
@@ -563,13 +564,39 @@ def test_a_delayed_heartbeat_for_claim_a_never_stops_or_extends_claim_b(env, rec
     assert jobs["b"].stopped is False and env.video()["render_lease_until"] > "2026"
 
 
+def test_a_fresh_sound_effects_mix_plays_in_place_of_the_voice(env):
+    # TMDEV-261: submit_render's sound/mix.wav is shipped, staged beside the voice and passed as the
+    # composition's audio; one older than the voice (a re-voice since) is left out and the voice plays
+    job = env.seed()
+    (job / "sound").mkdir()
+    (job / "sound" / "mix.wav").write_bytes(b"MIX")
+    os.utime(job / "sound" / "mix.wav", (time.time() + 100, time.time() + 100))
+    env.start()
+    remotion = FakeRemotion()
+    with mock.patch("subprocess.Popen", side_effect=remotion):
+        render_agent._loop_once()
+    assert remotion.props()["audioPath"] == "/public/vid-1/soundtrack.wav"
+
+
+def test_a_stale_sound_effects_mix_is_not_played(env):
+    job = env.seed()
+    (job / "sound").mkdir()
+    (job / "sound" / "mix.wav").write_bytes(b"MIX")
+    os.utime(job / "sound" / "mix.wav", (time.time() - 100, time.time() - 100))
+    env.start()
+    remotion = FakeRemotion()
+    with mock.patch("subprocess.Popen", side_effect=remotion):
+        render_agent._loop_once()
+    assert remotion.props()["audioPath"] == "/public/vid-1/audio.mp3"
+
+
 # ── the bundle's members ──────────────────────────────────────────────────────
 
 @pytest.mark.parametrize("name", [
     "audio.mp3", "timeline.json", "scene-config.json", "mascot.js", "images/a.png", "images/sub/b.png",
     "cartoon/source.json", "cartoon/audio/mix/mix.wav", "scenes/vid-1/Intro.tsx", "scenes/vid-1/sets/street.ts",
     "scenes/_flat/Legacy.tsx", "style-source.json", "styles/ext_dom/components/Main.tsx",
-    "styles/ext_dom/style.json"])
+    "styles/ext_dom/style.json", "sound/mix.wav"])
 def test_the_members_the_gateway_sends_are_accepted(name):
     assert render_agent._bundle_parts(name, "vid-1") == name.split("/")
 
@@ -577,7 +604,8 @@ def test_the_members_the_gateway_sends_are_accepted(name):
 @pytest.mark.parametrize("name", [
     "../escape", "/etc/passwd", "images/../../x", "images/./a.png", "images//a.png", "a\\b", "",
     "images", "scenes/vid-2/Intro.tsx", "scenes/_flat/a/b.tsx", "scenes/_flat/x.ts", "notes.txt",
-    "cartoon/other.json", "styles/ext_dom", "styles/night_signal/a.tsx", "styles/../x/a.tsx"])
+    "cartoon/other.json", "styles/ext_dom", "styles/night_signal/a.tsx", "styles/../x/a.tsx",
+    "sound/cues.md", "sound/other.wav"])
 def test_any_other_member_is_refused(name):
     with pytest.raises(render_agent._BundleRefused):
         render_agent._bundle_parts(name, "vid-1")

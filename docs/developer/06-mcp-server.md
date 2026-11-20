@@ -1341,6 +1341,12 @@ the agent. When it queues an external-style video it records the package's finge
 record when it queues a video in a built-in style, so the renderer never checks a package the video
 does not use.
 
+Once the checks pass it mixes the video's [sound effects](10-scene-authoring.md#sound-effects) into
+`<jobs>/<video_id>/sound/mix.wav` and answers `{"status": "queued", "video_id": …, "sound": …}`.
+`sound` is `{"ok": true, "cues": <count>}`, or `{"ok": false, "reason": …}` when the setting
+`sound_effects_enabled` is off, the style is Cartoon 3D or Low-Poly Skit, or the mix could not be
+built. Sound never refuses a submit: without a mix the video renders with the voice alone.
+
 The readiness check, the record and the status change run under one per-video lock.
 `write_scene_file`, `delete_scene_file`, `write_scene_config` and `cartoon_soundtrack` take the same
 lock, and all four refuse a queued or rendering video with `status_mismatch`. No change to the
@@ -1465,6 +1471,10 @@ voice to −14 LUFS at the video's length (`cartoon-tools/audio/mix.py`, numpy a
 - The music ducks under every spoken word and every effect.
 - The returned cue sheet gives each event's level against the music at its moment.
   `loudness.events_under_music` counts the covered ones, which the skill treats as a fix.
+- `loudness.events_too_loud` counts the events louder than 4 LU under the voice, and
+  `loudness.sections_too_loud` lists the music sections set above -14 LU. The skill treats both as a
+  fix and hands a video over only when both are empty. Its guidance puts events at -6 to -14 and
+  music at -16 to -20.
 - The render muxes the mix when it is newer than the voice.
 
 ---

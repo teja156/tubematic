@@ -398,5 +398,15 @@
         ]
       }
     }
+  },
+  "sound": {
+    "events": [
+      {
+        "path": "beanExplainer.shots[]",
+        "frame": "start",
+        "offset": 0,
+        "role": "scene_change"
+      }
+    ]
   }
 }

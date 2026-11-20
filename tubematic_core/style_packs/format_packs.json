@@ -76,5 +76,52 @@
     ],
     "images_per_video": "0",
     "images": 0
+  },
+  "sound": {
+    "clock": "video",
+    "events": [
+      {
+        "path": "formatPacks.messages[]",
+        "frame": "at",
+        "offset": 4,
+        "role": "message_in",
+        "when": {
+          "from": "them"
+        }
+      },
+      {
+        "path": "formatPacks.messages[]",
+        "frame": "at",
+        "offset": 3,
+        "role": "message_sent",
+        "when": {
+          "from": "me"
+        }
+      },
+      {
+        "path": "formatPacks.marks[]",
+        "frame": "at",
+        "offset": 4,
+        "role": "mark"
+      },
+      {
+        "path": "formatPacks.items[]",
+        "frame": "at",
+        "offset": 3,
+        "role": "pop_in"
+      },
+      {
+        "path": "formatPacks.options[]",
+        "frame": "at",
+        "offset": 3,
+        "role": "pop_in"
+      },
+      {
+        "path": "formatPacks",
+        "frame": "lockAt",
+        "offset": 4,
+        "role": "check"
+      }
+    ]
   }
 }

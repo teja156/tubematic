@@ -50,7 +50,25 @@ python -m pytest onboard/tests
 python -m pytest scripts/tests
 python -m pytest vqa/tests
 python -m pytest renderer/remotion/cartoon-tools/audio/tests   # skips without numpy and scipy
+python -m pytest renderer/remotion/sound-tools/tests           # skips without the earshot bank
 ```
+
+### Sound effects engine
+
+`renderer/remotion/sound-tools/tests` and the bank check in `tubematic_core/tests/test_sound.py`
+need the earshot bank, which the image installs at build time. To run them on your checkout:
+
+```bash
+pip install -r renderer/remotion/sound-tools/requirements.txt
+pip install --no-deps -r renderer/remotion/sound-tools/earshot.txt
+```
+
+`earshot.txt` names one commit of the bank's GitHub repository with the archive's sha256, and the
+image and CI install the same line. Never run `pip install earshot`: the PyPI package of that name
+is a different project. `--no-deps` keeps out the bank's optional audio-description models, which
+pull in torch and which Tubematic does not use. After you move the pin, run
+`python3 renderer/remotion/sound-tools/gen_refs.py` to rewrite `tubematic_core/sfx_bank_ids.json`
+and the create-style skill's `reference/sounds.md`; the bank check fails until both match the bank.
 
 Run each suite in its own `pytest` invocation. Several suite directories import as a top-level
 package named `tests` (`scripts/tests` and `renderer/api/tests` both do), and others share test

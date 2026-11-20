@@ -314,7 +314,7 @@ def test_revision_loop_end_to_end(job_db, scene_dirs, looked):
                           "startFrame": 0, "durationInFrames": 300}]}
     assert "error" not in server.write_scene_config("vid_1", config)
     result = server.submit_render("vid_1")
-    assert result == {"status": "queued", "video_id": "vid_1"}
+    assert result == {"status": "queued", "video_id": "vid_1", "sound": {"ok": False, "reason": "not mixed in tests"}}
 
 
 # ── Debug surface ─────────────────────────────────────────────────────────

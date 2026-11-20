@@ -131,7 +131,7 @@ def test_submit_render_holds_the_source_lock_from_the_gate_to_the_queue(job_db, 
         outcome["write"] = server.write_scene_file("vid-a", "story.ts", "export const TOTAL = 2;")
     writer = threading.Thread(target=write)
     writer.start()
-    assert server.submit_render("vid-a") == {"status": "queued", "video_id": "vid-a"}
+    assert server.submit_render("vid-a") == {"status": "queued", "video_id": "vid-a", "sound": {"ok": False, "reason": "not mixed in tests"}}
     writer.join(5)
     assert outcome["write"]["error"] == "status_mismatch" and outcome["write"]["current_status"] == "RENDER_QUEUED"
     assert (scenes / "vid-a" / "story.ts").read_text() == "export const TOTAL = 100;"

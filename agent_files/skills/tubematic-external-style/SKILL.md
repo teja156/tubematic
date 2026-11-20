@@ -68,6 +68,8 @@ scene props, and a guide written by its author. This skill is the workflow; the 
    has been looked at.
 5. `submit_render(video_id)`. It refuses with `style_unavailable` when the package is broken or was changed on
    disk: say so in a comment and stop, since only a person can fix the package. Do not poll after it queues.
+   It also mixes the sound effects (the package's `sound` block plus scene changes and the ending); its
+   `sound` answer says whether they were mixed. Nothing for you to write.
 6. `add_comment` with the scene table (sentence → what is on screen) and what you fixed after looking.
 
 ## Step 2: a 3D world style (`renderer` is `cartoon_3d`)

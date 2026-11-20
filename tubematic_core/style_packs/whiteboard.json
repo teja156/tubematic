@@ -124,5 +124,15 @@
       "warning",
       "wifi"
     ]
+  },
+  "sound": {
+    "events": [
+      {
+        "path": "whiteboard.regions[]",
+        "frame": "startFrame",
+        "offset": 0,
+        "role": "scene_change"
+      }
+    ]
   }
 }

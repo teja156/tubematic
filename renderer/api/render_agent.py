@@ -236,17 +236,23 @@ def _cartoon_chunks(total_frames: int, size: int = CARTOON_CHUNK_FRAMES) -> list
     return [(a, (starts[i + 1] - 1) if i + 1 < len(starts) else total_frames - 1) for i, a in enumerate(starts)]
 
 
-def _soundtrack_for(job_dir: Path, voice_path: Path) -> Path:
-    """The audio to mux: the synthesised mix when it exists and is at least as
-    new as the voice (a re-voiced video makes an older mix stale), else the voice."""
+def _fresh_mix(job_dir: Path, parts: tuple, voice_path: Path) -> Path | None:
+    """A mix under the job when it exists and is at least as new as the voice
+    (a re-voiced video makes an older mix stale), else None."""
     try:
         # join_below refuses a symlink in any component on the way
-        mix = tjobs.join_below(job_dir, *CARTOON_MIX)
+        mix = tjobs.join_below(job_dir, *parts)
         if mix.is_file() and not mix.is_symlink() and mix.stat().st_mtime >= voice_path.stat().st_mtime:
             return mix
     except (OSError, tjobs.UnsafePath):
         pass
-    return voice_path
+    return None
+
+
+def _soundtrack_for(job_dir: Path, voice_path: Path) -> Path:
+    """The audio to mux: the synthesised mix when it exists and is at least as
+    new as the voice (a re-voiced video makes an older mix stale), else the voice."""
+    return _fresh_mix(job_dir, CARTOON_MIX, voice_path) or voice_path
 
 
 def _cartoon_source_error(video_id: str, job_dir: Path) -> str | None:
@@ -1387,7 +1393,9 @@ def _start_heartbeat_thread() -> threading.Thread:
 
 FLAT_SCENES = "_flat"
 _BUNDLE_FILES = {tjobs.AUDIO, tjobs.TIMELINE, tjobs.SCENE_CONFIG, MASCOT_CODE,
-                 "/".join(CARTOON_SOURCE), "/".join(CARTOON_MIX), tjobs.STYLE_SOURCE}
+                 "/".join(CARTOON_SOURCE), "/".join(CARTOON_MIX), tjobs.STYLE_SOURCE, "/".join(tjobs.SOUNDTRACK)}
+# The sound-effects mix (TMDEV-261), staged beside the voice and played in its place.
+SOUNDTRACK_STAGED = "soundtrack.wav"
 
 
 def _bundle_parts(name, video_id: str) -> list:
@@ -1513,6 +1521,9 @@ def _stage(job: _Job, work: Path, public: Path) -> None:
                         ignore=tjobs.ignore_symlinks)
     if (work / MASCOT_CODE).is_file():
         shutil.copy(work / MASCOT_CODE, public / MASCOT_CODE)
+    mix = _fresh_mix(work, tjobs.SOUNDTRACK, work / tjobs.AUDIO)
+    if mix:
+        shutil.copy(mix, public / SOUNDTRACK_STAGED)
     if _is_builtin():
         return   # renders compile the shared generated tree, as they always did
     scenes = work / "scenes"
@@ -1611,7 +1622,9 @@ def _render(job: _Job, claim: dict, work: Path, public: Path) -> dict:
     render_props = {
         "sceneConfigPath": f"/public/{video_id}/scene-config.json",
         "timelinePath": f"/public/{video_id}/timeline.json",
-        "audioPath": f"/public/{video_id}/audio.mp3",
+        # the voice with its sound effects mixed under it when submit_render made that mix (TMDEV-261)
+        "audioPath": f"/public/{video_id}/"
+                     + (SOUNDTRACK_STAGED if (public / SOUNDTRACK_STAGED).is_file() else tjobs.AUDIO),
         # From the settings table (through the claim), never from
         # scene-config.json: the agent authors that file, and the watermark
         # must not be the agent's to drop.

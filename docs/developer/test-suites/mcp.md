@@ -16,7 +16,8 @@ another reason passes it, because `create_video` refuses such a topic with no an
 
 `conftest.py` provides `through_mcp`, which calls a tool over a real in-memory FastMCP client. Use
 it when a test is about what the middleware sees or logs, because only that path wraps the return
-value as production does. [The MCP Server](../06-mcp-server.md) describes each tool.
+value as production does. Its autouse `no_sound_mix` fixture stands in for `submit_render`'s sound
+step, so other files' submits run no ffmpeg or engine; `test_sound.py` restores the real one. [The MCP Server](../06-mcp-server.md) describes each tool.
 
 ## Videos and pipeline state
 
@@ -1745,6 +1746,28 @@ Covers `submit_render` for an ordinary video ([`submit_render`](../06-mcp-server
 - A status change between the check and the `UPDATE` loses.
 
 Trap: like `test_write_scene_config.py`, this file takes no scene-work claim. Keep it that way.
+
+### `test_sound.py`
+
+Covers `mcp/sound.py` and the sound step of `submit_render`
+([Sound effects](../10-scene-authoring.md#sound-effects)). A stand-in engine writes the mix and a
+stand-in ffmpeg copies its input, so the suite needs neither; the real engine is covered by
+[sound-tools.md](sound-tools.md).
+
+- With no settings row, effects are on and the mix is published at `sound/mix.wav`, with the
+  scene-change and ending cues, and no working file left behind.
+- `sound_effects_enabled` off removes the mix and says why.
+- A failed engine run leaves the voice alone, removes the older mix and says why.
+- Cartoon 3D keeps the soundtrack its agent wrote, and gets no mix.
+- The style pack's `sound` block supplies event cues with that style's own sounds.
+- `submit_render` answers with the sound result and queues the video.
+- A submit that waited on the source lock behind one that queued the video answers `status_mismatch`
+  and leaves the mix alone, since a renderer may already be bundling it.
+- A scene-config whose fields have the wrong kind, that is not an object, or that holds a number too
+  large for a float (JSON's `1e309` reads as infinity), falls back to the voice alone with the reason.
+
+Trap: a mix that cannot be built must never refuse a submit, and must never leave an older mix in
+place, because its cues may belong to scenes that were rewritten since.
 
 ## Cartoon 3D
 

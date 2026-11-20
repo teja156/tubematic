@@ -181,5 +181,96 @@
       "red",
       "hole"
     ]
+  },
+  "sound": {
+    "clock": "video",
+    "events": [
+      {
+        "path": "nightSignal.scenes[]",
+        "frame": "start",
+        "offset": 0,
+        "role": "glitch_cut",
+        "when": {
+          "cut": [
+            "glitch",
+            null
+          ]
+        }
+      },
+      {
+        "path": "nightSignal.scenes[].items[]",
+        "frame": "at",
+        "offset": 3,
+        "role": "pop_in"
+      },
+      {
+        "path": "nightSignal.scenes[].items[]",
+        "frame": "redAt",
+        "offset": 0,
+        "role": "threat"
+      },
+      {
+        "path": "nightSignal.scenes[].items[].to",
+        "frame": "at",
+        "offset": 9,
+        "role": "step"
+      },
+      {
+        "path": "nightSignal.scenes[].connector",
+        "frame": "at",
+        "offset": 7,
+        "role": "connector"
+      },
+      {
+        "path": "nightSignal.scenes[].bubble",
+        "frame": "at",
+        "offset": 3,
+        "role": "bubble"
+      },
+      {
+        "path": "nightSignal.scenes[].mark",
+        "frame": "at",
+        "offset": 6,
+        "role": "check",
+        "when": {
+          "kind": "check"
+        }
+      },
+      {
+        "path": "nightSignal.scenes[].mark",
+        "frame": "at",
+        "offset": 6,
+        "role": "cross",
+        "when": {
+          "kind": "cross"
+        }
+      },
+      {
+        "path": "nightSignal.scenes[]",
+        "frame": "slashAt",
+        "offset": 3,
+        "role": "payoff_hit",
+        "when": {
+          "kind": "rule"
+        }
+      }
+    ],
+    "palette": {
+      "glitch_cut": {
+        "id": [
+          "glitch/chirp",
+          "glitch/hit",
+          "glitch/mid"
+        ],
+        "align": "peak",
+        "gain_db": 0
+      },
+      "pop_in": {
+        "id": "pro_pop_in/round",
+        "align": "onset",
+        "gain_db": -1
+      },
+      "ending": null
+    }
   }
 }

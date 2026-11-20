@@ -5,7 +5,7 @@
 #     "tempo": 120, "key": "Bb", "seed": 1870,
 #     "theme": [[bar, beat, lenQuarters, midi], ...],        optional: own tune in Bb (bar 1..n); default = the kit tune
 #     "chords": {"1": ["Bb","Bb","Bb","Bb"], "2": [...]},    optional: chords per bar in Bb (transposed with the key)
-#     "sections": [ {"name": "hook", "start": 0.0, "end": 4.3, "style": "tutti", "level": -9.5}, ... ],
+#     "sections": [ {"name": "hook", "start": 0.0, "end": 4.3, "style": "tutti", "level": -17}, ... ],
 #     "hits": [12.4, 13.1],                                   optional: brass stab + timpani on these times
 #     "dips": [[3.65, 4.30, -3.0]],                           optional: music rides (start, end, dB) for sentence ends
 #     "end_fade": 0.4                                         optional: seconds of fade before the end
@@ -16,7 +16,7 @@
 #   top), turn (a low dry timpani/brass knock; "step" semitones up), reveal (soft timpani, vibes chord, cymbal
 #   swell), chime (the final chord: vibes, glock, soft brass, rings).
 # Chicago additions: the creep style, hit kinds, silence sections gated to true silence.
-# `level` is the section's music loudness in LU relative to the voice (after ducking); default -10.
+# `level` is the section's music loudness in LU relative to the voice (after ducking); default -18.
 import numpy as np
 from dsp import ns, rng
 import instruments as I
@@ -305,5 +305,5 @@ def sections(spec, dur):
     """[(name, start, end, level LU rel voice)] with silence sections kept (level ignored)"""
     out = []
     for i, s in enumerate(spec.get("sections", [])):
-        out.append((s.get("name", f"s{i}"), float(s["start"]), float(min(s["end"], dur)), float(s.get("level", -10.0)), s.get("style", "march")))
+        out.append((s.get("name", f"s{i}"), float(s["start"]), float(min(s["end"], dur)), float(s.get("level", -18.0)), s.get("style", "march")))
     return out

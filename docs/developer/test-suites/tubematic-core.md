@@ -225,6 +225,10 @@ data folder:
   and an unreadable record approves nothing. `check_folder` checks a staged package that is not
   installed.
 
+- A package's `sound` block loads when its event paths start at the package's `props_key` and its
+  palette names bank sounds. A path into another style's props, or a sound file in the palette, makes
+  the package unavailable with the reason.
+
 Trap: a package comes from outside the release, so the loader never raises. A broken built-in pack
 stops the process at start-up; a broken package must leave every other style working.
 
@@ -383,6 +387,47 @@ Covers `tubematic_core/inserts.py`: the rules a script's insert marks are held t
 
 Trap: length is only a warning here, because a segment's real length is known only once it is
 voiced; `mcp/inserts.py` measures it on the timeline when the scenes are written.
+
+### `test_sound.py`
+
+Covers `tubematic_core/sound.py`, the cue model every style shares
+([Sound effects](../10-scene-authoring.md#sound-effects)), and the `sound` blocks of the built-in
+packs.
+
+- Night Signal, Paper Diorama and a mixed-scenes video with an insert (the three videos of the
+  listening test) reproduce the hand-made cue sheets the owner approved by ear
+  (`fixtures/sound/spike-cues.json`), apart from a short list of named deviations the general rules
+  cause. A new deviation fails, so a change in what a video sounds like is a decision. One deviation
+  corrects the hand-made sheet: an insert's sounds sit in the middle of its transitions, which run
+  just outside its window, where the sheet had put them inside it.
+- The ending sounds on the last spoken word, and a palette can silence it.
+- Every event offset stays inside the animation it sounds, read from each component's timing
+  (Night Signal's fixture, Paper Diorama's `contract.ts`, Format Packs' fixture). A sound that lands
+  after its motion has ended reads as a mistake.
+- Every event path of every built-in pack reaches its frame field in that style's example configs
+  (the authoring skills' `reference/example*.json` and the fixtures). A mistyped path yields no cue
+  and no error, so only this check catches it.
+- A malformed block is refused with a reason, through the shared pack checker as well: unknown keys,
+  a bad path, an offset out of range, an unknown role, an id outside the bank, a sound file, an
+  out-of-range `gain_db`.
+- A package cannot expand its events past `MAX_CUES`, however long the lists its paths walk, and the
+  walk stops after `MAX_VISITS` list items, over one long list or many short ones, even when no
+  item yields a cue. Events at the cap never crowd out a scene change or the ending, and structural
+  cues never reduce the event cap. A `NaN`
+  or infinite `gain_db` is refused, and a non-finite frame yields no cue: Python's JSON reader accepts
+  both, and `abs(NaN) > 3` is false. A 3D world pack with a `sound` block is refused, because its
+  soundtrack comes whole from `cartoon_soundtrack` and the block would never be heard.
+- Structural cues need no `sound` block; frames count from the scene unless the clock is `video`;
+  `when` with `null` matches an absent field; a list of ids is taken in turn; nothing sounds on
+  frame 0 or at or after the last frame.
+- The spacing rule drops the quieter of two event cues 3 frames apart and never drops or is dropped
+  by a structural cue.
+- Every role has a level and a default sound from the bank.
+- With the earshot bank installed, `sfx_bank_ids.json` and the create-style skill's
+  `reference/sounds.md` match the bank (`gen_refs.py` writes both). Without it this test skips.
+
+Trap: the levels belong to the roles, never to a style. A pack may nudge a role by 3 dB at most, so an
+external package cannot set its own loudness.
 
 ### `test_style_routing.py`
 
