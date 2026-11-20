@@ -16,6 +16,7 @@ for the suite that covers your change, and find the file by its subject heading.
 | `scripts/tests` | The poller and the agent adapters, the release tooling and the CI workflows, the service scripts and the Kasm images | [scripts.md](scripts.md) | `python -m pytest scripts/tests` |
 | `vqa/tests` | The helper scripts of the video quality assessment image | [vqa.md](vqa.md) | `python -m pytest vqa/tests` |
 | `renderer/remotion/cartoon-tools/audio/tests` | The mixing rules of the Cartoon 3D soundtrack engine | [cartoon-audio.md](cartoon-audio.md) | `python -m pytest renderer/remotion/cartoon-tools/audio/tests` |
+| `renderer/remotion/sound-tools/tests` | The sound-effects engine that mixes bank sounds under the voice | [sound-tools.md](sound-tools.md) | `python -m pytest renderer/remotion/sound-tools/tests` |
 | `dashboard/tests/unit` | React components, route handlers and `lib/` helpers, under vitest | [dashboard-unit.md](dashboard-unit.md) | `cd dashboard && npm test` |
 | `dashboard/tests/e2e` | The dashboard in a real browser against a Docker test stack, under Playwright | [dashboard-e2e.md](dashboard-e2e.md) | `cd dashboard && npm run test:e2e` |
 | `renderer/remotion` | Pure helpers of the Remotion project (`*.test.ts` beside the code), under vitest | [renderer-remotion.md](renderer-remotion.md) | `cd renderer/remotion && npm test` |

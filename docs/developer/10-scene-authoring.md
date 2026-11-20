@@ -172,6 +172,7 @@ style.
 | `role` | `main` for a style that carries a whole video, `insert` for one that draws only insert scenes ([Main styles and inserts](#main-styles-and-inserts)) |
 | `inserts` | A main style only: `{host, transition}`, whether it takes insert scenes and how it goes into one |
 | `insert` | An insert style only: `{max_seconds, palettes, props_key, component, review}` |
+| `sound` | Optional. The moments of the style's own motion that make a sound, and which bank sound each role makes ([Sound effects](#sound-effects)) |
 
 The `routing` block lists what the style suits (`best_for`), what it must not get (`avoid_for`),
 one sentence saying what it cannot put on screen at all (`cannot_show`, such as "any picture of a
@@ -523,7 +524,9 @@ package](#installing-a-package)).
   holds a `.tsx` file;
 - no relative import in its code leaves the package folder, and no import names an absolute path.
   The fingerprint covers the folder alone and a remote renderer stages it alone, so a package
-  reaches the rest of the renderer only through `@tubematic/scene-api` and its npm packages.
+  reaches the rest of the renderer only through `@tubematic/scene-api` and its npm packages;
+- every event `path` of its [`sound`](#sound-effects) block starts at its `props_key`. A package
+  names bank sounds only and carries no audio file.
 
 A package that passes is usable only once a person approved it: `~/.tubematic-data/styles/.installed.json` records
 each approved package's fingerprint, and a package with no record, or whose files changed after
@@ -713,6 +716,90 @@ one and install it from the dashboard's **Install from file**, or copy it into
 `~/.tubematic-data/styles/` and approve it with **Review**, to render it beside its built-in twin.
 
 ---
+
+## Sound effects
+
+Every video except Cartoon 3D and Low-Poly Skit gets sound effects under its narration while the
+`sound_effects_enabled` setting is on, which is the default. Those two styles write a whole
+soundtrack of their own with [`cartoon_soundtrack`](06-mcp-server.md#cartoon_soundtrack). The
+sounds come from the earshot bank: 252 sounds stored as synthesis code and rendered when the video
+is submitted, so a release ships no audio files. `tubematic_core/sound.py` decides the cues and
+`renderer/remotion/sound-tools/sfx_mix.py` mixes them
+([Sound effects](09-remotion-project.md#sound-effects) says how the mix reaches the render).
+
+A cue is a frame, a role and a bank sound. Cues come from two places:
+
+- The video's structure, for every style: `scene_change` at each top-level scene after the first,
+  `insert_in` and `insert_out` halfway through an insert's transition, and `ending` on the last
+  spoken word's `endFrame`.
+- The `sound` block of the video's style pack, read from each scene's props, and the `sound` block
+  of each insert's own style, read from the insert's props.
+
+The level belongs to the role. An effect's loudest 50 ms sits the role's level under the voice's
+median speech level, measured in 50 ms windows over the parts louder than -45 dBFS. The levels run
+from -3 dB (`payoff_hit`) to -18 dB (`connector`); `sound.py::ROLES` holds them all and
+`agent_files/skills/tubematic-create-style/reference/sounds.md` lists them beside the bank. A style
+picks the sound for a role and may move it by at most 3 dB, so no style can make an effect loud. The
+voice is never turned down: where voice and effects together pass -1 dBFS, only the excess is
+softened.
+
+Two effects on one motion sound like a mistake, so an event cue within 3 frames of a louder kept one
+is dropped (`SPACING_FRAMES`). Structural cues are never dropped and never drop another. No cue sits
+on frame 0 or at or after `totalFrames`.
+
+### The `sound` block
+
+```json
+"sound": {
+  "clock": "video",
+  "events": [
+    {"path": "nightSignal.scenes[].items[]", "frame": "redAt", "offset": 0, "role": "threat"},
+    {"path": "nightSignal.scenes[]", "frame": "start", "role": "glitch_cut", "when": {"cut": ["glitch", null]}}
+  ],
+  "palette": {"pop_in": {"id": "pro_pop_in/round", "align": "onset", "gain_db": -1}, "ending": null}
+}
+```
+
+| Field | Holds |
+|---|---|
+| `clock` | `scene` (the default) when an event's frame counts from its scene's `startFrame`, `video` when it counts from the video's first frame |
+| `events[].path` | Prop keys joined by dots, read from the scene's `props`. `[]` after a key walks every element of its list |
+| `events[].frame` | The field of the element that holds the frame. Leave it out when the path ends on the frame numbers themselves |
+| `events[].offset` | Frames added to the frame, from -30 to 90, so the sound lands where the motion lands |
+| `events[].role` | One of the roles in `sound.py::ROLES` |
+| `events[].when` | Optional. Field names mapped to a value or a list of values the element must hold. `null` matches a field that is absent |
+| `palette` | Roles mapped to `{id, align, dur, pitch, gain_db}`, or to `null` to silence the role in this style. A role the palette leaves out makes the default sound (`sound.py::DEFAULT_PALETTE`) |
+
+In a palette entry, `id` is a bank sound id or a list of up to four taken in turn, `align` is
+`onset` (the frame is the sound's attack) or `peak` (the frame is its loudest moment), `dur` is a
+length in seconds, `pitch` a note name such as `G4`, and `gain_db` the nudge of at most 3 dB.
+`visual_styles._check_pack` refuses a malformed block through `sound.py::check_sound`, for built-in
+packs, installed packages, the gallery scan and the create-style skill's staging alike. An `id`
+outside `tubematic_core/sfx_bank_ids.json` is refused, which keeps sound files out of packages: a
+package holds code and text that a reviewer can read.
+
+Night Signal, Paper Diorama and Format Packs carry full event blocks. Every other installed main
+style except Process Cast carries one event, a `scene_change` at each of its internal scenes, since
+each of them draws the whole video as one top-level scene. Process Cast has no timed scene list.
+`tubematic_core/tests/test_sound.py` checks every built-in event path against that style's example
+configs.
+
+### Building the mix
+
+`submit_render` calls `mcp/sound.py::build` once its checks pass. It decodes `audio.mp3` to 48 kHz
+stereo with ffmpeg, writes `cues.json`, and runs the engine as a subprocess (`python3 -I`, two
+minutes at most), because no module under `mcp/` may import numpy. The engine renders each cue from
+the bank, cycles three takes of a sound that repeats, and writes `mix.wav` and a readable cue sheet,
+`cues.md`. The folder is built as `sound.new` and swapped in whole, so a failed run never leaves a
+partial mix where the renderer would play it.
+
+A mix that cannot be built never refuses the submit. The video renders with the voice alone, any
+older mix is removed (its cues may belong to scenes rewritten since), and the submit's answer carries
+`"sound": {"ok": false, "reason": …}`.
+
+The engine needs the earshot bank, installed into the image from a pinned GitHub archive
+([Development](17-development.md#sound-effects-engine)), and numba, which makes rendering a
+video's sounds about fifteen times faster.
 
 ## Choosing a treatment
 

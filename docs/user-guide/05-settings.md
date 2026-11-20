@@ -131,6 +131,7 @@ mostly its poses.
 | **Render timeout** | 180 minutes | The longest one render may take, whatever its progress |
 | **Max render retries** | 1 | How many times a render that crashed or timed out is tried again before the video is marked Failed |
 | **Watermark** | On | Puts the "Made with tubematic.ai" mark in the top right corner of every video rendered from now on |
+| **Sound effects** | On | Adds quiet sound effects under the narration of every video submitted for rendering from now on. See [Sound effects](13-visual-styles-and-mascots.md#sound-effects) |
 | **Default mascot (experimental)** | No mascot | The mascot new videos start with. See [Mascots](13-visual-styles-and-mascots.md#mascots) |
 
 Raise the render timeout on a slow CPU if long videos fail with a timeout. Leave the stall timeout

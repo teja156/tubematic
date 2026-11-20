@@ -115,6 +115,7 @@ each model.
 | `text_layout_audit_enabled` | bool | `true` | | The MCP `validate_job` tool. Switches off the advisory text-overlap and safe-zone audit |
 | `default_mascot_id` | str | `""` | `""` or a pickable mascot. See [above](#the-default-mascot-is-checked-on-read-and-on-write) | Video creation, in the API and the MCP server, when the domain has no default of its own |
 | `watermark_enabled` | bool | `true` | | The render gateway, with each claim. The renderer passes it to the composition |
+| `sound_effects_enabled` | bool | `true` | | The MCP `submit_render` tool, which mixes [sound effects](10-scene-authoring.md#sound-effects) under the voice while it is on and removes the video's mix while it is off. The MCP server holds its own copy of the default |
 | `external_styles_in_auto` | json_list | `[]` | Ids of installed [external styles](10-scene-authoring.md#external-styles) with a valid package. Checked on change only | `visual_styles.routing_candidates` and `route_choices`, through the MCP server: the external styles Auto may pick |
 | `style_gallery_url` | str | `https://gallery.tubematic.ai/index.json` | An https address or empty. Checked on change | `GET /external-styles/gallery` and the gallery source of `stage_style_install`: the index of the style gallery. Only installs from the default, curated one are marked reviewed |
 

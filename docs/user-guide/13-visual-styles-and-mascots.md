@@ -11,6 +11,20 @@ Whatever the style, a video is 1080×1920 at 30 frames a second, with a synthesi
 word-timed captions. A small "Made with tubematic.ai" mark sits in the top right
 corner unless you turn it off on **Settings → Rendering**.
 
+### Sound effects
+
+Videos get quiet sound effects under the narration: a soft sound when the picture changes scene or
+an insert scene comes in, and a short chime on the last word. Night Signal, Paper Diorama and Format
+Packs also sound their own motion, such as a stamp landing, a message arriving or a tick appearing.
+Every effect sits well under the voice, and the voice itself is never made quieter. The sounds are
+made by Tubematic when the video is submitted for rendering, so they cost nothing.
+
+Turn them off with **Sound effects** on **Settings → Rendering**. The change applies to videos
+submitted for rendering after it; a video already rendered keeps its sound. Cartoon 3D and Low-Poly
+Skit write a whole soundtrack of their own, music included, and the setting does not change them.
+[Sound effects](../developer/10-scene-authoring.md#sound-effects) in the developer docs explains how
+the sounds are chosen.
+
 ## The styles
 
 | Style | What you get | Needs |
@@ -378,6 +392,9 @@ downloading from those sites, and does nothing until you agree. Then it:
    their topic and script as usual, and the voicing is charged to your ElevenLabs account;
 5. writes a report at `~/tubematic-style-studio/<style id>/report/index.html` with what it studied,
    what it built and the samples, and changes the style on your feedback.
+
+A style you make can name which of Tubematic's built-in sounds its own motion makes. It cannot
+carry sound files of its own.
 
 Instagram usually needs a login: the agent asks you for a cookies file from a throwaway account and
 never reads your browser. The reference videos stay in `~/tubematic-style-studio/` on your machine and
