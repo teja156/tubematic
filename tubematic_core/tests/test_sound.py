@@ -220,11 +220,25 @@ def test_the_walk_itself_is_capped_even_when_nothing_matches():
             for x in super().__iter__():
                 Counting.seen += 1
                 yield x
-    items = Counting({"at": i} for i in range(200000))
     pack = {"sound": {"events": [{"path": "p.items[]", "frame": "at", "role": "pop_in", "when": {"kind": "x"}}]
                       * sound.MAX_EVENTS}}
-    sound.cues(_config([{"startFrame": 0, "props": {"p": {"items": items}}}], total=10 ** 6), {}, pack, tvs.pack)
-    assert Counting.seen <= sound.MAX_VISITS + sound.MAX_EVENTS
+    one_long = [{"startFrame": 0, "props": {"p": {"items": Counting({"at": i} for i in range(200000))}}}]
+    sound.cues(_config(one_long, total=10 ** 6), {}, pack, tvs.pack)
+    assert Counting.seen == sound.MAX_VISITS
+    # and many short lists: a spent budget fetches nothing more, scene after scene, event after event
+    Counting.seen = 0
+    many_short = [{"startFrame": i, "props": {"p": {"items": Counting([{"at": 1}])}}} for i in range(3000)]
+    sound.cues(_config(many_short, total=10 ** 6), {}, pack, tvs.pack)
+    assert Counting.seen == sound.MAX_VISITS
+
+
+def test_structural_cues_and_capped_events_never_crowd_each_other_out():
+    pack = {"sound": {"events": [{"path": "p.at[]", "role": "pop_in"}]}}
+    scenes = [{"startFrame": 0, "props": {"p": {"at": list(range(4, 4 * 1801, 4))}}}]
+    scenes += [{"startFrame": 8000 + 10 * i} for i in range(100)]
+    got = sound.cues(_config(scenes, total=10 ** 5), {}, pack, tvs.pack)
+    assert sum(c["role"] == "pop_in" for c in got) == sound.MAX_CUES
+    assert sum(c["role"] == "scene_change" for c in got) == 100
 
 
 def test_events_at_the_cap_never_crowd_out_structural_cues():

@@ -173,11 +173,13 @@ def _walk(node, parts, budget):
     many = head.endswith("[]")
     value = node.get(head.removesuffix("[]")) if isinstance(node, dict) else None
     if many:
-        for item in value if isinstance(value, list) else []:
-            if budget[0] <= 0:
-                return
+        if budget[0] <= 0 or not isinstance(value, list):
+            return
+        for item in value:  # checked after each visit, so a spent budget fetches no further item
             budget[0] -= 1
             yield from _walk(item, rest, budget)
+            if budget[0] <= 0:
+                return
     elif value is not None:
         yield from _walk(value, rest, budget)
 
@@ -262,7 +264,7 @@ def cues(config: dict, timeline: dict, main_pack, insert_pack_for) -> list[dict]
     if words:
         structural.append((int(words[-1]["endFrame"]), "ending", palette))
 
-    raw = structural + events[:max(0, MAX_CUES - len(structural))]
+    raw = structural + events  # events are capped as they are walked (add_events)
     out, turns = [], {}
     for frame, role, pal in sorted(raw, key=lambda r: r[0]):
         if not 0 < frame < total:  # nothing on the very first frame or past the end

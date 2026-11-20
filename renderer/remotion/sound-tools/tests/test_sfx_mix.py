@@ -1,7 +1,7 @@
 """The sound-effects engine (sfx_mix.py, TMDEV-261) on a synthetic voice.
 
-What it guards: each effect lands at its level under the speech level (the measure the owner
-approved by ear), on its frame, with the voice untouched and nothing past -1 dBFS; the mix is
+What it guards: each effect lands at its signed level from the speech level, below it or above it
+(the measure the owner approved by ear), on its frame, with the voice untouched and nothing past -1 dBFS; the mix is
 exactly as long as the voice, because the renderer plays it in the voice's place.
 Skips without numpy, soundfile and the earshot bank (they are in the image; see the test-suites page).
 """
@@ -36,7 +36,7 @@ def _loudest_db(x):
     return sfx_mix.loudest_50ms_db(x)
 
 
-def test_each_effect_sits_at_its_role_level_under_the_speech_level():
+def test_each_effect_sits_at_its_role_level_from_the_speech_level_above_or_below():
     voice = _voice()
     cues = [{"frame": 30, "role": "pop_in", "id": "knock/wood", "align": "onset", "level_db": -4},
             {"frame": 90, "role": "payoff_hit", "id": "cut_hit/punch", "align": "onset", "level_db": 3},
@@ -72,4 +72,5 @@ def test_the_command_writes_the_mix_and_a_cue_sheet(tmp_path):
     assert json.loads(p.stdout)["cues"] == 1
     mixed, sr = sf.read(tmp_path / "mix.wav")
     assert sr == SR and mixed.shape == (3 * SR, 2)
-    assert "`pro_pop/tink`" in (tmp_path / "cues.md").read_text()
+    sheet = (tmp_path / "cues.md").read_text()
+    assert "`pro_pop/tink`" in sheet and "| -9 |" in sheet and "positive above" in sheet
