@@ -63,7 +63,7 @@ def test_the_limits_match_the_shared_fixture_and_the_component_is_the_code_scene
 def test_the_pack_and_the_example_agree_with_the_module():
     p = tvs.pack(cw.STYLE_ID)
     assert p["authoring_skill"] == "tubematic-code-walkthrough" and p["canvas"] == "dark"
-    assert p["sound"]["events"][0]["path"] == f"{cw.PROPS_KEY}.cards[]"
+    assert [e["path"] for e in p["sound"]["events"]] == [f"{cw.PROPS_KEY}.cards[].steps[]"]
     assert p["captions"] == tvs.pack("code_scenes")["captions"]
 
 
@@ -333,3 +333,20 @@ def test_a_code_walkthrough_video_cannot_use_any_other_scene(make_video):
     cfg = copy.deepcopy(EXAMPLE)
     cfg["scenes"] = [{"type": "generated", "src": "vid_cw5/Main", "startFrame": 0, "durationInFrames": 760}]
     assert "exactly one scene" in server.write_scene_config(vid, cfg)["error"]
+
+
+
+def test_a_cut_to_a_new_card_sounds_once():
+    """A card's first step starts with the card, so a card-level cue as well
+    would put two swishes on the same frame at every cut."""
+    import json as _json
+    import pathlib as _pathlib
+    from tubematic_core import sound
+    from tubematic_core import visual_styles as tvs
+    ref = _pathlib.Path(__file__).resolve().parents[2] / "agent_files/skills/tubematic-code-walkthrough/reference"
+    config = _json.loads((ref / "example-config.json").read_text())
+    props = config["scenes"][0]["props"]
+    frames = [f for f, _ in sound.event_frames(tvs.PACKS["code_walkthrough"]["sound"], props, 0)]
+    starts = [c["start"] for c in props["codeWalkthrough"]["cards"]]
+    assert set(starts) <= set(frames)
+    assert len(frames) == len(set(frames))

@@ -355,6 +355,8 @@ def _output_errors(output) -> list[str]:
     if not isinstance(lines, list) or len(lines) > LIMITS["outputLines"] \
             or not all(isinstance(x, str) for x in lines):
         out.append(f"output.lines lists at most {LIMITS['outputLines']} lines of text.")
+    elif any("\n" in x or "\r" in x for x in lines):
+        out.append("an output line is one line: put each printed line in its own entry of output.lines.")
     elif any(len(x) > LIMITS["outputChars"] for x in lines):
         out.append(f"an output line holds at most {LIMITS['outputChars']} characters.")
     elif any(wide_chars(x) for x in lines):

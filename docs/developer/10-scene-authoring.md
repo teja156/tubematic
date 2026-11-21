@@ -1297,7 +1297,7 @@ insert, so the mark never sits on the tag or the step label.
 pack's `inserts.transition` is `dip`. The text-layout audit samples each step of each card once its morph and
 pane have settled (`code_walkthrough.scene_windows`). The picture checks read a card's start and each
 step as a change on screen (`code_walkthrough.event_frames`) and warn when card 1 opens empty.
-The pack's `sound` block gives each card start a scene-change sound and each step a step sound.
+The pack's `sound` block gives each step a step sound. A card's first step starts with the card, so a cut to a new card sounds once.
 `mcp/tests/test_code_walkthrough.py` runs the validator, and the limits that the renderer shares
 (`WALKTHROUGH`) are pinned through `fixtures/code_scenes_contract.json`, which `codeScenes.test.ts` also reads.
 

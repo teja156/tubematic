@@ -314,6 +314,13 @@ def test_an_emoji_in_the_output_is_refused():
     assert any("emoji or a wide letter" in m for m in errors), errors
 
 
+def test_an_output_entry_holding_two_lines_is_refused():
+    """The pane is sized by the number of entries, so a newline inside one
+    would draw a line the pane clips away."""
+    errors = _check(_step(_entry(), 2, output={"lines": ["one\ntwo"]}))
+    assert any("an output line is one line" in m for m in errors), errors
+
+
 def test_accented_letters_are_plain_characters():
     assert cs.wide_chars('city = "Zürich"') == []
 

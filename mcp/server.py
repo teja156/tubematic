@@ -2944,9 +2944,11 @@ def update_video(
     stickers the camera glides across, written as data; needs an OpenAI key),
     "storybook_reveal" (the whole video is one picture-book scene whose painted
     pages are revealed in pencil, then colour, written as data; needs an OpenAI
-    key) or "cartoon_3d" (one 3D world; needs a working GPU).
-    get_pipeline_status's visual_styles lists every style and whether this
-    install can make it. The scene styles are permissions, not looks. Like script_profile_id, a human
+    key), "code_walkthrough" (the whole video is one scene of code cards whose
+    code changes step by step, written as data) or "cartoon_3d" (one 3D world;
+    needs a working GPU). These are examples: get_pipeline_status's
+    visual_styles lists every main style, with its label, tagline and canvas,
+    and whether this install can make it; any main style there is accepted. The scene styles are permissions, not looks. Like script_profile_id, a human
     picks it at the topic checkpoint and it is frozen afterwards; set it here
     only from a slash command that creates a video, before flipping it to
     TOPIC_APPROVED. "illustrated", "under_the_hood", "case_file_story", "archive_engraving", "editorial_collage" and "storybook_reveal" are refused while no
@@ -2959,10 +2961,8 @@ def update_video(
     Write it once, when you choose the canvas while authoring the scene config,
     and never again: a revision round must render on the canvas the video
     already uses. Writable only when the style does not already fix a canvas —
-    that is "auto" and "illustrated"; "motion_graphics", "stick",
-    "bean_explainer", "storybook_atlas",
-    "under_the_hood", "case_file_story", "paper_diorama", "archive_engraving", "editorial_collage",
-    "storybook_reveal" and "cartoon_3d" fix theirs.
+    that is "auto" and "illustrated"; every other built-in style fixes its own
+    (get_pipeline_status's visual_styles gives each style's canvas).
 
     resolved_renderer: under "auto", which renderer the video uses — "dom"
     (the scene components). Auto reaches Cartoon 3D by picking the cartoon_3d

@@ -79,12 +79,6 @@
     "clock": "video",
     "events": [
       {
-        "path": "codeWalkthrough.cards[]",
-        "frame": "start",
-        "offset": 0,
-        "role": "scene_change"
-      },
-      {
         "path": "codeWalkthrough.cards[].steps[]",
         "frame": "at",
         "offset": 0,
