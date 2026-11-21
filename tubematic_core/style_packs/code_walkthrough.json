@@ -1,0 +1,95 @@
+{
+  "id": "code_walkthrough",
+  "label": "Code Walkthrough",
+  "order": 250,
+  "experimental": true,
+  "role": "main",
+  "inserts": {
+    "host": true,
+    "transition": "dip",
+    "exclude": [
+      "code_scenes"
+    ]
+  },
+  "dimension": "2d",
+  "preview": "code_walkthrough",
+  "tagline": "A run of code cards: the code changes line by line as the narration reads it, ending on the fix and what it prints.",
+  "renderer": "dom",
+  "canvas": "dark",
+  "authoring_skill": "tubematic-code-walkthrough",
+  "allows": {
+    "figures": false,
+    "line_art": false,
+    "generated_characters": false
+  },
+  "needs": {
+    "openai_key": false,
+    "gpu": false
+  },
+  "mascot": false,
+  "messages": {
+    "mascot": "Mascots are not available in the Code Walkthrough style: the whole video is a code card, and a mascot would sit over the code the narration is reading. Choose another visual style, or no mascot."
+  },
+  "review": "- This video is a Code Walkthrough, and the following are its intended, approved look: a code editor card on a dark canvas with line numbers, a tag above it, a step label with progress segments, and the code changing in place (pieces of code gliding to new places while unchanged code holds still); a highlight bar on the lines the narration is talking about with the other lines dimmed; sometimes a red squiggle under part of a line with a red-ruled message below it; sometimes a small OUTPUT pane under the card; a hard cut with a short fade to a new card when the subject changes. The card is the whole video: no people, places, photographs or diagrams. Do NOT report the absence of pictures, the dimmed lines, the cuts between cards, or the code itself as defects.\n- Do report: code or text cut off at the frame edge or running into the captions, text too small to read on a phone, a highlight on lines the narration is not talking about at that moment, code that does not do what the narration says it does, an OUTPUT pane whose lines are not what the code on screen would print (wrong values, wrong error message, output from code that is not shown), and an empty card at the start or a sign-off card at the end.\n",
+  "captions": {
+    "background": "outline",
+    "position": 0.76,
+    "color": "#ffffff",
+    "fontFamily": "Barlow, system-ui, sans-serif",
+    "fontSize": 64,
+    "maxWords": 3
+  },
+  "script": "The whole video is code the viewer reads on screen, so every sentence is about a line or a piece of code: name it (\"the f-string on line three\", \"the loop's last index\"), one change per sentence, in the order the code changes (what it does, the bug, the fix). Open on the code at once: the first sentence already points at a line of the first snippet. Start a new snippet only when the subject changes (another function, another bug), and give each snippet a handful of sentences. Say what the code prints only when it is certain from the code itself, because it becomes the output pane (Python, JavaScript and TypeScript output is checked by a real run). End on the final version of the code and what it prints, with no sign-off sentence about the video. Keep every snippet to code a viewer can read in a few seconds: about fifteen short lines at most. No people, places or photographs: when a sentence has nothing to point at in the code, rewrite it so it does.",
+  "picture": {
+    "opening": "Card 1 shows its code from frame 0, the first sentence's line already highlighted or the code already on the card. Never an empty card or a title alone, and no typed reveal on card 1.",
+    "turn": "A new step on the word that names what changes: the highlight moves, the error callout opens, the code morphs into its next version, or the video cuts to a new card when the subject changes.",
+    "payoff": "The last card's final version of the code, its changed lines highlighted, with the output pane showing what it prints now.",
+    "ending": "Hold on the payoff card to the last frame. No closing card, logo, recap or sign-off after it."
+  },
+  "routing": {
+    "best_for": [
+      "a few snippets of source code read line by line the whole way through: what a line does, a bug in it, its fix",
+      "a bug or a gotcha walked through in code (a mutable default argument, an off-by-one, an injection, a closure in a loop)",
+      "two versions of the same code compared: before and after a change",
+      "what a short snippet prints or the error it raises, when the narration is about the code itself"
+    ],
+    "avoid_for": [
+      "a topic where no line of code is read: an idea, a story or a real thing the viewer must see",
+      "one or two code lines inside a video about something else (an insert in that video's own style shows them)",
+      "a command typed at a shell and what it prints",
+      "one string, password or hash transformed step by step",
+      "components passing requests or messages between each other (Stick Explainer acts it out)"
+    ],
+    "cannot_show": "any picture of a real thing, a person, a place or a diagram: only source code, a highlight, an error message and a few lines of output",
+    "signals": [
+      "most sentences quote or describe a specific line or piece of code",
+      "the script names the language and the construct (a loop, a default argument, a query, a closure)",
+      "a snippet is followed by its fix, or two versions of code are compared",
+      "the narration says what a snippet prints or the error it raises"
+    ],
+    "moods": [
+      "practical",
+      "precise",
+      "focused"
+    ],
+    "images_per_video": "0",
+    "images": 0
+  },
+  "sound": {
+    "clock": "video",
+    "events": [
+      {
+        "path": "codeWalkthrough.cards[]",
+        "frame": "start",
+        "offset": 0,
+        "role": "scene_change"
+      },
+      {
+        "path": "codeWalkthrough.cards[].steps[]",
+        "frame": "at",
+        "offset": 0,
+        "role": "step"
+      }
+    ]
+  }
+}

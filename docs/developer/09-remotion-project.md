@@ -480,6 +480,9 @@ the whole render, because Remotion's `<Img>` retries twice and then cancels it.
 - An Isometric Infographic video has the one `IsometricInfographic` scene and its boards pass the
   Isometric Infographic checks; no other video uses `IsometricInfographic`
   ([Scene Authoring](10-scene-authoring.md#isometric-infographic)).
+- A Code Walkthrough video has the one `CodeScenes` scene and its cards pass the Code Walkthrough checks;
+  in any other video `CodeScenes` is an insert's component and is refused in `scenes`
+  ([Scene Authoring](10-scene-authoring.md#code-walkthrough)).
 - `inserts`, if present or if the script marks a segment `insert`, passes `mcp/inserts.py::check`:
   the window rules, the style's own checks (`code_scenes.check_insert`, `format_packs.check_insert`),
   and no main scene starting inside a window. Each main style's checks treat the windows as quiet
@@ -492,7 +495,7 @@ is queued or rendering (`status_mismatch`).
 
 `canvas` is the only default the tool writes into most files, besides each insert's `src`, `palette`
 and `shift` and the `insertTransition`, which the agent never writes. A Bean Explainer, Storybook Atlas, Under the Hood, Case File Story, Paper Diorama, Archive and Engraving, Editorial Collage, Storybook Reveal, Puppet History, Mid-century How-To, Comic Panels, Process Cast, Night Signal, Flat Vector
-Science or Isometric Infographic config gets them under whatever
+Science, Isometric Infographic or Code Walkthrough config gets them under whatever
 `subtitles` keys it sets, so a config that sets only `emphasis` keeps the look. An Under the Hood config
 also gets each plate's `aspect`, read from its photograph. The
 components apply the other defaults at render time, so a changed default reaches every video whose
@@ -547,8 +550,9 @@ rules are on [Scene Authoring](10-scene-authoring.md#mascots).
 `KenBurnsImage`, `PanelImage` and `StepFlowDiagram` directly, with `"source": "installed"`.
 `BeanExplainer`, `StorybookAtlas`, `UnderTheHood`, `CaseFileStory`, `PaperDiorama`, `ArchiveEngraving`, `EditorialCollage`, `StorybookReveal`, `PuppetHistory`, `MidcenturyHowTo`,
 `ComicPanels` and `ProcessCast` are referenced the same way, by
-videos of their own style only. `CodeScenes` and `FormatPacks` are insert scenes
-only, drawn from the `inserts` list ([insert scenes](#insert-scenes)), and `write_scene_config` refuses them in `scenes`. The other
+videos of their own style only. `CodeScenes` and `FormatPacks` are insert scenes,
+drawn from the `inserts` list ([insert scenes](#insert-scenes)), and `write_scene_config` refuses them in `scenes`,
+except `CodeScenes` in a Code Walkthrough video, where it is the one scene. The other
 files are wrappers and helpers that a scene imports. The directory's `README.md` is the catalogue the
 agent reads.
 
@@ -662,6 +666,10 @@ scene. Given an `insert` prop it times its steps from `origin`, takes its white 
 is `light`, and moves its layout by `shift` with a positioned offset. It loads JetBrains Mono and
 Barlow from `public/fonts/` before the first frame. The contract is in
 [Code Scenes](10-scene-authoring.md#code-scenes).
+
+Given `props.codeWalkthrough` (`{cards}`) instead, it draws a whole [Code Walkthrough](10-scene-authoring.md#code-walkthrough)
+video: each card runs the same card body in a `Sequence` from its `start`, on the dark palette with no
+shift, and the card before keeps its last frame for a few frames under the next card as that one fades in.
 
 ### `FormatPacks`
 

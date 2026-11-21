@@ -247,7 +247,8 @@ written as data, `comic_panels` is one scene of comic pages read panel by panel,
 `process_cast` is one scene of drawn parts acting out a process at stations, written as data,
 `night_signal` is one scene of pictogram scenes and cards, written as data,
 `flat_vector_science` is one scene of drifting flat subjects and scale shots, written as data, and
-`isometric_infographic` is one scene of isometric boards with routes and pins, written as data. None of them is this skill's work. `get_video` names the skill that authors the video in `style.authoring_skill`:
+`isometric_infographic` is one scene of isometric boards with routes and pins, written as data, and
+`code_walkthrough` is one scene of code cards read step by step, written as data. None of them is this skill's work. `get_video` names the skill that authors the video in `style.authoring_skill`:
 when it is not `tubematic-scene-config`, stop here and invoke that skill.
 
 `code_scenes` and `format_packs` are **insert styles**, never a video's style: a short code card or
@@ -273,10 +274,11 @@ Read `visual_style` from `get_video`:
 | `night_signal` | Dark | Nothing here: the whole video is the one `NightSignal` scene, written as data by the tubematic-night-signal skill. |
 | `flat_vector_science` | Dark | Nothing here: the whole video is the one `FlatVectorScience` scene, written as data by the tubematic-flat-vector-science skill. |
 | `isometric_infographic` | Light (cream paper) | Nothing here: the whole video is the one `IsometricInfographic` scene, written as data by the tubematic-isometric-infographic skill. |
+| `code_walkthrough` | Dark | Nothing here: the whole video is the one `CodeScenes` scene (as a run of cards), written as data by the tubematic-code-walkthrough skill. |
 | `auto` | **You choose** | Any of them — line art, generated characters, vector animation, imagery. This is the **mixed scene system**: the style-routing skill picked it before the script because no single style fit. |
 
 The three named scene styles are restrictions; `cartoon_3d`, `bean_explainer`,
-`storybook_atlas`, `under_the_hood`, `case_file_story`, `puppet_history`, `midcentury_howto`, `comic_panels`, `process_cast`, `night_signal`, `flat_vector_science` and `isometric_infographic` are systems of their own. `auto` reaches you only when the style-routing skill found that no style fit this topic better
+`storybook_atlas`, `under_the_hood`, `case_file_story`, `puppet_history`, `midcentury_howto`, `comic_panels`, `process_cast`, `night_signal`, `flat_vector_science`, `isometric_infographic` and `code_walkthrough` are systems of their own. `auto` reaches you only when the style-routing skill found that no style fit this topic better
 than the mixed scene system (a style it picked is the video's `visual_style` by now), or when the
 video was scripted before Auto picked styles. It is the absence of a restriction: **you pick the
 register.**

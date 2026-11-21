@@ -1410,27 +1410,23 @@
       "title": "Why Python's mutable default argument bites you",
       "brief": "def add(item, items=[]): the empty list is made once, when the function is defined, so every call that leaves items out shares the same list. Show the code, the surprising output after two calls, and the fix with None.",
       "expect": [
-        "stick"
+        "code_walkthrough"
       ],
       "ok": [],
       "future": "",
-      "note": "Insert probe (TMDEV-239/240): code being read, its output and its fix: Code Scenes.",
-      "inserts_expect": [
-        "code_scenes"
-      ]
+      "note": "Code read the whole way through (the def, the surprising output after two calls, the fix): Code Walkthrough (TMDEV-262). A negative control for Stick: no component is acted out.",
+      "inserts_expect": []
     },
     {
       "title": "How an off-by-one error crashes a loop",
       "brief": "A loop that runs one step too far reads past the end of a list: range(len(items) + 1), the IndexError it raises, and the one-character fix. Why the last index is one less than the length.",
       "expect": [
-        "stick"
+        "code_walkthrough"
       ],
       "ok": [],
       "future": "",
-      "note": "Insert probe (TMDEV-239/240): a bug in a line of code and its fix: Code Scenes.",
-      "inserts_expect": [
-        "code_scenes"
-      ]
+      "note": "A bug in a line of code, its IndexError and its one-character fix, all read on screen: Code Walkthrough (TMDEV-262).",
+      "inserts_expect": []
     },
     {
       "title": "How a missing bounds check becomes a buffer overflow",
@@ -1438,7 +1434,9 @@
       "expect": [
         "stick"
       ],
-      "ok": [],
+      "ok": [
+        "code_walkthrough"
+      ],
       "future": "",
       "note": "Insert probe (TMDEV-239/240): vulnerable code and its fix: Code Scenes; the memory layout may be a diagram.",
       "inserts_expect": [
@@ -1451,7 +1449,9 @@
       "expect": [
         "stick"
       ],
-      "ok": [],
+      "ok": [
+        "code_walkthrough"
+      ],
       "future": "",
       "note": "Insert probe (TMDEV-239/240): code being read and what it prints is Code Scenes, not a typed command.",
       "inserts_expect": [
@@ -1464,7 +1464,9 @@
       "expect": [
         "stick"
       ],
-      "ok": [],
+      "ok": [
+        "code_walkthrough"
+      ],
       "future": "",
       "note": "Insert probe (TMDEV-239/240): a line of code and its output: Code Scenes.",
       "inserts_expect": [
@@ -2528,6 +2530,30 @@
       ],
       "future": "",
       "note": "Pair probe: a crowd is on screen here too, but the topic is a mechanism explained, so Low-Poly Skit is only acceptable (its pick is a story told in places)."
+    },
+    {
+      "title": "Why a closure in a loop prints the same number",
+      "brief": "for i in range(3): funcs.append(lambda: i). Calling each function prints 2, 2, 2 and not 0, 1, 2, because the lambda looks up i when it runs, not when it is made. Show the loop, what the three calls print, and the fix with a default argument: lambda i=i: i.",
+      "expect": [
+        "code_walkthrough"
+      ],
+      "ok": [],
+      "future": "",
+      "note": "A short snippet, what it prints and its fix, read line by line: Code Walkthrough (TMDEV-262).",
+      "inserts_expect": []
+    },
+    {
+      "title": "How string formatting leaves a SQL query open to injection",
+      "brief": "Read the query line by line: an f-string pastes the user's name into the SQL, a quote turns the WHERE into something else, every row comes back. Then the same line with a placeholder, and what it returns now. The whole video is the code.",
+      "expect": [
+        "code_walkthrough"
+      ],
+      "ok": [
+        "stick"
+      ],
+      "future": "",
+      "note": "The narration reads the vulnerable line and its fix, not the path between components: Code Walkthrough; Stick acceptable.",
+      "inserts_expect": []
     }
   ]
 }

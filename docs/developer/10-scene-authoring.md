@@ -56,7 +56,7 @@ For the scene styles, a style is a set of permissions: which canvas, and which k
 does not decide any beat's treatment. `cartoon_3d`, `bean_explainer`,
 `storybook_atlas`, `under_the_hood`, `case_file_story`, `paper_diorama`, `editorial_collage`,
 `archive_engraving`, `storybook_reveal`, `puppet_history`, `midcentury_howto`, `comic_panels`, `process_cast`, `flat_vector_science`,
-`isometric_infographic` and `night_signal` replace the scene system with one whole-video scene of
+`isometric_infographic`, `night_signal` and `code_walkthrough` replace the scene system with one whole-video scene of
 their own. `code_scenes` and `format_packs` are insert styles: they draw short
 scenes inside another style's video and are never a video's style
 ([Main styles and inserts](#main-styles-and-inserts)).
@@ -82,6 +82,7 @@ scenes inside another style's video and are never a video's style
 | `flat_vector_science` | `dark` | Its own subjects | No | No |
 | `isometric_infographic` | `light` | Its own billboard people | No | No |
 | `night_signal` | `dark` | Its own pictograms | No | No |
+| `code_walkthrough` | `dark` | None: code only | No | No |
 | `cartoon_3d` | `dark`, never visible | Its own cast | No | No |
 | `low_poly_skit` | `dark`, never visible | Its own cast | No | No |
 
@@ -107,7 +108,8 @@ panel by panel ([Comic Panels](#comic-panels)), and `process_cast` with one scen
 acting out a process at stations ([Process Cast](#process-cast)), `flat_vector_science` with one
 scene of flat props, pills and scale shots ([Flat Vector Science](#flat-vector-science)),
 `isometric_infographic` with one isometric board scene ([Isometric Infographic](#isometric-infographic))
-and `night_signal` with one scene of pictograms and cards ([Night Signal](#night-signal)). These last three
+`night_signal` with one scene of pictograms and cards ([Night Signal](#night-signal)) and `code_walkthrough` with
+one scene of code cards ([Code Walkthrough](#code-walkthrough)). These last four
 need neither an OpenAI key nor a GPU and take no mascot (`visual_styles.py::NO_MASCOT_STYLES`).
 
 The API and `update_video` refuse a style whose pack needs something the install lacks, where it is
@@ -323,6 +325,8 @@ insert style is never a video's style.
 
 Each pack's `role` says which it is. `code_scenes` and `format_packs` are insert styles; every other pack is a main style, and so is the mixed scene system (`scenes`).
 
+A main style can leave an insert style out with `inserts.exclude`, a list of insert style ids. Code Walkthrough excludes `code_scenes`, because its own cards are the same code card and an insert of it would only cut from one card to another. `visual_styles.hosted_insert_styles` gives the insert styles a main style hosts, `insert_candidates` lists only those, `choose_inserts` refuses an excluded one, and `mcp/inserts.py::check` refuses an excluded insert in a config.
+
 ### The limits
 
 The limits live in `tubematic_core/inserts.py`. The script marks are checked when the script is
@@ -439,6 +443,7 @@ re-composites every frame.
   inserts.TRANSITIONS>}`, the transition chosen to match how the style cuts. A style that cannot take
   inserts (Cartoon 3D: one continuous 3D world) has `{"host": false}` and a `messages.inserts`
   refusal.
+- `inserts.exclude`, when present, lists insert style ids once each, never the pack's own id, and every id is an insert pack (`visual_styles._check_pack` and `_load` check it). It needs `host` true.
 - A whole-video scene's validator takes `quiet=()` as its last keyword argument and applies
   `quiet_windows.window_at` to every cut and event frame and `quiet_windows.uncovered` to its
   stillness gaps; `write_scene_config` passes `quiet=inserts_mod.windows(config)`.
@@ -1046,6 +1051,7 @@ with `FIRST_FRAME_WINDOW` as the early limit):
   validator already refuses a config where nothing enters at frame 0.
 - Flat Vector Science: shot 1 is a `subject` with no item on screen by frame 3. A ladder, zoom, descent or
   stages shot shows its first picture from its start, so it never opens empty.
+- Code Walkthrough: card 1 has no code on its first step or types it in (`mcp/code_walkthrough.py::first_frame_problem`).
 
 Case File Story's validator already requires a shot first, Night Signal's requires a picture scene at
 frame 0, Isometric Infographic's requires board 1 at frame 0, and Cartoon 3D is not checked.
@@ -1175,9 +1181,10 @@ The worked example the skill points at is `src/cartoon3d/lowpoly/examples/dig/`.
 
 ## Code Scenes
 
-Code Scenes is an insert style only: it has never been a video's style. A `CodeScenes` insert draws
+Code Scenes is an insert style: it is never a video's style. A `CodeScenes` insert draws
 an editor card with a few lines of real code over the main style for a few seconds
-([Main styles and inserts](#main-styles-and-inserts)). The agent writes no code for the scene; its
+([Main styles and inserts](#main-styles-and-inserts)). The same component draws a whole video as the
+[Code Walkthrough](#code-walkthrough) style. The agent writes no code for the scene; its
 props carry `codeScenes: {lang, file, tag, steps}`, written with the `tubematic-code-scenes` skill.
 A step starts on a word of the narration and does one or more of these:
 
@@ -1237,6 +1244,62 @@ those cases.
 cases and which output pane each step shows; `mcp/tests/test_code_scenes.py` runs it against
 `code_scenes.py` and `codeScenes/codeScenes.test.ts` against `contract.ts`. The text-layout audit
 samples each step as if it were a scene.
+
+## Code Walkthrough
+
+A Code Walkthrough video is one installed scene, `CodeScenes`, that spans the whole video: a run of code
+cards, each one snippet read on screen as the narration explains it. The scene is the component of the
+[Code Scenes](#code-scenes) insert. Its props carry `codeWalkthrough: {cards}`, and a card holds the
+data of one insert (`lang`, `file`, `tag`, `steps`) plus `start`, the frame it starts on. A card changes over
+its steps like an insert does: the highlight moves, an error callout opens, the code morphs into its next
+version, a small output pane shows what it prints. The video hard-cuts to the next card when the
+subject changes, with a fade of `WALKTHROUGH.fade` frames. The captions are the shared caption layer, in the
+look Code Scenes uses. The agent writes data, with the `tubematic-code-walkthrough` skill, whose
+`reference/contract.md` documents every field and whose `reference/example-config.json` is the worked
+example. The style needs no OpenAI key and no GPU, takes no mascot and draws no pictures.
+
+The video opens on card 1's code from frame 0, never an empty card, and ends on the last card's final code,
+highlighted, with its output pane, held to the last frame. The pack hosts Format Packs inserts and excludes
+Code Scenes ([Main styles and inserts](#main-styles-and-inserts)): a code insert inside a card video is
+another card.
+
+`CodeScenes.tsx` runs each card in a `Sequence` that starts at the card's `start`, with the same card
+body the insert uses and an insert-shaped context (`origin` the card's start, no lead, the dark palette,
+no shift). A card is followed by its fade: the card before keeps its last frame for `WALKTHROUGH.fade`
+frames under the next card as that one fades in (`contract.ts::cardWindows`), so a cut is a short
+dissolve with nothing empty in between. The header row ends left of the watermark (`KEEP_OUT_X`) as in an
+insert, so the mark never sits on the tag or the step label.
+
+`mcp/code_walkthrough.py` checks a config in `write_scene_config` and refuses it when:
+
+- A `code_walkthrough` video has anything but the one `CodeScenes` scene, from frame 0 for
+  `totalFrames`; another style uses `CodeScenes` as a scene (`code_scenes.check_scene_use` refuses it there).
+- There are no cards or more than 10, the first card does not start at frame 0, card starts do not increase,
+  or a later card does not start within 2 frames of a word.
+- A card lasts under 90 frames (3 s at 30 fps).
+- Card 1 types its code in (`reveal`), or has no code on its first step.
+- A card starts inside an insert window, or a step starts inside one (the card is hidden there).
+- A card breaks any rule of an insert: the check builds an insert-shaped entry for each card and calls
+  `code_scenes.check_insert`, so the limits (14 lines, 40 characters, 4 steps, 45 frames between steps, the
+  last step 30 frames before the card ends, the character set, the callout and header fit) are the ones
+  of [Code Scenes](#code-scenes). The stillness limit is 5 seconds instead of 3, and a voiced pause or an insert
+  window is not stillness (the config's insert windows and the narration's silent windows,
+  `quiet_windows.silent_windows`, are taken out).
+- The last card's last step has no `focus` of its own, or no output pane with at least one line (its own, or
+  the one a step before it opened on the same code).
+- The last output pane of a card, for Python, JavaScript or TypeScript, is not what the code prints in the
+  sandbox ([Code Scenes](#code-scenes)). One run per card, the last card first, and at most
+  `code_walkthrough.RUN_CAP` (6) runs for the whole config, so writing a config under the video's lock
+  stays bounded. Panes beyond that are left to the AI review, as are other languages and a sandbox that is
+  down or busy.
+
+`write_scene_config` fills the pack's `captions` into every `subtitles` key the config leaves out. The
+pack's `inserts.transition` is `dip`. The text-layout audit samples each step of each card once its morph and
+pane have settled (`code_walkthrough.scene_windows`). The picture checks read a card's start and each
+step as a change on screen (`code_walkthrough.event_frames`) and warn when card 1 opens empty.
+The pack's `sound` block gives each card start a scene-change sound and each step a step sound.
+`mcp/tests/test_code_walkthrough.py` runs the validator, and the limits that the renderer shares
+(`WALKTHROUGH`) are pinned through `fixtures/code_scenes_contract.json`, which `codeScenes.test.ts` also reads.
 
 ## Format Packs
 

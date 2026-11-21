@@ -346,6 +346,26 @@ def test_choose_inserts_refuses_unknown_styles(video, styles, fragment):
     assert fragment in server.choose_inserts(vid, styles, "reason")["error"]
 
 
+def test_choose_inserts_refuses_an_insert_style_the_main_style_excludes(video):
+    vid = video(status="TOPIC_APPROVED", style="code_walkthrough", marks={}, allowed="")
+    refused = server.choose_inserts(vid, ["code_scenes"], "The bug is code a viewer reads.")["error"]
+    assert "'code_scenes' is not hosted by Code Walkthrough" in refused and "format_packs" in refused
+    assert server.choose_inserts(vid, ["format_packs"], "A scam message is read.")["insert_styles"] == ["format_packs"]
+
+
+def test_insert_routing_lists_only_the_insert_styles_the_main_style_hosts(video):
+    vid = video(status="TOPIC_APPROVED", style="code_walkthrough", marks={}, allowed="")
+    routing = server.get_video(vid)["insert_routing"]
+    assert [c["id"] for c in routing["candidates"]] == ["format_packs"]
+
+
+def test_a_config_cannot_carry_an_insert_its_main_style_excludes():
+    host = {"host": True, "transition": "dip", "exclude": ["code_scenes"]}
+    errors = _check(_config(_cs_insert()), host=host, styles=True)
+    assert errors and "does not host 'code_scenes' inserts" in errors[0]
+    assert _check(_config(_cs_insert()), host={"host": True, "transition": "dip"}, styles=True) == []
+
+
 def test_routing_is_decided_when_there_is_nothing_to_decide(video):
     vid = video(status="TOPIC_APPROVED", style="stick", marks={}, allowed="", mode="none")
     assert server.get_video(vid)["insert_routing"]["decided"] is True

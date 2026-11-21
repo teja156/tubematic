@@ -1135,6 +1135,18 @@ Covers the `tubematic-code-scenes` skill ([Code Scenes](../10-scene-authoring.md
 - The `tubematic-run-code` skill ships, names `sandbox_unavailable` and the lack of a network, and is
   listed in the skills README and removed by `uninstall.py`.
 
+### `test_code_walkthrough_skill.py`
+
+Covers the `tubematic-code-walkthrough` skill ([Code Walkthrough](../10-scene-authoring.md#code-walkthrough)).
+
+- Its name matches the pack's `authoring_skill`, the operator routes to it, `uninstall.py` removes it
+  and the skills README lists it; it loads without being explicit-only.
+- It states the limits `mcp/code_walkthrough.py` and `mcp/code_scenes.py` enforce, and its contract
+  lists the languages the validator accepts and no others.
+- Its worked example (`reference/example-config.json` against `reference/example-timeline.json`) passes
+  the validator, opens on card 1's code with no typed reveal and ends on a highlight and an output pane.
+- It keeps the style's promises: no pictures, no closing card, Format Packs hosted and Code Scenes not.
+
 ### `test_format_packs_skill.py`
 
 Covers the `tubematic-format-packs` skill ([Format Packs](../10-scene-authoring.md#format-packs)).

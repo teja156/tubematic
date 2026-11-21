@@ -54,6 +54,13 @@ def test_every_insert_pack_is_an_insert_candidate_in_pack_order():
         assert r["authoring_skill"] and r["available"]
 
 
+def test_a_main_style_only_gets_the_insert_candidates_it_hosts():
+    rows = tvs.insert_candidates(True, "working", "code_walkthrough")
+    assert [r["id"] for r in rows] == ["format_packs"]
+    assert "code_scenes" not in [r["id"] for r in tvs.insert_candidates(True, "working", "code_walkthrough")]
+    assert [r["id"] for r in tvs.insert_candidates(True, "working", "stick")] == list(tvs.INSERT_PACKS)
+
+
 def test_a_new_pack_becomes_a_candidate_with_no_other_edit(monkeypatch):
     extra = json.loads((tvs.PACKS_DIR / "stick.json").read_text())
     extra.update(id="zz_new", label="New Style", order=999)
@@ -88,7 +95,8 @@ def test_each_candidate_carries_its_routing_block_and_cost():
                              "storybook_reveal": tvs.MASCOT_EXCLUDED, "midcentury_howto": tvs.MASCOT_EXCLUDED,
                              "comic_panels": tvs.MASCOT_EXCLUDED, "process_cast": tvs.MASCOT_EXCLUDED,
                              "puppet_history": tvs.MASCOT_EXCLUDED, "night_signal": tvs.MASCOT_EXCLUDED, "low_poly_skit": tvs.MASCOT_EXCLUDES_3D,
-                             "flat_vector_science": tvs.MASCOT_EXCLUDED, "isometric_infographic": tvs.MASCOT_EXCLUDED}),
+                             "flat_vector_science": tvs.MASCOT_EXCLUDED, "isometric_infographic": tvs.MASCOT_EXCLUDED,
+                             "code_walkthrough": tvs.MASCOT_EXCLUDED}),
 ])
 def test_the_gates_match_what_refuses_the_choice(key, gpu, mascot, unavailable):
     rows = _by_id(openai_key_set=key, gpu_status=gpu, has_mascot=mascot)

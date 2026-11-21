@@ -140,14 +140,18 @@ Covers `tubematic_core/visual_styles.py` and the style packs it loads
   "mascot", and its routing's `avoid_for` sends a process acted out by people or roles to Stick
   Explainer. The styles that take no mascot are Cartoon 3D, Under the Hood, Case File Story,
   Paper Diorama, Archive and Engraving, Editorial Collage, Storybook Reveal, Puppet History,
-  Mid-century How-To, Comic Panels, Process Cast, Night Signal, Flat Vector Science and Isometric
-  Infographic, and no other.
+  Mid-century How-To, Comic Panels, Process Cast, Night Signal, Flat Vector Science, Isometric
+  Infographic and Code Walkthrough, and no other.
 - Night Signal, Flat Vector Science and Isometric Infographic each have their renderer, canvas, skill,
   order and picker group pinned, allow no figures, line art or generated characters, need no OpenAI key
   and no GPU, show no images, take no mascot (and say why) and name the transition they host inserts
   with (`glitch`, `dip`, `push`). Night Signal's captions are upper-case with letter spacing, Isometric
   Infographic's use the `card` background, and each library the pack carries is not empty. Night
   Signal is available on an install with no key and an untested GPU.
+- Code Walkthrough has its renderer, canvas, skill, order and picker group pinned, allows no figures, line art
+  or generated characters, needs no OpenAI key and no GPU, shows no images, takes no mascot (and says why),
+  hosts inserts with a `dip` and excludes Code Scenes, and carries the Code Scenes captions and a sound block.
+  `hosted_insert_styles` gives the insert styles each main style hosts, and `insert_candidates` lists only those.
 - Every pack says how it shows the opening, a turn, the payoff and the ending (`picture`), and
   `agent_view` hands a copy of it to the agent, the mixed scenes' block under `auto`. Case File
   Story's ending is its choice card.
@@ -161,7 +165,9 @@ Covers `tubematic_core/visual_styles.py` and the style packs it loads
   Every main style hosts inserts except Cartoon 3D, whose pack says why, and every host names a
   transition from `inserts.TRANSITIONS`. `public_list` and `agent_view` carry `role` and `inserts`.
   A malformed `role`, `inserts` or `insert` block is refused with the field at fault, including an
-  `insert.block` that is not two whole pixel values, top above bottom, inside the frame.
+  `insert.block` that is not two whole pixel values, top above bottom, inside the frame. A main style's optional
+  `inserts.exclude` is refused when it is not a list of insert style ids, repeats one, names the pack's own id
+  or sits on a pack that hosts nothing.
 - A `pictures` block (a style built on generated stills) needs an OpenAI key and a picture count,
   and a malformed one is refused with the field at fault: a cap message without its `{count}` and
   `{cap}`, an empty prompt text, a shape outside the three sizes, an unknown or repeated treatment,
@@ -450,13 +456,14 @@ the fixed topic set in `tests/fixtures/style_routing_cases.json`
 
 - Every main pack, then `scenes`, is a candidate in pack order, and a pack added at run time becomes
   one with no other edit. An insert style is never a candidate for the main style; every insert pack
-  is an insert candidate, with its routing block and its longest length.
+  is an insert candidate, with its routing block and its longest length, except the ones the main style
+  excludes (Code Walkthrough's candidates are Format Packs only).
 - Each candidate, `scenes` included, carries its routing block (`cannot_show` too) and its image
   count, and the list shares no state with the packs.
 - A candidate is unavailable for the same reasons that refuse the choice: no OpenAI key, a GPU that
   is not working or not tested, a mascot on a style that takes none (a 3D world, Under the Hood, Case File Story, Paper Diorama,
   Archive and Engraving, Editorial Collage, Storybook Reveal, Puppet History, Mid-century How-To, Comic Panels, Process Cast, Night Signal,
-  Flat Vector Science, Isometric Infographic).
+  Flat Vector Science, Isometric Infographic, Code Walkthrough).
   `scenes` is always available.
 - Every topic names only real outcomes, and every outcome is the first expectation of at least
   three topics. No topic expects an insert style as its main style; every insert style is expected

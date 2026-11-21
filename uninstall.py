@@ -51,6 +51,7 @@ _TUBEMATIC_SKILLS = [
     "tubematic-night-signal",
     "tubematic-flat-vector-science",
     "tubematic-isometric-infographic",
+    "tubematic-code-walkthrough",
     "tubematic-style-routing",
     "tubematic-insert-routing",
     "tubematic-inserts",

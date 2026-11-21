@@ -34,6 +34,11 @@ pair probes against the styles they could be confused with (Case File Story and 
 Night Signal, Photo Explainer, Bean Explainer and Stick Explainer for Flat Vector Science, Under the
 Hood for Isometric Infographic).
 
+Code Walkthrough takes topics where code is read on screen the whole way through (a mutable default argument,
+an off-by-one, a closure in a loop, a query written with string formatting). The code topics that only show
+one snippet inside an explanation stay with their own main style, expect a Code Scenes insert, and accept
+Code Walkthrough, so the eval sees both the whole-video and the insert answer.
+
 Most topics probe a pair of styles that could be confused (Bean Explainer and Storybook Atlas, a story
 style and Illustrated), or an older style next to a newer neighbour
 that is the wrong answer for it. The `note` names the pair. A probe in each direction is what shows

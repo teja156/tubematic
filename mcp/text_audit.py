@@ -60,6 +60,7 @@ import archive_engraving  # beat windows for the whole-video Archive and Engravi
 import editorial_collage  # station windows for the whole-video Editorial Collage scene (TMDEV-229)
 import storybook_reveal  # page windows for the whole-video Storybook Reveal scene (TMDEV-231)
 import code_scenes  # step windows for a Code Scenes insert (TMDEV-239)
+import code_walkthrough  # step windows for the whole-video Code Walkthrough scene (TMDEV-262)
 import format_packs  # change windows for a Format Packs insert (TMDEV-240)
 import night_signal  # scene windows for the whole-video Night Signal scene (TMDEV-238)
 import flat_vector_science  # shot windows for the whole-video Flat Vector Science scene (TMDEV-236)
@@ -293,6 +294,9 @@ def plan_passes(scene_config: dict) -> tuple[list[dict], list[str]]:
                      if flat_vector_science.is_flat_vector_scene(scene)
                      else isometric_infographic.board_windows(scene_config)
                      if isometric_infographic.is_iso_scene(scene)
+                     # A Code Walkthrough card the same way as a Code Scenes insert: each step once it is in.
+                     else code_walkthrough.scene_windows(scene_config)
+                     if code_walkthrough.is_scene(scene)
                      else [])
         if cfs_beats:
             for first, b_end in cfs_beats:

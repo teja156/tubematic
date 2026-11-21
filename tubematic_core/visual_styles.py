@@ -161,9 +161,17 @@ def _check_pack(path: pathlib.Path, data) -> dict:
         if not isinstance(block, dict) or not isinstance(block.get("host"), bool):
             fail("a main style needs inserts: {host: true or false, ...}")
         if block["host"]:
-            if set(block) != {"host", "transition"} or block["transition"] not in tinserts.TRANSITIONS:
+            if not {"host", "transition"} <= set(block) <= {"host", "transition", "exclude"} \
+                    or block["transition"] not in tinserts.TRANSITIONS:
                 fail(f"inserts.transition must be one of {tinserts.TRANSITIONS} when host is true, "
-                     "and inserts has no other keys")
+                     "and inserts has no other keys than exclude")
+            # Optional: insert styles this main style does not host (a whole-video
+            # style that already draws what the insert would, in the same look).
+            # The ids are checked against the loaded packs in _load.
+            exclude = block.get("exclude", [])
+            if not (isinstance(exclude, list) and all(isinstance(i, str) and i.strip() for i in exclude)
+                    and len(set(exclude)) == len(exclude)) or data["id"] in exclude:
+                fail("inserts.exclude, when present, must list insert style ids once each, never this style's own")
         elif set(block) != {"host"}:
             fail("inserts has only the key host when host is false")
         elif not (isinstance(data.get("messages", {}).get("inserts"), str)
@@ -345,6 +353,10 @@ def _load() -> dict:
     orders = [p["order"] for p in packs.values()]
     if len(set(orders)) != len(orders):
         raise PackError("two style packs share an order value")
+    for sid, p in packs.items():
+        for ex in (p.get("inserts") or {}).get("exclude", []):
+            if (packs.get(ex) or {}).get("role") != "insert":
+                raise PackError(f"style pack {sid}.json: inserts.exclude names {ex!r}, which is not an insert style")
     return dict(sorted(packs.items(), key=lambda kv: kv[1]["order"]))
 
 
@@ -732,14 +744,26 @@ def routing_candidates(openai_key_set: bool, gpu_status: str, has_mascot: bool,
     return out
 
 
-def insert_candidates(openai_key_set: bool, gpu_status: str) -> list[dict]:
-    """Every insert style, for get_video's insert_routing: id, label, its
+def hosted_insert_styles(visual_style: str) -> tuple[str, ...]:
+    """The insert styles a video in `visual_style` may carry: every insert
+    style except the ones its pack's inserts.exclude names. "" or "auto" hosts
+    them all."""
+    block = hosts_inserts(visual_style)
+    return tuple(i for i in INSERT_STYLES if i not in (block.get("exclude") or ()))
+
+
+def insert_candidates(openai_key_set: bool, gpu_status: str, main_style: str = "") -> list[dict]:
+    """Every insert style the main style hosts (all of them when `main_style`
+    is blank), for get_video's insert_routing: id, label, its
     routing block (what a beat must be about for the insert to fit), the
     longest it may last, the script guidance for narrating an insert segment,
     and whether this install can make it now. Read from the packs, so a new
     insert pack is a candidate the day it ships."""
     out = []
+    hosted = hosted_insert_styles(main_style)
     for sid, p in INSERT_PACKS.items():
+        if sid not in hosted:
+            continue
         reason = _unavailable_reason(p, openai_key_set, gpu_status)
         routing = {k: (list(v) if isinstance(v, list) else v) for k, v in p["routing"].items()}
         routing.setdefault("moods", [])

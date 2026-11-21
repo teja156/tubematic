@@ -1,0 +1,118 @@
+{
+ "totalFrames": 760,
+ "canvas": "dark",
+ "scenes": [
+  {
+   "type": "generated",
+   "source": "installed",
+   "src": "CodeScenes",
+   "startFrame": 0,
+   "durationInFrames": 760,
+   "props": {
+    "codeWalkthrough": {
+     "cards": [
+      {
+       "start": 0,
+       "lang": "python",
+       "file": "bag.py",
+       "tag": "Default argument",
+       "steps": [
+        {
+         "at": 0,
+         "code": "def add(item, bag=[]):\n    bag.append(item)\n    return bag\n\nprint(add(\"a\"))\nprint(add(\"b\"))",
+         "label": "the bug",
+         "focus": [
+          1,
+          2,
+          3
+         ]
+        },
+        {
+         "at": 118,
+         "label": "made once",
+         "focus": [
+          1
+         ],
+         "error": {
+          "line": 1,
+          "match": "bag=[]",
+          "text": "One list, made once"
+         }
+        },
+        {
+         "at": 262,
+         "label": "same list",
+         "focus": [
+          5,
+          6
+         ],
+         "output": {
+          "lines": [
+           "['a']",
+           "['a', 'b']"
+          ],
+          "label": "2 calls"
+         }
+        },
+        {
+         "at": 392,
+         "label": "both items",
+         "focus": [
+          6
+         ]
+        }
+       ]
+      },
+      {
+       "start": 469,
+       "lang": "python",
+       "file": "bag.py",
+       "tag": "The fix",
+       "steps": [
+        {
+         "at": 469,
+         "code": "def add(item, bag=None):\n    if bag is None:\n        bag = []\n    bag.append(item)\n    return bag\n\nprint(add(\"a\"))\nprint(add(\"b\"))",
+         "label": "None",
+         "focus": [
+          1,
+          2,
+          3
+         ]
+        },
+        {
+         "at": 518,
+         "label": "the default",
+         "focus": [
+          1
+         ]
+        },
+        {
+         "at": 611,
+         "label": "fresh list",
+         "focus": [
+          3
+         ]
+        },
+        {
+         "at": 689,
+         "label": "every call",
+         "focus": [
+          7,
+          8
+         ],
+         "output": {
+          "lines": [
+           "['a']",
+           "['b']"
+          ],
+          "label": "2 calls"
+         }
+        }
+       ]
+      }
+     ]
+    }
+   }
+  }
+ ]
+}

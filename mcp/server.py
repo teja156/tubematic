@@ -123,6 +123,7 @@ import isometric_infographic  # the Isometric Infographic checks (TMDEV-237), th
 import mascot_sheets  # renders a mascot's model sheets (a Node script on software GL)
 import bean_preview  # renders a Bean Explainer video's own props for the agent to look at
 import code_scenes  # the Code Scenes insert checks (TMDEV-239), the same way
+import code_walkthrough  # the Code Walkthrough checks (TMDEV-262), the same way
 import sandbox_client  # hands code to the tubematic-sandbox container through a spool folder (TMDEV-242); never runs it here
 import format_packs  # the Format Packs insert checks (TMDEV-240), the same way
 import inserts as inserts_mod  # the insert-scene checks (TMDEV-224)
@@ -1471,7 +1472,7 @@ def _insert_routing(video: dict) -> dict:
         "limits": {"target_seconds": tinserts.TARGET_SECONDS, "max_seconds": tinserts.MAX_SECONDS,
                    "max_share": round(tinserts.MAX_SHARE, 3),
                    "min_main_gap_seconds": tinserts.MIN_MAIN_GAP_SECONDS},
-        "candidates": tvs.insert_candidates(bool(_openai_key()), _gpu_probe_status()),
+        "candidates": tvs.insert_candidates(bool(_openai_key()), _gpu_probe_status(), video.get("visual_style") or ""),
     }
 
 
@@ -3835,9 +3836,13 @@ def choose_inserts(video_id: str, inserts: list[str], reason: str) -> dict:
     if not host.get("host"):
         return {"error": why or "This video's style takes no insert scenes."}
     unavailable = {c["id"]: c["unavailable_reason"]
-                   for c in tvs.insert_candidates(bool(_openai_key()), _gpu_probe_status())
+                   for c in tvs.insert_candidates(bool(_openai_key()), _gpu_probe_status(), style)
                    if not c["available"]}
     for i in chosen:
+        if i not in tvs.hosted_insert_styles(style):
+            return {"error": f"{i!r} is not hosted by {tvs.pack(style)['label']}: that style already draws the same "
+                             "look itself. Choose an insert style it hosts: "
+                             f"{', '.join(tvs.hosted_insert_styles(style)) or 'none'}"}
         if i in unavailable:
             return {"error": f"{i!r} is not available on this install: {unavailable[i]}"}
     with _conn() as con:
@@ -9173,7 +9178,8 @@ def _write_scene_config_locked(video_id: str, config: dict) -> dict:
     # ── Insert-only styles (TMDEV-239) ───────────────────────────────────────
     # Styles that were never a whole video: their scene is never one of a
     # video's scenes.
-    only_insert_err = code_scenes.check_scene_use(scenes) or format_packs.check_scene_use(scenes)
+    only_insert_err = (code_scenes.check_scene_use(scenes, row["visual_style"])
+                       or format_packs.check_scene_use(scenes))
     if only_insert_err:
         return {"error": only_insert_err}
 
@@ -9408,6 +9414,22 @@ def _write_scene_config_locked(video_id: str, config: dict) -> dict:
         given = config.get("subtitles")
         if given is None or isinstance(given, dict):
             config["subtitles"] = {**tvs.pack(night_signal.STYLE_ID)["captions"], **(given or {})}
+    # ── Code Walkthrough (TMDEV-262) ─────────────────────────────────────────
+    # The same shape again: one installed CodeScenes scene whose props hold the
+    # cards as data; each card is checked as a Code Scenes insert is, and the
+    # last pane of each card is run in the sandbox.
+    cw_err = code_walkthrough.check_scene_use(row["visual_style"], scenes)
+    if cw_err:
+        return {"error": cw_err}
+    if (row["visual_style"] or "") == code_walkthrough.STYLE_ID:
+        fps, word_starts = _timeline_word_starts(video_id)
+        problems = code_walkthrough.check(config, fps, word_starts, _timeline_words(video_id), quiet=quiet,
+                                          run=_snippet_runner, silences=_timeline_silences(video_id))
+        if problems:
+            return {"error": "The Code Walkthrough video has problems: " + " ".join(problems)}
+        given = config.get("subtitles")
+        if given is None or isinstance(given, dict):
+            config["subtitles"] = {**tvs.pack(code_walkthrough.STYLE_ID)["captions"], **(given or {})}
 
     # ── subtitles (TMDEV-101) ────────────────────────────────────────────────
     # Absent means on with defaults, so nothing is filled in here: writing the

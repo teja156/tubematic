@@ -128,7 +128,8 @@ def test_under_the_hood():
     assert set(tvs.NO_MASCOT_STYLES) == {"cartoon_3d", "under_the_hood", "case_file_story", "paper_diorama",
                                          "archive_engraving", "editorial_collage", "storybook_reveal",
                                          "midcentury_howto", "comic_panels", "process_cast", "puppet_history",
-                                         "night_signal", "flat_vector_science", "isometric_infographic", "low_poly_skit"}
+                                         "night_signal", "flat_vector_science", "isometric_infographic", "low_poly_skit",
+                                         "code_walkthrough"}
     rows = {r["id"]: r for r in tvs.public_list(openai_key_set=True, gpu_status="working")}
     assert rows["under_the_hood"]["mascot"] is False and rows["cartoon_3d"]["mascot"] is False
     assert rows["auto"]["mascot"] is True and rows["stick"]["mascot"] is True
@@ -283,6 +284,42 @@ def test_night_signal():
     assert p["captions"]["uppercase"] is True and p["captions"]["letterSpacing"] > 0
     rows = {r["id"]: r for r in tvs.public_list(openai_key_set=False, gpu_status="unknown")}
     assert rows["night_signal"]["available"] and rows["night_signal"]["mascot"] is False
+
+
+def test_code_walkthrough():
+    p = tvs.pack("code_walkthrough")
+    assert p["role"] == "main" and p["renderer"] == "dom" and p["canvas"] == "dark"
+    assert p["authoring_skill"] == "tubematic-code-walkthrough"
+    assert p["experimental"] is True and p["order"] == 250 and p["dimension"] == "2d"
+    assert p["preview"] == "code_walkthrough"
+    # the whole video is code on a card: no figures, no generated characters, no pictures, no GPU
+    assert tvs.figures_allowed("code_walkthrough") is False
+    assert tvs.line_art_allowed("code_walkthrough") is False
+    assert tvs.characters_allowed("code_walkthrough") is False
+    assert tvs.needs_openai_key("code_walkthrough") is False and tvs.needs_gpu("code_walkthrough") is False
+    assert p["routing"]["images"] == 0
+    assert tvs.effective_canvas("code_walkthrough", "light") == "dark"
+    # a mascot would sit over the code being read
+    assert p["mascot"] is False and "code" in p["messages"]["mascot"]
+    # it hosts Format Packs but not Code Scenes: its cards already look the same
+    assert p["inserts"] == {"host": True, "transition": "dip", "exclude": ["code_scenes"]}
+    assert tvs.hosted_insert_styles("code_walkthrough") == ("format_packs",)
+    assert tvs.hosted_insert_styles("stick") == tvs.INSERT_STYLES
+    assert tvs.hosted_insert_styles("auto") == tvs.INSERT_STYLES
+    # it draws the card the Code Scenes insert draws, with its captions
+    assert p["captions"] == tvs.pack("code_scenes")["captions"]
+    assert p["sound"]["clock"] == "video"
+    rows = {r["id"]: r for r in tvs.public_list(openai_key_set=False, gpu_status="unknown")}
+    assert rows["code_walkthrough"]["available"] and rows["code_walkthrough"]["mascot"] is False
+    assert rows["code_walkthrough"]["inserts"]["exclude"] == ["code_scenes"]
+
+
+def test_the_insert_candidates_leave_out_what_the_main_style_excludes():
+    every = [r["id"] for r in tvs.insert_candidates(True, "working")]
+    assert every == list(tvs.INSERT_PACKS)
+    assert [r["id"] for r in tvs.insert_candidates(True, "working", "auto")] == every
+    assert [r["id"] for r in tvs.insert_candidates(True, "working", "stick")] == every
+    assert [r["id"] for r in tvs.insert_candidates(True, "working", "code_walkthrough")] == ["format_packs"]
 
 
 def test_low_poly_skit():
@@ -560,6 +597,14 @@ def _insert_pack(**over):
     (lambda: _valid(inserts={"host": True, "transition": "spin"}), "inserts.transition"),
     (lambda: _valid(inserts={"host": False, "transition": "cut"}), "only the key host"),
     (lambda: _valid(inserts={"host": False}), "messages.inserts"),
+    (lambda: _valid(inserts={"host": True, "transition": "cut", "extra": 1}), "inserts.transition"),
+    (lambda: _valid(inserts={"host": False, "exclude": ["code_scenes"]}), "only the key host"),
+    (lambda: _valid(inserts={"host": True, "transition": "cut", "exclude": "code_scenes"}), "inserts.exclude"),
+    (lambda: _valid(inserts={"host": True, "transition": "cut", "exclude": ["code_scenes", "code_scenes"]}),
+     "inserts.exclude"),
+    (lambda: _valid(inserts={"host": True, "transition": "cut", "exclude": [""]}), "inserts.exclude"),
+    (lambda: _valid(id="stick", inserts={"host": True, "transition": "cut", "exclude": ["stick"]}),
+     "inserts.exclude"),
     (lambda: _valid(insert={"max_seconds": 8}), 'no "insert" block'),
     (lambda: _insert_pack(inserts={"host": True, "transition": "cut"}), 'no "inserts" block'),
     (lambda: _insert_pack(insert={"max_seconds": 8}), "insert: {max_seconds"),

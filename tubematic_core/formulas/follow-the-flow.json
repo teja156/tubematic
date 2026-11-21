@@ -26,7 +26,8 @@
   "styles": [
     "under_the_hood",
     "storybook_atlas",
-    "process_cast"
+    "process_cast",
+    "code_walkthrough"
   ],
   "words": [
     90,

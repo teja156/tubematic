@@ -46,7 +46,8 @@ your own judgment.
     as data), `night_signal` (a deadpan warning in glowing
     pictograms on black, one red threat per scene, written as data), `flat_vector_science`
     (flat glowing creatures, cells and planets drifting in the dark, showing scale, written as data),
-    `isometric_infographic` (one thing's journey across an isometric board of blocks, written as data) or
+    `isometric_infographic` (one thing's journey across an isometric board of blocks, written as data),
+    `code_walkthrough` (code read card by card on screen, ending on its output, written as data) or
     `cartoon_3d` (a 3D world; it needs a working GPU). There is no dashboard here, so this chat is the
     only place that choice can be made, and it is frozen the moment the topic is approved.
     `get_pipeline_status()` returns every style as `visual_styles`,

@@ -1,19 +1,23 @@
 /**
- * CodeScenes: a Code Scenes insert (TMDEV-239). A code card whose tokens morph
+ * CodeScenes: a code card whose tokens morph
  * from one version of the code to the next (unchanged tokens hold still), a
  * highlight on the lines the narration is about with the others dimmed, an
  * error squiggle with a ruled callout, and a small pane with what the code
- * prints. Insert-only: it never makes a whole video.
+ * prints. As the Code Scenes insert (`codeScenes`) it is one card over a stretch
+ * of another style's video. As the Code Walkthrough style (`codeWalkthrough`)
+ * it is the whole video: a run of the same cards, each in a Sequence from its
+ * start, with a short fade at every cut.
  *
  * All data, timed on the video's frames (the insert's `origin` is its first
- * frame). The contract is codeScenes/contract.ts; mcp/code_scenes.py checks
- * the same rules before the config is written.
+ * frame). The contract is codeScenes/contract.ts; mcp/code_scenes.py and
+ * mcp/code_walkthrough.py check the same rules before the config is written.
  */
 import React, { useMemo } from "react";
-import { AbsoluteFill, useCurrentFrame } from "remotion";
+import { AbsoluteFill, Sequence, useCurrentFrame } from "remotion";
 import {
-  ADVANCE, BAND, HEADER_RIGHT, LAYOUT, TIMING, codeAt, codeLines, insertFontSize, lineHeightFor, outputAt, typeFrames,
-  type CodeScenesData, type CodeStep,
+  ADVANCE, BAND, HEADER_RIGHT, LAYOUT, TIMING, WALKTHROUGH, cardWindows, codeAt, codeLines, insertFontSize, lineHeightFor,
+  outputAt, typeFrames,
+  type CodeScenesData, type CodeStep, type CodeWalkthroughData,
 } from "./codeScenes/contract";
 import { morphAt, matchPieces, still, type Drawn } from "./codeScenes/morph";
 import { PALETTES, tokenize, type Palette, type Piece } from "./codeScenes/tokens";
@@ -48,6 +52,47 @@ function typedChars(step: CodeStep, frame: number, firstLine: number): number {
 }
 
 export default function CodeScenes({
+  codeScenes,
+  codeWalkthrough,
+  durationInFrames,
+  insert,
+}: {
+  codeScenes?: CodeScenesData;
+  codeWalkthrough?: CodeWalkthroughData;
+  durationInFrames: number;
+  insert?: Placement;
+}) {
+  if (codeWalkthrough) return <Walkthrough cards={codeWalkthrough.cards ?? []} durationInFrames={durationInFrames} />;
+  return <CodeCard codeScenes={codeScenes} durationInFrames={durationInFrames} insert={insert} />;
+}
+
+/** The whole Code Walkthrough video: each card runs in a Sequence from its start. A card holds its last frame for
+ *  WALKTHROUGH.fade frames past the next card's start, under that card as it fades in, so a cut is a short
+ *  dissolve and the frame is never empty. */
+function Walkthrough({ cards, durationInFrames }: { cards: CodeWalkthroughData["cards"]; durationInFrames: number }) {
+  return (
+    <AbsoluteFill style={{ background: PALETTES.dark.canvas }}>
+      {cardWindows(cards, durationInFrames).map((w, i) => (
+        <Sequence key={i} from={w.start} durationInFrames={w.sequence}>
+          <FadeIn frames={i === 0 ? 0 : WALKTHROUGH.fade}>
+            <CodeCard
+              codeScenes={cards[i]}
+              durationInFrames={w.length}
+              insert={{ origin: w.start, lead: 0, palette: "dark", shift: 0 }}
+            />
+          </FadeIn>
+        </Sequence>
+      ))}
+    </AbsoluteFill>
+  );
+}
+
+const FadeIn: React.FC<{ frames: number; children: React.ReactNode }> = ({ frames, children }) => {
+  const f = useCurrentFrame();
+  return <AbsoluteFill style={{ opacity: frames > 0 ? clamp01(f / frames) : 1 }}>{children}</AbsoluteFill>;
+};
+
+function CodeCard({
   codeScenes,
   durationInFrames,
   insert,

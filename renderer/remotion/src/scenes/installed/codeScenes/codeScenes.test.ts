@@ -2,8 +2,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import {
-  BAND, HEADER_RIGHT, LANGS, LIMITS, LAYOUT, TIMING, codeLines, fontSizeFor, lineHeightFor, outputAt, typeFrames,
-  type CodeScenesData,
+  BAND, HEADER_RIGHT, LANGS, LIMITS, LAYOUT, TIMING, WALKTHROUGH, cardWindows, codeLines, fontSizeFor, lineHeightFor, outputAt, typeFrames,
+  type CodeCard, type CodeScenesData,
 } from "./contract";
 import { matchPieces, morphAt } from "./morph";
 import { WATERMARK_BOTTOM, WATERMARK_LEFT } from "../../../watermarkBox";
@@ -18,6 +18,7 @@ describe("the shared contract", () => {
     expect({ ...LIMITS }).toEqual(CASES.limits);
     expect({ ...TIMING }).toEqual(CASES.timing);
     expect([BAND.top, BAND.bottom]).toEqual(CASES.band);
+    expect({ ...WALKTHROUGH }).toEqual(CASES.walkthrough);
   });
 
   it("picks the fixture's font size for each block of code", () => {
@@ -49,6 +50,31 @@ describe("the shared contract", () => {
   it("drops trailing blank lines", () => {
     expect(codeLines("a\nb\n\n")).toEqual(["a", "b"]);
     expect(codeLines("")).toEqual([""]);
+  });
+});
+
+describe("a Code Walkthrough's cards", () => {
+  it("plays each card to the next one's start and the last to the video's end", () => {
+    const w = cardWindows([{ start: 0 }, { start: 469 }, { start: 600 }], 760);
+    expect(w.map((x) => [x.start, x.end, x.length])).toEqual([[0, 469, 469], [469, 600, 131], [600, 760, 160]]);
+  });
+
+  it("holds a card's last frame under the next card for the fade, and only a card with a next one", () => {
+    const w = cardWindows([{ start: 0 }, { start: 469 }], 760);
+    expect(w.map((x) => x.sequence - x.length)).toEqual([WALKTHROUGH.fade, 0]);
+  });
+
+  it("covers the whole video with no gap", () => {
+    const w = cardWindows([{ start: 0 }, { start: 100 }, { start: 250 }], 400);
+    expect(w[0].start).toBe(0);
+    expect(w.every((x, i) => i === 0 || x.start === w[i - 1].end)).toBe(true);
+    expect(w[w.length - 1].end).toBe(400);
+  });
+
+  it("keeps a card's data the same as an insert's, plus its start", () => {
+    const card: CodeCard = { start: 0, lang: "python", steps: [{ at: 0, code: "x = 1" }] };
+    const data: CodeScenesData = card;
+    expect(data.steps).toHaveLength(1);
   });
 });
 

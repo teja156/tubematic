@@ -33,6 +33,7 @@ import editorial_collage
 import storybook_reveal
 import paper_diorama
 import night_signal
+import code_walkthrough
 import flat_vector_science
 import isometric_infographic
 import storybook_atlas
@@ -57,7 +58,7 @@ OPENING = "opening"
 MIXED = "scenes"
 _STYLES = (bean_explainer, storybook_atlas, under_the_hood,
            case_file_story, paper_diorama, archive_engraving, editorial_collage, storybook_reveal,
-           night_signal, flat_vector_science, isometric_infographic)
+           night_signal, flat_vector_science, isometric_infographic, code_walkthrough)
 
 # What each style can do about a beat with nothing changing on screen, in its
 # own words. The pack's picture.turn says the same at length.
@@ -78,6 +79,8 @@ _CHANGE_FIX = {
                            "connector, bubble, mark or step on that word",
     flat_vector_science.STYLE_ID: "start a new shot there, or bring in a prop, a pill word, a rule, a rung, a "
                                   "level, a layer or a stage on that word",
+    code_walkthrough.STYLE_ID: "cut to a new card there, or move the highlight, open the error or morph the code on "
+                               "that word",
     isometric_infographic.STYLE_ID: "start a new board there, or glide the camera, drop a building in, draw a route, "
                                     "send a mover, build a pin, lift, cut away or explode on that word",
 }
@@ -234,6 +237,8 @@ def _first_frame_problem(style: str, config: dict) -> str | None:
             return (f"shot 1 has no subject on screen until after frame {early}, so the video opens on an empty "
                     "backdrop. Leave `at` out of the first sentence's subject so it is there from frame 0")
         # a ladder, zoom, descent or stages shot shows its first picture from its start (stage.ts::pictureAts)
+    elif style == code_walkthrough.STYLE_ID:
+        return code_walkthrough.first_frame_problem(_props(config, code_walkthrough))
     elif style == under_the_hood.STYLE_ID:
         plates = _list(_props(config, under_the_hood), "plates")
         if not plates or not plates[0].get("image"):
@@ -343,6 +348,8 @@ def _change_frames(style: str, config: dict) -> list[int]:
             except (KeyError, TypeError):
                 frames.append(shot.get("start"))
         return _ints(frames)
+    if style == code_walkthrough.STYLE_ID:
+        return _ints(code_walkthrough.event_frames(config))
     if style == night_signal.STYLE_ID:
         frames = []
         for scene in _list(_props(config, night_signal), "scenes"):

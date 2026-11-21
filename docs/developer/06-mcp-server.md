@@ -456,7 +456,7 @@ Fields writable only at `TOPIC_PROPOSED`:
 - A new `mascot_id` must exist, be approved and not archived, and some renderer's GPU test must
   have passed (the not-tested case has its own message). `""` clears it, and echoing the stored
   mascot is not refused. A mascot is refused on a `cartoon_3d`, `under_the_hood`, `case_file_story`, `paper_diorama`, `archive_engraving`, `editorial_collage`, `storybook_reveal`, `puppet_history`, `midcentury_howto`, `comic_panels`, `process_cast`, `flat_vector_science`,
-  `isometric_infographic` or `night_signal` video
+  `isometric_infographic`, `night_signal` or `code_walkthrough` video
   (`visual_styles.py::NO_MASCOT_STYLES`), and a switch to one of those styles clears the stored one.
 - A `visual_style` different from the stored one clears the record of a style `auto` picked
   (`style_pick`, `style_runner_up`, `style_reason`) and the renderer and canvas recorded for the old
@@ -526,13 +526,13 @@ once, at `TOPIC_APPROVED`, after the main style is decided (by a person or by `a
 formula and the script. The tubematic-insert-routing skill calls it
 ([Main styles and inserts](10-scene-authoring.md#main-styles-and-inserts)).
 
-- `inserts` is a list of insert style ids from `insert_routing.candidates`, at most
+- `inserts` is a list of insert style ids from `insert_routing.candidates` (the insert styles the main style hosts: Code Walkthrough leaves out `code_scenes`, its pack's `inserts.exclude`), at most
   `insert_routing.max_styles` (`inserts.MAX_STYLES_PER_VIDEO`), or `[]` when no insert helps. It is
   stored as JSON in `videos.insert_styles`.
 - `reason` is one sentence of at most 300 characters, shown on the dashboard.
 
 It refuses a video not at `TOPIC_APPROVED`, a main style not decided yet, an Inserts setting of
-None, a main style that takes no inserts (Cartoon 3D, a 3D world on `auto`), an insert style the install cannot make,
+None, a main style that takes no inserts (Cartoon 3D, a 3D world on `auto`), an insert style the main style excludes, an insert style the install cannot make,
 and a second decision. The `UPDATE` repeats the row conditions. A new main style (a switch to the
 runner-up, a return to the topic) clears the choice, so it is made again for the new style.
 
@@ -1135,6 +1135,13 @@ It checks:
   seconds). No other style may use `IsometricInfographic`. The style pack's caption settings, with the
   `card` background, fill every `subtitles` key the config leaves out. The rules are in
   [Isometric Infographic](10-scene-authoring.md#isometric-infographic).
+- A `code_walkthrough` video holds the one installed `CodeScenes` scene, and its cards pass
+  `mcp/code_walkthrough.py` (card 1 at frame 0 with its code on screen, later cards on word starts and
+  outside insert windows, each card passing the Code Scenes insert checks, no still stretch over 5
+  seconds, a last step with a highlight and an output pane, and the last output pane of each card run in
+  the code sandbox, at most 6 runs). `CodeScenes` is refused as a scene in any other style. The style
+  pack's caption settings fill every `subtitles` key the config leaves out. The rules are in
+  [Code Walkthrough](10-scene-authoring.md#code-walkthrough).
 - `subtitles.emphasis`, on any style, names word indexes the narration has, at most one word in 5.
   `subtitles.look` is `plain`, `selection` or `fill`. `subtitles.background` is one of `pill`, `shadow`,
   `outline`, `label`, `none`, `chip` and `card` (`SUBTITLE_BACKGROUNDS`), and `subtitles.letterSpacing` is

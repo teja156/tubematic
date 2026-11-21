@@ -55,6 +55,7 @@ def test_the_constants_match_the_fixture():
     assert cs.LIMITS == FIXTURE["limits"]
     assert cs.TIMING == FIXTURE["timing"]
     assert list(cs.BAND) == FIXTURE["band"]
+    assert cs.WALKTHROUGH == FIXTURE["walkthrough"]
 
 
 def test_the_pack_draws_in_the_contract_band():

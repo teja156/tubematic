@@ -136,6 +136,10 @@ def check(config: dict, *, fps: int, word_starts: list[int], segments: list[dict
             err(f"{where}: style {style!r} is not an insert style (insert styles: "
                 f"{', '.join(tvs.INSERT_STYLES)}).")
             continue
+        if style in (host.get("exclude") or ()):
+            err(f"{where}: this video's style does not host {style!r} inserts (it draws the same look itself); "
+                "show that part in the video's own style, or use another insert style.")
+            continue
         if allowed is not None and style not in allowed:
             chosen = ", ".join(allowed) if allowed else "none"
             err(f"{where}: {style} is not one of this video's insert styles ({chosen}).")

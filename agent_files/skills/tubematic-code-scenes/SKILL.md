@@ -7,8 +7,9 @@ description: Author a Code Scenes insert as data — a few lines of real source 
 
 **Invoke this skill when:** a video's script marked a segment `"insert": "code_scenes"` and the main
 style's skill sends you here through the **tubematic-inserts** skill to write that insert's data.
-Code Scenes is an insert style only: it is never a video's own style. Read **As an insert**, write
-the data, and go back to tubematic-inserts.
+Code Scenes is an insert style: it is never a video's own style. (The whole-video use of the same card
+is the Code Walkthrough style, written by **tubematic-code-walkthrough** with this skill's card data.) Read
+**As an insert**, write the data, and go back to tubematic-inserts.
 
 ---
 

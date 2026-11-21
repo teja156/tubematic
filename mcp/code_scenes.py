@@ -1,13 +1,16 @@
 """Code Scenes (TMDEV-239): the checks a Code Scenes insert must pass before
 the scene-config is written.
 
-Code Scenes is an insert style only. An insert is one entry of the config's
+Code Scenes is an insert style. An insert is one entry of the config's
 `inserts`; its `props.codeScenes` holds the language, an optional file name and
 tag, and one to four steps timed on the video's frames. A step can change the
 code (the card morphs into it), move the highlight, open an error callout under
 a line, or show a small output pane with what the code prints. The renderer's
 side of this contract is
-renderer/remotion/src/scenes/installed/codeScenes/contract.ts.
+renderer/remotion/src/scenes/installed/codeScenes/contract.ts. The same
+component draws the whole Code Walkthrough video, whose cards are checked here
+too (mcp/code_walkthrough.py builds an insert-shaped entry for each card and
+calls check_insert).
 
 Keep in sync: LANGS, LIMITS, TIMING, BAND and the font-size rule mirror
 contract.ts; both sides run the shared cases in
@@ -28,6 +31,7 @@ import math
 import unicodedata
 
 import text_fit
+from quiet_windows import awake
 
 SCENE_SRC = "CodeScenes"
 PROPS_KEY = "codeScenes"
@@ -43,6 +47,8 @@ LIMITS = {
 TIMING = {"morph": 15, "focus": 8, "callout": 10, "squiggle": 10, "outputStagger": 3, "outputIn": 8,
           "typePerChar": 1}
 BAND = (200, 1340)
+# The Code Walkthrough video: a run of the same cards (mcp/code_walkthrough.py).
+WALKTHROUGH = {"maxCards": 10, "minCardFrames": 90, "maxStillSeconds": 5, "fade": 6}
 LAYOUT = {"textWidth": 768, "codeBudget": 650, "maxFont": 40, "lineHeight": 1.4}
 # The watermark's keep-out line (renderer/remotion/src/watermarkBox.ts): the
 # header row (tag, step counter and label) ends here, because a lifted insert
@@ -158,10 +164,14 @@ def output_check(entry: dict, run=None) -> list[str]:
     return problems
 
 
-def check_insert(entry: dict, fps: int, word_starts: list[int], words: list[str], run=None) -> list[str]:
+def check_insert(entry: dict, fps: int, word_starts: list[int], words: list[str], run=None,
+                 max_still: float = LIMITS["maxStillSeconds"], silences=(), subject: str = "insert") -> list[str]:
     """Every problem with one Code Scenes insert, one sentence each (at most
     MAX_ERRORS), or [] when it may be written. The window itself is checked by
-    mcp/inserts.py."""
+    mcp/inserts.py. A Code Walkthrough card is checked as an insert-shaped
+    entry: `max_still` is its longer stillness limit (seconds), `silences` the
+    narration's voiced pauses (a stretch inside one is not still) and `subject`
+    what the messages call the entry."""
     start, dur = entry.get("startFrame"), entry.get("durationInFrames")
     if not (_int(start) and _int(dur) and dur > 0):
         return ["The insert needs whole-number startFrame and durationInFrames."]
@@ -226,21 +236,21 @@ def check_insert(entry: dict, fps: int, word_starts: list[int], words: list[str]
             err(f"{where} needs a whole-number at (a frame of the video).")
             continue
         if i == 0 and at != start:
-            err(f"{where} starts at frame {at}; the first step starts with the insert, at its startFrame {start}.")
+            err(f"{where} starts at frame {at}; the first step starts with the {subject}, at frame {start}.")
         if i > 0:
             if prev_at is not None and at - prev_at < LIMITS["minStepGap"]:
                 err(f"{where} starts {at - prev_at} frames after step {i}; keep at least {LIMITS['minStepGap']} "
                     f"frames ({LIMITS['minStepGap'] / fps:.1f} s) between steps so each can be read.")
             if at > end - LIMITS["endHold"]:
-                err(f"{where} starts at frame {at}, too close to the insert's end ({end}); the last step starts at "
+                err(f"{where} starts at frame {at}, too close to the {subject}'s end ({end}); the last step starts at "
                     f"least {LIMITS['endHold']} frames before it.")
             if snaps and min(abs(at - w) for w in snaps) > WORD_SNAP_FRAMES:
                 nearest = min(snaps, key=lambda w: abs(at - w))
                 err(f"{where} starts at frame {at}, which is not on a word; put it on the word that names what "
                     f"changes (the nearest word starts at {nearest}).")
-        if moving_until is not None and at - moving_until > round(LIMITS["maxStillSeconds"] * fps):
-            err(f"Nothing changes for {(at - moving_until) / fps:.1f} s before step {i + 1}; the longest still "
-                f"stretch is {LIMITS['maxStillSeconds']} s. Add a step (move the highlight, show the output).")
+        if moving_until is not None and awake(moving_until, at, silences) > round(max_still * fps):
+            err(f"Nothing changes for {awake(moving_until, at, silences) / fps:.1f} s before step {i + 1}; the "
+                f"longest still stretch is {max_still:g} s. Add a step (move the highlight, show the output).")
         code = s.get("code")
         if code is not None:
             if not isinstance(code, str) or not code.strip():
@@ -308,9 +318,9 @@ def check_insert(entry: dict, fps: int, word_starts: list[int], words: list[str]
                     err(f"Step 1 is still typing at frame {nxt}; type less or start the next step later.")
                 moving_until = typed_end
         prev_at, prev_code = at, (code if isinstance(code, str) else prev_code)
-    if moving_until is not None and end - moving_until > round(LIMITS["maxStillSeconds"] * fps) + LIMITS["endHold"]:
-        err(f"Nothing changes for the last {(end - moving_until) / fps:.1f} s of the insert; add a step or end the "
-            "insert sooner.")
+    if moving_until is not None and awake(moving_until, end, silences) > round(max_still * fps) + LIMITS["endHold"]:
+        err(f"Nothing changes for the last {awake(moving_until, end, silences) / fps:.1f} s of the {subject}; add a "
+            f"step or end the {subject} sooner.")
     if width and height and font_size_for(height, width) < 32:
         err("The code is too large for the card; show fewer lines or shorter ones.")
     elif width and height:
@@ -374,10 +384,14 @@ def is_scene(scene) -> bool:
     return isinstance(scene, dict) and scene.get("src") == SCENE_SRC
 
 
-def check_scene_use(scenes: list) -> str:
-    """CodeScenes is never one of a video's scenes: it is an insert style."""
+def check_scene_use(scenes: list, visual_style: str = "") -> str:
+    """CodeScenes is one of a video's scenes only in a Code Walkthrough video
+    (mcp/code_walkthrough.py checks that video's one scene); in any other
+    style it is an insert style's component."""
+    if (visual_style or "").strip() == "code_walkthrough":
+        return ""
     if any(is_scene(s) for s in scenes or []):
-        return ("CodeScenes is never one of a video's scenes: Code Scenes is an insert style. Put the code in the "
-                "config's \"inserts\" list, over a segment the script marks as a code_scenes insert, and build the "
-                "scenes in the video's own style.")
+        return ("CodeScenes is never one of this video's scenes: Code Scenes is an insert style (and the whole-video "
+                "component of the Code Walkthrough style). Put the code in the config's \"inserts\" list, over a "
+                "segment the script marks as a code_scenes insert, and build the scenes in the video's own style.")
     return ""

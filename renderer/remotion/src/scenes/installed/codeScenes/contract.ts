@@ -2,10 +2,12 @@
  * The Code Scenes data contract: the shape of `props.codeScenes`, its limits,
  * its timings and the geometry the MCP server checks before render.
  *
- * Code Scenes is an insert style only: a code card whose tokens morph from one
- * version of the code to the next while unchanged tokens stay put, a highlight
- * on the lines the narration is about, an error squiggle with a ruled callout,
- * and a small pane with what the code prints.
+ * A code card whose tokens morph from one version of the code to the next while
+ * unchanged tokens stay put, a highlight on the lines the narration is about,
+ * an error squiggle with a ruled callout, and a small pane with what the code
+ * prints. It is the Code Scenes insert (`props.codeScenes`: one card over a
+ * stretch of another style's video) and the whole Code Walkthrough video
+ * (`props.codeWalkthrough`: a run of cards).
  *
  * Keep in sync: mcp/code_scenes.py holds the Python side of every constant
  * here. Both sides run the shared cases in
@@ -56,6 +58,21 @@ export const TIMING = {
   outputStagger: 3,
   outputIn: 8,
   typePerChar: 1,
+} as const;
+
+/**
+ * The Code Walkthrough video: a run of the same cards, one after another over
+ * the whole video. A card is cut to with a short fade when the subject changes.
+ * mcp/code_walkthrough.py holds the Python side; the fixture pins both.
+ */
+export const WALKTHROUGH = {
+  maxCards: 10,
+  // Frames a card lasts at the least: three seconds at 30 fps.
+  minCardFrames: 90,
+  // A walkthrough card may hold longer than an insert (LIMITS.maxStillSeconds).
+  maxStillSeconds: 5,
+  // Frames the next card takes to fade in over the one before it.
+  fade: 6,
 } as const;
 
 /**
@@ -141,6 +158,28 @@ export type CodeScenesData = {
   tag?: string;
   steps: CodeStep[];
 };
+
+/** One card of a Code Walkthrough: the same data as an insert's, plus the frame the card starts on. */
+export type CodeCard = CodeScenesData & { start: number };
+
+export type CodeWalkthroughData = { cards: CodeCard[] };
+
+/**
+ * Where each card of a walkthrough plays: its start, its end (the next card's
+ * start, the last card's the video's end), and how long its Sequence runs. A
+ * card that is followed by another runs `fade` frames past its end, holding
+ * its last frame under the next card as that one fades in.
+ */
+export function cardWindows(
+  cards: { start: number }[],
+  total: number,
+): { start: number; end: number; length: number; sequence: number }[] {
+  return cards.map((c, i) => {
+    const last = i + 1 >= cards.length;
+    const end = last ? total : cards[i + 1].start;
+    return { start: c.start, end, length: end - c.start, sequence: end - c.start + (last ? 0 : WALKTHROUGH.fade) };
+  });
+}
 
 /** The code each step shows: its own, or the last one before it. */
 export function codeAt(data: CodeScenesData, index: number): string {

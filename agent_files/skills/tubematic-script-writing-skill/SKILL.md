@@ -652,6 +652,9 @@ prop from its library or one drawn for the video, and every brief names the one 
 the number it shows with its unit.
 `isometric_infographic` has no photographs or named people either: a place is a building on its board
 and a role is a billboard person, and every brief names where on the journey the beat is and what moves.
+`code_walkthrough` has no photographs and no people either: every sentence points at a line or a piece of
+code the card shows ("the f-string on line three"), one change per sentence, a new snippet only when
+the subject changes, and the last sentence is about the final code and what it prints, never a sign-off.
 A segment marked as an insert has no photographs either: in Code Scenes a named thing is its name in
 the code, and in Format Packs it is a name on a message.
 

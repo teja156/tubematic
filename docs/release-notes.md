@@ -75,6 +75,13 @@ To move an install to a newer version, follow [Upgrading](user-guide/07-upgradin
   describes them.
 - An external style can name which of the built-in sounds its own motion makes, and
   `/tubematic-create-style` sets this up for the styles it builds. A style cannot carry sound files.
+- Code Walkthrough, a new style for videos that read code on screen from start to finish. Each
+  snippet sits on a code card that changes step by step as the narration explains it, with the lines
+  being discussed highlighted, errors called out and the output shown below. Python, JavaScript and
+  TypeScript output is checked by running the code. It is experimental, and its videos can use
+  Format Packs insert scenes. Code Scenes stays an insert scene for a few lines of code inside
+  another style.
+  [The styles](https://docs.tubematic.ai/user-guide/visual-styles-and-mascots#the-styles) lists it.
 
 ### Changed
 

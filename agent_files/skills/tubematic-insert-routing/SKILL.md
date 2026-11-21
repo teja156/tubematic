@@ -34,7 +34,7 @@ fine; an insert added for variety is a defect.
 
 | Field | Meaning |
 |---|---|
-| `candidates` | Every insert style: `id`, `label`, `routing` (`best_for`, `avoid_for`, `signals`, `cannot_show` when present), `max_seconds`, `script` (how an insert segment is narrated), `available` |
+| `candidates` | Every insert style this main style hosts (a Code Walkthrough video hosts Format Packs but not Code Scenes: its cards already are code, so `choose_inserts` refuses it): `id`, `label`, `routing` (`best_for`, `avoid_for`, `signals`, `cannot_show` when present), `max_seconds`, `script` (how an insert segment is narrated), `available` |
 | `host`, `transition` | Whether the main style takes inserts, and how it goes into one |
 | `max_styles` | The most insert styles one video may use |
 | `limits` | The limits the scene check enforces: `target_seconds`, `max_seconds`, `max_share`, `min_main_gap_seconds` |

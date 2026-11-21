@@ -162,6 +162,9 @@ Covers `codeScenes/contract.ts`, `tokens.ts` and `morph.ts`
 - The languages, limits, timings and band equal `mcp/tests/fixtures/code_scenes_contract.json`, and
   the fixture's font sizes, typing frames and output panes come out the same as in
   `mcp/code_scenes.py`.
+- The walkthrough limits (`WALKTHROUGH`) equal the fixture's `walkthrough` entry. A Code Walkthrough's
+  cards play to the next card's start and the last to the video's end with no gap, and a card followed by
+  another holds its last frame for the fade under it (`cardWindows`).
 - The largest code the limits allow, a callout and a full output pane fit inside the band at 32 px
   or more.
 - Every language colours without throwing, pieces keep their columns, and keywords take a colour of

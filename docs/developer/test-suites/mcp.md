@@ -1259,8 +1259,10 @@ Covers `mcp/inserts.py`, the insert half of `write_scene_config`, `choose_insert
 - `write_scene_config` writes the filled insert; `CodeScenes` as a scene is refused with the insert
   message.
 - `choose_inserts` records the styles once, accepts `[]`, and refuses an undecided main style,
-  Inserts None, Cartoon 3D, a video past `TOPIC_APPROVED` and unknown styles. `insert_routing` is
-  decided when there is nothing to choose and lists every insert style.
+  Inserts None, Cartoon 3D, a video past `TOPIC_APPROVED`, unknown styles and an insert style the
+  main style excludes (Code Walkthrough takes no Code Scenes). `insert_routing` is
+  decided when there is nothing to choose and lists every insert style the main style hosts. A config
+  that carries an excluded insert is refused by `check` with its own message.
 - `update_video` refuses marks on the first segment and any mark with Inserts None, warns about a
   long insert segment (`insert_long`), and refuses an insert style as a video's style on a change
   only. A domain cannot default to an insert style, and its `default_insert_mode` seeds new videos.
@@ -1302,7 +1304,10 @@ text audit's per-step sampling ([Code Scenes](../10-scene-authoring.md#code-scen
   or the output (accented letters pass), a label in another script, an error message too wide for the
   callout, and a tag and label too wide for the header row.
 - `write_scene_config` writes a Code Scenes insert with its scene, palette and shift filled, names a
-  Code Scenes problem in its refusal, and refuses `CodeScenes` as one of the scenes.
+  Code Scenes problem in its refusal, and refuses `CodeScenes` as one of the scenes of a video in any
+  other style (it is the one scene of a Code Walkthrough video: `check_scene_use` takes the video's style).
+- The walkthrough limits (`WALKTHROUGH`) equal the shared fixture's `walkthrough` entry, which
+  `codeScenes.test.ts` checks against `contract.ts`.
 - The header row ends at the watermark's keep-out line (the fixture's `keep_out_x`, 18 px left of the
   mark), and a tag and step label that would reach it are refused.
 - The output check refuses a pane that differs from what the code printed, accepts one that matches
@@ -1450,6 +1455,34 @@ style.
 - `read_style_install_file` returns a staged text file and refuses a path outside the package, a binary
   file and an unknown install: the agent workspace denies Read on the data folder.
 - No MCP tool confirms or removes an install.
+
+### `test_code_walkthrough.py`
+
+Covers `mcp/code_walkthrough.py`, the checks `write_scene_config` runs on a Code Walkthrough config, the
+text audit's per-step sampling and the picture checks
+([Code Walkthrough](../10-scene-authoring.md#code-walkthrough)).
+
+- The limits equal the shared fixture's `walkthrough` entry, the module draws with the Code Scenes
+  component, and the pack's sound path and captions agree with it.
+- The skill's worked example (`reference/example-config.json`, timed against
+  `reference/example-timeline.json`) passes and is not changed by the check.
+- Each refusal names its card and cause: anything but the one `CodeScenes` scene, a scene that does not span
+  the video, missing or extra props keys, no cards or too many, a first card off frame 0, card starts
+  that do not increase or are off a word, a card cut before it can be read, a typed reveal or no code
+  on card 1, and a payoff with no highlight or no output pane (an inherited pane counts, a pane cleared
+  by a code change does not). A value of the wrong type is reported, never raised.
+- A card is checked as an insert: its step limits, character set and header fit come from
+  `code_scenes.check_insert`, with the walkthrough's longer stillness limit. A voiced pause and an
+  insert window are not stillness, and no card or step may start inside an insert window.
+- The output panes are run through a fake runner: the last pane of each card is run and a difference is
+  refused with what the code printed; a run that could not happen refuses nothing; a config of ten
+  cards costs at most six runs and the last card is run first.
+- The scene rule: only a Code Walkthrough video uses the one scene, and no other scene is allowed in it.
+- The text audit samples each step once its morph and pane have settled, and the picture checks read
+  card starts and steps as changes and warn on an empty first card.
+- `write_scene_config` writes a sound config with the style's captions, writes nothing for a broken
+  one, refuses a pane that is not what the code prints (the runner stubbed), and refuses the scene in
+  another style.
 
 ### `test_night_signal.py`
 

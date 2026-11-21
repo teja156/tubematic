@@ -51,6 +51,7 @@ the sounds are chosen.
 | **Flat Vector Science (experimental)** | Flat glowing creatures, cells and planets drift on a dark backdrop, named by pills whose words light up as they are spoken. Shots show scale: a dive through the ocean, a ladder of sizes, a zoom by powers of ten. No images | Nothing |
 | **Isometric Infographic (experimental)** | A small isometric world of flat blocks on cream paper. One thing travels a route that draws ahead of it, buildings drop in, pins name places with a number, and a counter keeps the running total. No images | Nothing |
 | **Night Signal (experimental)** | A calm warning told in glowing white pictograms on black, with the one danger in red: a stranger at the door, a doorbell camera, a phone screen, RULE cards and a card of steps. Scenes change through short glitches. No images | Nothing |
+| **Code Walkthrough (experimental)** | Code read on screen, card by card. The lines being read light up, a bug gets a red squiggle, the code changes into its fix and a small pane shows what it prints. It cuts to a new card when the subject changes. No images | Nothing |
 
 Photo Explainer, Stick Explainer and Illustrated set the canvas and how people are drawn. They do not limit what a scene can show. A Stick
 Explainer video still draws a process as a diagram, and still shows a generated image for a real
@@ -164,6 +165,11 @@ background would flash, and a viewer reads that as a broken render.
 - Choose **Night Signal** for a warning: what to do, or never do, when a stranger, a call, a link or
   a knock at night is the danger, and safety steps for a bad moment. The script is a calm list of
   rules told to the viewer as "you". It suits a dark, serious tone only. It is experimental.
+- Choose **Code Walkthrough** for a video that reads code the whole way through: a bug and its fix in
+  Python, JavaScript or another language, two versions of a snippet compared, what a few lines print.
+  Every sentence of the script points at a line the card shows, and the last one is about the final
+  code and its output. It suits topics where the code is the subject. A topic that shows only a line or
+  two takes an insert in another style. It is experimental.
 
 ### What Auto does
 
@@ -264,8 +270,13 @@ phone numbers come only from the ranges set aside for fiction, and every made-up
 headline carries an EXAMPLE tag, so a still from the video cannot pass for a real screenshot. A
 headline shown with its source is a quote from that source.
 
-Code Scenes shows what a snippet prints only when the code makes it certain. Nothing runs the code,
-so the AI review checks that output against the code and sends the video back when it does not match.
+Code Scenes shows what a snippet prints only when the code makes it certain. Tubematic runs Python,
+JavaScript and TypeScript snippets in a sandbox and refuses an output pane that differs from what the
+code prints. For other languages the AI review checks the output against the code and sends the video
+back when it does not match.
+
+A Code Walkthrough video hosts Format Packs inserts but not Code Scenes ones: its own cards already
+look the same.
 
 An insert follows the video's canvas, so on a white video it is drawn dark on paper. A Cartoon 3D
 or Low-Poly Skit video takes no inserts.
@@ -421,11 +432,11 @@ Mascots are experimental and off by default. A video has one only if you pick it
 the GPU, so you can pick a mascot only while a renderer's GPU test has passed. Cartoon 3D, Low-Poly Skit, Under
 the Hood, Case File Story, Paper Diorama, Editorial Collage, Archive and Engraving, Storybook
 Reveal, Puppet History, Mid-century How-To, Comic Panels, Process Cast, Flat Vector Science, Isometric
-Infographic and Night Signal videos cannot have one: Under
+Infographic, Night Signal and Code Walkthrough videos cannot have one: Under
 the Hood and Mid-century How-To have their own presenter, Case File Story its own lead character, Paper
 Diorama its own critter and Storybook Reveal its own hero, Editorial Collage and Archive and Engraving
 are serious documentary pages a cartoon character would not suit, and Puppet History, Comic Panels and
-Process Cast have a whole cast of drawn characters that a mascot would be confused with. Flat
+Process Cast have a whole cast of drawn characters that a mascot would be confused with, and a Code Walkthrough card is all code, with no room for a character over it. Flat
 Vector Science, Isometric Infographic and Night Signal draw a world a mascot would not fit, at a scale
 or in colours it would break. Low-Poly Skit is built from one house figure made of 3D shapes, and a flat mascot picture would not sit in its world.
 

@@ -46,6 +46,7 @@ Run it from the repository root. When each skill runs and how the agent layer wo
 | `tubematic-night-signal/` | Writes a Night Signal video as data (pictogram tableaux, a doorbell camera, a phone, RULE, case and steps cards, one red threat per scene, parts from the library or drawn from flat shapes) for the one `NightSignal` scene, validates and submits it |
 | `tubematic-flat-vector-science/` | Writes a Flat Vector Science video as data (subjects with word-lit pills, ladders, zooms, descents and stages, props from the library or still drawings of its own) for the one `FlatVectorScience` scene, validates and submits it |
 | `tubematic-isometric-infographic/` | Writes an Isometric Infographic video as data (boards of props on tiles, routes, movers, pins, camera glides, lifts, cutaways, a readout and a legend, props from the library or built from solids) for the one `IsometricInfographic` scene, validates and submits it |
+| `tubematic-code-walkthrough/` | Writes a Code Walkthrough video as data (a run of code cards that change step by step) for the one `CodeScenes` scene, validates and submits it |
 | `tubematic-mascot-builder/` | Writes or revises one mascot's p5.js drawing code, renders its three model sheets and submits it for human review |
 | `tubematic-troubleshooting/` | Diagnoses a broken install with a person, collects redacted evidence and drafts a bug report. A person must ask for it by name |
 

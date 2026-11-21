@@ -184,5 +184,11 @@
   "watermark": {
     "left": 918,
     "bottom": 203
+  },
+  "walkthrough": {
+    "maxCards": 10,
+    "minCardFrames": 90,
+    "maxStillSeconds": 5,
+    "fade": 6
   }
 }
