@@ -668,8 +668,12 @@ Barlow from `public/fonts/` before the first frame. The contract is in
 [Code Scenes](10-scene-authoring.md#code-scenes).
 
 Given `props.codeWalkthrough` (`{cards}`) instead, it draws a whole [Code Walkthrough](10-scene-authoring.md#code-walkthrough)
-video: each card runs the same card body in a `Sequence` from its `start`, on the dark palette with no
-shift, and the card before keeps its last frame for a few frames under the next card as that one fades in.
+video: each card runs the same card body in a `Sequence` from its `start`, on the dark palette, and the
+card before keeps its last frame for a few frames under the next card as that one fades in. Each card
+moves down by `walkthroughShift` (`codeScenes/contract.ts`), so its header, card and tallest output
+pane sit centred in the band the insert uses. The offset is fixed for the whole card, so nothing moves
+between its steps, and cards of different heights sit at slightly different heights. An insert keeps
+the top of the band, because the main style's layout around it expects it there.
 
 ### `FormatPacks`
 

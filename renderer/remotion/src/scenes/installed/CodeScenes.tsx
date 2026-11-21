@@ -15,8 +15,9 @@
 import React, { useMemo } from "react";
 import { AbsoluteFill, Sequence, useCurrentFrame } from "remotion";
 import {
-  ADVANCE, BAND, HEADER_RIGHT, LAYOUT, TIMING, WALKTHROUGH, cardWindows, codeAt, codeLines, insertFontSize, lineHeightFor,
-  outputAt, typeFrames,
+  ADVANCE, BAND, HEADER_RIGHT, LAYOUT, TIMING, WALKTHROUGH, cardHeight, cardWindows, codeAt, codeLines, insertFontSize,
+  lineHeightFor,
+  outputAt, paneHeight, typeFrames, walkthroughShift,
   type CodeScenesData, type CodeStep, type CodeWalkthroughData,
 } from "./codeScenes/contract";
 import { morphAt, matchPieces, still, type Drawn } from "./codeScenes/morph";
@@ -78,7 +79,7 @@ function Walkthrough({ cards, durationInFrames }: { cards: CodeWalkthroughData["
             <CodeCard
               codeScenes={cards[i]}
               durationInFrames={w.length}
-              insert={{ origin: w.start, lead: 0, palette: "dark", shift: 0 }}
+              insert={{ origin: w.start, lead: 0, palette: "dark", shift: walkthroughShift(cards[i]) }}
             />
           </FadeIn>
         </Sequence>
@@ -123,8 +124,6 @@ function CodeCard({
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [codeScenes, palette],
   );
-  const maxLines = Math.max(1, ...steps.map((_, i) => codeLines(codeAt(data, i)).length));
-  const anyError = steps.some((s) => s.error);
 
   if (steps.length === 0) return <AbsoluteFill style={{ background: P.canvas }} />;
 
@@ -195,7 +194,7 @@ function CodeCard({
 
   // Layout, top to bottom. The card keeps one size for the whole insert.
   const codeTop = LAYOUT.cardY + LAYOUT.titleH + LAYOUT.codePad;
-  const cardH = LAYOUT.titleH + 2 * LAYOUT.codePad + maxLines * lh + (anyError ? LAYOUT.calloutH : 0);
+  const cardH = cardHeight(data);
   const gutter = Math.round(adv * 2.6 + 16);
   const textLeft = LAYOUT.cardX + 24 + gutter;
   const paneTop = LAYOUT.cardY + cardH + LAYOUT.paneGap;
@@ -360,7 +359,7 @@ const OutputPane: React.FC<{
   opacity: number;
   P: (typeof PALETTES)[Palette];
 }> = ({ top, output, since, opacity, P }) => {
-  const h = LAYOUT.paneHeadH + Math.max(1, output.lines.length) * LAYOUT.paneLineH + LAYOUT.panePad;
+  const h = paneHeight(output.lines.length);
   return (
     <div style={{ position: "absolute", left: LAYOUT.cardX, top, width: LAYOUT.cardW, height: h, opacity,
       background: P.pane, borderRadius: 22, border: `2px solid ${P.chrome}`, overflow: "hidden" }}>

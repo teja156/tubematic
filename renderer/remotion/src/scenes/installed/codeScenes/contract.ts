@@ -215,3 +215,34 @@ export function insertFontSize(data: CodeScenesData): number {
   });
   return fontSizeFor(lines, cols);
 }
+
+/** The card's height. It keeps one size for every step: room for the longest
+ *  version of the code, and for the error callout when any step has one. */
+export function cardHeight(data: CodeScenesData): number {
+  const lh = lineHeightFor(insertFontSize(data));
+  const maxLines = Math.max(1, ...data.steps.map((_, i) => codeLines(codeAt(data, i)).length));
+  const anyError = data.steps.some((s) => s.error);
+  return LAYOUT.titleH + 2 * LAYOUT.codePad + maxLines * lh + (anyError ? LAYOUT.calloutH : 0);
+}
+
+/** The height of an output pane showing `lines` lines. */
+export function paneHeight(lines: number): number {
+  return LAYOUT.paneHeadH + Math.max(1, lines) * LAYOUT.paneLineH + LAYOUT.panePad;
+}
+
+/** The lowest pixel a card draws at any of its steps: the card, and below it
+ *  the tallest output pane any step shows. */
+export function cardBottom(data: CodeScenesData): number {
+  const panes = data.steps.filter((s) => s.output).map((s) => paneHeight(s.output!.lines.length));
+  const bottom = LAYOUT.cardY + cardHeight(data);
+  return panes.length ? bottom + LAYOUT.paneGap + Math.max(...panes) : bottom;
+}
+
+/** How far a Code Walkthrough card moves down so its header, card and output
+ *  pane sit centred in the band, between the top of the frame's text area and
+ *  the captions. An insert stays at the top of the band, where the main
+ *  style's own captions and layout expect it. One offset per card, so nothing
+ *  moves between its steps. */
+export function walkthroughShift(data: CodeScenesData): number {
+  return Math.max(0, Math.floor((BAND.bottom - cardBottom(data)) / 2));
+}

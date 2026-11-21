@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import {
-  BAND, HEADER_RIGHT, LANGS, LIMITS, LAYOUT, TIMING, WALKTHROUGH, cardWindows, codeLines, fontSizeFor, lineHeightFor, outputAt, typeFrames,
+  BAND, HEADER_RIGHT, LANGS, LIMITS, LAYOUT, TIMING, WALKTHROUGH, cardBottom, cardWindows, codeLines, fontSizeFor, lineHeightFor, outputAt, typeFrames, walkthroughShift,
   type CodeCard, type CodeScenesData,
 } from "./contract";
 import { matchPieces, morphAt } from "./morph";
@@ -69,6 +69,21 @@ describe("a Code Walkthrough's cards", () => {
     expect(w[0].start).toBe(0);
     expect(w.every((x, i) => i === 0 || x.start === w[i - 1].end)).toBe(true);
     expect(w[w.length - 1].end).toBe(400);
+  });
+
+  it("centres a short card in the band and leaves the tallest one at its top", () => {
+    const short: CodeScenesData = { lang: "python", steps: [{ at: 0, code: "x = 1", output: { lines: ["1"] } }] };
+    const shift = walkthroughShift(short);
+    expect(shift).toBeGreaterThan(0);
+    // Equal room above the header row and below the output pane, to a pixel.
+    expect(Math.abs(BAND.bottom - (cardBottom(short) + shift) - shift)).toBeLessThanOrEqual(1);
+    const tall: CodeScenesData = {
+      lang: "python",
+      steps: [{ at: 0, code: Array.from({ length: LIMITS.maxLines }, () => "x".repeat(LIMITS.maxCols)).join("\n"),
+        error: { line: 1, match: "x", text: "e" }, output: { lines: ["1", "2", "3"] } }],
+    };
+    expect(cardBottom(tall)).toBeLessThanOrEqual(BAND.bottom);
+    expect(cardBottom(tall) + walkthroughShift(tall)).toBeLessThanOrEqual(BAND.bottom);
   });
 
   it("keeps a card's data the same as an insert's, plus its start", () => {
