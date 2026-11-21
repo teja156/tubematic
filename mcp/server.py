@@ -4165,11 +4165,9 @@ def upsert_project(
         generates no curriculum sub-topics, and create_video refuses to file
         into it. Clearing is_curriculum_seed on a paused domain reactivates it.
     default_visual_style: which visual register this domain's *curriculum*
-        videos start in — "auto" or any style in get_pipeline_status's
-        visual_styles ("motion_graphics", "stick", "illustrated",
-        "bean_explainer", "storybook_atlas", "cartoon_3d",
-        "under_the_hood", "case_file_story", "paper_diorama",
-        "archive_engraving", "editorial_collage", "storybook_reveal").
+        videos start in — "auto" or any main style get_pipeline_status lists
+        in visual_styles (for example "stick", "code_walkthrough" or
+        "cartoon_3d"); an insert style is refused.
         "" means the domain has no preference and every video starts at
         "auto". Videos filed here by trending, mining or manual are unaffected.
         Changing it to "illustrated" is refused while no OpenAI key is stored.

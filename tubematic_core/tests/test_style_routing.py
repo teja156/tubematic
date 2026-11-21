@@ -61,6 +61,15 @@ def test_a_main_style_only_gets_the_insert_candidates_it_hosts():
     assert [r["id"] for r in tvs.insert_candidates(True, "working", "stick")] == list(tvs.INSERT_PACKS)
 
 
+def test_a_main_style_that_hosts_no_inserts_gets_no_insert_candidates():
+    """get_video would otherwise offer inserts that choose_inserts refuses."""
+    host_false = [sid for sid, p in tvs.MAIN_PACKS.items() if not p["inserts"]["host"]]
+    assert host_false
+    for sid in host_false:
+        assert tvs.hosted_insert_styles(sid) == ()
+        assert tvs.insert_candidates(True, "working", sid) == []
+
+
 def test_a_new_pack_becomes_a_candidate_with_no_other_edit(monkeypatch):
     extra = json.loads((tvs.PACKS_DIR / "stick.json").read_text())
     extra.update(id="zz_new", label="New Style", order=999)

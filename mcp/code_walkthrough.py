@@ -236,7 +236,8 @@ def _check(config, fps, word_starts, words, quiet, run, silences, errors) -> lis
         if not steps[-1].get("focus"):
             err(f"Card {len(cards)}'s last step must highlight the lines the payoff is about (focus): the video "
                 "ends on them.")
-        if not (isinstance(shown, dict) and shown.get("lines")):
+        if not (isinstance(shown, dict) and isinstance(shown.get("lines"), list)
+                and any(isinstance(x, str) and x.strip() for x in shown["lines"])):
             err(f"Card {len(cards)}'s last step must show an output pane with what the final code prints (output "
                 "with at least one line), unchanged from the step that opened it: the video ends on it.")
 

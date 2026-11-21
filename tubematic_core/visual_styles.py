@@ -746,9 +746,11 @@ def routing_candidates(openai_key_set: bool, gpu_status: str, has_mascot: bool,
 
 def hosted_insert_styles(visual_style: str) -> tuple[str, ...]:
     """The insert styles a video in `visual_style` may carry: every insert
-    style except the ones its pack's inserts.exclude names. "" or "auto" hosts
-    them all."""
+    style except the ones its pack's inserts.exclude names, and none for a
+    style that hosts no inserts. "" or "auto" hosts them all."""
     block = hosts_inserts(visual_style)
+    if not block.get("host"):
+        return ()
     return tuple(i for i in INSERT_STYLES if i not in (block.get("exclude") or ()))
 
 

@@ -159,6 +159,13 @@ def test_a_final_step_that_changes_the_code_clears_the_pane():
     assert any("must show an output pane" in p for p in _check(_with(clears)))
 
 
+def test_a_payoff_pane_of_blank_lines_is_refused():
+    """A blank line passes the pane's own shape check, and would end the video
+    on an empty pane."""
+    cfg = _with(lambda c: _cards(c)[1]["steps"][-1].update(output={"lines": ["   "]}))
+    assert any("must show an output pane" in p for p in _check(cfg))
+
+
 def test_a_value_of_the_wrong_type_is_a_sentence_not_an_exception():
     cfg = _with(lambda c: _cards(c)[0].update(steps="no"))
     assert _check(cfg)
