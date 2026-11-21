@@ -21,10 +21,7 @@ from tubematic_core import visual_styles as tvs  # noqa: E402
 # The 3D worlds (Cartoon 3D, Low-Poly Skit) draw their world from source and have their own look, cartoon_still,
 # which their beat gate requires.
 OWN_LOOK = set(tvs.WORLD_STYLES)
-# Insert styles are scenes inside another style's video and are looked at in that style's step; these two
-# also have a legacy whole-video path (a video voiced before they became insert styles), written by the
-# same skill, which submits it.
-LEGACY_WHOLE_VIDEO = {"system_flow", "terminal_doc"}
+# Insert styles are scenes inside another style's video and are looked at in that style's step.
 
 
 def _skill(name: str) -> str:
@@ -36,12 +33,12 @@ def _authoring_skills() -> dict[str, str]:
     for sid, pack in tvs.PACKS.items():
         if sid in OWN_LOOK:
             continue
-        if pack["role"] == "main" or sid in LEGACY_WHOLE_VIDEO:
+        if pack["role"] == "main":
             out[sid] = pack["authoring_skill"]
     return out
 
 
-def test_every_main_style_and_legacy_path_names_the_look_step():
+def test_every_main_style_names_the_look_step():
     skills = _authoring_skills()
     assert skills, "no style found"
     for sid, name in skills.items():

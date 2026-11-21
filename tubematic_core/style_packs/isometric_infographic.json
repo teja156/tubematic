@@ -53,11 +53,11 @@
     "avoid_for": [
       "a process acted out by people as roles (Stick Explainer fits it)",
       "how one device you can hold works inside (Under the Hood fits it)",
-      "an abstract exchange between software components with no places (Stick Explainer acts it out, with System Flow inserts)",
-      "a call, message or request routed between systems or offices, even when they sit in different buildings (Stick Explainer acts it out, with System Flow inserts)",
+      "an abstract exchange between software components with no places (Stick Explainer acts it out)",
+      "a call, message or request routed between systems or offices, even when they sit in different buildings (Stick Explainer acts it out)",
       "real, named places, buildings or people the viewer came to see (Photo Explainer fits them)",
       "emotion, stories with characters, history or psychology",
-      "a quantity worked out step by step on paper (Whiteboard fits it)"
+      "a quantity worked out step by step on paper"
     ],
     "cannot_show": "real places, faces or photographs: the world is a toy board of blocks and billboard people",
     "signals": [

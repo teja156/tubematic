@@ -14,7 +14,7 @@ import eval_style_routing as style_ev  # noqa: E402
 from tubematic_core import formulas as tf  # noqa: E402
 
 CASE = {"title": "What happens when you tap a contactless card", "brief": "Reader, coil, chip, bank.",
-        "expect": ["follow-the-flow"], "ok": ["paradox-mechanism-reframe"], "style": "system_flow"}
+        "expect": ["follow-the-flow"], "ok": ["paradox-mechanism-reframe"], "style": "storybook_atlas"}
 
 
 def _video(case):
@@ -26,7 +26,7 @@ def test_the_prompt_carries_the_video_as_get_video_returns_it():
     assert video["status"] == "TOPIC_APPROVED"
     assert video["title"] == CASE["title"] and video["topic"] == CASE["brief"]
     # The style is decided and the formula is not: the state the skill runs in.
-    assert video["style_routing"]["decided"] is True and video["visual_style"] == "system_flow"
+    assert video["style_routing"]["decided"] is True and video["visual_style"] == "storybook_atlas"
     assert video["style"]["script"]          # the style's own script text reaches the router
     routing = video["formula_routing"]
     assert routing["decided"] is False and routing["choice"] == ""

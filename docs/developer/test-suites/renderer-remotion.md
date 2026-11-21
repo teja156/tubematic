@@ -2,10 +2,7 @@
 
 The suite covers the pure TypeScript helpers of the Remotion project's
 [Cartoon 3D kit](../09-remotion-project.md#the-cartoon-3d-kit) and of the
-[`SystemFlow`](../09-remotion-project.md#systemflow),
 [`BeanExplainer`](../09-remotion-project.md#beanexplainer),
-[`Whiteboard`](../09-remotion-project.md#whiteboard),
-[`TerminalDoc`](../09-remotion-project.md#terminaldoc),
 [`UnderTheHood`](../09-remotion-project.md#underthehood),
 [`CaseFileStory`](../09-remotion-project.md#casefilestory),
 [`PaperDiorama`](../09-remotion-project.md#paperdiorama),
@@ -236,22 +233,6 @@ Covers `contract.ts`, `stage.ts`, the rig in `bean.tsx` and the prop library
 
 Trap: a remainder matters for render time. A spring that only approaches its rest repaints its
 layer on every frame, which on the CPU renderer cost more than drawing the bean.
-
-## Terminal Doc
-
-### `src/scenes/installed/terminalDoc/terminalDoc.test.ts`
-
-Covers `contract.ts`, `stage.ts`, the letter map in `moves.tsx` and the kit
-([Terminal Doc](../10-scene-authoring.md#terminal-doc)).
-
-- The characters that fit at each size, a number's cells, note wrapping and every move's length
-  agree with the shared cases `mcp/tests/test_terminal_doc.py` runs.
-- The beat on screen is the last one started, and a beat starts empty. An `encode` hands its source's
-  letters to the new element. A later glow fades the earlier one out, the wall's level holds across
-  beats, and a push eases in and holds.
-- A `rearrange` flies each letter to the nearest cell holding the same character and makes the rest
-  from noise. Noise, scrambles and typing are pure functions of their seed and frame, so two renders
-  of a video draw the same frames.
 
 ## Under the Hood
 
@@ -485,54 +466,6 @@ Covers `contract.ts`, `kit.ts` and `stage.ts`
   close pins to the other side or up a lane (up a lane only when `side` fixes the side or the other side
   would leave the frame), never puts a label outside the safe margins when a clear place exists, and gives
   the same answer every time it is asked.
-
-## System Flow
-
-### `src/scenes/installed/systemFlow/systemFlow.test.ts`
-
-Covers `contract.ts`, `layout.ts` and `camera.ts` ([System Flow](../10-scene-authoring.md#system-flow)).
-
-- Labels wrap and rows are assigned as in the shared cases `mcp/tests/test_system_flow.py` runs.
-- dagre puts each node on its computed row and keeps the listed order within a row; an edge starts
-  below its source's label and ends above its target's box.
-- A full board of three rows of three, every label on two lines, shows labels of 40 px or more at
-  the pull-back.
-- On every frame, every node that has entered sits inside the diagram band, a focus push included.
-- A value chip sits beside its connector on the side with room, and stays inside the side margins
-  whatever its length and wherever the connector is.
-
-Trap: the band check is what keeps a new node out of the captions. The camera starts moving
-`cameraLead` frames before an event so it has made room when the node lands; a shorter lead lets a
-node appear over the captions for most of a second.
-
-## Whiteboard
-
-### `src/scenes/installed/whiteboard/whiteboard.test.ts`
-
-Covers `contract.ts`, `layout.ts`, `schedule.ts`, `camera.ts` and `doodles.ts`
-([Whiteboard](../10-scene-authoring.md#whiteboard)).
-
-- Text wraps and measures, items get their drawing times, content is placed and judged to fit,
-  regions and arrows are placed, and the marker is scheduled as in the shared cases
-  `mcp/tests/test_whiteboard.py` runs (`mcp/tests/fixtures/whiteboard_contract.json`), the item that
-  opens the video starting `TIMING.openLead` frames before frame 0.
-- `expandDoodle` answers the shared expander cases and the shipped library's digest as the
-  validator does.
-- The doodle library is the pack's `extra.doodles`, no more and no less, and every doodle stroke stays inside its
-  100 x 100 box.
-- Every slot lies inside its region, and no two slots of a layout overlap.
-- A resting region's centre sits in the writing band with the next region out of frame, and a
-  full-width line stays inside the side safe zone at the end of a region's creep.
-- Writing in a region the camera has left counts as off screen, and the resting region's as on
-  screen.
-- For every region count, the recap's whole-board view, circled numbers included, fits inside the
-  safe zone and above the captions, and the camera is still moving late in the recap.
-- A labelled doodle squeezed anywhere between its floor and its natural time keeps the doodle's
-  floor and the label's floor.
-
-Trap: the validator in `mcp/whiteboard.py` repeats this arithmetic step for step. Change a size, a
-slot or a timing here and the shared fixture fails until the Python side matches, which is the point:
-a validator that disagrees with the renderer passes writing that overflows its slot.
 
 ## Cartoon 3D
 

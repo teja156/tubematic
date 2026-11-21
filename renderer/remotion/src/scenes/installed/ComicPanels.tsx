@@ -16,7 +16,7 @@
  * prop, balloon and sound effect is a cached bitmap
  * (./characterKit/sprite.tsx), and the camera is one transform on the page
  * layer. Measured over the whole example video: 0.43 CPU-seconds per frame,
- * against 0.24 for System Flow's example rendered under the same load; the
+ * against 0.24 for a plain DOM style's example rendered under the same load; the
  * camera layer is most of the difference. What got it down from 0.67: the
  * camera holds still between panels instead of pushing in on every frame, a
  * panel is clipped only while it wipes in, panels not reached yet are blank

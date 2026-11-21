@@ -54,9 +54,9 @@
       "a dated headline, or a price or count changing from one value to another"
     ],
     "avoid_for": [
-      "a command typed at a shell and what it prints (Terminal Doc shows it)",
+      "a command typed at a shell and what it prints",
       "source code being read or changed (Code Scenes shows it)",
-      "components passing requests or messages between each other (System Flow shows them)",
+      "components passing requests or messages between each other (Stick Explainer acts it out)",
       "a real object, place, person or event the viewer must see",
       "a long story told through many messages, or a list longer than four points",
       "the opening or the payoff of the video, which belong to the main style"

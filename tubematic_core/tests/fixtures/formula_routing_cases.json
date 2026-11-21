@@ -43,7 +43,7 @@
    "ok": [
     "why-dont-they-just"
    ],
-   "style": "terminal_doc",
+   "style": "under_the_hood",
    "angle": "Typing 0.1 + 0.2 into almost any language gives 0.30000000000000004.",
    "angle_kind": "broken_expectation"
   },
@@ -78,7 +78,7 @@
    "ok": [
     "paradox-mechanism-reframe"
    ],
-   "style": "system_flow",
+   "style": "under_the_hood",
    "angle": "A card with no battery wakes, answers and signs a payment in under half a second.",
    "angle_kind": "process"
   },
@@ -89,7 +89,7 @@
     "follow-the-flow"
    ],
    "ok": [],
-   "style": "system_flow"
+   "style": "process_cast"
   },
   {
    "title": "How a vaccine teaches the body to fight a virus it has never met",
@@ -307,7 +307,7 @@
     "escalating-ladder"
    ],
    "ok": [],
-   "style": "whiteboard",
+   "style": "bean_explainer",
    "angle": "Every step from a kilobyte up is a thousand times the last, until the world's data passes a zettabyte.",
    "angle_kind": "measure"
   },

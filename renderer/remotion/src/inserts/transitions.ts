@@ -3,8 +3,8 @@
  * style, as pure functions of the frame.
  *
  * A video has one main style, drawn by its scene(s) across the whole video,
- * and may have a few short inserts from an insert style (System Flow,
- * Terminal Doc), drawn in a layer above the scenes and below the captions.
+ * and may have a few short inserts from an insert style (Code Scenes,
+ * Format Packs), drawn in a layer above the scenes and below the captions.
  * The main style names one transition for going into and out of an insert
  * (its pack's inserts.transition; write_scene_config copies it into
  * scene-config.json as `insertTransition`).

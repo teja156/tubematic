@@ -2,12 +2,12 @@
 it is written, and what write_scene_config fills into each insert.
 
 A video has one main style, drawn by its scene(s) across the whole video, and
-may carry a few short inserts from an insert style (System Flow, Terminal Doc),
+may carry a few short inserts from an insert style (Code Scenes, Format Packs),
 drawn over it and under the captions. An insert covers a window inside one
 script segment that the script marked with that style. The limits are the
 user's (TMDEV-223) and live in tubematic_core/inserts.py; the insert style's
-own data is checked by its module (system_flow.check_insert,
-terminal_doc.check_insert), which the caller passes in as `style_checks`.
+own data is checked by its module (code_scenes.check_insert,
+format_packs.check_insert), which the caller passes in as `style_checks`.
 
 Free of the database and of I/O: the caller passes the video's settings, the
 script's marks and the voiced timeline.
@@ -19,10 +19,9 @@ from tubematic_core import visual_styles as tvs
 
 H = 1920
 # Where each insert style draws on the frame, top to bottom, at shift 0, from
-# its pack's insert.block: for SystemFlow the headline and diagram band
-# (systemFlow/camera.ts BAND, the header 0.115 of the height above it), for
-# TerminalDoc the stage slots (terminalDoc/contract.ts SLOTS, context top to
-# note bottom). The shift moves this block clear of the main style's captions.
+# its pack's insert.block: for CodeScenes the code card band (codeScenes/
+# contract.ts BAND), for FormatPacks the phone frame. The shift moves this
+# block clear of the main style's captions.
 BLOCKS = {sid: tuple(p["insert"]["block"]) for sid, p in tvs.INSERT_PACKS.items()}
 # Room kept between the captions and an insert, and at the frame's edges.
 CAPTION_GAP = 24

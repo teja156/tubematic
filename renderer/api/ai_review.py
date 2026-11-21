@@ -334,7 +334,7 @@ def _register_block(canvas: str, figures: bool = False, line_art: bool = False,
     blocks above for why collapsing them is not safe in either direction.
 
     `style_block` is the review text a style pack carries (TMDEV-196). A style
-    that replaces the scene system with its own look (System Flow) says what
+    that replaces the scene system with its own look says what
     that look is, so the reviewer does not loop a video on its own design; it
     takes the place of the canvas and figure blocks, which describe the scene
     system's styles.

@@ -351,8 +351,8 @@ by trimming and joining each segment's `voice` with a single space.
 
 ### Insert marks
 
-An insert is a short scene in another look (a System Flow diagram, a Terminal Doc string, a Code
-Scenes code card, a Format Packs message thread) that the
+An insert is a short scene in another look (a Code Scenes code card, a Format Packs
+message thread) that the
 scene author draws over the video's main style, inside a segment you mark. The
 tubematic-insert-routing skill chose the video's insert styles before you were called:
 `get_video`'s `insert_styles` lists them, and `insert_routing.reason` says which beat each is for.
@@ -370,12 +370,10 @@ tubematic-insert-routing skill chose the video's insert styles before you were c
   sentences into an unmarked segment beside it.
 - **Write the marked segment for its insert.** Take the candidate with the style's id from
   `insert_routing.candidates` and follow its `script` text for this one segment's `voice` and
-  `visual`: for System Flow, name the components in the order things travel and say the value worth
-  showing; for Terminal Doc, name the exact string, number or source the viewer should watch; for
-  Code Scenes, name the line or piece of code the viewer should look at, and say what it prints
+  `visual`: for Code Scenes, name the line or piece of code the viewer should look at, and say what it prints
   only when that is certain from the code; for Format Packs, read the messages, rows or options in
   the order they appear. Its
-  `visual` is that insert style's brief (a component brief, a text brief), not a brief for the main
+  `visual` is that insert style's brief (a code brief, a message brief), not a brief for the main
   style. Where that text speaks of the whole video, it holds for the marked segment only; the rest
   of the script follows `style.script` (Step 7).
 
@@ -590,11 +588,9 @@ checkpoint, or leaves it on Auto, and then the tubematic-style-routing skill has
 before you were called (a picked style is the video's `visual_style` now). Either way it is settled
 before you write a word, which is precisely so that it is knowable *here* — changing it after the
 script exists invalidates every brief below and means a rewrite, not a re-render. A `visual_style`
-still at `"auto"` means mixed scenes: no style fit better. `system_flow`, `terminal_doc`,
-`code_scenes` and `format_packs` are insert styles, never a video's style: they appear only in
-segments you mark (Step 5, *Insert marks*). A `visual_style` still at `system_flow` or
-`terminal_doc` is a legacy whole video, voiced before they became
-insert styles; its `style.script` still applies to the whole script.
+still at `"auto"` means mixed scenes: no style fit better. `code_scenes` and
+`format_packs` are insert styles, never a video's style: they appear only in segments you mark
+(Step 5, *Insert marks*).
 
 **When `get_video`'s `style.script` is not empty, follow it.** It is the style's own guidance for
 the narration and for each segment's `visual` brief, it comes from the style's pack, and it
@@ -611,7 +607,7 @@ purpose:
 | `motion_graphics` | a diagrammatic brief, or a photographic one if the beat genuinely needs a person shown |
 | `stick`, `illustrated`, `auto` | a **pose** brief — what the figure is doing and feeling |
 | `cartoon_3d` | a **scene** brief — where this happens, who is there and what they do, what thing is on screen. The video is one 3D world with people walking through it, so every beat's brief names a place and an action, never a diagram |
-| any style with `style.script` | what `style.script` says (Whiteboard's, for example, asks for a **board** brief: what gets written or drawn for this step and how it connects to the last) |
+| any style with `style.script` | what `style.script` says (Flat Vector Science's, for example, asks for a **shot** brief: the one subject on screen and the number it shows) |
 
 Note what this does *not* depend on: the canvas. Under `"auto"` (mixed scenes) the canvas is chosen
 later, after voicing, and a figure works on either — black line art on light, white on dark. So a pose brief is
@@ -626,8 +622,7 @@ will be built as one.
 Everything else in this step is identical in both registers. In particular a **specific, named**
 person, creature or place is a photographic brief under every scene register — the stick branch is
 for generic roles only. `bean_explainer` is an exception: it has no photographs, so a named thing
-there is a prop with its name on it (a `sign`, a `note`, an address in a `browser` bar). Neither has `whiteboard`: a named person
-or place there is written on the board or drawn as a simple doodle with a label. `storybook_atlas` has
+there is a prop with its name on it (a `sign`, a `note`, an address in a `browser` bar). `storybook_atlas` has
 none either: a named person there is a picture-book figure with a name tag, and a named object is a
 library prop or one drawn for the video.
 `under_the_hood` shows only one physical object in close-up photographs: every brief names a part
@@ -657,11 +652,8 @@ prop from its library or one drawn for the video, and every brief names the one 
 the number it shows with its unit.
 `isometric_infographic` has no photographs or named people either: a place is a building on its board
 and a role is a billboard person, and every brief names where on the journey the beat is and what moves.
-A segment marked as an insert has no photographs either, and neither has a legacy whole
-`system_flow` or `terminal_doc` video (one voiced before they became insert styles). In System Flow
-a named person or place is a labelled component (`"Alice's laptop"` as a `user` or `phone` node),
-and the narration names it. In Terminal Doc a named thing is its name: a string, number or quoted
-source on screen.
+A segment marked as an insert has no photographs either: in Code Scenes a named thing is its name in
+the code, and in Format Packs it is a name on a message.
 
 ### The treatment follows the beat's subject, not the writer's habit
 
@@ -671,8 +663,8 @@ source on screen.
   subject, the moment, the framing and the light. E.g. `"Aemond on Vhagar breaking through low
   cloud over the burning field, low angle, hard backlight"`.
 - **Subject the viewer wants to *track*** — a process with discrete stages, a before/after
-  comparison, a mechanism or dataflow, counts, timing, cause and effect, code or terminal output →
-  a **diagrammatic** brief. E.g. `"cut to terminal showing whoami output"`,
+  comparison, a mechanism or dataflow, counts, timing, cause and effect, code or program output →
+  a **diagrammatic** brief. E.g. `"the loop's output, three rows"`,
   `"memory-allocation diagram, 4 boxes filled of 8"`.
 - **Both** — a real subject plus structure the viewer must follow → say both in one brief:
   `"photographic wide of the castle and coastline, animated march-route arrow drawn over it"`.
@@ -778,7 +770,7 @@ off it only for a reason the script or the video gives you, in steps of 0.05, be
 | A story that builds, where `style.script` asks for a calm or slow delivery | the start speed, or − 0.05 to − 0.1 |
 | Anything else, or you are unsure | the start speed |
 
-- Read the delivery `style.script` describes (a calm storyteller, a fast terminal readout) and the
+- Read the delivery `style.script` describes (a calm storyteller, a fast readout) and the
   formula's beats (a list moves faster than a story). Never name a style here; the pack's own
   words decide.
 - A script with many numbers or invented terms stays at 1.15 or below, whatever the formula: speed

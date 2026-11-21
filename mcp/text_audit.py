@@ -50,11 +50,8 @@ from tubematic_core import inserts as tinserts
 from tubematic_core import jobfiles as tjobs
 from tubematic_core import mascots as tmascots
 
-import system_flow  # board windows for the whole-video System Flow scene (TMDEV-196)
-import whiteboard  # region windows for the whole-video Whiteboard scene (TMDEV-197)
 import bean_explainer  # shot windows for the whole-video Bean Explainer scene (TMDEV-198)
 import storybook_atlas  # chapter windows for the whole-video Storybook Atlas scene (TMDEV-200)
-import terminal_doc  # beat windows for the whole-video Terminal Doc scene (TMDEV-199)
 import under_the_hood  # plate windows for the whole-video Under the Hood scene (TMDEV-201)
 import case_file_story  # beat windows for the whole-video Case File Story scene (TMDEV-202)
 import character_styles  # shot windows for the code-drawn character styles (TMDEV-232..235)
@@ -228,29 +225,6 @@ def plan_passes(scene_config: dict) -> tuple[list[dict], list[str]]:
     for index, scene in enumerate(scenes):
         if int(scene.get("durationInFrames", 0)) <= 0:
             continue
-        # A System Flow or Whiteboard scene spans the whole video and changes
-        # what is on screen at every board or region, so it is sampled per
-        # board or region, as if each were a scene; five samples across the
-        # whole video would skip most of them. A Whiteboard region holds no
-        # fade-out (the camera glides away), so its window runs to the end.
-        if system_flow.is_system_flow_scene(scene):
-            boards, tail = system_flow.board_windows(scene_config), system_flow.TIMING["boardFade"]
-        elif whiteboard.is_whiteboard_scene(scene):
-            boards, tail = whiteboard.region_windows(scene_config), 0
-        else:
-            boards, tail = [], 0
-        if boards:
-            for b_start, b_end in boards:
-                first = b_start + ENTRANCE_ALLOWANCE_FRAMES
-                last = b_end - 1 - tail
-                if first > last:
-                    first = last = b_start + max(0, (b_end - b_start) // 2)
-                span = last - first
-                count = min(SAMPLES_PER_SCENE, span + 1)
-                step = max(1, span // max(1, count - 1))
-                passes.append({"scene": index, "first": first, "step": step,
-                               "count": min(count, span // step + 1)})
-            continue
         # A Bean Explainer scene also spans the whole video; each shot is a cut,
         # and is sampled like a scene once its pops have settled.
         shots = bean_explainer.shot_windows(scene_config) if bean_explainer.is_bean_scene(scene) else []
@@ -279,21 +253,6 @@ def plan_passes(scene_config: dict) -> tuple[list[dict], list[str]]:
                 count = 2 if span >= 90 else 1
                 step = max(1, span // max(1, count - 1)) if count > 1 else 1
                 passes.append({"scene": index, "first": last if count == 1 else first, "step": step, "count": count})
-            continue
-        # A Terminal Doc scene spans the whole video too; each beat is a cut and
-        # is sampled like a scene, up to where its last move must have finished.
-        beats = terminal_doc.beat_windows(scene_config) if terminal_doc.is_td_scene(scene) else []
-        if beats:
-            for b_start, b_end in beats:
-                first = min(b_start + ENTRANCE_ALLOWANCE_FRAMES, b_end - 1)
-                last = b_end - 1 - terminal_doc.TIMING["readMargin"]
-                if first > last:
-                    first = last = b_start + max(0, (b_end - b_start) // 2)
-                span = last - first
-                count = min(SAMPLES_PER_SCENE, span + 1)
-                step = max(1, span // max(1, count - 1))
-                passes.append({"scene": index, "first": first, "step": step,
-                               "count": min(count, span // step + 1)})
             continue
         # An Under the Hood scene spans the whole video too; each plate is a cut,
         # sampled like a scene once its chips are in, and never inside the zoom
@@ -399,18 +358,13 @@ def plan_passes(scene_config: dict) -> tuple[list[dict], list[str]]:
                      if not any(a <= f < b for a, b in covered)]
         passes = kept
 
-    # Insert scenes (TMDEV-224) are sampled per board or beat like the
-    # whole-video styles they come from; their passes are numbered after the
+    # Insert scenes (TMDEV-224) are sampled per step or unit; their passes are numbered after the
     # scenes, and the findings name them as inserts.
     for k, entry in enumerate(scene_config.get("inserts") or []):
         if not isinstance(entry, dict):
             continue
         style = entry.get("style")
-        if style == system_flow.STYLE_ID:
-            units, tail = system_flow.insert_board_windows(entry), system_flow.TIMING["boardFade"]
-        elif style == terminal_doc.STYLE_ID:
-            units, tail = terminal_doc.insert_beat_windows(entry), terminal_doc.TIMING["readMargin"]
-        elif style == code_scenes.STYLE_ID:
+        if style == code_scenes.STYLE_ID:
             units, tail = code_scenes.insert_step_windows(entry), 0
         elif style == format_packs.STYLE_ID:
             units, tail = format_packs.insert_unit_windows(entry), 0

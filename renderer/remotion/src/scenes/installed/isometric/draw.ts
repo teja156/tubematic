@@ -7,7 +7,7 @@
  * Text (title, readout, pins, legend) is DOM, drawn by IsometricInfographic.tsx.
  *
  * Canvas, not SVG, on purpose of cost: a board is a few hundred flat faces,
- * which as SVG paths cost about 1.7 times System Flow on the CPU renderer.
+ * which as SVG paths cost about 1.7 times a plain DOM style on the CPU renderer.
  * Routes are dashes drawn segment by segment, never stroke-dasharray.
  */
 import { BOARD, GEOMETRY, TIMING, type Board, type CustomProp, type IsometricData, type PropItem } from "./contract";
@@ -272,7 +272,7 @@ function sceneryDrawables(ctx: Ctx, pr: Proj, b: Board, index: number, fade: num
  * (the camera glides, the rest steps back, a prop settles, a route draws on)
  * and placed with the board's drift; the ripples, the moving props, the
  * movers and the clouds are drawn over it every frame. A few hundred faces redrawn on every frame cost
- * about twice System Flow on the CPU renderer.
+ * about twice a plain DOM style on the CPU renderer.
  */
 export function drawBoard(ctx: Ctx, data: IsometricData, b: Board, index: number, frame: number, cache?: BoardCache) {
   const view = viewAt(b, frame);

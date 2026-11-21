@@ -48,15 +48,13 @@ card with its file name and line numbers. The narration reads the code, and the 
 The tokeniser colours the code by language. You write only data: the language, the code as text,
 and one to four steps timed to the narration.
 
-## Code Scenes or Terminal Doc
+## What belongs here
 
-Both put text on a screen, so pick by what the narration is about:
-
-| The narration is about | Insert |
-|---|---|
-| Source code being read, written or fixed: a line, a bug, its fix, two versions, what a snippet prints | Code Scenes |
-| A command typed at a shell and what it prints (`git`, `curl`, `nmap`, `ls`) | Terminal Doc |
-| One string, password or hash transformed step by step, or one big number | Terminal Doc |
+Code Scenes shows source code being read, written or fixed: a line, a bug, its fix, two versions,
+what a snippet prints. A command typed at a shell, one string or hash transformed step by step and
+one big number are not code on a card. When the narration shows a command or a transformation as
+code the viewer reads (a function that hashes a string), it is a Code Scenes beat. Otherwise it is
+not an insert: the main style draws it.
 
 The script was written for the insert it was marked with; follow the mark.
 
@@ -106,7 +104,7 @@ A step:
 - A later step's `code` must differ from the code before it; a step that only moves the focus,
   the error or the output leaves `code` out.
 - `focus` and `error.line` name lines the code has; `error.match` is on that line as written.
-- Output never starts with a shell prompt (`$ `, `# `, `> `). A typed command is Terminal Doc's.
+- Output never starts with a shell prompt (`$ `, `# `, `> `): the pane shows what code prints, not a typed command.
 - A typed first step finishes typing before step 2.
 
 ## Step 1: the code

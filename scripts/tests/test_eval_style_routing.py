@@ -13,7 +13,7 @@ import eval_style_routing as ev  # noqa: E402
 from tubematic_core import visual_styles as tvs  # noqa: E402
 
 CASE = {"title": "How DNS finds a website", "brief": "Resolvers and caching.",
-        "expect": ["system_flow"], "ok": ["stick"]}
+        "expect": ["bean_explainer"], "ok": ["stick"]}
 
 
 def test_the_prompt_carries_the_video_as_get_video_returns_it():
@@ -33,13 +33,13 @@ def test_the_answer_is_the_last_json_object_with_a_style():
 
 
 def test_verdicts():
-    assert ev.verdict(CASE, "system_flow") == "best"
+    assert ev.verdict(CASE, "bean_explainer") == "best"
     assert ev.verdict(CASE, "stick") == "ok"
     assert ev.verdict(CASE, "motion_graphics") == "wrong"
 
 
 def test_the_report_counts_and_lists_wrong_picks():
-    rows = [{"case": CASE, "style": "system_flow", "verdict": "best", "reason": "r"},
+    rows = [{"case": CASE, "style": "bean_explainer", "verdict": "best", "reason": "r"},
             {"case": {**CASE, "title": "T2"}, "style": "motion_graphics", "verdict": "wrong",
              "reason": "x", "description": "d", "scores": {}},
             {"case": {**CASE, "title": "T3"}, "verdict": "error", "error": "timed out"}]
@@ -75,12 +75,12 @@ def test_openrouter_sends_the_skill_as_system_and_the_video_as_user(monkeypatch)
     def fake_urlopen(req, timeout):
         sent["url"], sent["auth"], sent["timeout"] = req.full_url, req.get_header("Authorization"), timeout
         sent["body"] = json.loads(req.data)
-        return _Resp({"choices": [{"message": {"content": 'ok {"style": "system_flow", "runner_up": "stick"}'}}],
+        return _Resp({"choices": [{"message": {"content": 'ok {"style": "bean_explainer", "runner_up": "stick"}'}}],
                       "usage": {"cost": 0.0012}})
 
     monkeypatch.setattr(ev.urllib.request, "urlopen", fake_urlopen)
     answer, err, cost = ev.ask_openrouter("the video", "the skill", "deepseek/deepseek-v4.1-flash", 60, "k-test")
-    assert answer["style"] == "system_flow" and err == "" and cost == 0.0012
+    assert answer["style"] == "bean_explainer" and err == "" and cost == 0.0012
     assert sent["url"] == ev.OPENROUTER_URL and sent["auth"] == "Bearer k-test" and sent["timeout"] == 60
     assert sent["body"]["model"] == "deepseek/deepseek-v4.1-flash"
     # A capped reply, so a small balance is not refused for the model's whole output window.
@@ -107,7 +107,7 @@ def test_openrouter_without_a_key_stops_before_any_call(monkeypatch, capsys):
 
 
 def test_the_report_shows_the_cost_when_there_is_one():
-    rows = [{"case": CASE, "style": "system_flow", "verdict": "best", "reason": "r"}]
+    rows = [{"case": CASE, "style": "bean_explainer", "verdict": "best", "reason": "r"}]
     assert "Cost: $0.0300" in ev.render_report(rows, "openrouter:m", "2026-11-11 12:00", 0.03)
     assert "Cost:" not in ev.render_report(rows, "sonnet", "2026-11-11 12:00")
 
@@ -199,11 +199,11 @@ def test_openrouter_keeps_a_reply_completed_just_past_the_deadline(monkeypatch):
 def test_the_insert_prompt_carries_the_decided_main_style_and_the_insert_candidates():
     candidates = tvs.routing_candidates(True, "working", False)
     inserts = tvs.insert_candidates(True, "working")
-    prompt = ev.build_insert_prompt(CASE, "whiteboard", candidates, inserts)
+    prompt = ev.build_insert_prompt(CASE, "bean_explainer", candidates, inserts)
     video = json.loads(prompt.split("```json\n")[1].split("\n```")[0])
-    assert video["visual_style"] == "whiteboard" and video["style_routing"]["decided"] is True
+    assert video["visual_style"] == "bean_explainer" and video["style_routing"]["decided"] is True
     routing = video["insert_routing"]
-    assert routing["decided"] is False and routing["host"] is True and routing["transition"] == "push"
+    assert routing["decided"] is False and routing["host"] is True and routing["transition"] == "wipe"
     assert [c["id"] for c in routing["candidates"]] == list(tvs.INSERT_STYLES)
     scenes = json.loads(ev.build_insert_prompt(CASE, "scenes", candidates, inserts)
                         .split("```json\n")[1].split("\n```")[0])
@@ -211,22 +211,22 @@ def test_the_insert_prompt_carries_the_decided_main_style_and_the_insert_candida
 
 
 def test_insert_verdicts():
-    expect_flow = {**CASE, "inserts_expect": ["system_flow"]}
-    assert ev.insert_verdict(expect_flow, ["system_flow"]) == "right"
+    expect_flow = {**CASE, "inserts_expect": ["code_scenes"]}
+    assert ev.insert_verdict(expect_flow, ["code_scenes"]) == "right"
     assert ev.insert_verdict(expect_flow, []) == "wrong"
-    assert ev.insert_verdict(expect_flow, ["system_flow", "terminal_doc"]) == "wrong"
-    assert ev.insert_verdict({**expect_flow, "inserts_ok": ["terminal_doc"]},
-                             ["system_flow", "terminal_doc"]) == "right"
+    assert ev.insert_verdict(expect_flow, ["code_scenes", "format_packs"]) == "wrong"
+    assert ev.insert_verdict({**expect_flow, "inserts_ok": ["format_packs"]},
+                             ["code_scenes", "format_packs"]) == "right"
     assert ev.insert_verdict({**CASE, "inserts_expect": []}, []) == "right"
-    assert ev.insert_verdict({**CASE, "inserts_expect": []}, ["terminal_doc"]) == "wrong"
-    assert ev.insert_verdict(CASE, ["terminal_doc"]) == "-"  # no expectation
+    assert ev.insert_verdict({**CASE, "inserts_expect": []}, ["format_packs"]) == "wrong"
+    assert ev.insert_verdict(CASE, ["format_packs"]) == "-"  # no expectation
 
 
 def test_the_report_counts_inserts_and_lists_wrong_ones():
-    rows = [{"case": {**CASE, "inserts_expect": ["system_flow"]}, "style": "whiteboard", "verdict": "best",
-             "inserts": ["system_flow"], "insert_verdict": "right"},
+    rows = [{"case": {**CASE, "inserts_expect": ["code_scenes"]}, "style": "bean_explainer", "verdict": "best",
+             "inserts": ["code_scenes"], "insert_verdict": "right"},
             {"case": {**CASE, "title": "T2", "inserts_expect": []}, "style": "stick", "verdict": "ok",
-             "inserts": ["terminal_doc"], "insert_verdict": "wrong", "beats": "b", "insert_reason": "r"}]
+             "inserts": ["format_packs"], "insert_verdict": "wrong", "beats": "b", "insert_reason": "r"}]
     report = ev.render_report(rows, "sonnet", "2026-11-12 12:00")
     assert "Inserts as expected: 1/2" in report and "## Wrong inserts" in report and "### T2" in report
 

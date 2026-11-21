@@ -45,7 +45,8 @@ from onboard.executor import Executor
 # only ever adds, so without this sweep an upgraded install would keep a skill
 # that teaches the agent a tool the server no longer has. Keep in sync with
 # uninstall.py's _RETIRED_SKILLS (that script runs standalone).
-RETIRED_SKILLS = ("tubematic-gif-creator",)
+RETIRED_SKILLS = ("tubematic-gif-creator", "tubematic-system-flow", "tubematic-terminal-doc",
+                  "tubematic-whiteboard")
 
 
 def _sweep_retired_skills(skills_dir: Path, *, ex: Executor, rep) -> None:

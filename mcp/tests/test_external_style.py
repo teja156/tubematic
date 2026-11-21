@@ -114,7 +114,7 @@ def test_a_src_the_package_does_not_have_is_refused(env, src):
 
 
 def test_an_external_scene_in_a_built_in_style_is_refused(env):
-    vid = env["video"]("vid_builtin", style="whiteboard")
+    vid = env["video"]("vid_builtin", style="stick")
     result = server.write_scene_config(vid, _config())
     assert "ext_dom" in result["error"]
 
@@ -314,7 +314,7 @@ def test_a_video_no_longer_in_an_external_style_drops_the_old_record(env, monkey
     record = server.JOBS_DIR / vid / "style-source.json"
     assert record.is_file()
     with server._conn() as con:
-        con.execute("UPDATE videos SET status = 'VOICE_READY', visual_style = 'whiteboard' WHERE id = ?", (vid,))
+        con.execute("UPDATE videos SET status = 'VOICE_READY', visual_style = 'stick' WHERE id = ?", (vid,))
     assert server._external_block(vid) is None
     assert not record.exists()
 

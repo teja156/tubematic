@@ -43,7 +43,7 @@ def db(tmp_path, monkeypatch):
     return tmp_path / "test.db"
 
 
-def _video(vid="vid_1", status="TOPIC_APPROVED", style="system_flow", style_pick="",
+def _video(vid="vid_1", status="TOPIC_APPROVED", style="stick", style_pick="",
            choice="", pick="", formula_id="", hook_type="", project="dom",
            created="2026-06-01T00:00:00Z"):
     with server._conn() as con:
@@ -219,7 +219,7 @@ def test_the_candidates_show_which_formulas_auto_may_pick(db):
 
 
 def test_the_candidates_are_marked_for_the_videos_style(db):
-    _video(style="terminal_doc")
+    _video(style="under_the_hood")
     cands = {c["id"]: c for c in server.get_video("vid_1")["formula_routing"]["candidates"]}
     assert cands["broken-expectation"]["suits_style"] and not cands["scene-story"]["suits_style"]
 

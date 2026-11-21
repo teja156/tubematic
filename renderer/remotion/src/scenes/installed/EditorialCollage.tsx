@@ -29,7 +29,7 @@
  *
  * Measured in CPU-seconds per frame over the whole skill example (1,023
  * frames, rendered from a prebuilt bundle with software GL, concurrency 2):
- * 0.51 here, 0.23 for System Flow's example on the same day by the same
+ * 0.51 here, 0.23 for a plain DOM style's example on the same day by the same
  * method (2.2x, with the host busier by the end). The detailed desk, captured
  * and encoded on every frame, and the glides are most of it.
  */

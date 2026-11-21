@@ -386,8 +386,8 @@ def insert_style_error(visual_style: str) -> str:
 def hosts_inserts(visual_style: str) -> dict:
     """The `inserts` block of the style a video's main scenes are drawn in:
     {host, transition}. "auto" (the mixed scene system, or a style not picked
-    yet) hosts with SCENES_INSERTS. An insert style held by a legacy whole-video
-    video hosts none."""
+    yet) hosts with SCENES_INSERTS. An insert style is never a video's own
+    style, so a video holding one hosts none."""
     p = pack(visual_style)
     if p is None:
         return dict(SCENES_INSERTS)

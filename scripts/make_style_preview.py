@@ -9,7 +9,7 @@ style, and writes them where the dashboard serves them and the style pack's
     dashboard/public/style-previews/<stem>.webp   (the loop's first frame)
 
     python3 scripts/make_style_preview.py <source.mp4> <stem> --start 12.5
-    python3 scripts/make_style_preview.py clip.mp4 whiteboard --start 1 --docker-image tubematic-renderer-image
+    python3 scripts/make_style_preview.py clip.mp4 stick --start 1 --docker-image tubematic-renderer-image
 
 The previews ship inside the dashboard image, so each one has a size cap
 (the loop 400 KB, the poster 40 KB; tubematic_core/tests/test_style_packs.py

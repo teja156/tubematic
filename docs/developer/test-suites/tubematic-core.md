@@ -98,11 +98,10 @@ Covers `tubematic_core/visual_styles.py` and the style packs it loads
   with no GPU at all and Cartoon 3D is not. Its mascot and insert refusals, its `karaoke` captions and its
   place in the no-mascot set are pinned. `test_every_main_style_hosts_inserts_except_the_3d_worlds` holds both 3D worlds to
   `host: false` with a refusal text.
-- System Flow, Bean Explainer, Storybook Atlas, Terminal Doc, Under the Hood and Case File Story each have their
+- Bean Explainer, Storybook Atlas, Under the Hood and Case File Story each have their
   renderer, canvas, skill and permissions pinned; Bean Explainer's bean, Storybook Atlas's people and
   Under the Hood's presenter count as figures but neither line art nor generated characters.
-  Storybook Atlas's captions use the `label` background, Terminal Doc's are the `log` look, and each
-  Terminal Doc skin changes only caption keys. Under the Hood needs an OpenAI key, caps its
+  Storybook Atlas's captions use the `label` background. Under the Hood needs an OpenAI key, caps its
   photographs at 12, takes no mascot and uses the `selection` caption look. Case File Story needs
   an OpenAI key, counts 16 stills and a lead sheet, takes no mascot, uses the `fill` caption look,
   carries the four prompt texts `generate_image` adds, and its `script` text states the ending, the
@@ -149,17 +148,14 @@ Covers `tubematic_core/visual_styles.py` and the style packs it loads
   with (`glitch`, `dip`, `push`). Night Signal's captions are upper-case with letter spacing, Isometric
   Infographic's use the `card` background, and each library the pack carries is not empty. Night
   Signal is available on an install with no key and an untested GPU.
-- Whiteboard fixes the light canvas, allows no figures, needs nothing, names its own skill, and its
-  routing's `avoid_for` names System Flow, Stick and Photo Explainer, the styles Auto must tell it
-  apart from.
 - Every pack says how it shows the opening, a turn, the payoff and the ending (`picture`), and
   `agent_view` hands a copy of it to the agent, the mixed scenes' block under `auto`. Case File
-  Story's ending is its choice card and Whiteboard's its recap.
+  Story's ending is its choice card.
 - A malformed pack is refused with the field at fault, `auto` cannot be a pack, and every shipped
   pack passes. Every pack states what it cannot show (`routing.cannot_show`). The optional
   `routing.images`, `routing.moods` and `script` are checked when present, and a pack without them
   still loads.
-- System Flow, Terminal Doc, Code Scenes and Format Packs are the insert styles and every other pack
+- Code Scenes and Format Packs are the insert styles and every other pack
   is a main style; a stored insert style still reads as a style, and choosing one as a video's style
   is refused with a reason.
   Every main style hosts inserts except Cartoon 3D, whose pack says why, and every host names a
@@ -307,6 +303,23 @@ and a second run changes nothing.
 Trap: 2.3.x renders a video in an external style blank. The fence is what makes its `upgrade.py`
 refuse the newer database until the backup is restored, so the test fails if the migration is removed
 or renumbered below the line.
+
+### `test_retired_styles_migration.py`
+
+Covers migration `0032`, which moves what is unfinished off the removed Whiteboard, System Flow and
+Terminal Doc styles. It seeds a database at `0031` with a video in each status class and checks that:
+
+- a domain default and a runner-up in a removed style are cleared to Auto
+- a video in a removed style goes back to Auto, and one with a script or a voice goes back to
+  `TOPIC_APPROVED`, while a topic revision with no script stays put
+- a voiced or rendered video loses its voice, timeline, scene-config and render paths, and its
+  comment says voicing is charged again
+- an unvoiced video whose main style survives keeps its script and only loses the removed insert
+- finished, archived and unrelated videos never move, and a second run changes nothing
+- `voiced_videos()` lists the videos the migration sends back for a paid re-voicing
+
+Trap: `upgrade.py` refuses on what `voiced_videos()` returns. A change that sent another video back
+for a new voice without adding it to that list would charge a person who was never asked.
 
 ### `test_formulas.py`
 

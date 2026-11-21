@@ -19,11 +19,11 @@ describe("VisualStylesProvider", () => {
   it("shares the list the API returns", async () => {
     const fetchMock = vi.fn(async (_url: string) => new Response(JSON.stringify({ styles: [
       { id: "auto", label: "Auto", experimental: false, canvas: null, needs: { openai_key: false, gpu: false } },
-      { id: "system_flow", label: "System Flow", experimental: false, canvas: "dark", needs: { openai_key: false, gpu: false } },
+      { id: "stick", label: "Stick Explainer", experimental: false, canvas: "dark", needs: { openai_key: false, gpu: false } },
     ] }), { status: 200 }));
     vi.stubGlobal("fetch", fetchMock);
     render(<real.VisualStylesProvider><Show /></real.VisualStylesProvider>);
-    await waitFor(() => expect(screen.getByTestId("styles").textContent).toBe("auto,system_flow"));
+    await waitFor(() => expect(screen.getByTestId("styles").textContent).toBe("auto,stick"));
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(fetchMock.mock.calls[0][0]).toBe("/api/proxy/visual-styles");
   });

@@ -53,9 +53,9 @@
     ],
     "avoid_for": [
       "real, named products, buildings, people or places the viewer came to see as pictures (Photo Explainer fits them)",
-      "a quantity or a formula worked out step by step on paper (Whiteboard fits it)",
+      "a quantity or a formula worked out step by step on paper",
       "how a device you can hold works inside, part by part (Under the Hood fits it)",
-      "components passing requests or data between them (Stick Explainer acts it out, with System Flow inserts)",
+      "components passing requests or data between them (Stick Explainer acts it out)",
       "history, news, stories with characters, or a list of everyday habits",
       "a real accident or disaster told with its real machine or place (Photo Explainer fits it)"
     ],

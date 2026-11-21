@@ -528,39 +528,39 @@ test.describe("Pipeline board", () => {
     test("the picker offers the styles the API serves, the insert styles apart and not choosable, and approving with a main style persists", async ({ page }) => {
       // The list comes from GET /visual-styles (the style packs), not from a
       // copy in the dashboard: a new pack must appear here with no dashboard edit.
-      // System Flow is an insert style (TMDEV-224): listed, never a video's style.
+      // Code Scenes is an insert style (TMDEV-224): listed, never a video's style.
       const res = await fetch(`${BASE}/visual-styles`, { headers: { ...API_AUTH } });
       const styles = (await res.json()).styles as { id: string; role: string }[];
       const served = styles.map((s) => s.id);
-      expect(served).toContain("system_flow");
-      expect(served).toContain("whiteboard");
-      expect(styles.find((s) => s.id === "system_flow")!.role).toBe("insert");
+      expect(served).toContain("code_scenes");
+      expect(served).toContain("bean_explainer");
+      expect(styles.find((s) => s.id === "code_scenes")!.role).toBe("insert");
 
-      const video = await createVideo({ topic: `[${uid}] Whiteboard pick` });
+      const video = await createVideo({ topic: `[${uid}] Bean Explainer pick` });
       await page.goto("/");
       const actionCard = page.getByTestId(`action-card-${video.id}`);
       await expect(actionCard).toBeVisible({ timeout: 10_000 });
       const stylePicker = actionCard.getByTestId(`style-select-${video.id}`);
       await stylePicker.click();
       const list = page.getByTestId(`style-select-${video.id}-list`);
-      const systemFlow = list.getByTestId(`style-select-${video.id}-option-system_flow`);
-      await expect(systemFlow).toContainText("System Flow", { timeout: 10_000 });
-      await expect(systemFlow).toHaveAttribute("aria-disabled", "true");
-      await expect(list.getByTestId(`style-select-${video.id}-option-whiteboard`)).toContainText("Whiteboard");
+      const codeScenes = list.getByTestId(`style-select-${video.id}-option-code_scenes`);
+      await expect(codeScenes).toContainText("Code Scenes", { timeout: 10_000 });
+      await expect(codeScenes).toHaveAttribute("aria-disabled", "true");
+      await expect(list.getByTestId(`style-select-${video.id}-option-bean_explainer`)).toContainText("Bean Explainer");
       expect((await list.locator('[role="option"]').evaluateAll((os) => os.map((o) => (o as HTMLElement).dataset.value))).sort())
         .toEqual([...served].sort());
 
-      await list.getByTestId(`style-select-${video.id}-option-whiteboard`).click();
+      await list.getByTestId(`style-select-${video.id}-option-bean_explainer`).click();
       await actionCard.getByRole("button", { name: "Approve" }).click();
       await expect(actionCard).not.toBeVisible({ timeout: 5_000 });
-      expect((await getVideo(video.id)).visual_style).toBe("whiteboard");
+      expect((await getVideo(video.id)).visual_style).toBe("bean_explainer");
 
       // The server refuses an insert style as a video's style too.
-      const other = await createVideo({ topic: `[${uid}] System Flow refused` });
+      const other = await createVideo({ topic: `[${uid}] Code Scenes refused` });
       const refused = await fetch(`${BASE}/videos/${other.id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json", ...API_AUTH },
-        body: JSON.stringify({ visual_style: "system_flow" }),
+        body: JSON.stringify({ visual_style: "code_scenes" }),
       });
       expect(refused.status).toBe(400);
     });
@@ -612,17 +612,17 @@ test.describe("Pipeline board", () => {
       await expect(page.getByTestId(`${id}-option-cartoon_3d`)).toContainText("GPU");
       await expect(page.getByTestId(`${id}-option-stick`)).not.toContainText("GPU");
 
-      await page.getByTestId(`${id}-preview-whiteboard`).click();
+      await page.getByTestId(`${id}-preview-bean_explainer`).click();
       const preview = page.getByTestId("style-preview");
       await expect(preview).toBeVisible();
-      await expect(page.getByTestId("style-preview-title")).toHaveText("Whiteboard");
+      await expect(page.getByTestId("style-preview-title")).toHaveText("Bean Explainer");
       // The file is served by the dashboard and actually plays.
       const video_el = page.getByTestId("style-preview-video");
       await expect.poll(() => video_el.evaluate((v) => (v as HTMLVideoElement).readyState), { timeout: 10_000 })
         .toBeGreaterThanOrEqual(2);
       await page.getByTestId("style-preview-use").click();
       await expect(preview).toBeHidden();
-      await expect(actionCard.getByTestId(id)).toHaveAttribute("data-value", "whiteboard");
+      await expect(actionCard.getByTestId(id)).toHaveAttribute("data-value", "bean_explainer");
       // Nothing is sent until Approve.
       expect((await getVideo(video.id)).visual_style).toBe("auto");
     });

@@ -350,8 +350,8 @@ Covers the visual style over HTTP and the style contract of the AI review prompt
   object `tubematic_core.visual_styles` holds, and `mcp/server.py` imports the same names from it.
   The GPU gate passes only `working` and gives `unknown` its own message.
 - `GET /visual-styles` lists `auto` and every [style pack](../10-scene-authoring.md#style-packs),
-  says why a style is unavailable on the install, and `whiteboard` can be chosen with nothing
-  configured. An insert style (System Flow, Terminal Doc) is refused as a video's style, and the list
+  says why a style is unavailable on the install, and `stick` can be chosen with nothing
+  configured. An insert style (Code Scenes, Format Packs) is refused as a video's style, and the list
   marks each style's `role`.
 
 Trap: a default inherited from the domain is kept and not rewritten when no OpenAI key is stored.
@@ -384,8 +384,7 @@ Covers `POST /videos/<id>/switch-style` and the `PATCH` rules for a style Auto p
 ([How Auto picks a style](../10-scene-authoring.md#how-auto-picks-a-style)).
 
 - The switch moves the video to `TOPIC_APPROVED` with the runner-up as its style, swaps the pick and
-  the runner-up, and adds a human comment. The fixtures use Whiteboard and Stick Explainer, two main
-  styles; an insert style is never a pick or a runner-up. A second switch goes back, and a switch to `scenes`
+  the runner-up, and adds a human comment. The fixtures use two main styles; an insert style is never a pick or a runner-up. A second switch goes back, and a switch to `scenes`
   leaves `auto`.
 - It is refused away from `SCRIPT_READY`, with no pick or no runner-up, for a runner-up that is no
   longer a style or that the install cannot make, and for an archived or unknown video.
@@ -916,7 +915,7 @@ Covers `render_results.py`. The render gateway calls its failure rules when a re
 its re-queue when a restarted renderer sends its first heartbeat. The worker calls the review step
 (`finish_render`) on its review thread and the re-queue from its lease sweep.
 
-- The review step passes a style pack's review text (System Flow's) as `style_block`, and `""` for a
+- The review step passes a style pack's review text (Bean Explainer's) as `style_block`, and `""` for a
   style without one.
 - The review step: the [routing](../21-ai-review.md#routing) of each outcome and the
   [fail-open](../21-ai-review.md#fail-open) path. Every outcome writes `videos.gemini_feedback`
@@ -986,8 +985,8 @@ reach the assertions, so the method, path, headers and query string are checked.
 - `usage` is returned on every path where Gemini answered `200`, including a reply that failed to
   parse, and on no path where it did not.
 - A style pack's own review text replaces the canvas and figure blocks, and with no style text the
-  contract is the same as before for every combination. Whiteboard's text tells the reviewer that
-  writing a moment after its word and small writing in the closing pull-back are intended.
+  contract is the same as before for every combination. Bean Explainer's text tells the reviewer that
+  held poses and the absence of photographs are intended.
 
 Trap: any finding sends the video back for a revision, so a clause removed from the prompt produces
 a finding on every video it covered, and a round can cost a paid re-voice. An illustrated video gets

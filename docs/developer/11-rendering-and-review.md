@@ -442,10 +442,8 @@ The thresholds are in `mcp/text_audit.py`: an opacity floor of 0.9, a minimum ov
 smaller box's area, five samples per scene, a 45-frame allowance at a scene's start before anything
 counts as settled, the 150/170/60/60 safe zone, and a 180-second timeout.
 
-A System Flow video's one scene changes its diagram at every board, so the audit samples each board
-as if it were a scene, with the same allowance at each board's start. A Bean Explainer video's one
-scene is sampled the same way, shot by shot, a Whiteboard video's region by region and once more
-for the closing pull-back, a Terminal Doc video's beat by beat, an Under the Hood video's plate
+A Bean Explainer video's one scene is sampled shot by shot, with the same allowance at each shot's
+start. An Under the Hood video's plate
 by plate, ending before a zoom-through takes a plate's labels away, and a Case File Story video's
 beat by beat, from the frame a card's last part has appeared. A Paper Diorama video's one scene is sampled once in each set, at the windows `mcp/paper_diorama.py::beat_windows` gives. An Archive and Engraving video's one scene is sampled once in each beat, at the windows `mcp/archive_engraving.py::beat_windows` gives. An Editorial Collage video's one scene is sampled once in each beat, at the windows `mcp/editorial_collage.py::beat_windows` gives. A Storybook Reveal video's one scene is sampled once in each page, at the windows `mcp/storybook_reveal.py::page_windows` gives. A Puppet History video's one scene is sampled beat by beat once the entrances have landed, a Mid-century How-To video's shot by shot from the frame its step header and entrances have settled, a Comic Panels video's panel by panel once the camera has arrived and the panel has inked in, and a Process Cast video's station by station once the camera has arrived and the entrances have settled (`character_styles.py` lists the styles sampled this way). A Night Signal video's scenes, a Flat Vector
 Science video's shots and an Isometric Infographic video's boards are each sampled once their text has

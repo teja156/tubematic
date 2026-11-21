@@ -180,8 +180,8 @@ def check_insert(entry: dict, fps: int, word_starts: list[int], words: list[str]
     if extra:
         err(f"codeScenes has unknown keys {sorted(extra)}; it holds lang, file, tag and steps.")
     if data.get("lang") not in LANGS:
-        err(f"codeScenes.lang must be one of {', '.join(LANGS)}. A shell command and its output is a "
-            "Terminal Doc insert, not code.")
+        err(f"codeScenes.lang must be one of {', '.join(LANGS)}. Code Scenes shows code "
+            "to read, not a shell command and its output.")
     for key, cap in (("file", LIMITS["fileChars"]), ("tag", LIMITS["tagChars"])):
         v = data.get(key)
         if v is not None and (not isinstance(v, str) or len(v) > cap):
@@ -351,8 +351,7 @@ def _output_errors(output) -> list[str]:
         out.append("an output line holds an emoji or a wide letter, which does not fit one column; use plain "
                    "characters.")
     elif any(x.lstrip().startswith(("$ ", "# ", "> ")) for x in lines):
-        out.append("output shows what the code prints, never a shell prompt; a command typed at a terminal is a "
-                   "Terminal Doc insert.")
+        out.append("output shows what the code prints, never a shell prompt or a command typed at a terminal.")
     elif not lines and not (isinstance(label, str) and label.strip()):
         out.append("an output pane with no lines needs a label saying so (\"0 rows\", \"no output\").")
     if label is not None and (not isinstance(label, str) or len(label) > LIMITS["outputLabelChars"]):

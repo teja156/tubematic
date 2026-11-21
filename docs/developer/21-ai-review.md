@@ -96,8 +96,8 @@ The style flags come from `pipeline.py::effective_canvas`, `figures_allowed` and
 
 A [style pack](10-scene-authoring.md#style-packs) may carry its own `review` text, which
 `render_results.py` passes as `style_block`. When it is present it replaces the canvas and figure
-blocks, which describe the scene system's styles. System Flow, Bean Explainer, Whiteboard,
-Storybook Atlas, Terminal Doc, Under the Hood, Case File Story, Paper Diorama, Archive and Engraving, Editorial Collage, Storybook Reveal, Puppet History, Mid-century How-To, Comic Panels, Process Cast, Flat Vector Science, Isometric Infographic,
+blocks, which describe the scene system's styles. Bean Explainer,
+Storybook Atlas, Under the Hood, Case File Story, Paper Diorama, Archive and Engraving, Editorial Collage, Storybook Reveal, Puppet History, Mid-century How-To, Comic Panels, Process Cast, Flat Vector Science, Isometric Infographic,
 Night Signal and Low-Poly Skit carry one.
 
 A video with [insert scenes](10-scene-authoring.md#main-styles-and-inserts) also gets an
@@ -124,11 +124,8 @@ paid re-voice. Each clause below prevents one. Keep them.
 | Discrete motion | Figures hold a pose and change state in a single frame, roughly 2 to 5 times per 10 seconds | A held pose reads as broken animation on every video with figures |
 | Line art | Simple line-art stick figures are the intended style | Flat, unshaded figures are reported as placeholder art |
 | Cartoon 3D | Ink outlines, depth-of-field blur, colour grading, film grain, the vignette, flat cut-out characters and a continuously moving camera are the style. Report only a frozen, black or white frame | Each of those reads as a rendering fault |
-| System Flow (from its pack, on a whole System Flow video) | Dimmed parts, dotted connectors with travelling lights, a glow on the active box, a moving camera and no people or images are the style. It still lists what to report | The dimming and missing imagery read as defects against the dark-canvas contract |
 | Bean Explainer (from its pack) | A flat colour field, a thick-outlined bean that snaps between poses and holds still, props that build up until each cut, and no photographs are the style. It still lists what to report | The held poses and missing imagery read as broken animation and an unfinished video |
-| Whiteboard (from its pack) | A flat white board, three inks, a floating marker, glides with no cuts, writing that lands about half a second after its word, and small writing in the closing pull-back are the style. It still lists what to report | Every video is reported for lagging writing and an unreadable ending |
 | Storybook Atlas (from its pack) | Hatched paper, a chapter plaque, stiff picture-book people known by their name tags and clothes, a mouse guide walking on twos, plates behind brass shutters and the small caption label are the style. It still lists what to report | The figures read as placeholder art, the small label as missing captions, and the held poses as broken animation |
-| Terminal Doc (from its pack, on a whole Terminal Doc video) | Sparse monospace text, typing, glyph noise, a ciphertext wall, an empty dark frame, the amber CRT skin and the typed log captions are the style. It still lists what to report, including stage text that repeats the sentence being spoken | On-screen text reads as duplicated narration and the empty frame as an unfinished video |
 | Under the Hood (from its pack) | Word-by-word captions, a pushing close-up photograph, labels on leader lines, gold arcs, ticking counters and a presenter without lip sync are the style. It still lists what to report, a label on the wrong part first | The labels and the presenter read as clutter or broken animation |
 | Case File Story (from its pack) | Painted stills that push and punch in, a lead with no nose or mouth, the meter row, the cards, the stamp and the choice buttons are the style, and none is redundant text. It lists what to report, a changed lead first | The cards and buttons read as duplicated narration and the lead's blank face as an unfinished drawing |
 | Paper Diorama (from its pack) | Flat cut-paper rooms, props that pop in over eight frames and swap state in one frame, a clay critter with no mouth, a taped banner, label pills, stamps and a torn tag per caption word are the style. It lists what to report | The banner and tags read as duplicated narration and the critter's blank face as unfinished |

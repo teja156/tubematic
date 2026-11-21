@@ -1,6 +1,6 @@
 ---
 name: tubematic-insert-routing
-description: Decide whether a video's script will use short insert scenes (a diagram of parts, a string on screen) inside its main style, and which insert styles — read the candidates from get_video's insert_routing, list the beats the narration will reach, keep only beats an insert shows clearly better than the main style, and record the choice with choose_inserts
+description: Decide whether a video's script will use short insert scenes (code on screen, a message thread) inside its main style, and which insert styles — read the candidates from get_video's insert_routing, list the beats the narration will reach, keep only beats an insert shows clearly better than the main style, and record the choice with choose_inserts
 ---
 
 # Tubematic insert routing skill
@@ -60,16 +60,15 @@ when all of these hold:
 2. None of its `avoid_for` entries describes the beat, and its `cannot_show` (when present) does not
    cover what the beat must show.
 3. The main style cannot show the beat as well. When the main style's own `best_for` already names
-   what the beat is (a Whiteboard working through arithmetic, an Under the Hood close-up of a part),
+   what the beat is (a Flat Vector Science derivation, an Under the Hood close-up of a part),
    the main style shows it and the beat is not an insert beat.
 4. The beat can be said in one segment of at most about 8 seconds of narration (about 20 words).
 
-**Two candidates for one beat.** Several insert styles put text on a screen, so a beat can look like
-a fit for two of them. Their `avoid_for` entries name the beats that belong to another candidate
-("a command typed at a shell and what it prints (Terminal Doc shows it)"). When a beat matches one
-candidate's `best_for` and another candidate's `avoid_for` sends it elsewhere, it is an insert beat
-only for the candidate the `avoid_for` names. Decide by what the narration is about: source code
-being read or fixed, a command at a shell, one string being transformed, messages between people.
+**Two candidates for one beat.** Both insert styles put text on a screen, so a beat can look like
+a fit for both. Their `avoid_for` entries name the beats that belong to the other candidate. When a
+beat matches one candidate's `best_for` and the other candidate's `avoid_for` sends it elsewhere, it
+is an insert beat only for the candidate the `avoid_for` names. Decide by what the narration is
+about: source code being read or fixed, or messages between people.
 
 ## Step 3: decide
 
@@ -85,11 +84,11 @@ choose_inserts(video_id, inserts=[<ids>], reason=<one sentence>)
 ```
 
 `reason` is one sentence of at most 300 characters for the person who approves the script: the beat
-an insert shows ("The request's path from browser to server is a diagram insert.") or why none
-helps ("A personal story with nothing to diagram or type.").
+an insert shows ("The query bug and its fix are a code insert.") or why none
+helps ("A personal story with nothing to show as code or as messages.").
 
 Then `add_comment(video_id, "agent", …)` with your beat list in one line and the insert beats you
-found, for example `Beats: ask, resolve, cache, answer. Insert: resolve (system_flow).`
+found, for example `Beats: bug, fix, result, summary. Insert: fix (code_scenes).`
 
 The script-writing skill then marks the segments that carry those beats. Choosing a style does not
 oblige the script to use it.

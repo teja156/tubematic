@@ -1,5 +1,5 @@
 """Insert scenes in the skills. A video has one main style and may carry short
-insert scenes (System Flow, Terminal Doc) inside segments its script marks.
+insert scenes (Code Scenes, Format Packs) inside segments its script marks.
 
 The skills that make such a video are separate files read at separate steps,
 so each must agree with the others and with the server: the operator runs
@@ -20,8 +20,6 @@ sys.path.append(str(REPO / "mcp"))  # last, so it never shadows a scripts module
 
 from tubematic_core import inserts as tinserts  # noqa: E402
 from tubematic_core import visual_styles as tvs  # noqa: E402
-import system_flow as sf  # noqa: E402
-import terminal_doc as td  # noqa: E402
 
 
 def _skill(name: str) -> str:
@@ -50,10 +48,8 @@ def test_the_operator_treats_every_insert_style_as_an_insert_style():
     text = _skill("tubematic-operator")
     row = _row(text, "| `VOICE_READY` | **Invoke")
     assert "tubematic-inserts" in row
-    assert "**A System Flow video**" not in row and "**A Terminal Doc video**" not in row
-    assert "legacy" in row.lower()
+    assert "legacy" not in row.lower()
     flat = " ".join(text.split())
-    assert "`system_flow` replaces" not in flat and "`terminal_doc` replaces" not in flat
     sentence = flat[:flat.index("are **insert styles**")].rsplit(".", 1)[-1]
     for sid in tvs.INSERT_STYLES:
         assert f"`{sid}`" in sentence, sid
@@ -70,7 +66,7 @@ def test_the_script_writer_keeps_the_marks_inside_the_rules_update_video_enforce
         assert rule in marks, rule
     assert f"about {tinserts.TARGET_SECONDS:.0f} seconds spoken" in marks
     # the warning it names is the one the server returns for a long marked segment
-    long_seg = [{"voice": "word " * 60, "insert": "system_flow"}]
+    long_seg = [{"voice": "word " * 60, "insert": "code_scenes"}]
     assert [w["id"] for w in tinserts.mark_warnings(long_seg)] == ["insert_long"]
     assert "`insert_long`" in marks
 
@@ -93,7 +89,7 @@ def _hosting_authoring_skills() -> set:
 
 def test_every_main_style_that_takes_inserts_sends_its_author_to_the_inserts_skill():
     skills = _hosting_authoring_skills()
-    assert {"tubematic-whiteboard", "tubematic-bean-explainer", "tubematic-storybook-atlas",
+    assert {"tubematic-bean-explainer", "tubematic-storybook-atlas",
             "tubematic-under-the-hood", "tubematic-case-file-story"} <= skills
     for name in skills:
         text = _flat(name)
@@ -108,9 +104,9 @@ def test_case_file_story_keeps_inserts_off_its_cards_and_its_ending():
         assert phrase in step, phrase
 
 
-def test_the_scene_system_draws_a_marked_diagram_beat_as_the_insert():
+def test_the_scene_system_draws_a_marked_beat_as_the_insert():
     text = _flat("tubematic-scene-config")
-    assert "marked as a `system_flow` insert is drawn by the insert" in text
+    assert "marked with an insert style is drawn by the insert" in text
     assert "no scene starts inside an insert's window" in text
 
 
@@ -123,10 +119,6 @@ def test_cartoon_3d_takes_no_inserts():
 
 # --- the insert styles' own skills ------------------------------------------
 
-# Insert styles that were whole-video styles before they became inserts.
-LEGACY_WHOLE_VIDEO_STYLES = {"system_flow", "terminal_doc"}
-
-
 def test_the_insert_styles_skills_open_with_an_as_an_insert_section():
     for sid in tvs.INSERT_STYLES:
         name = tvs.PACKS[sid]["authoring_skill"]
@@ -136,22 +128,6 @@ def test_the_insert_styles_skills_open_with_an_as_an_insert_section():
         for phrase in ("tubematic-inserts", "one entry of the config's `inserts`, not a scene",
                        "insert's `startFrame`", "Leave `subtitles` alone", "No mascot cue"):
             assert phrase in section, (name, phrase)
-        # A style that once made whole videos still finishes the ones voiced
-        # before it became an insert; a style that was only ever an insert has
-        # no such videos.
-        if sid in LEGACY_WHOLE_VIDEO_STYLES:
-            assert "legacy whole video" in text, name
-
-
-def test_the_as_an_insert_sections_state_the_validators_limits():
-    flow = _skill("tubematic-system-flow")
-    flow = " ".join(flow[flow.index("## As an insert"):].split())
-    assert f"At most {sf.MAX_INSERT_BOARDS} boards" in flow
-    term = _skill("tubematic-terminal-doc")
-    term = " ".join(term[term.index("## As an insert"):term.index("## What you are making")].split())
-    assert f"At most {td.MAX_INSERT_BEATS} beats" in term
-    assert "No `customMoves`" in term and "No `skin`" in term
-    assert f"at least {td.TIMING['readMargin']} frames before it" in term
 
 
 # --- the index and the ticket rule ------------------------------------------
@@ -171,8 +147,7 @@ def test_the_skills_that_teach_inserts_carry_no_ticket_id():
 
 
 def test_photo_explainer_draws_no_diagram_scene_of_its_own():
-    """Its diagrams are System Flow inserts, or a labelled photograph when there
-    is no insert (TMDEV-225)."""
+    """Its diagrams are a labelled photograph, never a vector scene (TMDEV-225)."""
     text = (SKILLS / "tubematic-scene-config" / "SKILL.md").read_text()
     rule = text.split("Under `motion_graphics` (Photo Explainer) a DIAGRAM beat is not yours to draw")[1][:600]
-    assert "system_flow" in rule and "HYBRID" in rule and "Never a vector diagram scene" in rule
+    assert "HYBRID" in rule and "Never a vector diagram scene" in rule

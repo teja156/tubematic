@@ -56,7 +56,7 @@ describe("styleGroups", () => {
     expect(row(styleGroups(PACK_STYLES, true, { status: "none" }), "low_poly_skit").choosable).toBe(true);
     expect(row(styleGroups(PACK_STYLES, true, { status: "none" }), "cartoon_3d").choosable).toBe(false);
     expect(row(gs, "cartoon_3d").experimental).toBe(true);
-    expect(row(gs, "system_flow").experimental).toBe(false);
+    expect(row(gs, "stick").experimental).toBe(false);
     expect(row(gs, "storybook_atlas").preview).toBe("storybook_atlas");
     expect(row(gs, "auto").preview).toBeNull();
   });
@@ -65,11 +65,11 @@ describe("styleGroups", () => {
     const styles = PACK_STYLES.map((s) => (INSERT_IDS.includes(s.id) ? { ...s, role: "insert" as const } : s));
     const gs = styleGroups(styles, true, { status: "working" });
     expect(gs.map((g) => g.key)).toEqual(["top", "2d", "3d", "insert"]);
-    expect(INSERT_IDS).toEqual(expect.arrayContaining(["system_flow", "terminal_doc", "code_scenes", "format_packs"]));
+    expect(INSERT_IDS).toEqual(expect.arrayContaining(["code_scenes", "format_packs"]));
     expect(gs[3].rows.map((r) => r.value).sort()).toEqual([...INSERT_IDS].sort());
-    expect(gs[1].rows.map((r) => r.value)).not.toContain("system_flow");
+    expect(gs[1].rows.map((r) => r.value)).not.toContain("code_scenes");
     expect(unchoosable(gs).sort()).toEqual([...INSERT_IDS].sort());
-    expect(row(gs, "system_flow").preview).toBe("system_flow");
+    expect(row(gs, "code_scenes").preview).toBe("code_scenes");
   });
 
   it("counts a style an older API sends without a dimension or role as a 2D main style", () => {
@@ -101,10 +101,10 @@ describe("styleGroups", () => {
 
 describe("previewableRows", () => {
   it("is every style with a preview, in picker order, inserts included", () => {
-    const styles = PACK_STYLES.map((s) => (s.id === "system_flow" ? { ...s, role: "insert" as const } : s));
+    const styles = PACK_STYLES.map((s) => (s.id === "code_scenes" ? { ...s, role: "insert" as const } : s));
     const rows = previewableRows(styleGroups(styles, true));
     expect(rows.map((r) => r.value)).not.toContain("auto");
-    expect(rows[rows.length - 1].value).toBe("system_flow");
+    expect(rows[rows.length - 1].value).toBe("code_scenes");
     expect(rows).toHaveLength(PACK_STYLES.length - 1);
   });
 });
@@ -126,7 +126,7 @@ describe("an installed external style whose package is broken", () => {
 
 describe("previewUrls", () => {
   it("points at the files the dashboard serves", () => {
-    expect(previewUrls("whiteboard")).toEqual({ video: "/style-previews/whiteboard.mp4", poster: "/style-previews/whiteboard.webp" });
+    expect(previewUrls("stick")).toEqual({ video: "/style-previews/stick.mp4", poster: "/style-previews/stick.webp" });
   });
   it("points an installed external style at its package, through the dashboard's preview route", () => {
     expect(previewUrls("ext_paper", true)).toEqual({
@@ -173,7 +173,7 @@ describe("styleGroups with the GPU status", () => {
 describe("styleLabel", () => {
   it("names a style by its pack label", () => {
     expect(styleLabel("stick", PACK_STYLES)).toBe("Stick Explainer");
-    expect(styleLabel("system_flow", PACK_STYLES)).toBe("System Flow");
+    expect(styleLabel("stick", PACK_STYLES)).toBe("Stick Explainer");
     expect(styleLabel("", PACK_STYLES)).toBe("Auto");
   });
 
@@ -188,7 +188,7 @@ describe("videoStyleLabel with a resolved renderer", () => {
     expect(videoStyleLabel({ visual_style: "auto", resolved_visual_style: "", resolved_renderer: "cartoon_3d" }, PACK_STYLES)).toBe("Auto — Cartoon 3D (experimental)");
     expect(videoStyleLabel({ visual_style: "auto", resolved_visual_style: "dark", resolved_renderer: "dom" }, PACK_STYLES)).toBe("Auto — dark canvas");
     expect(videoStyleLabel({ visual_style: "cartoon_3d", resolved_visual_style: "", resolved_renderer: "" }, PACK_STYLES)).toBe("Cartoon 3D (experimental)");
-    expect(videoStyleLabel({ visual_style: "system_flow", resolved_visual_style: "", resolved_renderer: "" }, PACK_STYLES)).toBe("System Flow");
+    expect(videoStyleLabel({ visual_style: "stick", resolved_visual_style: "", resolved_renderer: "" }, PACK_STYLES)).toBe("Stick Explainer");
   });
 });
 
@@ -197,7 +197,7 @@ describe("videoStyleLabel with Auto's style pick (TMDEV-203)", () => {
     ({ visual_style, style_pick, resolved_visual_style, resolved_renderer: "" as const });
 
   it("marks a style Auto picked as automatic", () => {
-    expect(videoStyleLabel(v("system_flow", "system_flow"), PACK_STYLES)).toBe("Auto — System Flow");
+    expect(videoStyleLabel(v("stick", "stick"), PACK_STYLES)).toBe("Auto — Stick Explainer");
   });
 
   it("names mixed scenes, and its canvas once chosen", () => {
@@ -206,14 +206,14 @@ describe("videoStyleLabel with Auto's style pick (TMDEV-203)", () => {
   });
 
   it("reads a person's choice and an undecided video as before", () => {
-    expect(videoStyleLabel(v("system_flow", ""), PACK_STYLES)).toBe("System Flow");
+    expect(videoStyleLabel(v("stick", ""), PACK_STYLES)).toBe("Stick Explainer");
     expect(videoStyleLabel(v("auto", ""), PACK_STYLES)).toBe("Auto (not yet chosen)");
     expect(videoStyleLabel(v("auto", "", "dark"), PACK_STYLES)).toBe("Auto — dark canvas");
   });
 
   it("labels a routing outcome", () => {
     expect(routeLabel("scenes", PACK_STYLES)).toBe("Mixed scenes");
-    expect(routeLabel("system_flow", PACK_STYLES)).toBe("System Flow");
+    expect(routeLabel("stick", PACK_STYLES)).toBe("Stick Explainer");
   });
 });
 
@@ -222,7 +222,7 @@ describe("videoStyleId", () => {
     expect(videoStyleId({ visual_style: "stick", resolved_renderer: "", style_pick: "" })).toBe("stick");
     // Auto's pick is written into visual_style; a pre-pick Auto video names none yet
     expect(videoStyleId({ visual_style: "auto", resolved_renderer: "", style_pick: "" })).toBe("");
-    expect(videoStyleId({ visual_style: "auto", resolved_renderer: "", style_pick: "whiteboard" })).toBe("whiteboard");
+    expect(videoStyleId({ visual_style: "auto", resolved_renderer: "", style_pick: "stick" })).toBe("stick");
     // the mixed scene system has no pack, so no preview
     expect(videoStyleId({ visual_style: "auto", resolved_renderer: "dom", style_pick: "scenes" })).toBe("");
     expect(videoStyleId({ visual_style: "auto", resolved_renderer: "cartoon_3d", style_pick: "" })).toBe("cartoon_3d");

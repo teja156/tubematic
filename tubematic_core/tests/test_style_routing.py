@@ -69,7 +69,7 @@ def test_each_candidate_carries_its_routing_block_and_cost():
         assert isinstance(c["routing"]["cannot_show"], str) and c["routing"]["cannot_show"].strip(), c["id"]
         assert c["images"] == c["routing"]["images"]
         assert c["authoring_skill"]
-    assert _by_id(openai_key_set=True, gpu_status="working", has_mascot=False)["whiteboard"]["images"] == 0
+    assert _by_id(openai_key_set=True, gpu_status="working", has_mascot=False)["bean_explainer"]["images"] == 0
 
 
 @pytest.mark.parametrize("key, gpu, mascot, unavailable", [
@@ -110,7 +110,7 @@ def test_a_candidate_list_never_shares_state_with_the_packs():
 
 def test_route_labels():
     assert tvs.route_label(tvs.SCENES) == "Mixed scenes"
-    assert tvs.route_label("system_flow") == "System Flow"
+    assert tvs.route_label("code_scenes") == "Code Scenes"
 
 
 def test_scenes_cannot_be_a_pack():

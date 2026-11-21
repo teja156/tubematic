@@ -863,7 +863,7 @@ BACKDROP = vis("div", 0, 0, 1080, 1920, kind="background")
 def test_the_first_frame_pass_is_added_for_a_mixed_video_only():
     assert text_audit.frame0_pass(MIXED_CONFIG) == {"scene": 0, "first": 0, "step": 6, "count": 2,
                                                    "kind": "frame0"}
-    whole = {"scenes": [{"src": "SystemFlow", "props": {}}]}
+    whole = {"scenes": [{"src": "BeanExplainer", "props": {}}]}
     assert text_audit.frame0_pass(whole) is None
     # the plan the style tests pin is untouched by it
     passes, _ = text_audit.plan_passes(MIXED_CONFIG)
@@ -989,8 +989,8 @@ def test_main_scene_samples_skip_the_frames_an_insert_covers_or_slides_over():
     the main scene is half covered; a sample there measures text nobody reads."""
     cfg = {"totalFrames": 1500, "fps": 30, "insertTransition": "wipe",
            "scenes": [{"type": "generated", "src": "vid/Main", "startFrame": 0, "durationInFrames": 1500}],
-           "inserts": [{"style": "terminal_doc", "startFrame": 600, "durationInFrames": 240,
-                        "props": {"terminalDoc": {"beats": [{"start": 600, "events": []}]}}}]}
+           "inserts": [{"style": "code_scenes", "startFrame": 600, "durationInFrames": 240,
+                        "props": {"codeScenes": {"steps": [{"at": 600, "code": "x = 1"}]}}}]}
     passes, _ = text_audit.plan_passes(cfg)
     main_frames = [p["first"] + k * p["step"] for p in passes if p["scene"] == 0 for k in range(p["count"])]
     assert main_frames and not [f for f in main_frames if 588 <= f < 852]
@@ -1000,7 +1000,7 @@ def test_an_inserts_samples_never_report_the_mascot_which_is_hidden_then():
     """TMDEV-224: the mascot is hidden while an insert is on screen."""
     cfg = {"totalFrames": 1500, "fps": 30,
            "scenes": [{"type": "generated", "src": "vid/Main", "startFrame": 0, "durationInFrames": 1500}],
-           "inserts": [{"style": "terminal_doc", "startFrame": 600, "durationInFrames": 240, "props": {}}]}
+           "inserts": [{"style": "code_scenes", "startFrame": 600, "durationInFrames": 240, "props": {}}]}
     text = {"text": "SUNSHINE", "x": 300, "y": 600, "width": 400, "height": 100, "fontSize": 96,
             "rotated": False, "opacity": 1}
     driver = {"passes": [{"scene": 0, "frames": [{"frame": 100, "elements": [text]}]},

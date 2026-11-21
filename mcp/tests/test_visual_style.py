@@ -734,12 +734,12 @@ def test_get_video_names_the_skill_that_authors_the_style(db):
     assert style["canvas"] == "light" and style["allows"]["line_art"] is False
 
 
-def test_get_video_names_the_whiteboard_skill(db):
+def test_get_video_names_the_flat_vector_science_skill(db):
     vid = _video()
-    assert server.update_video(vid, visual_style="whiteboard").get("error") is None
+    assert server.update_video(vid, visual_style="flat_vector_science").get("error") is None
     style = server.get_video(vid)["style"]
-    assert style["authoring_skill"] == "tubematic-whiteboard"
-    assert style["canvas"] == "light" and style["allows"]["figures"] is False
+    assert style["authoring_skill"] == "tubematic-flat-vector-science"
+    assert style["canvas"] == "dark" and style["allows"]["figures"] is False
 
 
 def test_the_pipeline_status_lists_every_style(db):

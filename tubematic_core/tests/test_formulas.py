@@ -137,9 +137,9 @@ def test_the_valid_formula_passes_the_check():
     (lambda d: d.update(experimental="no"), "experimental"),
     (lambda d: d.pop("experimental"), "exactly the keys"),
     (lambda d: d.update(signals=[]), "signals"),
-    (lambda d: d.update(styles=["system_flow", "no_such_style"]), "styles"),
-    (lambda d: d.update(styles=["system_flow", "system_flow"]), "styles"),
-    (lambda d: d.update(styles="system_flow"), "styles"),
+    (lambda d: d.update(styles=["stick", "no_such_style"]), "styles"),
+    (lambda d: d.update(styles=["stick", "stick"]), "styles"),
+    (lambda d: d.update(styles="stick"), "styles"),
     (lambda d: d.update(styles=["auto"]), "styles"),
 ])
 def test_a_malformed_formula_is_refused_with_the_reason(mutate, message):

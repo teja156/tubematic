@@ -1449,11 +1449,11 @@ describe("VideoModal — picker labels", () => {
   });
 
   it("puts a preview eye beside a frozen style, and none before Auto has picked", async () => {
-    const video = { ...makeVideo("SCRIPT_READY"), visual_style: "whiteboard" as const };
+    const video = { ...makeVideo("SCRIPT_READY"), visual_style: "bean_explainer" as const };
     mockFetchFor(video);
     const { unmount } = render(<VideoModal video={video} onClose={() => {}} onAction={() => {}} />);
     fireEvent.click(await screen.findByTestId("video-modal-style-preview"));
-    expect(screen.getByTestId("style-preview-title").textContent).toBe("Whiteboard");
+    expect(screen.getByTestId("style-preview-title").textContent).toBe("Bean Explainer");
     expect(screen.queryByTestId("style-preview-use")).toBeNull();
     unmount();
     const auto = { ...makeVideo("SCRIPT_READY"), visual_style: "auto" as const };
@@ -1918,12 +1918,12 @@ describe("VideoModal — Inserts (TMDEV-224)", () => {
 
   it("shows the agent's decision and its reason after the topic", async () => {
     const video = { ...makeVideo("VOICE_READY"), visual_style: "stick",
-                    insert_styles: '["system_flow"]', insert_reason: "The request path is a diagram.",
-                    insert_summary: { count: 2, seconds: 13, styles: ["system_flow"] } };
+                    insert_styles: '["code_scenes"]', insert_reason: "The request path is a diagram.",
+                    insert_summary: { count: 2, seconds: 13, styles: ["code_scenes"] } };
     mockFetchFor(video);
     render(<VideoModal video={video} onClose={() => {}} onAction={() => {}} />);
     const row = await screen.findByTestId("video-inserts");
-    expect(row.textContent).toContain("System Flow · 2 inserts, 13 s");
+    expect(row.textContent).toContain("Code Scenes · 2 inserts, 13 s");
     expect(screen.getByTestId("video-inserts-reason").textContent).toBe("The request path is a diagram.");
     expect(screen.queryByTestId("video-modal-inserts-select")).toBeNull();
   });
@@ -1939,13 +1939,13 @@ describe("VideoModal — Inserts (TMDEV-224)", () => {
   it("marks the script segments shown as inserts, next to the beat", async () => {
     const segments: ScriptSegment[] = [
       { id: "s1", voice: "Start here.", visual: "[Card]", beat: "Hook" },
-      { id: "s2", voice: "The request goes in.", visual: "[Diagram]", beat: "Walkthrough", insert: "system_flow" },
+      { id: "s2", voice: "The request goes in.", visual: "[Diagram]", beat: "Walkthrough", insert: "code_scenes" },
       { id: "s3", voice: "No beat.", visual: "[Log]", insert: "from_a_newer_api" },
     ];
     const video = makeVideo("SCRIPT_READY", segments);
     mockFetchFor(video);
     render(<VideoModal video={video} onClose={() => {}} onAction={() => {}} />);
-    expect((await screen.findByTestId("script-insert-s2")).textContent).toBe("Insert · System Flow");
+    expect((await screen.findByTestId("script-insert-s2")).textContent).toBe("Insert · Code Scenes");
     expect(screen.getByTestId("script-beat-s2").textContent).toBe("Walkthrough");
     expect(screen.queryByTestId("script-insert-s1")).toBeNull();
     expect(screen.getByTestId("script-insert-s3").textContent).toBe("Insert · from_a_newer_api");

@@ -28,11 +28,8 @@ your own judgment.
     no style clearly fits, it stays mixed scenes: you pick the canvas later and use whichever
     vocabularies the beats actually require), `motion_graphics` (dark canvas, no figures at all), `stick` (white canvas,
     hand-drawn line figures), `illustrated` (generated character artwork, you choose the canvas
-    and whether the art is playful or serious), `system_flow` (the whole video is one diagram per
-    subject, written as data), `bean_explainer` (a cartoon bean reacting among props, written as
-    data), `whiteboard` (the whole video is one big board of handwriting and doodles, written as
-    data), `storybook_atlas` (a picture book told in chapters, written as data), `terminal_doc` (strings,
-    numbers and ciphertext on a dark terminal, written as data), `under_the_hood` (close-up photographs
+    and whether the art is playful or serious), `bean_explainer` (a cartoon bean reacting among props, written as
+    data), `storybook_atlas` (a picture book told in chapters, written as data), `under_the_hood` (close-up photographs
     of one object with labels pinned to its parts, written as data; it needs an OpenAI key),
     `case_file_story` (a second-person suspense story in painted stills with meters and number
     cards, written as data; it needs an OpenAI key), `paper_diorama` (a playful explainer in paper

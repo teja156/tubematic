@@ -23,6 +23,18 @@ def _backups_in_tmp(tmp_path, monkeypatch):
     monkeypatch.setenv("TUBEMATIC_BACKUPS_DIR", str(tmp_path / "backups"))
 
 
+
+def _migrate(db):
+    """Run the migrations up to and including 0020, the one under test: a
+    later one (0032 retires the styles seeded here) would move these rows again."""
+    through = pathlib.Path(db).parent / "migrations_through_0020"
+    if not through.exists():
+        through.mkdir()
+        for mig in tdb.discover():
+            if mig.version <= 20:
+                shutil.copy(mig.path, through / mig.path.name)
+    tdb.migrate(db, migrations_dir=through)
+
 def _db_at_0019(tmp_path) -> pathlib.Path:
     older = tmp_path / "migrations_to_0019"
     older.mkdir()
@@ -67,8 +79,8 @@ def test_existing_videos_read_as_not_decided_and_keep_everything_else(tmp_path):
     before = {r[0]: r[1:] for r in con.execute(
         "SELECT id, status, visual_style, resolved_visual_style, resolved_renderer FROM videos")}
     con.close()
-    tdb.migrate(db)
-    tdb.migrate(db)  # every process migrates on start; a second run is a no-op
+    _migrate(db)
+    _migrate(db)  # every process migrates on start; a second run is a no-op
     rows = _rows(db)
     for vid, (status, style, canvas, renderer) in before.items():
         row = rows[vid]
@@ -80,7 +92,7 @@ def test_existing_videos_read_as_not_decided_and_keep_everything_else(tmp_path):
 def test_a_new_video_starts_not_decided(tmp_path):
     db = tmp_path / "data" / "tubematic.db"
     db.parent.mkdir(parents=True)
-    tdb.migrate(db)
+    _migrate(db)
     con = sqlite3.connect(db)
     con.execute("INSERT INTO videos (id, topic, status, created_at, updated_at) "
                 "VALUES ('new', 't', 'TOPIC_PROPOSED', '2026-01-01T00:00:00Z', '2026-01-01T00:00:00Z')")

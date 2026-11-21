@@ -52,7 +52,7 @@ def test_a_new_formula_becomes_a_candidate_with_no_other_edit(monkeypatch):
 
 
 def test_each_candidate_carries_what_the_router_scores_by():
-    for c in tf.routing_candidates("system_flow", True, ["scene-story"]):
+    for c in tf.routing_candidates("stick", True, ["scene-story"]):
         f = tf.FORMULAS[c["id"]]
         for key in ("label", "family", "experimental", "line", "best_for", "also_for",
                     "avoid_for", "signals", "words"):

@@ -6,7 +6,7 @@ frames. These tests pin the shared contract with the renderer (the fixture
 both sides run) and every refusal an unattended agent can hit: code too large
 for the card, steps too close or off the narration's words, a still stretch,
 an error that names characters the line does not have, and output that is
-really a shell session (a command typed at a terminal is Terminal Doc's).
+really a shell session or a typed command.
 """
 import copy
 import json
@@ -104,7 +104,7 @@ def test_steps_without_word_starts_are_not_snapped():
 # ── refusals ────────────────────────────────────────────────────────────────
 
 @pytest.mark.parametrize("change, fragment", [
-    (lambda e: e["props"]["codeScenes"].update(lang="bash"), "Terminal Doc insert"),
+    (lambda e: e["props"]["codeScenes"].update(lang="bash"), "not a shell command"),
     (lambda e: e["props"]["codeScenes"].update(steps=[]), "1 to 4 steps"),
     (lambda e: e["props"]["codeScenes"].update(colour="red"), "unknown keys"),
     (lambda e: e["props"]["codeScenes"].update(tag="X" * 25), "codeScenes.tag"),

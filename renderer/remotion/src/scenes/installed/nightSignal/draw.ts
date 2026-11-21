@@ -5,7 +5,7 @@
  * and adds the bloom and the tear on top.
  *
  * Canvas, not SVG, on purpose of cost: on the CPU renderer a scene of SVG
- * pictograms under a blur filter cost several times System Flow; on a canvas
+ * pictograms under a blur filter cost several times a plain DOM style; on a canvas
  * the same shapes are a few hundred fills, and the glow is one blurred copy at
  * a quarter of the size.
  */

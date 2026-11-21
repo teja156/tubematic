@@ -7,7 +7,7 @@
  * A canvas painted once is a plain bitmap to the compositor, so the finish
  * costs about nothing per frame as long as it sits UNDER the scene's content,
  * on the paper. Laid over content that changes, it is blended again on every
- * frame (measured: about two thirds of a System Flow frame on its own). Its
+ * frame (measured: about two thirds of a plain DOM frame on its own). Its
  * grain is faint dark and light specks at low alpha, so it reads as paper on
  * any colour without a blend mode.
  */

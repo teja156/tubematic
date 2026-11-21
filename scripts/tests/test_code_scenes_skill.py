@@ -2,9 +2,8 @@
 tubematic-inserts by the name the pack gives (authoring_skill), so the name and
 the pack must agree. Its limits, its language list and its worked example must
 be the ones the validator enforces: a skill that teaches a refused value
-teaches the agent to be refused. It must also keep the boundary with Terminal
-Doc and the rule that output is shown only when certain, because nothing runs
-the code.
+teaches the agent to be refused. It must also keep the rule that output is
+shown only when certain, because nothing runs the code.
 """
 import json
 import re
@@ -55,9 +54,9 @@ def test_the_worked_example_passes_the_validator():
         assert f"at {step['at']}" in _text()
 
 
-def test_the_skill_keeps_the_terminal_doc_boundary_and_the_output_rule():
+def test_the_skill_keeps_the_shell_boundary_and_the_output_rule():
     text = _text()
-    assert "A command typed at a shell and what it prints" in text and "| Terminal Doc |" in text
+    assert "A command typed at a shell" in text and "not an insert" in text
     assert "nothing runs it for you" in text and "code sandbox" in text
     assert "never a shell prompt" in text
 

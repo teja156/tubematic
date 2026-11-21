@@ -28,7 +28,7 @@
  *
  * Measured in CPU-seconds per frame over the whole skill example (858 frames,
  * rendered from a prebuilt bundle with software GL, concurrency 2): 0.37
- * here, 0.23 for System Flow's example on the same day by the same method
+ * here, 0.23 for a plain DOM style's example on the same day by the same method
  * (1.6x; Bean Explainer measured 1.65x by its own). With every event removed
  * the example costs 0.28: the slow push makes every frame a new photograph to
  * capture and encode, and the overlays add about 0.08. Drawing the photograph

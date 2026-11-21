@@ -53,14 +53,13 @@ skill also call a style a **register**.
 style looks like.
 
 For the scene styles, a style is a set of permissions: which canvas, and which kinds of figure. It
-does not decide any beat's treatment. `cartoon_3d`, `bean_explainer`, `whiteboard`,
+does not decide any beat's treatment. `cartoon_3d`, `bean_explainer`,
 `storybook_atlas`, `under_the_hood`, `case_file_story`, `paper_diorama`, `editorial_collage`,
 `archive_engraving`, `storybook_reveal`, `puppet_history`, `midcentury_howto`, `comic_panels`, `process_cast`, `flat_vector_science`,
 `isometric_infographic` and `night_signal` replace the scene system with one whole-video scene of
-their own. `system_flow` and `terminal_doc` are insert styles: they draw short
+their own. `code_scenes` and `format_packs` are insert styles: they draw short
 scenes inside another style's video and are never a video's style
-([Main styles and inserts](#main-styles-and-inserts)). A video voiced before that keeps its whole
-System Flow or Terminal Doc scene, so both stay in the table below.
+([Main styles and inserts](#main-styles-and-inserts)).
 
 | `visual_style` | Canvas | Figures | Hand-drawn line art | Generated characters |
 |---|---|---|---|---|
@@ -68,11 +67,8 @@ System Flow or Terminal Doc scene, so both stay in the table below.
 | `motion_graphics` | `dark` | No | No | No |
 | `stick` | `light` | Yes | Yes | No |
 | `illustrated` | The agent chooses | Yes | No | Yes |
-| `system_flow` | `dark` | No | No | No |
 | `bean_explainer` | `light`, painted over by its own colour field | Its own cast | No | No |
-| `whiteboard` | `light` | No | No | No |
 | `storybook_atlas` | `light`, painted over by its own paper | Its own cast | No | No |
-| `terminal_doc` | `dark` | No | No | No |
 | `under_the_hood` | `dark` | Its own presenter | No | No |
 | `case_file_story` | `dark` | Its own lead, painted into the stills | No | No |
 | `paper_diorama` | `light`, painted over by its own rooms | Its own critter | No | No |
@@ -94,12 +90,9 @@ The columns are `CANVAS_BY_STYLE`, `figures_allowed`, `line_art_allowed` and `ch
 `characters_allowed` gates the `generate_character` tool. `figures_allowed` and `line_art_allowed` go
 into the [AI review prompt](21-ai-review.md#the-prompts-guard-clauses), so the reviewer judges a video
 against the look it was meant to have. `cartoon_3d` replaces the scene system with one 3D world
-([Cartoon 3D](#cartoon-3d)), `low_poly_skit` does the same with its own kit ([Low-Poly Skit](#low-poly-skit)), `system_flow` (on a video voiced before it became an insert style)
-with one diagram scene ([System Flow](#system-flow)),
-`bean_explainer` with one cartoon-bean scene ([Bean Explainer](#bean-explainer)), `whiteboard`
-with one board scene ([Whiteboard](#whiteboard)), `storybook_atlas` with one picture-book scene
-([Storybook Atlas](#storybook-atlas)), `terminal_doc` (likewise) with one typographic scene
-([Terminal Doc](#terminal-doc)), `under_the_hood` with one scene of annotated close-up
+([Cartoon 3D](#cartoon-3d)), `low_poly_skit` does the same with its own kit ([Low-Poly Skit](#low-poly-skit)),
+`bean_explainer` with one cartoon-bean scene ([Bean Explainer](#bean-explainer)), `storybook_atlas`
+with one picture-book scene ([Storybook Atlas](#storybook-atlas)), `under_the_hood` with one scene of annotated close-up
 photographs ([Under the Hood](#under-the-hood)), `case_file_story` with one scene of painted
 stills, meters and number cards ([Case File Story](#case-file-story)), and `paper_diorama` with one
 scene of paper rooms, props and a critter ([Paper Diorama](#paper-diorama)), and `archive_engraving`
@@ -134,7 +127,8 @@ chosen. Seven styles have a need:
   (`CARTOON3D_NEEDS_GPU`, `CARTOON3D_GPU_UNKNOWN`). Software WebGL can render the style, at about 50
   minutes for a 90-second Short, so the rule is a policy. `low_poly_skit` needs no GPU: its pack has
   `needs.gpu` false, because flat shading with no ink, shadow or lens pass renders at a small multiple of
-  System Flow's cost per frame on a CPU.
+  the cost per frame of the *reference scene* on a CPU. The reference scene is a flat SVG diagram example
+  that costs about 0.24 CPU-seconds a frame, and later sections give each style's cost as a multiple of it.
 
 `get_video` reports the two conditions to the agent as `illustrated_available` (true when an
 OpenAI key is stored, which Under the Hood, Case File Story, Editorial Collage, Archive and Engraving
@@ -168,7 +162,7 @@ style.
 | `routing` | What Auto reads to pick a style: `best_for`, `avoid_for`, `cannot_show`, `signals`, and the optional `moods` and `images` (below) |
 | `script` | Optional. How to write the narration and each segment's `visual` brief for this style; `get_video` returns it as `style.script` and the script-writing skill follows it |
 | `picture` | `{opening, turn, payoff, ending}`: how the style shows the first frame, a turn or re-opening, the payoff, and how a video in it ends. `get_video` returns it as `style.picture`; [The opening and the beats](#the-opening-and-the-beats) says how it is used |
-| `extra` | Style-specific data, such as System Flow's icon list, Bean Explainer's and Storybook Atlas's cast and prop catalogues, Puppet History's catalogues, Mid-century How-To's object library, Comic Panels' layout, cast and prop catalogues, Process Cast's body, station and prop catalogues or Whiteboard's doodle library |
+| `extra` | Style-specific data, such as Bean Explainer's and Storybook Atlas's cast and prop catalogues, Puppet History's catalogues, Mid-century How-To's object library, Comic Panels' layout, cast and prop catalogues, or Process Cast's body, station and prop catalogues |
 | `role` | `main` for a style that carries a whole video, `insert` for one that draws only insert scenes ([Main styles and inserts](#main-styles-and-inserts)) |
 | `inserts` | A main style only: `{host, transition}`, whether it takes insert scenes and how it goes into one |
 | `insert` | An insert style only: `{max_seconds, palettes, props_key, component, review}` |
@@ -322,14 +316,12 @@ If `generate_character` refuses, the agent comments on the video and ends the se
 
 Every video has one main style. It carries the opening, the payoff and the ending, and almost every
 second of the video. A video may also carry a few short insert scenes from an insert style, shown
-where the narration reaches what that style shows best: a request travelling between components (a
-System Flow diagram), a password being hashed or a command being typed (a Terminal Doc string), a
-few lines of code being read or fixed (a Code Scenes code card), or a scam text, a short list, a
-quiz or a dated headline (a Format Packs format). A whole video in an insert style is plain, so an
+where the narration reaches what that style shows best: a few lines of code being read or fixed (a
+Code Scenes code card), or a scam text, a short list, a quiz or a dated headline (a Format Packs
+format). A whole video in an insert style is plain, so an
 insert style is never a video's style.
 
-Each pack's `role` says which it is. `system_flow`, `terminal_doc`, `code_scenes` and `format_packs`
-are insert styles; every other pack is a main style, and so is the mixed scene system (`scenes`).
+Each pack's `role` says which it is. `code_scenes` and `format_packs` are insert styles; every other pack is a main style, and so is the mixed scene system (`scenes`).
 
 ### The limits
 
@@ -386,7 +378,7 @@ still cover every frame ([scene-config.json](09-remotion-project.md#scene-config
 |---|---|---|
 | `style` | The agent | The insert style's id |
 | `startFrame`, `durationInFrames` | The agent | The window, on the video's own frames |
-| `props` | The agent | The insert style's data under its props key (`systemFlow`, `terminalDoc`, `codeScenes`, `formatPacks`), timed on the video's frames |
+| `props` | The agent | The insert style's data under its props key (`codeScenes`, `formatPacks`), timed on the video's frames |
 | `src` | `write_scene_config` | The installed scene that draws the style, from the pack's `insert.component` |
 | `palette` | `write_scene_config` | The video's canvas, which the insert follows |
 | `shift` | `write_scene_config` | Pixels the insert's layout moves down (up when negative) to stay clear of the main style's captions |
@@ -430,23 +422,16 @@ re-composites every frame.
 ### The checks
 
 - `mcp/inserts.py::check` runs each window against the marks, the timeline and the limits, then the
-  insert style's own check over the window: `system_flow.check_insert` (at most 3 boards, the first on
-  the insert's first frame, the last board's events read before its final 6 frames),
-  `terminal_doc.check_insert` (at most 3 beats, no custom moves, no skin), `code_scenes.check_insert`
+  insert style's own check over the window: `code_scenes.check_insert`
   ([Code Scenes](#code-scenes)) and `format_packs.check_insert` ([Format Packs](#format-packs)).
   `server.py::_INSERT_CHECKS` maps each insert style to its check.
 - The main style's validator gets the windows as `quiet` spans (`mcp/quiet_windows.py`): nothing of
   the main style starts inside one (no cut, no event), and its stillness rule skips them. Case File
   Story also refuses a window over a card, after the term card or over the choice. A scene system
   with several scenes may not start a scene inside a window.
-- The text-layout audit samples each insert's boards or beats, and names a finding by its insert.
+- The text-layout audit samples each insert's steps or screens, and names a finding by its insert.
 - The AI review prompt adds each insert's times and its pack's `insert.review` text
   ([AI review](21-ai-review.md)).
-
-A whole System Flow or Terminal Doc video made before they became insert styles keeps its style and
-its whole-video path: its stored `visual_style` still names the style, and the style's validator
-still checks it as one scene. Migration `0029` sends such videos back to Auto while they are not
-yet voiced, and leaves them alone from voicing on.
 
 ### Adding a main style
 
@@ -479,14 +464,13 @@ yet voiced, and leaves them alone from voicing on.
 - Its module has a `check_insert(entry, …)` over the window and an `insert_*_windows(entry)` for the
   text audit; register them in `server.py::_INSERT_CHECKS` and in `text_audit.plan_passes`. When
   its first element animates in, its module also has `insert_first_frames(entry)`, registered in
-  `server.py::_INSERT_FIRST_FRAMES`, so the renderer holds the frame it has settled on. A style
-  that was never a whole video also refuses its component in `scenes` (`check_scene_use`, called
-  beside `code_scenes.check_scene_use` in `write_scene_config`).
+  `server.py::_INSERT_FIRST_FRAMES`, so the renderer holds the frame it has settled on. An insert
+  style also refuses its component in `scenes` (`check_scene_use`, called beside
+  `code_scenes.check_scene_use` in `write_scene_config`).
 - Its authoring skill opens with an **As an insert** section and ends with one **Check and submit**
   step that hands the entry back to `tubematic-inserts`.
 - Its `routing.avoid_for` names the beats that belong to the other insert styles that also put text
-  or pictures on a screen ("a command typed at a shell (Terminal Doc shows it)"): insert routing
-  settles a beat that fits two candidates by those entries.
+  or pictures on a screen: insert routing settles a beat that fits two candidates by those entries.
 
 ---
 
@@ -892,7 +876,7 @@ resolve, so a video with no images passes.
 
 The renderer draws the narration over every video as captions
 ([Captions](09-remotion-project.md#captions)). A scene therefore carries no text unless the text is
-the content. Terminal Doc is the one style whose content is text ([Terminal Doc](#terminal-doc)). The skill's complete list of justified text:
+the content. The skill's complete list of justified text:
 
 - A number the viewer must read.
 - A label pinned to part of a diagram or an image.
@@ -951,19 +935,13 @@ record, or segments with no `beat`, has the opening role only. `get_timeline` al
 formula's `first_frame` line, which says what the first frame shows for that structure.
 
 The video ends on the payoff picture, with no closing card after it, unless the style's pack says
-otherwise: every pack's `picture` block states its opening, turn, payoff and ending, and three packs
-end their own way. Case File Story ends on its choice card after the consequence, Whiteboard on its
-recap pull-back, and Mid-century How-To may end on its summary card when the narration recounts the
+otherwise: every pack's `picture` block states its opening, turn, payoff and ending, and two packs
+end their own way. Case File Story ends on its choice card after the consequence, and Mid-century How-To may end on its summary card when the narration recounts the
 steps. Mixed scenes take theirs from `visual_styles.py::SCENES_PICTURE`.
 
 The voice starts a few frames into the video, so a picture on frame 0 cannot sit on a word. The
 styles that time events to words accept an event at frame 0 for that reason: Bean Explainer,
-Storybook Atlas, Puppet History, Mid-century How-To, Comic Panels and Process Cast take any event there, and Whiteboard takes region 1's first item. Whiteboard draws
-that item from `TIMING.openLead` frames before frame 0 instead of `TIMING.lag` frames after its word,
-so the first frame shows ink being drawn, and System Flow draws a node whose event is within
-`TIMING.openWithin` frames of the start from frame 0, half grown. Both changes touch the opening
-frames only and cost no measurable render time (frames 0 to 149 of each skill's example, whole-tree
-CPU seconds, on software GL).
+Storybook Atlas, Puppet History, Mid-century How-To, Comic Panels and Process Cast take any event there.
 
 ---
 
@@ -1055,12 +1033,7 @@ becomes one warning line.
 What counts as an opening with no subject, by style (`picture_checks.py::_first_frame_problem`,
 with `FIRST_FRAME_WINDOW` as the early limit):
 
-- System Flow: board 1 has no node by `TIMING.openWithin` (frame 3), so the video opens on the
-  headline alone.
-- Whiteboard: region 1 does not open on a doodle at frame 0 (an arrow joins two earlier items, so it
-  cannot open a region).
 - Bean Explainer: the first shot has no pose or prop by frame 3.
-- Terminal Doc: beat 1 has nothing on stage by frame 3.
 - Storybook Atlas: nothing moves in chapter 1 by frame 3.
 - Under the Hood: plate 1 has no photograph.
 - Puppet History: beat 1 is a set and no puppet is on it by frame 3, or the first beat does not
@@ -1079,7 +1052,7 @@ frame 0, Isometric Infographic's requires board 1 at frame 0, and Cartoon 3D is 
 
 A change is a scene start in a mixed-scenes video, and in a data-driven style a unit start or an
 event that changes the picture (`picture_checks.py::change_frames`). Events that change too little,
-such as a System Flow chip, a Bean label, a Comic Panels caption box or a Process Cast look, do not count. A Cartoon 3D video is not checked: its
+such as a Bean label, a Comic Panels caption box or a Process Cast look, do not count. A Cartoon 3D video is not checked: its
 cuts live in its own TypeScript. Both checks are advisory for the same reason as the audit: a
 picture is a judgement, and a warning that blocked a render would stop it on a false positive.
 
@@ -1199,59 +1172,6 @@ The worked example the skill points at is `src/cartoon3d/lowpoly/examples/dig/`.
   ([The prompts](21-ai-review.md)).
 - The script rules are in the pack's `script` text: a second-person chain with one new place or action
   per sentence. Nothing in the style filters or flags the words a script uses.
-
-## System Flow
-
-System Flow is an insert style: a `SystemFlow` insert draws one or more boards over a main style for
-a few seconds ([Main styles and inserts](#main-styles-and-inserts)), with the same data and checks
-as below over its window, at most 3 boards, in the light look on a light canvas. A whole System Flow
-video, one made before it became an insert style, is one installed scene, `SystemFlow`, that spans
-the whole video. The agent
-writes no code for it. Its props carry `systemFlow: {boards}`: one diagram per subject, each with
-nodes, edges and events timed to the narration's word frames. The agent writes them with the
-`tubematic-system-flow` skill, whose `reference/contract.md` documents every field and whose
-`reference/example-config.json` is the worked example.
-
-| Event | What the scene draws |
-|---|---|
-| `node` | A line icon in a box fades and scales in, and its label types on |
-| `edge` | A dotted connector draws from the source to the target |
-| `packet` | A point of light travels the connector, or back along it with `reverse` |
-| `focus` | Every other element dims to 0.35 and the node gets a glow |
-| `chip` | A value (an address, a status code) appears beside the connector |
-| `fault` | The node turns red and shakes once |
-
-The renderer's side is `src/scenes/installed/SystemFlow.tsx` with `systemFlow/`:
-
-- `contract.ts` holds the limits and timings.
-- `layout.ts` runs dagre once per board. Each edge's `minlen` pins every node to the row the
-  validator counts, and order constraints keep the listed left-to-right order within a row.
-- `camera.ts` fits what is visible into the diagram band (27% to 69% of the height), between the
-  headline and the captions.
-
-The scene paints no CSS gradient, no SVG filter and no `stroke-dasharray`, and it places its camera
-as an SVG transform attribute: in software GL each of those multiplied the render cost, which is
-measured in `SystemFlow.tsx`'s header comment.
-
-`mcp/system_flow.py` checks a config in `write_scene_config` and refuses it when:
-
-- A `system_flow` video has anything but the one `SystemFlow` scene, from frame 0 for
-  `totalFrames`, or another style uses `SystemFlow`.
-- A board after the first does not start within 2 frames of a word, or lasts under 2 seconds.
-- A board has more than 9 nodes, more than 3 in a row, or more than 3 rows; or its graph has a
-  cycle or a node that is not connected.
-- A label does not fit 2 lines of 14 characters, or an icon is not in the pack's list.
-- An event falls outside its board, comes in an order the scene cannot draw (an edge before its
-  source has landed, a packet before its edge has drawn), or starts too late to be drawn and read
-  (a node's label included) before the board fades out at its cut.
-- A chip or a focus comes so soon after the previous one that it replaces it before it is seen, or
-  a node faults twice.
-- Nothing changes for more than 3.5 seconds, measured at the narration's frame rate.
-
-The limits make a full board readable: at the pull-back to a whole board of three rows of three,
-labels stay at 40 px or more. `mcp/tests/test_system_flow.py` pins `system_flow.py` to `contract.ts`.
-When the config has no `subtitles`, the pack's `captions` fill it. The text-layout audit samples
-each board as if it were a scene.
 
 ## Code Scenes
 
@@ -1434,7 +1354,7 @@ The renderer's side is `src/scenes/installed/BeanExplainer.tsx` with `beanExplai
 The bean is a bitmap because on the CPU renderer the live SVG bean cost about 0.3 CPU-seconds per
 frame whether or not it moved, and the bitmap about 0.07. Everything in the scene settles to a
 resting value (a spring reaches 1 and stays there, an act stops after two seconds), so a held frame does not
-repaint. The scene also follows System Flow's rules: no SVG filter, gradient, pattern or
+repaint. The scene also follows the reference scene's rules: no SVG filter, gradient, pattern or
 `stroke-dasharray`. The measured costs are in `BeanExplainer.tsx`'s header comment. A bitmap that
 cannot be drawn fails the render, so no frame goes out without the bean.
 
@@ -1474,193 +1394,6 @@ prop files again as they are on disk (`server.py::_bean_custom_prop_errors`), be
 redraws a prop after the config is written. The text-layout audit samples each shot
 as if it were a scene, from the end of the badge carousel when the shot opens a list section. A Bean Explainer video can have a mascot; the skill keeps it small and to one
 side.
-
-## Terminal Doc
-
-Terminal Doc is an insert style: a `TerminalDoc` insert draws one or more beats over a main style
-for a few seconds ([Main styles and inserts](#main-styles-and-inserts)), with the same data and
-checks as below over its window, at most 3 beats, shipped moves only, and the `house` skin on a dark
-canvas or the `paper` skin on a light one. A whole Terminal Doc video, one made before it became an
-insert style, is one installed scene, `TerminalDoc`, that spans the whole video: a dark
-typographic documentary where the text is the picture. Sparse monospace capitals sit on near-black,
-letters lift out of a word and arc into a new one, numbers resolve out of glyph noise, and one element
-at a time glows red or blue. The agent writes `props.terminalDoc: {skin, beats, customMoves}` with the
-`tubematic-terminal-doc` skill, whose `reference/contract.md` documents every field and whose
-`reference/example-config.json` is the worked example.
-
-`skin` is the house look (white and grey on near-black) or `crt` (amber phosphor with scanlines and a
-vignette). The agent picks it per video; the captions follow it. A beat is a cut and starts empty.
-Its events are moves, each placed in a named slot (a context line, three stage bands `a` to `c`, a
-note line), never in pixels:
-
-| Move | What the scene draws |
-|---|---|
-| `word` | A string scrambles, types or cuts in |
-| `rearrange` | The letters of one element lift and arc into a new string; missing letters come out of noise |
-| `encode` | A string flies into a box labelled with an operation (HASH, BASE64) and comes out as another |
-| `number` | A number resolves out of glyph noise right to left, or counts up |
-| `wall` | A grey ciphertext wall fades up behind the stage, and holds across beats |
-| `grid` | An alphabet or table builds row by row across the stage |
-| `stream` | Guesses race through a slot and lock on the target in red |
-| `bracket` | A hairline under an element with a short label, and a quoted note with a citation |
-| `glow` | One element, row or span turns red or blue; a later glow fades it out |
-| `type` | A command typed behind a `$` prompt, then its output |
-| `push` | A slow push-in over a held beat |
-| `clear` | Elements fade out and free their slots |
-| `custom` | A move the agent wrote for this video |
-
-Where no shipped move can show a beat, the agent writes its own: a TSX component in
-`generated/<video_id>/move-<name>.tsx` that draws from the frame it is given, built from
-`terminalDoc/kit.tsx`, listed in `customMoves` and looked at with
-[`preview_terminal_moves`](06-mcp-server.md#preview_terminal_moves) before it submits. It is held to
-Bean Explainer's render-cost and import rules, and it may not read the frame itself, which is what lets
-the preview show four moments of it in one picture.
-
-The renderer's side is `src/scenes/installed/TerminalDoc.tsx` with `terminalDoc/`:
-
-- `contract.ts` holds the slots, sizes, limits, timings and how long each move takes.
-- `stage.ts` works out what is on stage at a frame; `moves.tsx` draws each move.
-- `kit.tsx` holds the helpers the shipped moves and the agent's moves share, and the two skins.
-- `backdrop.tsx` draws the ciphertext wall and the CRT glass on canvases.
-- `fonts.tsx` loads IBM Plex Mono and VT323 apart from the scene, for the preview.
-
-Every glyph sits in a cell 0.6 of its size wide whatever the font, so the validator's fit check is a
-character count and a letter can leave its cell to fly somewhere else. The wall is drawn to a canvas
-only when its flicker changes, with its fades baked into each glyph: in software GL a wall of DOM text
-under a mask gradient cost about 1.6 CPU-seconds a frame. The measured costs are in
-`TerminalDoc.tsx`'s header comment.
-
-`mcp/terminal_doc.py` checks a config in `write_scene_config` and refuses it when:
-
-- A `terminal_doc` video has anything but the one `TerminalDoc` scene, from frame 0 for
-  `totalFrames`, or another style uses `TerminalDoc`.
-- A beat after the first does not start within 2 frames of a word, or lasts under 2 seconds.
-- A move names an unknown slot, size, tone or skin, a string does not fit the frame at its size, a
-  note wraps past 2 lines of 36 characters, a word holds a `^` (a power is a `number`), or a value is
-  out of its range.
-- Two elements share a slot, more than 4 elements are on screen at once, or a bracket reaches into a
-  taken slot below it. An `encode`'s box holds slot `b` while it plays and a bracket's note holds the
-  note slot to the cut, a bracket that reaches below its slot holds the slot below, and a `rearrange`
-  or `encode` holds its source's slot until the source's last letter has left it, against elements
-  before and after them.
-- A move acts on an element that is not on stage or has not finished its own move, or finishes less
-  than 15 frames before its beat's cut. A typed command or a custom move is given a glow, which
-  neither draws, or a custom move a bracket. A `rearrange` or `encode` takes its letters from a grid,
-  a typed command, a custom move or a number with an exponent, whose letters the scene cannot fly, or
-  from an element with a bracket, which would vanish in one frame.
-- A beat's push would scale a string past the frame's edges, or the beat also has a custom move,
-  which draws in fixed frame pixels and cannot follow the push.
-- Stage text repeats 4 or more narration words in a row.
-- A custom move has more than 6 per video, a shipped move's name, a `src` that is not this video's
-  `move-<name>` file, or a source that breaks Bean Explainer's rules, uses a CSS gradient, backdrop
-  filter or blend mode, a dynamic import, `performance.now`, Remotion's media or render-control parts,
-  state, effects or timers, or reads the frame itself (`terminal_doc.py::FORBIDDEN_SOURCE`). The
-  patterns read the raw file, comments included: a comment stripper that misreads a regex literal
-  would blank real code.
-- Nothing changes on stage for more than 3 seconds.
-
-`mcp/tests/test_terminal_doc.py` pins `terminal_doc.py` to `contract.ts` and to the pack. The pack's
-captions, with the skin's colours over them, fill every `subtitles` key the config leaves out: the
-[`log` look](09-remotion-project.md#captions). `validate_job` checks the custom move files again as
-they are on disk (`server.py::_td_custom_move_errors`). The text-layout audit samples each beat as if
-it were a scene. A Terminal Doc video can have a mascot; the skill keeps it below the captions, off
-the stage.
-
-The section [On-screen text is the exception](#on-screen-text-is-the-exception) does not apply to this
-style: its stage is text, and the echo rule above keeps it from repeating the captions.
-
----
-
-## Whiteboard
-
-A Whiteboard video is one installed scene, `Whiteboard`, that spans the whole video. The agent writes
-no code and no coordinates for it. Its props carry `whiteboard: {regions, recapFrame}`. A region is
-one screen of a large board; the camera rests on one region at a time, glides to the next when the
-narration moves on, and from `recapFrame` pulls back to the whole board with a circled number on
-each region, then keeps drifting out slowly to the last frame so the ending is never still. The agent writes the data with the `tubematic-whiteboard` skill, whose
-`reference/contract.md` documents every field and whose `reference/example-config.json` is the
-worked example.
-
-Each region picks a layout, and each layout has named slots:
-
-| Layout | Slots |
-|---|---|
-| `stack` | four rows, `1` to `4` |
-| `pair` | `top`, `left`, `right`, `bottom` |
-| `compare` | two titles and three cells per column |
-| `focus` | `top`, a large `center`, `bottom` |
-
-An item is placed in a slot (`text`, `formula`, `doodle`) or points at earlier items (`arrow`,
-`highlight`, `underline`, `circle`, `box`, `cross`). Every item has an `at`, the start frame of the
-word it shows. A doodle names a drawing from the shipped library (`whiteboard/doodles.json`, listed
-in the style pack's `extra.doodles`) or one the video defines in `whiteboard.doodles`.
-
-Both are written in the same format: strokes in a 100 x 100 box, each stroke a list of primitives
-(`line`, `poly`, `curve`, `arc`, `circle`, `ellipse`, `rect`, `star`, `gear`) that `doodles.ts`
-expands into a polyline. The skill ships a copy of the library as its reference, so the agent copies
-the way a similar shipped doodle is built. The agent draws its own only for an object the library
-lacks, at most 8 per video. Before it writes one, it looks at it with
-[`preview_doodles`](06-mcp-server.md#preview_doodles), because no check can tell whether a drawing
-reads as the object it is meant to be, and a drawing an agent writes blind often does not. The
-validator checks only the geometry: the format, the limits, and every point inside the box.
-
-One floating marker draws the items in the order listed, starting each 12 frames after its word.
-Region 1's first item at frame 0 is the exception: the marker is already drawing it on the first
-frame ([The opening and the beats](#the-opening-and-the-beats)). An
-item gets its natural drawing time (about 16 characters a second for body text, a second for a
-doodle), cut short so it finishes before the next item starts, but never below a floor that keeps
-writing legible. The handwriting is the bundled Kalam font revealed left to right, with the marker
-riding the edge of the reveal.
-
-The renderer's side is `src/scenes/installed/Whiteboard.tsx` with `whiteboard/`:
-
-- `contract.ts` holds the sizes, limits, timings, slot rectangles and inks, plus `wrapText` and the
-  per-item drawing times. `glyphs.ts` holds Kalam's advance widths, read from the font.
-- `layout.ts` places regions in a two-column grid in snake order and places each item's content in
-  its slot.
-- `schedule.ts` gives each item its start and duration.
-- `camera.ts` keeps the resting region in the writing band (14% to 68% of the height, above the
-  captions) and fits the whole board inside the safe zone and above the captions at the recap. Its
-  creep while resting is at most 2%, because a larger push moves a full-width line into the side
-  safe zone.
-- `ink.ts` resamples each stroke once with a seeded wobble, so a line looks hand-drawn and is the
-  same on every frame.
-
-All ink is drawn on one canvas per frame with the camera as the canvas transform. Drawn as SVG
-paths, the hand-drawn polylines made the scene cost about 1.7 times a System Flow render in software
-GL, and a straight line of the same length cost almost nothing, so the cost is the path geometry.
-On a canvas the scene costs 1.1 times System Flow. Text stays HTML, in screen coordinates at the
-camera's scale, so the text-layout audit can measure it. Text wholly outside the frame (a region the
-camera has left) is left out of the page, or the audit would report it as off-screen text.
-
-`mcp/whiteboard.py` checks a config in `write_scene_config` and refuses it when:
-
-- A `whiteboard` video has anything but the one `Whiteboard` scene, from frame 0 for `totalFrames`,
-  or another style uses `Whiteboard`.
-- There are fewer than 2 or more than 6 regions, a region after the first or the recap does not
-  start within 2 frames of a word, a region is shorter than the camera's glide plus 2 seconds, or
-  the recap is shorter than 2 seconds or than the time every region's number needs to pop and be
-  read, or longer than 8 seconds.
-- A field holds the wrong type, such as a list where a name belongs or a `big` that is not `true` or
-  `false`. Each is reported as a refusal, since JavaScript and Python read some wrong types
-  differently.
-- An item's `at` is not on a word (region 1's first item may be at frame 0), comes before the previous item's, or comes before the camera has
-  reached its region.
-- A slot does not exist in the layout or is used twice; text, a formula or a label does not fit its
-  slot; text uses a character the bundled font lacks; or a doodle is not in the pack's list.
-- An arrow or mark points at an item that is missing or comes later, an arrow would cross another
-  item, or a region has a second highlight.
-- The next item comes before the marker could draw this one at its floor, or the last item of a
-  region could not finish 15 frames before the camera leaves.
-- Nothing starts for more than 3.5 seconds, measured at the narration's frame rate.
-
-`mcp/whiteboard.py` mirrors `contract.ts`, `layout.ts` and `schedule.ts` step for step, so the two
-sides agree on every line break and frame. `mcp/tests/test_whiteboard.py` and `whiteboard.test.ts`
-run the same cases from `mcp/tests/fixtures/whiteboard_contract.json`. When the config has no
-`subtitles`, the pack's `captions` fill it. The text-layout audit samples each region and the recap
-as if each were a scene.
-
----
 
 ## Storybook Atlas
 
@@ -1717,9 +1450,8 @@ On the CPU renderer a frame costs in proportion to how much fine detail the whol
 every frame is screenshotted and encoded, and each full-frame textured layer adds about 0.13
 CPU-seconds a frame however still it is. So the backdrop is the one full-frame picture: a canvas
 painted once, with the book's frame and vignette drawn into it, and there is no paper grain (noise over
-the hatching cost about 0.18 CPU-seconds a frame by itself). The live parts follow System Flow's
-rules: no SVG filter, gradient, pattern or `stroke-dasharray`. A plate repaints its canvas only while
-something on it moves. The whole worked example costs 0.34 CPU-seconds a frame (System Flow's 0.17,
+the hatching cost about 0.18 CPU-seconds a frame by itself). The live parts follow the reference scene's rules: no SVG filter, gradient, pattern or `stroke-dasharray`. A plate repaints its canvas only while
+something on it moves. The whole worked example costs 0.34 CPU-seconds a frame (the reference scene's 0.17,
 Bean Explainer's 0.28): the picture-book detail is the price, since a settled chapter alone costs
 about 0.30. The measurements are in `StorybookAtlas.tsx`'s header comment.
 
@@ -1807,12 +1539,11 @@ The renderer's side is `src/scenes/installed/UnderTheHood.tsx` with `underTheHoo
   not lip-sync.
 - `PresenterSheet.tsx` is the presenter's model sheet, the `PresenterSheet` composition.
 
-The scene follows System Flow's rules (no SVG filter, gradient, pattern or `stroke-dasharray`; an
+The scene follows the reference scene's rules (no SVG filter, gradient, pattern or `stroke-dasharray`; an
 arc's glow is a wider translucent stroke and the band's fade into the canvas is a stack of flat
 strips), sizes every overlay layer to the plate band, and holds the arcs and sparks still 65 frames
 after they start.
-Measured on the CPU renderer over the whole example video, it costs about 1.6 times System Flow's
-example, about the ratio Bean Explainer measured. About three quarters of that is the slow push itself:
+Measured on the CPU renderer over the whole example video, it costs about 1.6 times the reference scene, about the ratio Bean Explainer measured. About three quarters of that is the slow push itself:
 every frame is a new photograph to capture and encode, which the look requires.
 
 `mcp/under_the_hood.py` checks a config in `write_scene_config` and refuses it when:
@@ -1919,7 +1650,7 @@ A still is an `<image>` in an SVG the size of the frame whose `viewBox` selects 
 A scaled-up `<Img>` is dropped by the CPU renderer past about 3000 px a side, which a punch-in on a
 push reaches. The scene uses no SVG filter, gradient, pattern or `stroke-dasharray`: the threshold's
 dashes are rectangles. Measured on the CPU renderer over the whole example video, it costs about
-1.6 times System Flow's example, the ratio Under the Hood measured. Nearly all of that is the slow
+1.6 times the reference scene, the ratio Under the Hood measured. Nearly all of that is the slow
 push: every frame is a new full-frame painting to capture and encode, which the look requires.
 
 `mcp/case_file_story.py` checks a config in `write_scene_config` and refuses it when:
@@ -2100,7 +1831,7 @@ Every puppet look, prop, sign, stamp and decor piece is a [cached bitmap](#chara
 background is flat colour bands drawn as plain page boxes, plus decor pieces of at most about 640 by
 640 units, because a full-frame bitmap costs about 0.2 CPU-seconds per frame on the CPU renderer. The
 camera never moves, so a held shot repaints only what changes. Measured on the CPU renderer over the
-whole example video, it costs 0.26 CPU-seconds a frame, the same as System Flow's example rendered
+whole example video, it costs 0.26 CPU-seconds a frame, the same as the reference scene rendered
 under the same load. A card's title and lines, the name plates, the date and the map labels are page text, so the
 text-layout audit measures them; signs and stamps are pictures, sized by the validator.
 
@@ -2192,7 +1923,7 @@ The presenter, the objects, the hose arm and the medallions are [cached bitmaps]
 and the scene uses no SVG filter or CSS gradient; the sunburst is flat wedges that never turn. The
 text the layout audit measures (the title, the step header, tags, labels and insets) is HTML.
 Measured on the CPU renderer over the whole example video, it costs 0.35 CPU-seconds a frame against
-System Flow's example at 0.25 the same day. The scene has no paper grain, because a full-frame
+the reference scene at 0.25 the same day. The scene has no paper grain, because a full-frame
 grain layer, tiled or as one cached bitmap, cost about 0.24 CPU-seconds a frame more; the
 off-register fills carry the printed look. The measurements are in `MidcenturyHowTo.tsx`'s header comment.
 
@@ -2316,7 +2047,7 @@ Every panel ground, character, prop, balloon, caption box and sound effect is a
 [cached bitmap](#character-styles), drawn at 1.2 pixels per page unit, and the camera is one
 transform on the page layer. The halftone dots sit on a fixed grid inside each bitmap, so a camera
 move never makes them crawl. A panel is clipped only while it wipes in. Measured on the CPU renderer
-over the whole example video, it costs 0.43 CPU-seconds a frame against System Flow's example at 0.24
+over the whole example video, it costs 0.43 CPU-seconds a frame against the reference scene at 0.24
 the same day, and the camera layer is most of the difference. The page titles and the captions are
 page text, so the text-layout audit measures those; the balloons, caption boxes and sound effects are
 drawn inside bitmaps, so the validator sizes their boxes itself.
@@ -2523,7 +2254,7 @@ kit's live SVG displacement filters and CSS drop shadows cost 10 to 100 times mo
 CPU renderer, and the same picture as an `<img>` or Remotion's `<Img>` costs about twice a canvas.
 The stage is transformed only while a snap zoom runs, and there is no slow camera push, because
 scaling the stage makes every prop redraw on every frame. Measured on the CPU renderer over the
-whole example video, the style costs about 1.9 times System Flow's example on the same day: the
+whole example video, the style costs about 1.9 times the reference scene on the same day: the
 detailed paper rooms are captured and encoded on every frame, and the torn-tag captions add about a
 tenth of a CPU-second a frame.
 
@@ -2597,9 +2328,9 @@ route's dots and the magnifier; `emblems.ts` draws the roundel and its ten emble
 `<image>` in an SVG whose `viewBox` selects the part on screen, as in Case File Story, and the
 parchment's grain and vignette are painted once on a canvas, under the page: laid over content that
 changes, a canvas is blended again on every frame. Measured on the CPU renderer over the whole
-example video, the style costs about 2.1 times System Flow's example on the same day. Nearly all of
+example video, the style costs about 2.1 times the reference scene on the same day. Nearly all of
 that is the plate's slow push, a new picture on every frame; a beat with no plate costs about what
-System Flow does.
+the reference scene does.
 
 `mcp/archive_engraving.py` checks a config in `write_scene_config` and refuses it when:
 
@@ -2659,7 +2390,7 @@ The renderer's side is `src/scenes/installed/EditorialCollage.tsx` with `editori
 typing, counting and the string's sag; `paint.ts` paints every piece once onto a canvas. The desk
 layer is translated only while the camera glides, and the camera never scales, because a scaled
 layer redraws every piece on every frame. Measured on the CPU renderer over the whole example video,
-the style costs about 2.2 times System Flow's example on the same day; the detailed desk, captured and
+the style costs about 2.2 times the reference scene on the same day; the detailed desk, captured and
 encoded on every frame, and the glides are most of it.
 
 `mcp/editorial_collage.py` checks a config in `write_scene_config` and refuses it when:
@@ -2721,7 +2452,7 @@ The renderer's side is `src/scenes/installed/StorybookReveal.tsx` with `storyboo
 picture's box in the panel, the reveal's wipes, the push and the curl. Each picture is scaled once to
 its panel box on a canvas, and the panel is one canvas redrawn each frame from those copies, so the
 push scales only the picture inside its panel. Measured on the CPU renderer over the whole example
-video, the style costs about 2.4 times System Flow's example on the same day; most of it is the push
+video, the style costs about 2.4 times the reference scene on the same day; most of it is the push
 redrawing the panel on every frame after the colour lands.
 
 `mcp/storybook_reveal.py` checks a config in `write_scene_config` and refuses it when:
@@ -2791,7 +2522,7 @@ the band: a full-frame scanline and grain layer redrawn every frame cost about 0
 frame, and grain that changed every frame made the encoded video about ten times larger. The threat's
 blurred head is a gradient disc, because a canvas blur on one small head cost about 0.18 CPU seconds
 a frame. Measured on the CPU renderer over the whole example video, the style costs about 1.7 times
-System Flow's example.
+the reference scene.
 
 `mcp/night_signal.py` checks a config in `write_scene_config` and refuses it when:
 
@@ -2876,7 +2607,7 @@ The renderer's side is `src/scenes/installed/FlatVectorScience.tsx` with `flatVe
 
 A live SVG drawing is paid for on every frame on the CPU renderer, a bitmap costs one image draw, so
 every prop is a cached bitmap. Measured on the CPU renderer over the whole example video, the style
-costs about 1.5 times System Flow's example.
+costs about 1.5 times the reference scene.
 
 `mcp/flat_vector_science.py` checks a config in `write_scene_config` and refuses it when:
 
@@ -2949,8 +2680,8 @@ The renderer's side is `src/scenes/installed/IsometricInfographic.tsx` with `iso
 - `IsometricPartsSheet.tsx` is the `render_style_parts` sheet, and
   `isometric-tools/sync-contract.mjs` writes the pack's `extra` and the test fixture.
 
-A board is a few hundred flat faces, which as SVG paths cost about 1.7 times System Flow, so the
-board is a canvas. Redrawing every face each frame still cost about twice System Flow, so the still
+A board is a few hundred flat faces, which as SVG paths cost about 1.7 times the reference scene, so the
+board is a canvas. Redrawing every face each frame still cost about twice the reference scene, so the still
 part (slab, areas, routes, scenery and settled props) is drawn once into a `BoardCache` and reused until
 the camera, a prop, a dimming or a route drawing on changes. Routes lie under the props and the movers. Routes are drawn as dashes segment by segment, never with `stroke-dasharray`.
 Measured on the CPU renderer over the whole example video, the style costs about 1.6 times System

@@ -211,7 +211,7 @@ def test_a_bad_custom_prop_entry_is_refused(changes, fragment):
     ('<filter id="b"><feGaussianBlur stdDeviation="4" /></filter>', "SVG filter"),
     ("const f = useCurrentFrame();", "a hook or the frame"),
     ("<text x={0} y={0}>OCTOPUS</text>", "SVG text"),
-    ('import { x } from "../../installed/whiteboard/doodles";', "it imports"),
+    ('import { x } from "../../installed/beanExplainer/props/lifeProps";', "it imports"),
     ("const r = Math.random();", "randomness"),
 ])
 def test_a_prop_file_that_breaks_the_rules_is_refused(line, fragment):
