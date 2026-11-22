@@ -116,11 +116,9 @@ def test_the_pack_lists_what_the_contract_holds():
     assert tvs.needs_openai_key("storybook_reveal") is True and tvs.needs_gpu("storybook_reveal") is False
 
 
-def test_the_routing_text_names_who_fits_instead():
-    avoid = " ".join(PACK["routing"]["avoid_for"])
-    for other in ("Storybook Atlas", "Archive and Engraving", "Illustrated", "Stick Explainer", "Bean Explainer"):
-        assert other in avoid, other
+def test_the_routing_text_says_what_it_cannot_show_and_what_it_requires():
     assert "real people" in PACK["routing"]["cannot_show"]
+    assert PACK["scope"] == "narrow" and PACK["routing"]["requires"]
     for phrase in ("one protagonist", "moral", "never a real or named person", "brand"):
         assert phrase in PACK["script"].replace("Never", "never"), phrase
 

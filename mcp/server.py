@@ -103,6 +103,7 @@ except ModuleNotFoundError:  # pragma: no cover - exercised by vqa/stage_script.
 # tubematic_core itself, so importing it first broke the mcp/-only sys.path
 # that vqa/stage_script.py uses.
 import frame_preview  # the preview_frames tool (TMDEV-241); a sibling module like cartoon
+import frame_judge  # the frame judge every video passes before it is queued (TMDEV-263)
 import cartoon  # the Cartoon 3D tools and checks (TMDEV-185); a sibling module like text_audit
 import bean_explainer  # the Bean Explainer checks (TMDEV-198), the same way
 import storybook_atlas  # the Storybook Atlas checks (TMDEV-200), the same way
@@ -3683,7 +3684,8 @@ def _style_choice_row(video_id: str):
 
 
 @mcp.tool
-def choose_visual_style(video_id: str, style: str, reason: str, runner_up: str = "") -> dict:
+def choose_visual_style(video_id: str, style: str, reason: str, runner_up: str = "",
+                        treatments: list[dict] | None = None) -> dict:
     """Record Auto's style decision for a video, before its script is written.
 
     Call this from the tubematic-style-routing skill, once, at TOPIC_APPROVED,
@@ -3697,10 +3699,17 @@ def choose_visual_style(video_id: str, style: str, reason: str, runner_up: str =
     mixed scene system: visual_style stays "auto" and the scene-config skill
     settles the canvas at VOICE_READY.
 
-    reason: one sentence, at most 300 characters, saying why this style fits
-    this topic, and that the domain's description asks for it when that is
-    why it beat a higher-scoring fit. A person reads it on the dashboard
-    beside the choice.
+    reason: one sentence, at most 300 characters, saying what makes this
+    style's video of the topic the best one, and that the domain's
+    description asks for it when that is why it was picked. A person reads it
+    on the dashboard beside the choice.
+
+    treatments: what you compared before picking, two to four entries
+    [{"style", "opening", "payoff", "weakest"}], one for each candidate you
+    sketched, the picked style and the runner-up among them: what frame 0
+    shows, the strongest picture of the video, and the beat the style shows
+    worst with what covers it (one sentence each). Refused without them. The
+    tool writes them to the video's comments.
 
     runner_up: the candidate that came second, or "" when nothing else fit.
     The dashboard offers it as a one-click switch at SCRIPT_READY.
@@ -3761,6 +3770,10 @@ def choose_visual_style(video_id: str, style: str, reason: str, runner_up: str =
                                  f"for this video: {candidates[sid]['unavailable_reason']}. Pick "
                                  "another candidate and say in the reason which style you wanted "
                                  "and why it was unavailable."}
+        treat_err = tvs.treatment_errors(treatments, style, runner_up,
+                                         {sid for sid, c in candidates.items() if c["available"]})
+        if treat_err:
+            return {"error": treat_err}
         cur = con.execute(
             "UPDATE videos SET visual_style = ?, style_pick = ?, style_runner_up = ?, "
             "style_reason = ?, " + tvs.NEW_STYLE_CLEARS_SET + ", updated_at = ? WHERE id = ? "
@@ -3772,6 +3785,8 @@ def choose_visual_style(video_id: str, style: str, reason: str, runner_up: str =
         if cur.rowcount == 0:
             return {"error": "The video changed while the call was in flight (its status, style or "
                              "mascot) — check get_video before deciding again"}
+        con.execute("INSERT INTO comments (video_id, author, content, created_at) VALUES (?, 'agent', ?, ?)",
+                    (video_id, tvs.treatments_comment(treatments, style), _now()))
     return {"video_id": video_id, "visual_style": new_style, "style_pick": style,
             "style_runner_up": runner_up, "style": tvs.agent_view(new_style)}
 
@@ -6142,6 +6157,21 @@ def validate_job(video_id: str) -> dict:
                     errors.append(f"Scene '{src}' (source={source}) not found: {tsx_path} — {hint}")
                 elif source != "installed":
                     typecheck_files.append(tsx_path)
+            # A custom scene (TMDEV-263) is a scene of this video drawn through the insert layer.
+            for entry in scene_config.get("inserts") or []:
+                if not isinstance(entry, dict) or entry.get("style") != tinserts.CUSTOM:
+                    continue
+                name = entry.get("scene") if isinstance(entry.get("scene"), str) else ""
+                try:
+                    tsx_path = tjobs.scene_file(SCENES_DIR, video_id, name)
+                except tjobs.UnsafePath as e:
+                    errors.append(f"Custom scene '{name}' refused: {e}")
+                    continue
+                if not tsx_path.exists():
+                    errors.append(f"Custom scene '{name}' not found: {tsx_path} — did you call "
+                                  f"write_scene_file('{video_id}', '{name}', tsx_content)?")
+                else:
+                    typecheck_files.append(tsx_path)
     except Exception as e:
         errors.append(f"Scene file existence check failed: {e}")
 
@@ -6359,6 +6389,63 @@ def _external_scene_errors(video_id: str, scene_config: dict) -> tuple[list[str]
     return external_style.check(scene_config, style), files
 
 
+JUDGE_NOT_PASSED = (
+    "The frame judges have not passed this video as it is now. Call judge_frames(video_id): it draws stills across "
+    "the video and returns the prompt for the judges, who are fresh subagents (the status says how). Two must agree "
+    "that every frame shows what is being said and is free of defects. Fix what they find and judge again; a config, "
+    "timeline or scene written after a verdict needs a new one. After {rounds} failed rounds the video is queued for "
+    "a person to see instead. If the stills cannot be drawn, judge_frames records that and this check passes."
+)
+
+
+def _judge_look(video_id: str) -> str:
+    """What the judges are told the video looks like on purpose: the style's
+    review text, and that of every insert the config holds."""
+    with _conn() as con:
+        row = con.execute("SELECT visual_style FROM videos WHERE id = ?", (video_id,)).fetchone()
+    p = tvs.pack((row["visual_style"] if row else "") or "") or {}
+    look = p.get("review") or frame_judge.GENERIC_LOOK
+    try:
+        config = json.loads(tjobs.job_file(JOBS_DIR, video_id, tjobs.SCENE_CONFIG).read_text(encoding="utf-8"))
+    except (tjobs.UnsafePath, OSError, ValueError):
+        config = {}
+    seen = []
+    for e in config.get("inserts") or [] if isinstance(config, dict) else []:
+        style = e.get("style") if isinstance(e, dict) else None
+        if style in seen:
+            continue
+        seen.append(style)
+        if style == tinserts.CUSTOM:
+            look += tinserts.CUSTOM_REVIEW
+        elif style in tvs.INSERT_PACKS:
+            look += tvs.INSERT_PACKS[style]["insert"]["review"]
+    return look
+
+
+def _judge_block(video_id: str) -> tuple[dict | None, str, list[str]]:
+    """Whether the frame judges let this video be queued (TMDEV-263):
+    (refusal or None, the verdict submit_render records, the open findings).
+    A 3D world video is judged by its beat gate (_cartoon_block), and a video
+    with no scene-config yet is validate_job's to report."""
+    try:
+        path = tjobs.job_file(JOBS_DIR, video_id, tjobs.SCENE_CONFIG)
+        if not path.is_symlink() and not path.exists():
+            return None, "", []
+        if not path.is_symlink() and cartoon.is_cartoon(json.loads(path.read_text(encoding="utf-8"))):
+            return None, "passed", []
+    except Exception:
+        pass   # an unreadable config is not a way past the judges: the gate refuses what it cannot read
+    state, findings = frame_judge.gate(JOBS_DIR, video_id, SCENES_DIR)
+    if state in ("passed", "handed_over"):
+        return None, state, findings
+    detail = JUDGE_NOT_PASSED.format(rounds=frame_judge.MAX_ROUNDS)
+    if state == "owed":
+        detail = "A judge is still owed. " + detail
+    elif state == "failed":
+        detail = "The judges failed it: " + " ".join(findings) + " " + detail
+    return {"error": "judge_not_passed", "detail": detail}, "", findings
+
+
 def _external_block(video_id: str) -> dict | None:
     """For a video in an installed external style (TMDEV-252): its package must
     be valid, and its fingerprint is recorded in the job's style-source.json,
@@ -6462,13 +6549,19 @@ def submit_render(video_id: str) -> dict:
     current scene-config and timeline (Cartoon 3D excepted: its beat gate is
     its look). A tool that cannot draw records that, and the check passes.
 
+    Refuses with `judge_not_passed` until the frame judges have passed the
+    video as it is now (judge_frames; a 3D world video has its beat gate
+    instead). A video they failed three times is queued all the same, for a
+    person to see: the result then carries `judge: "handed_over"` and the open
+    findings are written to the video's comments.
+
     Sound effects are mixed under the voice here, from the scene-config and
     the style (sound/mix.wav), unless they are off in Settings. A failed mix
     never stops the submit: the video renders with the voice alone, and
     `sound` says why. Cartoon 3D keeps the soundtrack cartoon_soundtrack made.
 
-    Returns {status: "queued", video_id, sound: {ok, cues} or {ok: false,
-    reason}} on success, {error} on failure.
+    Returns {status: "queued", video_id, judge, sound: {ok, cues} or {ok:
+    false, reason}} on success, {error} on failure.
     """
     _init_db()
     with _conn() as con:
@@ -6511,10 +6604,18 @@ def submit_render(video_id: str) -> dict:
         preview_err = _preview_block(video_id)
         if preview_err:
             return preview_err
+        judge_err, judge_state, judge_findings = _judge_block(video_id)
+        if judge_err:
+            return judge_err
         external_err = _external_block(video_id)
         if external_err:
             return external_err
         sound_result = _sound_block(video_id)
+        # What the judges decided, for the dashboard and Auto Pilot. Written without updated_at, and only
+        # while the video is still this submit's to queue.
+        with _conn() as con:
+            con.execute("UPDATE videos SET judge_verdict = ? WHERE id = ? AND status = 'VOICE_READY'",
+                        (judge_state, video_id))
 
         # Atomically claim the VOICE_READY → RENDER_QUEUED transition — the guard
         # is expressed in the UPDATE's own WHERE clause (not a separate
@@ -6533,7 +6634,11 @@ def submit_render(video_id: str) -> dict:
     # by construction rather than by inference from the check twelve lines up.
     _release_scene_claim(video_id, _session_owner())
 
-    return {"status": "queued", "video_id": video_id, "sound": sound_result}
+    if judge_state == "handed_over":
+        _add_comment(video_id, "agent", (
+            f"The frame judges failed this video {frame_judge.MAX_ROUNDS} times, so it was queued for a person to "
+            "see. Watch it before approving. Still open: " + " ".join(judge_findings))[:4000])
+    return {"status": "queued", "video_id": video_id, "judge": judge_state, "sound": sound_result}
 
 
 # ── Group 4: Scheduling / config tools ─────────────────────────────────────
@@ -9111,11 +9216,28 @@ def _insert_errors(video_id: str, row, config: dict) -> list[str]:
         segments = []
     host, host_msg = _insert_host(row)
     checks = {sid: (lambda e, f=fn: f(fps, word_starts, words, e)) for sid, fn in _INSERT_CHECKS.items()}
+
+    def custom_scene_error(name: str) -> str:
+        """Why a custom scene's file cannot be drawn: it must be a scene of this video."""
+        if not _VALID_SCENE_NAME.match(name):
+            return f"scene {name!r} is not a scene name: give the scene_name you passed to write_scene_file."
+        try:
+            path = _source_path(video_id, None, name, ".tsx")
+        except tjobs.UnsafePath as e:
+            return str(e)
+        if path.is_symlink() or not path.is_file():
+            return (f"this video has no scene named {name!r}: write it first with "
+                    f"write_scene_file(\"{video_id}\", \"{name}\", ...).")
+        return ""
+
     return inserts_mod.check(config, fps=fps, word_starts=word_starts, segments=segments, marks=marks,
                              insert_mode=row["insert_mode"] or tinserts.DEFAULT_INSERT_MODE,
                              allowed=tinserts.parse_styles(row["insert_styles"]), host=host,
                              host_message=host_msg, style_checks=checks,
-                             subtitles=config.get("subtitles"))
+                             subtitles=config.get("subtitles"),
+                             custom_ok=(row["resolved_renderer"] or "") != "cartoon_3d"
+                             and tvs.custom_scene(row["visual_style"] or "") is not None,
+                             custom_scene_error=custom_scene_error)
 
 
 def _write_scene_config_locked(video_id: str, config: dict) -> dict:
@@ -9475,7 +9597,7 @@ def _write_scene_config_locked(video_id: str, config: dict) -> dict:
     # the renderer reads them, the agent writes none of them.
     config = inserts_mod.fill(config, canvas=canvas,
                               transition=_insert_host(row)[0].get("transition", "cut"),
-                              first_frames=_INSERT_FIRST_FRAMES)
+                              first_frames=_INSERT_FIRST_FRAMES, video_id=video_id)
 
     # Backstop for "auto must resolve once and record what it resolved": if the
     # agent chose a canvas but never wrote resolved_visual_style, the canvas IS
@@ -10435,6 +10557,95 @@ def preview_frames(video_id: str, frames: list[int]):
     for p in drawn:
         out.append(MCPImage(data=p.read_bytes(), format="png"))
     return out
+
+
+def _judge_call(video_id: str, fn):
+    err = _video_id_error(video_id)
+    if err:
+        return err
+    _init_db()
+    with _conn() as con:
+        if not con.execute("SELECT 1 FROM videos WHERE id = ?", (video_id,)).fetchone():
+            return {"error": f"Video not found: {video_id}"}
+    try:
+        return fn()
+    except frame_judge.JudgeError as e:
+        return {"error": str(e)}
+
+
+@mcp.tool
+def judge_frames(video_id: str) -> dict:
+    """The FRAME JUDGE: does every frame show what the narrator is saying,
+    free of defects? Call it after validate_job and your own look
+    (preview_frames), before submit_render. It draws stills across the video
+    as the render will show them (the opening frame, one late in every
+    sentence, the middle of every insert and custom scene, the last frame; at
+    most 12) and returns the prompt for the judges.
+
+    The judges are FRESH subagents with no other context, each given
+    judge_prompt verbatim as its whole prompt. Two must agree on every frame;
+    a frame they split on goes to a third. Each judge reads the stills with
+    judge_read_frame and records its own answers with judge_frames_record.
+    Call this tool again after a judge finishes: the status says which judge
+    is still owed (`need`), or the verdict. The verdict is for the video as it
+    is now: a scene-config, timeline or scene file written afterwards needs
+    new stills and new judges, which the next call starts.
+
+    On FAIL, fix each finding (`findings`), look, and call this again. After
+    three failed rounds submit_render queues the video for a person to see,
+    with the open findings in its comments. A 3D world video is judged by
+    cartoon_beat_gate instead. Costs no API credit; each still costs CPU.
+
+    Returns {passed, need, judges, tie, fails, findings, summary, frames,
+    failed_rounds, max_rounds, judge_prompt?, how?, next?, unavailable?}, or
+    {error}.
+    """
+    def run():
+        with _conn() as con:
+            row = con.execute("SELECT mascot_id, mascot_version FROM videos WHERE id = ?", (video_id,)).fetchone()
+            mascot = _video_mascot(con, dict(row))
+            code = _mascot_code(con, mascot["id"], mascot["version"]) if mascot and mascot["version"] else ""
+        return frame_judge.judge(JOBS_DIR, video_id, _CARTOON_REMOTION, SCENES_DIR,
+                                 watermark=_get_setting("watermark_enabled", "true").lower() == "true",
+                                 mascot_code=code or None, look=_judge_look(video_id))
+    return _judge_call(video_id, run)
+
+
+@mcp.tool
+def judge_read_frame(video_id: str, frame: int):
+    """One still the frame judge drew, by its frame number. This is how a
+    judge sees what it judges: the prompt lists the frames and this call
+    shows each. A pure read.
+
+    Returns a text block and the picture, or {error}.
+    """
+    err = _video_id_error(video_id)
+    if err:
+        return err
+    try:
+        path = frame_judge.frame_file(JOBS_DIR, video_id, frame)
+    except (frame_judge.JudgeError, cartoon.CartoonError, tjobs.UnsafePath) as e:
+        return {"error": str(e)}
+    if path.is_symlink() or not path.is_file():
+        return {"error": f"no judged still for frame {frame} of {video_id}: the frames are the ones the judge prompt lists"}
+    from fastmcp.utilities.types import Image as MCPImage
+    return [json.dumps({"video_id": video_id, "frame": frame}), MCPImage(data=path.read_bytes(), format="png")]
+
+
+@mcp.tool
+def judge_frames_record(video_id: str, answers: dict) -> dict:
+    """Record one judge's answers for the stills judge_frames drew. Called by
+    the JUDGE subagent that judge_frames' prompt was given to, with the JSON
+    the prompt asked for: {frames: [{frame, seen, shows, clean, why, fix?},
+    ...]}, one entry per frame in the prompt's order. Identical answers are
+    refused: the next judge is a different, fresh judge. Refused when the
+    video changed after the stills were drawn.
+
+    Returns the status after this record: {passed, need, judges, tie, fails,
+    findings, summary, recorded: [one line per frame]}, or {error}.
+    """
+    return _judge_call(video_id, lambda: frame_judge.record(JOBS_DIR, video_id, SCENES_DIR, answers,
+                                                            _judge_look(video_id)))
 
 
 @mcp.tool

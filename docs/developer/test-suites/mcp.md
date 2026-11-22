@@ -1221,6 +1221,7 @@ Covers `choose_visual_style`, `get_video`'s `style_routing`, and the two writes 
   untouched, and so does a mascot landing before a 3D pick. While the tool reads what the install
   can make, another writer is locked out.
 - `style_routing` lists every candidate and the video's domain.
+- The pick needs `treatments`: the next test file covers what the tool refuses and records.
 - A pick clears the renderer and canvas recorded for earlier scenes, including a `cartoon_3d`
   renderer on a video with a mascot, and so does a return to the topic of an `auto` video or an Auto
   pick, or a person changing the style. A style a person chose keeps its canvas through a return to
@@ -1236,6 +1237,39 @@ Covers `choose_visual_style`, `get_video`'s `style_routing`, and the two writes 
 Trap: the race and lock tests are mutation-checked. Each clause of the `UPDATE`'s `WHERE` is there
 because a check made on an earlier read can be out of date by the write, and the write lock is what
 keeps a removed key or a failed GPU from landing between the availability check and the write.
+
+### `test_style_treatments.py`
+
+Covers the `treatments` argument of `choose_visual_style`
+([`choose_visual_style`](../06-mcp-server.md#choose_visual_style)).
+
+- Sound treatments pass. Too few or too many, a missing key, a blank line, a line over the limit, a
+  style that is not an available candidate, the same style twice, and a pick or runner-up with no
+  treatment are each refused with a message that names the cause.
+- A pick without treatments is refused and changes nothing. A pick with them is recorded, and the
+  comparison is left as one agent comment on the video, the pick first.
+- `get_video`'s candidates carry `kind`, `scope` and `custom_scenes`.
+
+Trap: the tool cannot judge a sketch, only require one. It exists because a skill's instruction alone
+let a pick skip the comparison, and the person reading the comment is the check on its quality.
+
+### `test_custom_scenes.py`
+
+Covers custom scenes in `mcp/inserts.py::check` and `fill`, `write_scene_config` and `validate_job`
+([Custom scenes](../10-scene-authoring.md#custom-scenes)).
+
+- A custom scene in an unmarked middle segment passes, and needs no mark and no chosen insert style.
+- It is refused in a style with no `custom_scene` block, with the Inserts setting None, with a scene
+  the video does not have, in a segment marked for an insert style, over the payoff, and as a third
+  one. Custom scenes count toward the third of the video and keep their distance from other windows.
+- `fill` points the entry at the video's own scene and clamps a first-frame hold. Every template
+  style takes custom scenes and no other style does. The style view carries the colours and the
+  script note.
+- The server asks for the scene's own file, and a free-scene style is told to write an ordinary
+  scene instead.
+
+Trap: a custom scene is the way out of a template style's missing part, so the checks are what keep
+the style carrying the video. A relaxed limit lets the whole video leave the style.
 
 ### `test_inserts.py`
 
@@ -1672,6 +1706,8 @@ Covers `submit_render` for an ordinary video ([`submit_render`](../06-mcp-server
 
 - It moves `VOICE_READY` to `RENDER_QUEUED` with one guarded `UPDATE` and makes no network call.
 - A status change between the check and the `UPDATE` loses.
+- The `looked` fixture in `conftest.py` stands in for both the look and the frame judges, so the
+  tests that queue a video need neither. The refusal itself is in `test_frame_judge.py`.
 
 Trap: like `test_write_scene_config.py`, this file takes no scene-work claim. Keep it that way.
 
@@ -1741,6 +1777,27 @@ command line, so nothing is bundled or rendered.
 
 Trap: the folder, the PNG names and the props are what the stills server's path check and the
 Composition expect. Change one and the other side refuses or draws a different frame from the render.
+
+### `test_frame_judge.py`
+
+Covers `mcp/frame_judge.py`, the three judge tools and the judge check in `submit_render`
+([`judge_frames`](../06-mcp-server.md#judge_frames)). The still drawing is a stub.
+
+- The frames are the opening, one late in each sentence, the middle of each insert and custom scene,
+  and the last, thinned to twelve with both ends kept.
+- Two agreeing judges pass the video. Identical answers are not a second judge. A split goes to a
+  third whose answer decides. A defect fails a frame that shows its sentence. Malformed answers are
+  refused. An agent with no subagents records one answer, and the summary says so.
+- Any change to the config, timeline or a scene source after the verdict needs a new one, and a
+  judge cannot record for the stills of an older video.
+- The third failed round hands the video over: `submit_render` queues it, records `handed_over` and
+  comments with the open findings. Stills that cannot be drawn pass. A refused request records
+  nothing. An unreadable config is no way past the judges.
+- `submit_render` refuses a video the judges have not passed, and names the findings of a failed
+  verdict. A 3D world video is sent to its beat gate. The prompt carries each insert's look.
+
+Trap: a verdict that survived an edit would queue a fix, or a regression, unjudged, and a video the
+judges keep failing must reach a person instead of stalling.
 
 ### `test_cartoon_scene.py`
 

@@ -11,6 +11,7 @@
   "dimension": "2d",
   "preview": "flat_vector_science",
   "tagline": "Glowing flat creatures, cells and planets drifting in the dark, showing how big, deep or far.",
+  "scope": "medium",
   "renderer": "dom",
   "canvas": "dark",
   "authoring_skill": "tubematic-flat-vector-science",
@@ -43,6 +44,17 @@
     "payoff": "The biggest scale moment: the last rung of a ladder, the deepest layer, the widest zoom level or the subject with its measuring rule, its number in red.",
     "ending": "Hold on the payoff picture to the last frame. No closing card, logo, recap or sign-off after it."
   },
+  "custom_scene": {
+    "background": "#030C0F",
+    "ink": "#F9FCFB",
+    "accents": [
+      "#D8343A",
+      "#FACC12",
+      "#F9EF93"
+    ],
+    "font": "Inter, 'Helvetica Neue', Arial, sans-serif",
+    "look": "Dark gradient backdrop (abyss, ocean, night, sky, strata, inside) with small drifting specks; flat outline-free subjects shaded in two tones with a lighter rim and soft-halo lights; dark rounded pills with white spaced capitals; exactly one red element per shot. Never outlines, photos or texture."
+  },
   "routing": {
     "best_for": [
       "size and scale: how deep the ocean goes, how big a star is, how small a cell is",
@@ -52,12 +64,12 @@
       "what would happen to you in nature or in space, told with numbers"
     ],
     "avoid_for": [
-      "real, named products, buildings, people or places the viewer came to see as pictures (Photo Explainer fits them)",
+      "real, named products, buildings, people or places the viewer came to see as pictures",
       "a quantity or a formula worked out step by step on paper",
-      "how a device you can hold works inside, part by part (Under the Hood fits it)",
-      "components passing requests or data between them (Stick Explainer acts it out)",
+      "how a device you can hold works inside, part by part",
+      "components passing requests or data between them",
       "history, news, stories with characters, or a list of everyday habits",
-      "a real accident or disaster told with its real machine or place (Photo Explainer fits it)"
+      "a real accident or disaster told with its real machine or place"
     ],
     "cannot_show": "photographs, real likenesses or named people: every subject is a flat drawn shape from its library or drawn for the video",
     "signals": [

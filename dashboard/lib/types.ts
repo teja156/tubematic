@@ -42,6 +42,16 @@ export interface VisualStyleInfo {
   preview?: string | null;
   /** One line under the preview: what the style is for. */
   tagline?: string;
+  /** What the style is: how a video of it is authored ("free", "template", "world") and how many
+   *  kinds of topic it was built for ("narrow", "medium", "broad"), each with the label and the
+   *  sentence the preview window shows. null for Auto and for an insert style; absent from an
+   *  older API. */
+  kind?: "free" | "template" | "world" | null;
+  kind_label?: string;
+  kind_note?: string;
+  scope?: "narrow" | "medium" | "broad" | null;
+  scope_label?: string;
+  scope_note?: string;
   /** True for an installed external style package (TMDEV-252), drawn by code from outside the
    *  release. Absent from an older API means a built-in style. */
   external?: boolean;
@@ -177,6 +187,10 @@ export interface Video {
   style_runner_up?: string;
   /** Auto's one-sentence reason for the pick. */
   style_reason?: string;
+  /** What the frame judges decided for the video that was queued: "passed", "handed_over" (they
+   *  failed it three times and it was rendered for a person to see), or '' for a video queued
+   *  before the judges existed. */
+  judge_verdict?: string;
   /** What the topic gives the video's opening: one sentence, its kind (an id
    *  from GET /angle-kinds) and how strong the agent scored it, 0-10 with 0 =
    *  unscored. '' and 0 when the topic has no angle: a person's own topic, or

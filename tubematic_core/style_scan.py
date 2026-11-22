@@ -48,6 +48,7 @@ GUIDE_SHOWN_CHARS = 20_000
 # pins this set to the skill). A guide that asks for any other tool is flagged.
 AUTHORING_TOOLS = frozenset({
     "get_video", "get_style_guide", "get_timeline", "write_scene_config", "validate_job", "preview_frames",
+    "judge_frames", "judge_read_frame", "judge_frames_record",
     "submit_render", "add_comment", "write_scene_file", "list_scene_files", "read_scene_file",
     "cartoon_kit_list", "cartoon_kit_read", "cartoon_still", "cartoon_read_still", "cartoon_beat_gate",
     "cartoon_beat_gate_record", "cartoon_soundtrack", "render_style_parts", "render_style_props",

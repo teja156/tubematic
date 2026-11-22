@@ -132,7 +132,12 @@ and follow it: it places one insert inside each marked segment and has its data 
 insert style's skill. This style pushes into and out of an insert. The board is hidden while an insert
 plays, so inside each insert's window nothing on the board, the readout or the legend changes. Start
 the next board on the window's end (its last frame + 1), or let the board from before the insert carry
-on. The "never still" rule does not count a window. With no marked segment, write no `inserts`.
+on. The "never still" rule does not count a window. With no marked segment and no custom scene, write no `inserts`.
+
+**A custom scene.** When a segment's `visual` brief starts with `custom scene:`, or a middle beat says something
+this style's parts cannot draw, write that picture as a scene of your own and place it like an insert: the
+**tubematic-inserts** skill, section *A custom scene*. It is drawn in `get_video`'s `style.custom_scene` colours
+and lettering, a video takes at most two, and what this section says about the time under an insert holds for it.
 
 ## Step 5 — write, validate, submit
 
@@ -145,9 +150,16 @@ on. The "never still" rule does not count a window. With no marked segment, writ
    *Look before you submit* step says: frame 0, the first words of the turn and the payoff, and the way in and out of any
    insert. Fix what you see and look again. `submit_render` refuses with `preview_not_taken` until the current config
    has been looked at, and a config rewritten after the look needs a new look.
-4. Before submit_render: check the opening, the turn and the payoff against the narration once more
+4. **Have it judged.** Call `judge_frames(video_id)`. It draws stills across the video and returns `judge_prompt`.
+   Start a fresh subagent whose whole prompt is that text, verbatim: it reads the stills and records its own answers.
+   Call `judge_frames` again and do the same for the next judge, until the status is PASS or FAIL. Two judges must
+   agree, and you never answer the prompt or record a judge's answers yourself (the tool's `how` says what to do when
+   your agent has no subagents). On FAIL, fix each finding, look again, and judge again. `submit_render` refuses
+   with `judge_not_passed` until the judges pass the video as it is now. After three failed rounds it queues the
+   video for a person to see.
+5. Before submit_render: check the opening, the turn and the payoff against the narration once more
    (every number on a pin or the readout matches what is said).
-5. `submit_render(video_id)`.
+6. `submit_render(video_id)`.
 
 In the handback, say what the followed thing is, its stations, which props you built yourself, and any
 warning you left and why.

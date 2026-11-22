@@ -27,7 +27,9 @@ BLOCKS = {sid: tuple(p["insert"]["block"]) for sid, p in tvs.INSERT_PACKS.items(
 CAPTION_GAP = 24
 EDGE = 60
 MAX_ERRORS = 12
-ENTRY_KEYS = {"style", "startFrame", "durationInFrames", "props", "src", "palette", "shift", "firstFrames"}
+ENTRY_KEYS = {"style", "startFrame", "durationInFrames", "props", "src", "palette", "shift", "firstFrames",
+              "scene", "source"}
+CUSTOM = tinserts.CUSTOM
 
 
 def _int(v) -> bool:
@@ -80,7 +82,7 @@ def shift_for(style: str, subtitles) -> int:
 
 def check(config: dict, *, fps: int, word_starts: list[int], segments: list[dict], marks: dict,
           insert_mode: str, allowed, host: dict, host_message: str, style_checks: dict,
-          subtitles=None) -> list[str]:
+          subtitles=None, custom_ok: bool = False, custom_scene_error=None) -> list[str]:
     """Every problem with a config's `inserts`, one sentence each (at most
     MAX_ERRORS), or [] when they may be written.
 
@@ -92,6 +94,10 @@ def check(config: dict, *, fps: int, word_starts: list[int], segments: list[dict
     host: the main style's `inserts` block; host_message: why it takes none.
     style_checks: insert style id -> a function(entry) -> list of problems.
     subtitles: the config's captions, which an insert must stay clear of.
+    custom_ok: whether the main style takes custom scenes (its pack has a
+        custom_scene block).
+    custom_scene_error: a function(scene name) -> why that scene of this video
+        cannot be drawn ("" when it can).
     """
     entries = config.get("inserts")
     errors: list[str] = []
@@ -119,6 +125,7 @@ def check(config: dict, *, fps: int, word_starts: list[int], segments: list[dict
     covered: set = set()
     spans: list[tuple[int, int, int]] = []
 
+    n_custom = 0
     for k, e in enumerate(entries):
         where = f"Insert {k + 1}"
         if not isinstance(e, dict):
@@ -128,19 +135,43 @@ def check(config: dict, *, fps: int, word_starts: list[int], segments: list[dict
         if extra:
             err(f"{where} has unknown keys {sorted(extra)}; an insert is {{style, startFrame, "
                 "durationInFrames, props}.")
-        if not isinstance(e.get("props"), dict):
+        style = e.get("style")
+        custom = style == CUSTOM
+        if custom:
+            if not custom_ok:
+                err(f"{where}: this video's style takes no custom scenes. In a style whose scenes you write "
+                    "yourself, add the picture as an ordinary scene.")
+                continue
+            if "props" in e and not isinstance(e["props"], dict):
+                err(f"{where}: props, when present, must be an object passed to your scene.")
+                continue
+            name = e.get("scene")
+            if not isinstance(name, str) or not name.strip():
+                err(f"{where}: a custom scene is {{\"style\": \"custom\", \"scene\": <the scene_name you gave "
+                    "write_scene_file>, startFrame, durationInFrames}.")
+                continue
+            why = custom_scene_error(name) if custom_scene_error else ""
+            if why:
+                err(f"{where}: {why}")
+                continue
+            n_custom += 1
+            if n_custom == tinserts.CUSTOM_MAX_PER_VIDEO + 1:
+                err(f"A video takes at most {tinserts.CUSTOM_MAX_PER_VIDEO} custom scenes: the style carries "
+                    "the rest. Drop one, or show that beat with the style's own parts.")
+        elif not isinstance(e.get("props"), dict):
             err(f"{where}: props must be an object holding the insert style's data under its props key.")
             continue
-        style = e.get("style")
-        if style not in tvs.INSERT_STYLES:
+        if custom:
+            pass
+        elif style not in tvs.INSERT_STYLES:
             err(f"{where}: style {style!r} is not an insert style (insert styles: "
-                f"{', '.join(tvs.INSERT_STYLES)}).")
+                f"{', '.join(tvs.INSERT_STYLES)}; or \"custom\" for a scene written for this video).")
             continue
-        if style in (host.get("exclude") or ()):
+        elif style in (host.get("exclude") or ()):
             err(f"{where}: this video's style does not host {style!r} inserts (it draws the same look itself); "
                 "show that part in the video's own style, or use another insert style.")
             continue
-        if allowed is not None and style not in allowed:
+        elif allowed is not None and style not in allowed:
             chosen = ", ".join(allowed) if allowed else "none"
             err(f"{where}: {style} is not one of this video's insert styles ({chosen}).")
             continue
@@ -150,9 +181,9 @@ def check(config: dict, *, fps: int, word_starts: list[int], segments: list[dict
                 f"video (0-{total}).")
             continue
         end = start + dur
-        label = tvs.PACKS[style]["label"]
+        label = tinserts.CUSTOM_LABEL if custom else tvs.PACKS[style]["label"]
         where = f"Insert {k + 1} ({label}, frames {start}-{end - 1})"
-        cap = min(tvs.PACKS[style]["insert"]["max_seconds"], tinserts.MAX_SECONDS)
+        cap = tinserts.MAX_SECONDS if custom else min(tvs.PACKS[style]["insert"]["max_seconds"], tinserts.MAX_SECONDS)
         if dur > round(cap * fps):
             err(f"{where} lasts {dur / fps:.1f} s; a {label} insert lasts at most {cap:g} s "
                 f"(aim for {tinserts.TARGET_SECONDS:.0f}). Cover only the part of the segment it shows best.")
@@ -169,12 +200,16 @@ def check(config: dict, *, fps: int, word_starts: list[int], segments: list[dict
         starting = [i for i, s in enumerate(segments)
                     if _int(s.get("startFrame")) and s["startFrame"] - tinserts.WORD_SNAP_FRAMES <= start]
         seg_i = starting[-1] if starting else None
-        if seg_i is None or marks.get(segments[seg_i].get("id")) != style:
+        if custom and seg_i is not None and marks.get(segments[seg_i].get("id")):
+            err(f"{where} starts inside a segment the script marked as a "
+                f"{marks[segments[seg_i]['id']]} insert; put the custom scene in an unmarked segment.")
+        elif not custom and (seg_i is None or marks.get(segments[seg_i].get("id")) != style):
             err(f"{where} does not start inside a segment the script marked as a {style} insert. An insert "
                 "covers part of a segment marked \"insert\": \"" + style + "\".")
-        else:
+        elif seg_i is not None:
             seg = segments[seg_i]
-            covered.add(seg.get("id"))
+            if not custom:
+                covered.add(seg.get("id"))
             limit = segments[seg_i + 1]["startFrame"] if seg_i + 1 < len(segments) else total
             if end > limit + tinserts.WORD_SNAP_FRAMES:
                 err(f"{where} runs past its segment, into the next one's words (from frame {limit}); end it "
@@ -259,7 +294,8 @@ def cue_errors(cues, spans: list[tuple[int, int]]) -> list[str]:
     return out
 
 
-def fill(config: dict, *, canvas: str, transition: str, first_frames: dict | None = None) -> dict:
+def fill(config: dict, *, canvas: str, transition: str, first_frames: dict | None = None,
+         video_id: str = "") -> dict:
     """The config with each insert's src, palette, shift and firstFrames, and
     the main style's transition, filled in. The agent writes none of these.
 
@@ -275,6 +311,14 @@ def fill(config: dict, *, canvas: str, transition: str, first_frames: dict | Non
     out = []
     for e in entries:
         style = e["style"]
+        if style == CUSTOM:
+            # the video's own scene, on the video's clock from its first frame; it paints the whole frame,
+            # so nothing moves it clear of the captions (its author keeps its content clear of them)
+            held = e.get("firstFrames", tinserts.CUSTOM_FIRST_FRAMES)
+            held = held if _int(held) else tinserts.CUSTOM_FIRST_FRAMES
+            out.append({**e, "src": f"{video_id}/{e['scene']}", "source": "generated", "palette": canvas, "shift": 0,
+                        "firstFrames": max(0, min(held, tinserts.FIRST_FRAMES_MAX, e["durationInFrames"] - 1))})
+            continue
         block = tvs.PACKS[style]["insert"]
         palette = canvas if canvas in block["palettes"] else block["palettes"][0]
         settle = (first_frames or {}).get(style)

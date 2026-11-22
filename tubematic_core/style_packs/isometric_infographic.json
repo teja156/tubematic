@@ -11,6 +11,7 @@
   "dimension": "2d",
   "preview": "isometric_infographic",
   "tagline": "One thing's journey across a little isometric town, with pins, routes and a running count.",
+  "scope": "medium",
   "renderer": "dom",
   "canvas": "light",
   "authoring_skill": "tubematic-isometric-infographic",
@@ -43,6 +44,18 @@
     "payoff": "The stage the answer lives in lifted, with its pin and the readout's number, red if it is the total.",
     "ending": "The camera back on the whole board, the legend rising in at the foot: that is this style's ending. Nothing after it."
   },
+  "custom_scene": {
+    "background": "#F1E8D8",
+    "ink": "#231A2C",
+    "accents": [
+      "#CF5140",
+      "#E2AE3A",
+      "#58627C",
+      "#3F7F86"
+    ],
+    "font": "Jost, 'Futura', 'Century Gothic', sans-serif",
+    "look": "One floating board in true isometric on cream paper with a faint dot lattice: flat outline-free blocks in three tones per face, layered earth on cut edges, dashed coloured routes, thin label pins with caps text. No outlines on blocks, no photos, faces, real places or perspective."
+  },
   "routing": {
     "best_for": [
       "one physical thing's journey through a system of places: a parcel from warehouse to door, a bag through an airport, water from reservoir to tap, power from plant to socket, a container through a port",
@@ -51,11 +64,11 @@
       "things accumulating or counted along the way (deliveries, hours, kilometres)"
     ],
     "avoid_for": [
-      "a process acted out by people as roles (Stick Explainer fits it)",
-      "how one device you can hold works inside (Under the Hood fits it)",
-      "an abstract exchange between software components with no places (Stick Explainer acts it out)",
-      "a call, message or request routed between systems or offices, even when they sit in different buildings (Stick Explainer acts it out)",
-      "real, named places, buildings or people the viewer came to see (Photo Explainer fits them)",
+      "a process acted out by people as roles",
+      "how one device you can hold works inside",
+      "an abstract exchange between software components with no places",
+      "a call, message or request routed between systems or offices, even when they sit in different buildings",
+      "real, named places, buildings or people the viewer came to see",
       "emotion, stories with characters, history or psychology",
       "a quantity worked out step by step on paper"
     ],

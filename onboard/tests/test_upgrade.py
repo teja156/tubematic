@@ -1286,6 +1286,7 @@ def _external_package(env, sid, scene_api=None):
                           "scene_api": scene_api or ext.SCENE_API, "props_key": "k"})
     pack["messages"] = dict(pack["messages"], inserts="No inserts.")
     pack.pop("sound", None)  # its events read nightSignal's props, not this package's props_key
+    pack.pop("custom_scene", None)  # custom scenes ride the insert layer, which an external style does not host
     (d / "style.json").write_text(json.dumps(pack))
     for name, body in (("schema.json", "{}"), ("guide/guide.md", "#"), ("guide/example-config.json", "{}"),
                        ("components/Main.tsx", "x"), ("preview.mp4", "x"), ("preview.webp", "x")):

@@ -1067,11 +1067,20 @@ Covers the `tubematic-style-routing` skill
   `choose_visual_style` with its real arguments and reason limit.
 - The operator runs it before the script-writing skill at `TOPIC_APPROVED`, the script-writing skill
   follows `style.script`, and the uninstaller and the skills README know it.
-- A candidate whose pack sets `routing.yields_ties` loses a tie first, before specificity, and at
+- A candidate whose pack sets `routing.yields_ties` loses a tie first, before scope, and at
   least one main pack sets it.
+- The skill reads every field a candidate carries (`kind`, `scope`, `custom_scenes`,
+  `routing.requires`) and every kind and scope word.
+- Only what makes a video impossible removes a candidate: unavailable, `cannot_show`, an unmet
+  `routing.requires` entry, or a domain description that rules it out. An `avoid_for` entry counts
+  against a style in the comparison and never removes it.
+- The pick is made by sketching the opening, payoff and weakest beat of each shortlisted style and
+  comparing them. No points, no clear-fit threshold, and no tie broken by cost or list order.
+- The skill hands its sketches to `choose_visual_style` as `treatments`, two to four.
 
 Trap: a skill that named styles would prefer the ones it knew about, and a new pack would need an
-edit to be picked. The candidates are data for that reason.
+edit to be picked. The candidates are data for that reason. A skill that took a style out on one
+`avoid_for` match favoured the plain styles, which carry the fewest such lines.
 
 ### `test_domain_instructions_skills.py`
 
@@ -1086,8 +1095,9 @@ its standing instructions to the agent.
   are made and where any topic is filed.
 - The script-writing skill reads it and keeps its fixed policy above it.
 - Research also says that `mine_youtube_topics` carries it to Gemini.
-- Style and formula routing rule out what it excludes and pick what it asks for only when that
-  candidate is a clear fit. A formula it asks for that is recent is recorded with a
+- Style and formula routing rule out what it excludes. Style routing picks a style it asks for only
+  when that style's sketch is sound and it can make the topic; formula routing picks a formula it
+  asks for only when that candidate is a clear fit. A formula it asks for that is recent is recorded with a
   `repeat_reason`, which `choose_script_formula` requires.
 - The `choose_visual_style` and `choose_script_formula` docstrings accept the reasons the skills
   give for such a pick.
@@ -1169,9 +1179,17 @@ Covers the look step in the skills ([`preview_frames`](../06-mcp-server.md#previ
 - The 3D worlds (Cartoon 3D and Low-Poly Skit) name `cartoon_still` and never `preview_frames`.
 - The operator looks at a new video, and again after a render revision; a re-voice re-enters the same
   flow.
+- Every main style's authoring skill also names `judge_frames`, the `judge_not_passed` refusal and a
+  numbered **Have it judged** step between the look and `submit_render`, which tells the agent to
+  give the prompt to a fresh subagent and never answer it itself. The operator has every video
+  judged, and judged again after a render revision and a voice revision.
+- The 3D worlds keep their beat gate as their judge and never name `judge_frames`.
+- Every style that takes custom scenes has an **A custom scene.** paragraph that points at
+  `style.custom_scene`, and the `tubematic-inserts` skill's custom scene section states the entry's
+  shape, the colours and the limit of two.
 
-Trap: `submit_render` refuses a video that nobody looked at, so a skill that omits the step sends its
-agent into a refusal it was not told about.
+Trap: `submit_render` refuses a video that nobody looked at or the judges have not passed, so a skill
+that omits a step sends its agent into a refusal it was not told about.
 
 ### `test_insert_skills.py`
 

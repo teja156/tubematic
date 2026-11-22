@@ -103,7 +103,7 @@ Night Signal, Code Walkthrough and Low-Poly Skit carry one.
 A video with [insert scenes](10-scene-authoring.md#main-styles-and-inserts) also gets an
 `INSERT SCENES` part right after the style contract. `render_results.py::_insert_review_block` reads
 the scene config's `inserts` list, and `ai_review.py::insert_review_block` writes, for each insert,
-its start and end time (`m:ss.s`) and its insert style pack's `insert.review` text. The part tells
+its start and end time (`m:ss.s`) and its insert style pack's `insert.review` text (a [custom scene](10-scene-authoring.md#custom-scenes) gets `inserts.CUSTOM_REVIEW`). The part tells
 the reviewer to judge the rest of the video by the main style and the time inside each insert by
 those notes. `run_ai_review` receives it as `insert_block`. It is empty for a video with no inserts.
 

@@ -95,7 +95,9 @@ correct and re-spends `generate_image` on every image beat.
    refuses with `preview_not_taken` until the current `scene-config.json` and timeline have been looked at, so a config
    rewritten after the look (a revision, say) needs a new look. A Cartoon 3D video is looked at with
    `cartoon_still` instead.
-10. Hand back to the operator to call `validate_job`
+10. Hand back to the operator to call `validate_job`, have the video judged (`judge_frames`: fresh
+    subagents judge stills of it, and `submit_render` refuses with `judge_not_passed` until they pass
+    it) and submit it
 
 Never generate `scene-config.json` before `timeline.json` exists — `totalFrames` must be copied exactly from `timeline.totalFrames`.
 

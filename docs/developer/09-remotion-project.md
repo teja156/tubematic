@@ -175,6 +175,13 @@ timed after the first element shows early; a push, a glow or a stream of guesses
 runs on as the insert plays and does not lengthen the hold. The text-layout audit checks the frame before the window and its first frame for
 text of the insert's own (`text_audit.insert_open_passes`).
 
+An entry with `style: "custom"` is a scene written for this one video, drawn full frame through the
+same layer. `CompositionBuilder` wraps it in `CustomSceneClock` instead of the transition's hold: the
+scene's frame 0 is the window's first frame, as in any scene of the video, and it holds its
+`firstFrames` frame through the way in and its last frame through the way out, so it never opens or
+closes empty. The text-layout audit skips its opening check, because a custom scene may hold no text
+of its own. The frame judges look at it instead.
+
 | Transition | Frames | What it looks like |
 |---|---|---|
 | `cut` | 0 | The insert appears and disappears on one frame |
@@ -419,6 +426,7 @@ MCP tool and `CompositionBuilder` reads the file directly. No schema file exists
 | `inserts` | Optional. The [insert scenes](#insert-scenes), in time order |
 | `inserts[].style`, `startFrame`, `durationInFrames`, `props` | Written by the agent: the insert style id, the window on the video's frames, and the style's data under its props key (`codeScenes`, `formatPacks`) |
 | `inserts[].src`, `palette`, `shift` | Filled by `write_scene_config` (`mcp/inserts.py::fill`): the component from the pack's `insert.component`, the video's canvas, and the caption clearance (`mcp/inserts.py::shift_for`) |
+| `inserts[]` with `style: "custom"` | A [custom scene](10-scene-authoring.md#custom-scenes). The agent writes `scene` (the `scene_name` given to `write_scene_file`), `startFrame`, `durationInFrames` and optionally `props` and `firstFrames`. `fill` adds `src` (`<video_id>/<scene>`), `source: "generated"`, `palette`, `shift: 0` and `firstFrames` |
 | `insertTransition` | Filled by `write_scene_config` from the main style's `inserts.transition`. Absent when the config has no inserts |
 
 An image path inside `props` must have the form `/public/<video_id>/images/…` and the file must

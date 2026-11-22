@@ -38,7 +38,7 @@ export const INSERT_IDS: string[] = packs.filter((p) => p.role === "insert").map
 
 export const PACK_STYLES: VisualStyleInfo[] = [
   { id: "auto", label: "Auto", experimental: false, canvas: null, needs: { openai_key: false, gpu: false }, mascot: true,
-    dimension: null, preview: null, tagline: "The agent reads the topic and picks the style that fits it best.",
+    dimension: null, preview: null, tagline: "The agent reads the topic and picks the style that makes the best video of it.",
     // visual_styles.py::SCENES_INSERTS: Auto's mixed scene system hosts inserts.
     inserts: { host: true, transition: "dip" } },
   ...packs.map((p) => ({

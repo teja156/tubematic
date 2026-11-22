@@ -50,6 +50,7 @@ def _pack(style: str, sid: str, props_key: str, gpu: bool) -> dict:
     p = json.loads((tvs.PACKS_DIR / f"{style}.json").read_text(encoding="utf-8"))
     p.update(id=sid, label=f"{p['label']} (external)", order=9000 + p["order"], preview=sid,
              inserts={"host": False}, mascot=False, authoring_skill=ext.AUTHORING_SKILL)
+    p.pop("custom_scene", None)   # custom scenes ride the insert layer, which an external style does not host
     p["messages"] = dict(p.get("messages", {}))
     p["messages"].setdefault("inserts", "This external style takes no insert scenes.")
     p["messages"].setdefault("mascot", "External styles take no mascot. Choose another visual style, or no mascot.")

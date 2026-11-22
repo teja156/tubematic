@@ -1890,6 +1890,19 @@ export function VideoModal({ video: seed, initialTab, openRevise = false, initia
                                             testId="video-modal-style-preview" />
                       </span>
                     } />
+                    {(video.judge_verdict ?? "") !== "" && (
+                      <MetaRow
+                        label="Frame judges"
+                        value={
+                          <span data-testid="judge-verdict"
+                                style={video.judge_verdict === "handed_over" ? { color: "var(--amber)" } : undefined}>
+                            {video.judge_verdict === "handed_over"
+                              ? "Did not pass after 3 rounds. Rendered for you to check: the open findings are in the comments."
+                              : "Passed"}
+                          </span>
+                        }
+                      />
+                    )}
                     {(video.style_pick ?? "") !== "" && (
                       <MetaRow
                         label="Why this style"

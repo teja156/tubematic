@@ -409,6 +409,45 @@ child process. A remote renderer has no `/jobs` volume and runs none.
 `STILLS_SERVER_RETRY_SECS`, 60) or when a GPU test moved renders between the GPU and the CPU. With
 `TUBEMATIC_STILLS_PORT` unset it does nothing.
 
+## The frame judge
+
+Three checks look at a video before it is queued, each made by a different party. The author looks
+at its own frames with `preview_frames`. The [text-layout audit](#the-text-layout-audit) measures
+text. The frame judge is the check made by someone other than the author, because an author passes its own
+work. It is the Cartoon 3D beat gate (`mcp/cartoon.py`) made general: the 3D worlds keep that gate,
+which knows their beats, and every other video takes this one.
+
+`mcp/frame_judge.py` and the three tools [`judge_frames`](06-mcp-server.md#judge_frames),
+[`judge_read_frame`](06-mcp-server.md#judge_read_frame) and
+[`judge_frames_record`](06-mcp-server.md#judge_frames_record) run it:
+
+1. `judge_frames` draws up to 12 stills (`pick_frames`) through the stills server into
+   `<video_id>/preview/judge/`: the opening frame, one frame late in every segment, the middle of
+   every insert and custom scene, and the last frame. Each frame is listed with the words the
+   narrator says at that moment.
+2. The agent gives the returned prompt to fresh subagents, one judge each. A judge reads the stills
+   with `judge_read_frame` and records its answers with `judge_frames_record`. For each frame it
+   answers `shows` (the picture shows what is being said) and `clean` (no overlap, clipping, empty
+   frame, broken image or another style's look), with a reason and, for a failure, a fix. The
+   prompt carries the style's `review` text and that of every insert in the config, so the judges
+   know which look is intended.
+3. Two judges must agree on every frame. A frame they split on goes to a third. An agent with no
+   subagents records one answer with `self_judged`, and that answer alone gives the verdict.
+
+The record is `<video_id>/preview/judge.json`. Its verdict is keyed to the scene-config, the
+timeline and the video's own scene source (`frame_judge.content_key`), so a change to any of them
+needs new stills and new judges, and an unchanged video is not judged again. When the stills
+cannot be drawn the record says `unavailable` and the check passes, so a renderer that cannot draw
+never stops the pipeline.
+
+`submit_render` reads the verdict through `server.py::_judge_block`. Without a pass it refuses with
+`judge_not_passed`. After `frame_judge.MAX_ROUNDS` (3) failed rounds it queues the video all the
+same, writes `judge_verdict = 'handed_over'` and a comment listing the open findings, because a
+video the agent cannot fix would otherwise loop for ever and never reach a person. The video then
+renders and reaches `VIDEO_READY` like any other, the dashboard shows it, and
+[Auto Pilot](14-publishing.md#approval) does not approve it. A 3D world video is not asked for
+judges: its record is `passed` once its beat gate has passed.
+
 ## Logs
 
 The renderer logs a failed render's output to its own stdout

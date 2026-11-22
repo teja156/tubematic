@@ -89,7 +89,7 @@ It needs `claude` on the PATH and logged in, or with `--openrouter` an OpenRoute
 topic.
 Live agents often run cheaper models through OpenCode, so run the eval on one of those as well as on
 Sonnet; the OpenRouter report gives the run's cost. The report is Markdown, with a table of every pick and a section per wrong
-pick giving the agent's description of the topic and its scores. It goes to
+pick giving the agent's description of the topic, its reason and its treatments. The report also counts the picks by style and by kind, and the treatments `choose_visual_style` would refuse (`visual_styles.treatment_errors`). It goes to
 `docs_private/reports/style-routing/` unless `--out` names a file.
 
 Run it before and after a change to a pack's `routing` block, the routing skill or the topic set,

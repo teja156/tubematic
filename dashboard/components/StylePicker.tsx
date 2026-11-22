@@ -130,6 +130,17 @@ export function StylePreviewDialog({ rows, index, onIndex, onClose, onUse }: {
                 <StyleTags row={row} testId="style-preview-tag" />
               </div>
               {row.tagline && <p style={{ margin: 0, fontSize: 13, lineHeight: 1.5, color: "var(--ink-2)" }}>{row.tagline}</p>}
+              {(row.what ?? []).length > 0 && (
+                <dl data-testid="style-preview-what" style={{ margin: 0, display: "grid", gap: 6 }}>
+                  {(row.what ?? []).map((w) => (
+                    <div key={w.label}>
+                      <dt style={{ fontFamily: "var(--mono)", fontSize: 10, letterSpacing: "0.08em",
+                                   textTransform: "uppercase", color: "var(--ink-2)" }}>{w.label}</dt>
+                      <dd style={{ margin: 0, fontSize: 12, lineHeight: 1.5, color: "var(--dim)" }}>{w.note}</dd>
+                    </div>
+                  ))}
+                </dl>
+              )}
               {row.insert && (
                 <p style={{ margin: 0, fontSize: 12, lineHeight: 1.5, color: "var(--dim)" }}>
                   Used for a few seconds inside another style, never for a whole video.

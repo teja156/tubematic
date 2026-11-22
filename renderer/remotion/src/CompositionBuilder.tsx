@@ -81,8 +81,13 @@ type SceneConfig = TextRevealSceneConfig | GeneratedSceneConfig;
  * captions). Its data is timed on the video's own frames, like the main's.
  */
 interface InsertConfig {
+  /** An insert style's id, or "custom": a scene written for this one video
+   *  (`source` "generated"), full frame, on the video's clock from its window's
+   *  first frame. */
   style: string;
   src: string;
+  /** Which scenes/ folder `src` is in. Absent means "installed". */
+  source?: "installed" | "generated";
   startFrame: number;
   durationInFrames: number;
   props?: Record<string, unknown>;
@@ -332,6 +337,22 @@ const InsertFrame: React.FC<{
   );
 };
 
+/** A custom scene's clock, inside its insert's Sequence (which starts `lead`
+ *  frames before the window). The scene sees frame 0 at the window's first
+ *  frame, like any scene of the video. It holds the frame its first element
+ *  has settled on (`firstFrames`) through the way in and until then, and its
+ *  last frame through the way out, so it never opens or closes empty. */
+const CustomSceneClock: React.FC<{ children: React.ReactNode; lead: number; firstFrames: number; durationInFrames: number }> = ({
+  children,
+  lead,
+  firstFrames,
+  durationInFrames,
+}) => {
+  const local = useCurrentFrame() - lead;
+  const held = heldFrame(0, firstFrames, durationInFrames);
+  return <Freeze frame={Math.min(Math.max(local, held), durationInFrames - 1)}>{children}</Freeze>;
+};
+
 /** Hides what it wraps (the mascot) for the whole of every insert window and
  *  its transition frames on either side, `lead` frames each. */
 const HiddenDuringInserts: React.FC<{ children: React.ReactNode; windows: InsertWindow[]; lead: number }> = ({
@@ -500,16 +521,30 @@ export const CompositionBuilder: React.FC<CompositionBuilderProps> = ({
               {/* No insert opens on an empty board: until its first element has
                   settled, the scene shows the frame on which it has, through the
                   way in and its first frames. One place for every insert style. */}
+              {ins.style === "custom" ? (
+                <CustomSceneClock lead={lead} firstFrames={ins.firstFrames ?? 0} durationInFrames={ins.durationInFrames}>
+                  <AbsoluteFill data-tm-custom-scene="">
+                    <GeneratedScene
+                      src={ins.src}
+                      source="generated"
+                      durationInFrames={ins.durationInFrames}
+                      props={ins.props}
+                      words={timeline.words}
+                    />
+                  </AbsoluteFill>
+                </CustomSceneClock>
+              ) : (
               <Freeze frame={heldFrame(lead, ins.firstFrames, ins.durationInFrames)}
                       active={(f) => f < heldFrame(lead, ins.firstFrames, ins.durationInFrames)}>
                 <GeneratedScene
                   src={ins.src}
-                  source="installed"
+                  source={ins.source ?? "installed"}
                   durationInFrames={ins.durationInFrames}
                   props={{ ...(ins.props ?? {}), insert: placement }}
                   words={timeline.words}
                 />
               </Freeze>
+              )}
             </InsertFrame>
           </Sequence>
         );

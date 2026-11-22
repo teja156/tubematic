@@ -997,6 +997,7 @@ Covers `components/StylePicker.tsx` ([Visual-style picker](../15-dashboard.md#vi
 - The eye opens the preview without picking: the muted loop and poster from `/style-previews/`, Prev
   and Next, and **Use this style**, which picks and closes. An insert or an unavailable style shows
   its preview, says why, and offers no **Use this style**.
+- The preview lists the style's kind and scope with their sentences, and shows nothing for a style the API sends without them.
 - An installed external style carries the EXTERNAL tag, and its preview plays from
   `/external-style-previews/`.
 - The arrows step through styles, except while the player's own controls have focus.

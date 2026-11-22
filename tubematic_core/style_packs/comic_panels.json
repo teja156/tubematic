@@ -11,6 +11,7 @@
   "dimension": "2d",
   "preview": "comic_panels",
   "tagline": "A comic page builds up panel by panel: a hero, a villain, balloons, sound effects and a punchline.",
+  "scope": "medium",
   "renderer": "dom",
   "canvas": "light",
   "authoring_skill": "tubematic-comic-panels",
@@ -44,6 +45,18 @@
     "payoff": "The winning move as the strongest panel: a shout balloon, a sound effect and a hit, then the pull back to the whole page.",
     "ending": "Hold the whole finished page to the last frame. No sign-off card after it."
   },
+  "custom_scene": {
+    "background": "#F4ECD6",
+    "ink": "#141414",
+    "accents": [
+      "#E0442A",
+      "#FFD616",
+      "#1696CD",
+      "#DE2C70"
+    ],
+    "font": "'Comic Neue', 'Comic Sans MS', 'Chalkboard SE', sans-serif",
+    "look": "Comic page on cream newsprint with thick (5-7 px) black ink borders and outlines, flat colour fills, halftone dot tone (Dots), speech balloons with tails, yellow caption boxes and burst-shaped Bangers sound effects with a hard offset ink shadow. Never gradients, photos, realistic people or smooth shading."
+  },
   "routing": {
     "best_for": [
       "a fight or a showdown between two sides told as action: a defender against an invader (an antibiotic against a superbug, a spam filter against a spammer, your password against a guessing attack)",
@@ -51,11 +64,11 @@
       "a short, punchy story with an invented hero, a villain and a twist, carried by dialogue lines and sound effects"
     ],
     "avoid_for": [
-      "a process with no fight in it, its parts passing work along station by station, or units being counted (Process Cast fits it)",
-      "a process or an attack walked through step by step by people or roles (Stick Explainer fits it)",
-      "a fraud, a scam, a heist or a money dilemma with the viewer inside it (Case File Story fits it)",
-      "a calm or warm story about an invented hero with nothing to fight (Illustrated fits it)",
-      "a list of named items, one idea each (Bean Explainer fits it)",
+      "a process with no fight in it, its parts passing work along station by station, or units being counted",
+      "a process or an attack walked through step by step by people or roles",
+      "a fraud, a scam, a heist or a money dilemma with the viewer inside it",
+      "a calm or warm story about an invented hero with nothing to fight",
+      "a list of named items, one idea each",
       "a real, named person, company or event",
       "serious, sombre or tragic topics, or violence against people"
     ],

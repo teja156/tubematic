@@ -496,7 +496,11 @@ preview, so the picker is a button that opens a listbox in a popover (`@base-ui/
   `/external-style-previews/`.
 - The preview window (`StylePreviewDialog`) plays the [preview loop](10-scene-authoring.md#style-previews)
   muted, with Prev and Next over every style and **Use this style** when the style can be picked.
-  With reduced motion on it shows the poster and the player's controls instead of playing.
+  With reduced motion on it shows the poster and the player's controls instead of playing. Under the
+  tagline it lists the style's kind and scope with their sentences (`data-testid="style-preview-what"`),
+  read from `kind_label`, `kind_note`, `scope_label` and `scope_note` of the style list
+  ([What a style is](10-scene-authoring.md#what-a-style-is)). A row with none (Auto, an insert
+  style, an older API) shows no list.
 - Keyboard: the button opens the list on Enter, Space or Down with the chosen row focused; Up, Down,
   Home and End move; typing jumps to a name; Enter or Space picks; Right opens the preview; Escape
   closes.
@@ -657,7 +661,10 @@ Effort:
   video leaves `TOPIC_PROPOSED`. The Topic panel is `keepMounted`, so a draft and the hold on
   **Approve Topic** survive a look at another tab.
 - The sidebar holds the actions for the video's status (including Delete), a **Published to**
-  section with a link to each live post, metadata (with the angle score under the topic's score),
+  section with a link to each live post, metadata (with the angle score under the topic's score, and
+  a **Frame judges** row, `data-testid="judge-verdict"`, that reads "Passed" or, for a video the
+  [frame judges](11-rendering-and-review.md#the-frame-judge) handed over, "Did not pass after 3
+  rounds" in amber; it is absent while `judge_verdict` is empty),
   the cost breakdown (`CostBreakdown.tsx`) and the AI review feedback.
 - Comments is a read-only thread. The only way to add a human comment is `ReviseDialog`, so every
   human comment comes with the status change that makes the agent read it.

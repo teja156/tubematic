@@ -48,7 +48,7 @@ def test_the_tools_accept_the_reasons_the_skills_give():
     server = (REPO / "mcp" / "server.py").read_text(encoding="utf-8")
     flat = _flat(server)
     assert "or that the domain's description asks for this formula" in flat
-    assert "that the domain's description asks for it when that is why it beat a higher-scoring fit" in flat
+    assert "that the domain's description asks for it when that is why it was picked" in flat
 
 
 def test_research_reads_it_as_scope_and_instructions():
@@ -71,10 +71,11 @@ def test_script_writing_reads_it_and_keeps_its_fixed_policy_above_it():
 def test_style_and_formula_routing_rule_out_and_follow_it():
     style = _flat(_skill("tubematic-style-routing"))
     assert "The domain's description rules it out" in style
-    # A request wins among clear fits only: forcing a style or formula onto a
-    # topic it does not fit is what the clear-fit threshold exists to stop.
-    assert "when the domain's description asks for one style" in style
-    assert "A style the description asks for that is not a clear fit is not picked" in style
+    # A request wins only for a style that can make the topic well: forcing a
+    # style or formula onto a topic it does not fit makes a worse video.
+    assert "When the domain's description asks for one style" in style
+    assert ("A style the description asks for that cannot make this topic (Step 2) or whose sketch is plainly "
+            "weak is not picked") in style
     formula = _flat(_skill("tubematic-formula-routing"))
     assert "`style_routing.domain.description`" in formula
     assert "The domain's description rules its structure out" in formula

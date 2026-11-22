@@ -59,6 +59,11 @@ Auto Pilot holds back in these cases:
 - A topic is set to Illustrated and no OpenAI key is stored, or a script cannot be spoken by its
   voice's model. The dashboard would refuse these approvals too. The video stays where it is with
   one comment explaining why, and Auto Pilot approves it once you fix the cause.
+- The video window shows **Frame judges** as "Did not pass after 3 rounds. Rendered for you to check: the open findings are in the comments." The judges looked at
+  the finished video three times and still found problems the agent could not fix, so Tubematic
+  rendered it for you to check ([Frame judges](13-visual-styles-and-mascots.md#frame-judges)). The
+  video stays at Video Ready with a comment that lists what is open. You approve it or request a
+  revision yourself.
 - The pipeline is paused. Nothing is approved and nothing is posted. You can still approve by hand.
 - The [in-progress limit](#the-in-progress-limit) is full.
 

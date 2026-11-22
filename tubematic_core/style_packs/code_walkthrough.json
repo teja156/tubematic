@@ -14,6 +14,7 @@
   "dimension": "2d",
   "preview": "code_walkthrough",
   "tagline": "A run of code cards: the code changes line by line as the narration reads it, ending on the fix and what it prints.",
+  "scope": "narrow",
   "renderer": "dom",
   "canvas": "dark",
   "authoring_skill": "tubematic-code-walkthrough",
@@ -46,6 +47,18 @@
     "payoff": "The last card's final version of the code, its changed lines highlighted, with the output pane showing what it prints now.",
     "ending": "Hold on the payoff card to the last frame. No closing card, logo, recap or sign-off after it."
   },
+  "custom_scene": {
+    "background": "#131512",
+    "ink": "#ECE7F5",
+    "accents": [
+      "#F15471",
+      "#6DAED8",
+      "#D02037",
+      "#FF8597"
+    ],
+    "font": "Barlow, 'Liberation Sans', Arial, sans-serif",
+    "look": "A code-editor card (#262034) on a flat near-black canvas, with line numbers, a monospace code body (JetBrains Mono), dimmed non-focus lines and a thin blue focus edge; red used for accents and squiggles. No pictures, people or gradients; hard cuts with a short fade. A light variant exists (canvas #F8FAFC) for light videos."
+  },
   "routing": {
     "best_for": [
       "a few snippets of source code read line by line the whole way through: what a line does, a bug in it, its fix",
@@ -53,12 +66,15 @@
       "two versions of the same code compared: before and after a change",
       "what a short snippet prints or the error it raises, when the narration is about the code itself"
     ],
+    "requires": [
+      "the subject is code that fits in a few short snippets"
+    ],
     "avoid_for": [
       "a topic where no line of code is read: an idea, a story or a real thing the viewer must see",
       "one or two code lines inside a video about something else (an insert in that video's own style shows them)",
       "a command typed at a shell and what it prints",
       "one string, password or hash transformed step by step",
-      "components passing requests or messages between each other (Stick Explainer acts it out)"
+      "components passing requests or messages between each other"
     ],
     "cannot_show": "any picture of a real thing, a person, a place or a diagram: only source code, a highlight, an error message and a few lines of output",
     "signals": [

@@ -296,7 +296,8 @@ acts on it.
 ### `GET /videos/<video_id>`
 
 The full row plus `comments[]` in chronological order. `gemini_feedback` is not clipped.
-`404 {"error": "Video not found"}`.
+`judge_verdict` is `passed`, `handed_over` or `''` ([the frame judges' verdict](03-database.md#videos)); the
+video window shows it as **Frame judges**. `404 {"error": "Video not found"}`.
 
 `script_segments`, `hook_alternatives` and `script_warnings` are returned as parsed JSON on every
 video route. The last two are `[]` for a video with no
@@ -896,7 +897,11 @@ or `null`), `needs` (`openai_key`, `gpu`), `mascot` (false when the style's vide
 a main style that takes inserts, `{host: false}` otherwise), `dimension` (`2d` or `3d`), `preview`
 (the stem of the style's [preview files](10-scene-authoring.md#style-previews)), `tagline`, and
 `available` with `unavailable_reason` for this install now: `needs an OpenAI key`, `needs a working
-GPU` or `GPU not tested yet`. `auto` has `null` for `dimension` and `preview`. The dashboard builds its
+GPU` or `GPU not tested yet`. A main style also has `kind` (`free`, `template` or `world`), `scope`
+(`narrow`, `medium` or `broad`) and a label and a sentence for each (`kind_label`, `kind_note`,
+`scope_label`, `scope_note`), which the style's preview window shows
+([What a style is](10-scene-authoring.md#what-a-style-is)). `kind` and `scope` are `null` on `auto`
+and on an insert style. `auto` has `null` for `dimension` and `preview`. The dashboard builds its
 style pickers from it. The write routes still refuse an unavailable style themselves.
 
 Installed [external styles](10-scene-authoring.md#external-styles) follow the built-in ones, sorted

@@ -346,6 +346,8 @@ def queued_video(tmp_path, monkeypatch):
     server._init_db()
     jobs_dir = tmp_path / "jobs"
     monkeypatch.setattr(server, "JOBS_DIR", jobs_dir)
+    # the frame judges, which submit_render asks after the look, have their own tests (test_frame_judge.py)
+    monkeypatch.setattr(server.frame_judge, "gate", lambda jobs_dir, video_id, scenes_dir: ("passed", []))
     d = jobs_dir / VID
     d.mkdir(parents=True)
     (d / "scene-config.json").write_text(json.dumps(PLAIN))
@@ -370,7 +372,7 @@ def test_submit_render_queues_after_a_look_and_refuses_again_after_a_rewrite(que
     (d / "scene-config.json").write_text(json.dumps(dict(PLAIN, fps=31)))
     assert server.submit_render(VID)["error"] == "preview_not_taken"
     fp._write_record(d / "preview", fp._content_hash(d / "scene-config.json", d / "timeline.json"), "unavailable", [10], "down")
-    assert server.submit_render(VID) == {"status": "queued", "video_id": VID, "sound": {"ok": False, "reason": "not mixed in tests"}}
+    assert server.submit_render(VID) == {"status": "queued", "video_id": VID, "judge": "passed", "sound": {"ok": False, "reason": "not mixed in tests"}}
 
 
 def test_a_cartoon_3d_video_is_not_asked_for_a_preview(queued_video):

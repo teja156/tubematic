@@ -49,7 +49,8 @@ def test_submit_render_success_advances_to_render_queued(job_db):
 
     result = server.submit_render("vid_ok")
 
-    assert result == {"status": "queued", "video_id": "vid_ok", "sound": {"ok": False, "reason": "not mixed in tests"}}
+    # no scene-config in this fixture, so there is nothing for the judges yet (validate_job reports that)
+    assert result == {"status": "queued", "video_id": "vid_ok", "judge": "", "sound": {"ok": False, "reason": "not mixed in tests"}}
     with server._conn() as con:
         row = con.execute("SELECT status FROM videos WHERE id = ?", ("vid_ok",)).fetchone()
     assert row["status"] == "RENDER_QUEUED"

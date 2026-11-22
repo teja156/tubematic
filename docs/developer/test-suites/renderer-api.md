@@ -696,6 +696,7 @@ checkpoint for the domains it covers.
 - The routes: a malformed document writes nothing, and an account outside the Socials allowlist is
   refused. An account already stored for a domain does not block a save after it leaves the
   allowlist, so Auto Pilot can always be switched off.
+- A `VIDEO_READY` video whose `judge_verdict` is `handed_over` is not approved and gets one comment saying why, while `passed` and unjudged videos are approved. A handed-over verdict on a script or topic checkpoint does not hold it.
 - [Approval](../14-publishing.md#approval): each checkpoint moves on with a comment. An unselected
   domain, a paused pipeline and an archived video are left alone. An approval the dashboard would
   refuse is not made, is commented on once, and is made once the cause is fixed.
