@@ -374,8 +374,8 @@ Covers the per-video Inserts setting and the HTTP side of insert scenes
   topic gives an insert style a person chose back to Auto (a person's main style is kept).
 - The review prompt names each insert's times, its transition frames included, with its style's
   insert review text, never a main style's; with no inserts it adds nothing.
-- A custom scene is named with its times and the note that its layout is intended, so the reviewer
-  reports only what breaks the main style's look.
+- A custom scene is named with its times and told to be intended, so the reviewer reports only
+  what breaks the main style's look.
 - `GET /visual-styles` marks insert styles and which styles host inserts.
 - A single video reports `insert_summary` (count, seconds, styles) from its scene config, and `null`
   before one is written.
