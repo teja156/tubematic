@@ -415,6 +415,17 @@ def test_the_page_opens_on_external_styles_with_a_tab_for_pre_built_ones(tmp_pat
     assert 'id="ext_good"' in _panel(page, "external") and 'id="ext_good"' not in _panel(page, "builtin")
 
 
+def test_the_tab_bar_never_overflows_down_into_a_scrollbar():
+    """The bar scrolls sideways on a narrow phone, which makes vertical overflow `auto` too. A tab
+    pushed 1px past it (the old `margin-bottom: -1px` underline overlap) drew a vertical scrollbar
+    on Windows (user, 2026-11-20)."""
+    css = gallery._PAGE_CSS
+    tabs = re.search(r"\.tabs \{([^}]*)\}", css).group(1)
+    tab = re.search(r"\.tab \{([^}]*)\}", css).group(1)
+    assert "overflow-x: auto" in tabs
+    assert "border-bottom" not in tabs and "margin-bottom: -" not in tab
+
+
 def test_the_pre_built_tab_lists_every_style_tubematic_ships(tmp_path):
     from tubematic_core import visual_styles as vs
     page, entries = _page(tmp_path, "ext_good")
@@ -442,13 +453,13 @@ def test_a_pre_built_card_says_what_the_style_needs_and_how_it_is_used(tmp_path)
         start = panel.index(f'<article class="style" id="{sid}"')
         return panel[start:panel.index("</article>", start)]
     assert "<dt>Renders on</dt><dd>GPU</dd>" in card("cartoon_3d")
-    assert "<dt>Renders on</dt><dd>CPU</dd>" in card("whiteboard")
-    assert "<dt>Used as</dt><dd>Whole video</dd>" in card("whiteboard")
-    assert "<dt>Used as</dt><dd>Scenes inside another style</dd>" in card("system_flow")
+    assert "<dt>Renders on</dt><dd>CPU</dd>" in card("stick")
+    assert "<dt>Used as</dt><dd>Whole video</dd>" in card("stick")
+    assert "<dt>Used as</dt><dd>Scenes inside another style</dd>" in card("code_scenes")
     assert "<dt>Needs</dt><dd>OpenAI key</dd>" in card("illustrated")
-    assert "<dt>Needs</dt>" not in card("whiteboard")
+    assert "<dt>Needs</dt>" not in card("stick")
     assert '<span class="ver">experimental</span>' in card("cartoon_3d")
-    assert '<span class="ver">' not in card("whiteboard")
+    assert '<span class="ver">' not in card("stick")
 
 
 def test_the_preview_modal_tells_each_kind_how_to_use_it(tmp_path):
@@ -465,7 +476,7 @@ def test_an_empty_gallery_still_shows_the_pre_built_styles(tmp_path):
     styles.mkdir()
     assert gallery.main(["build", str(styles), str(tmp_path / "site"), "--base-url", BASE]) == 0
     page = (tmp_path / "site" / "index.html").read_text()
-    assert "No styles yet" in _panel(page, "external") and 'id="whiteboard"' in _panel(page, "builtin")
+    assert "No styles yet" in _panel(page, "external") and 'id="stick"' in _panel(page, "builtin")
 
 
 def test_build_fails_when_a_pre_built_style_has_no_preview(tmp_path, monkeypatch, capsys):

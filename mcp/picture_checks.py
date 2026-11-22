@@ -33,13 +33,11 @@ import editorial_collage
 import storybook_reveal
 import paper_diorama
 import night_signal
+import code_walkthrough
 import flat_vector_science
 import isometric_infographic
 import storybook_atlas
-import system_flow
-import terminal_doc
 import under_the_hood
-import whiteboard
 from tubematic_core import formulas as tformulas
 
 # A first frame counts as showing something when a picture element starts by
@@ -58,18 +56,15 @@ ROLE_NAMES = {"turn": "turn", "reopen": "re-opening", "payoff": "payoff"}
 OPENING = "opening"
 
 MIXED = "scenes"
-_STYLES = (system_flow, whiteboard, bean_explainer, terminal_doc, storybook_atlas, under_the_hood,
+_STYLES = (bean_explainer, storybook_atlas, under_the_hood,
            case_file_story, paper_diorama, archive_engraving, editorial_collage, storybook_reveal,
-           night_signal, flat_vector_science, isometric_infographic)
+           night_signal, flat_vector_science, isometric_infographic, code_walkthrough)
 
 # What each style can do about a beat with nothing changing on screen, in its
 # own words. The pack's picture.turn says the same at length.
 _CHANGE_FIX = {
     MIXED: "start a new scene on its first word with a visibly different picture",
-    system_flow.STYLE_ID: "start a new board there, or a focus, packet or fault event on that word",
-    whiteboard.STYLE_ID: "glide to a new region there, or draw a doodle or arrow on that word",
     bean_explainer.STYLE_ID: "cut to a new shot there, or a pose, prop, act, impact or strike on that word",
-    terminal_doc.STYLE_ID: "start a new beat there, or a push, bracket, wall or new string on that word",
     storybook_atlas.STYLE_ID: "start a new chapter there, or move the guide, bring a person or prop "
                               "in, or open a plate on that word",
     under_the_hood.STYLE_ID: "start a new plate there, or an outline, arcs, stat or chart on that word",
@@ -84,6 +79,8 @@ _CHANGE_FIX = {
                            "connector, bubble, mark or step on that word",
     flat_vector_science.STYLE_ID: "start a new shot there, or bring in a prop, a pill word, a rule, a rung, a "
                                   "level, a layer or a stage on that word",
+    code_walkthrough.STYLE_ID: "cut to a new card there, or move the highlight, open the error or morph the code on "
+                               "that word",
     isometric_infographic.STYLE_ID: "start a new board there, or glide the camera, drop a building in, draw a route, "
                                     "send a mover, build a pin, lift, cut away or explode on that word",
 }
@@ -91,7 +88,6 @@ _CHANGE_FIX = {
 # Event types that change too little of the frame to count as a visible
 # change: a text pill, a small mark, a label, a footnote, a corner pose.
 _SUBTLE = {
-    system_flow.STYLE_ID: {"chip"},
     bean_explainer.STYLE_ID: {"label", "mark"},
     storybook_atlas.STYLE_ID: {"tag"},
     under_the_hood.STYLE_ID: {"footnote", "pose"},
@@ -99,7 +95,6 @@ _SUBTLE = {
     archive_engraving.STYLE_ID: {"underline", "timeline"},
     editorial_collage.STYLE_ID: {"underline", "highlight"},
 }
-_WHITEBOARD_PICTURES = ("doodle", "arrow")
 
 _TAG = re.compile(r"<[^>]+>|\[[^\]]*\]")
 
@@ -186,25 +181,7 @@ def _first_frame_problem(style: str, config: dict) -> str | None:
     if style in character_styles.BY_ID:
         mod = character_styles.BY_ID[style]
         return mod.first_frame_problem(_props(config, mod))
-    if style == system_flow.STYLE_ID:
-        boards = _list(_props(config, system_flow), "boards")
-        events = _list(boards[0], "events") if boards else []
-        within = system_flow.TIMING["openWithin"]  # the renderer draws these half grown on frame 0
-        if not any(e.get("type") == "node" and _int(e.get("at")) and e["at"] <= within for e in events):
-            return ("board 1 has no node on screen until after frame "
-                    f"{within}, so the video opens on the headline alone. Add a node event at frame 0 "
-                    "for the component the first sentence names")
-    elif style == whiteboard.STYLE_ID:
-        regions = _list(_props(config, whiteboard), "regions")
-        items = sorted(_list(regions[0], "items"), key=lambda it: it.get("at") if _int(it.get("at")) else 1e9) \
-            if regions else []
-        first = items[0] if items else {}
-        # An arrow joins two earlier items, so it can never be the first.
-        if not (first.get("kind") == "doodle" and first.get("at") == 0):
-            return ("region 1's first item is not a doodle at frame 0, so the video opens on "
-                    "a blank board or on words alone. Make the first item a doodle of the "
-                    "first sentence's subject at frame 0")
-    elif style == bean_explainer.STYLE_ID:
+    if style == bean_explainer.STYLE_ID:
         shots = _list(_props(config, bean_explainer), "shots")
         events = _list(shots[0], "events") if shots else []
         if not any(e.get("type") in ("pose", "prop") and _int(e.get("frame")) and e["frame"] <= early
@@ -212,12 +189,6 @@ def _first_frame_problem(style: str, config: dict) -> str | None:
             return ("the first shot has no pose or prop until after frame "
                     f"{early}, so the video opens on an empty field. Pose the bean on the first word "
                     "and bring in the first sentence's subject as a prop at frame 0")
-    elif style == terminal_doc.STYLE_ID:
-        beats = _list(_props(config, terminal_doc), "beats")
-        events = _list(beats[0], "events") if beats else []
-        if not any(_int(e.get("at")) and e["at"] <= early for e in events):
-            return (f"beat 1 has nothing on stage until after frame {early}, so the video opens on an "
-                    "empty screen. Start the string or number the first sentence names at frame 0")
     elif style == storybook_atlas.STYLE_ID:
         chapters = _list(_props(config, storybook_atlas), "chapters")
         events = _list(chapters[0], "events") if chapters else []
@@ -266,6 +237,8 @@ def _first_frame_problem(style: str, config: dict) -> str | None:
             return (f"shot 1 has no subject on screen until after frame {early}, so the video opens on an empty "
                     "backdrop. Leave `at` out of the first sentence's subject so it is there from frame 0")
         # a ladder, zoom, descent or stages shot shows its first picture from its start (stage.ts::pictureAts)
+    elif style == code_walkthrough.STYLE_ID:
+        return code_walkthrough.first_frame_problem(_props(config, code_walkthrough))
     elif style == under_the_hood.STYLE_ID:
         plates = _list(_props(config, under_the_hood), "plates")
         if not plates or not plates[0].get("image"):
@@ -308,36 +281,12 @@ def _change_frames(style: str, config: dict) -> list[int]:
         mod = character_styles.BY_ID[style]
         return _ints(mod.change_frames(_props(config, mod)))
     subtle = _SUBTLE.get(style, set())
-    if style == system_flow.STYLE_ID:
-        boards = _list(_props(config, system_flow), "boards")
-        return _ints([b.get("startFrame") for b in boards]
-                     + [e.get("at") for b in boards for e in _list(b, "events")
-                        if e.get("type") not in subtle])
-    if style == whiteboard.STYLE_ID:
-        wb = _props(config, whiteboard)
-        regions = _list(wb, "regions")
-        frames = [r.get("startFrame") for r in regions] + [wb.get("recapFrame")]
-        # A doodle or an arrow counts from its word (`at`, which the validator
-        # lets sit TIMING["snap"] frames after it) and from the frame the marker
-        # starts it, TIMING["lag"] later.
-        frames += [it.get("at") for r in regions for it in _list(r, "items")
-                   if it.get("kind") in _WHITEBOARD_PICTURES]
-        try:
-            frames += [s["start"] for s in whiteboard.schedule(regions, wb.get("recapFrame"))
-                       if s["item"].get("kind") in _WHITEBOARD_PICTURES]
-        except (AttributeError, KeyError, TypeError):
-            pass
-        return _ints(frames)
     if style == bean_explainer.STYLE_ID:
         bean = _props(config, bean_explainer)
         shots = _list(bean, "shots")
         return _ints([s.get("start") for s in shots] + [s.get("start") for s in _list(bean, "sections")]
                      + [e.get("frame") for s in shots for e in _list(s, "events")
                         if e.get("type") not in subtle])
-    if style == terminal_doc.STYLE_ID:
-        beats = _list(_props(config, terminal_doc), "beats")
-        return _ints([b.get("start") for b in beats]
-                     + [e.get("at") for b in beats for e in _list(b, "events")])
     if style == storybook_atlas.STYLE_ID:
         chapters = _list(_props(config, storybook_atlas), "chapters")
         return _ints([c.get("start") for c in chapters]
@@ -399,6 +348,8 @@ def _change_frames(style: str, config: dict) -> list[int]:
             except (KeyError, TypeError):
                 frames.append(shot.get("start"))
         return _ints(frames)
+    if style == code_walkthrough.STYLE_ID:
+        return _ints(code_walkthrough.event_frames(config))
     if style == night_signal.STYLE_ID:
         frames = []
         for scene in _list(_props(config, night_signal), "scenes"):

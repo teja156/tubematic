@@ -32,11 +32,11 @@
   "routing": {
     "best_for": [
       "real, specific things the viewer came to see as full-frame pictures: products, buildings, artworks, machines, named people and places",
-      "a real event, accident or failure and its cause, shown with the real machine, place or company; a diagram of the cause becomes a System Flow insert"
+      "a real event, accident or failure and its cause, shown with the real machine, place or company"
     ],
     "avoid_for": [
       "topics whose beats are generic roles acted out by people",
-      "a mechanism, process or flow that diagrams carry (a richer style carries it, with System Flow inserts)",
+      "a mechanism, process or flow that diagrams carry (a richer style carries it)",
       "an abstract idea with nothing real to photograph"
     ],
     "cannot_show": "drawn figures acting out a step: it draws no figures, and people appear only in photographs",

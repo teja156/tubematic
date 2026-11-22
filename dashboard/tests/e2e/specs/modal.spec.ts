@@ -380,7 +380,7 @@ test.describe("VideoModal", () => {
         input: [
           "import sqlite3",
           "con = sqlite3.connect('/data/tubematic.db')",
-          "con.execute(\"UPDATE videos SET visual_style = 'system_flow', style_pick = 'system_flow', "
+          "con.execute(\"UPDATE videos SET visual_style = 'bean_explainer', style_pick = 'bean_explainer', "
             + "style_runner_up = 'stick', style_reason = 'A request path through a system.' "
             + `WHERE id = '${video.id}'\")`,
           "con.commit()",
@@ -395,14 +395,14 @@ test.describe("VideoModal", () => {
     await card.click();
     const modal = page.getByTestId("video-modal");
     await expect(modal.getByTestId("style-pick-reason")).toContainText("A request path through a system.");
-    await expect(modal.getByText("Auto — System Flow")).toBeVisible();
+    await expect(modal.getByText("Auto — Bean Explainer")).toBeVisible();
 
     page.once("dialog", (d) => d.accept());
     await modal.getByRole("button", { name: /^Switch to / }).click();
     await expect.poll(async () => (await getVideo(video.id)).status, { timeout: 10_000 }).toBe("TOPIC_APPROVED");
     const after = await getVideo(video.id) as unknown as Record<string, unknown>;
     expect(after.visual_style).toBe("stick");
-    expect(after.style_runner_up).toBe("system_flow");
+    expect(after.style_runner_up).toBe("bean_explainer");
   });
 
   // The script formula (TMDEV-213). Only the agent's choose_script_formula
@@ -433,7 +433,7 @@ test.describe("VideoModal", () => {
     const video = await createVideo({ topic: `[${uid}] Switch formula` });
     await patchVideo(video.id, { status: "SCRIPT_READY", script: "# Hello world" });
     seedFormula(video.id,
-      "visual_style = 'system_flow', formula_pick = 'follow-the-flow', formula_runner_up = 'scene-story', "
+      "visual_style = 'stick', formula_pick = 'follow-the-flow', formula_runner_up = 'scene-story', "
         + "formula_reason = 'A request moves through fixed stages.', formula_id = 'follow-the-flow', "
         // What the watch figures said about the pick; the switch clears it.
         // The JSON goes in as a bound parameter: its quotes would end the
@@ -467,7 +467,7 @@ test.describe("VideoModal", () => {
     const video = await createVideo({ topic: `[${uid}] Switch opening` });
     await patchVideo(video.id, { status: "SCRIPT_READY", script: "You renamed one file. It stops." });
     seedFormula(video.id,
-      "visual_style = 'system_flow', formula_id = 'broken-expectation', "
+      "visual_style = 'stick', formula_id = 'broken-expectation', "
         + "formula_pick = 'broken-expectation', hook_type = 'problem', hook_alternatives = ?",
       "(json.dumps(hooks),)");
 

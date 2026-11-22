@@ -58,8 +58,8 @@ describe("parseInsertStyles", () => {
   });
 
   it("reads the stored JSON list, or a list already parsed", () => {
-    expect(parseInsertStyles('["system_flow","terminal_doc"]')).toEqual(["system_flow", "terminal_doc"]);
-    expect(parseInsertStyles(["system_flow"])).toEqual(["system_flow"]);
+    expect(parseInsertStyles('["code_scenes","format_packs"]')).toEqual(["code_scenes", "format_packs"]);
+    expect(parseInsertStyles(["code_scenes"])).toEqual(["code_scenes"]);
   });
 
   it("reads text that is not a list as undecided", () => {
@@ -70,7 +70,7 @@ describe("parseInsertStyles", () => {
 
 describe("insertsRowText", () => {
   it("says None was chosen, whatever the agent decided", () => {
-    expect(insertsRowText(video({ insert_mode: "none", insert_styles: '["system_flow"]' }), PACK_STYLES))
+    expect(insertsRowText(video({ insert_mode: "none", insert_styles: '["code_scenes"]' }), PACK_STYLES))
       .toBe("None (turned off for this video)");
   });
 
@@ -91,16 +91,16 @@ describe("insertsRowText", () => {
   });
 
   it("names the insert styles, and what the scene config holds of them", () => {
-    expect(insertsRowText(video({ insert_styles: '["system_flow","terminal_doc"]' }), PACK_STYLES))
-      .toBe("System Flow, Terminal Doc");
-    expect(insertsRowText(video({ insert_styles: '["system_flow"]',
-                                  insert_summary: { count: 2, seconds: 12.6, styles: ["system_flow"] } }), PACK_STYLES))
-      .toBe("System Flow · 2 inserts, 13 s");
-    expect(insertsRowText(video({ insert_styles: '["system_flow"]',
-                                  insert_summary: { count: 1, seconds: 7, styles: ["system_flow"] } }), PACK_STYLES))
-      .toBe("System Flow · 1 insert, 7 s");
-    expect(insertsRowText(video({ insert_styles: '["system_flow"]',
+    expect(insertsRowText(video({ insert_styles: '["code_scenes","format_packs"]' }), PACK_STYLES))
+      .toBe("Code Scenes, Format Packs");
+    expect(insertsRowText(video({ insert_styles: '["code_scenes"]',
+                                  insert_summary: { count: 2, seconds: 12.6, styles: ["code_scenes"] } }), PACK_STYLES))
+      .toBe("Code Scenes · 2 inserts, 13 s");
+    expect(insertsRowText(video({ insert_styles: '["code_scenes"]',
+                                  insert_summary: { count: 1, seconds: 7, styles: ["code_scenes"] } }), PACK_STYLES))
+      .toBe("Code Scenes · 1 insert, 7 s");
+    expect(insertsRowText(video({ insert_styles: '["code_scenes"]',
                                   insert_summary: { count: 0, seconds: 0, styles: [] } }), PACK_STYLES))
-      .toBe("System Flow");
+      .toBe("Code Scenes");
   });
 });

@@ -88,7 +88,7 @@ restart.
 
 ---
 
-## The 65 tools
+## The 63 tools
 
 A tool that refuses a call returns `{"error": …}`. Four tools call a paid provider: `generate_voice`
 (ElevenLabs), `generate_image` and `generate_character` (OpenAI) and `mine_youtube_topics`
@@ -137,7 +137,6 @@ A tool that refuses a call returns `{"error": …}`. Four tools call a paid prov
 | [`generate_character`](#generate_character) | Generate a transparent character cut-out |
 | [`treat_image`](#treat_image) | Bake a style's look into a generated still, as a new PNG |
 | [`read_image`](#read_image) | Return a stored image as a picture |
-| [`preview_doodles`](#preview_doodles) | Draw a Whiteboard video's own doodles as a picture |
 
 ### Code tool
 
@@ -158,7 +157,6 @@ A tool that refuses a call returns `{"error": …}`. Four tools call a paid prov
 | [`render_paper_props`](#render_paper_props) | Render a Paper Diorama video's own props as a picture |
 | [`render_style_props`](#render_style_props) | Render a Puppet History, Mid-century How-To, Comic Panels or Process Cast video's own props as a picture |
 | [`render_style_parts`](#render_style_parts) | Render a Night Signal, Flat Vector Science or Isometric Infographic video's own parts as a picture |
-| [`preview_terminal_moves`](#preview_terminal_moves) | Render a Terminal Doc video's own moves as a picture |
 | [`write_scene_config`](#write_scene_config) | Validate and write `scene-config.json` |
 | [`preview_frames`](#preview_frames) | Render chosen frames of the composed scene as pictures |
 | [`get_scene_config`](#get_scene_config) | Read `scene-config.json` |
@@ -458,7 +456,7 @@ Fields writable only at `TOPIC_PROPOSED`:
 - A new `mascot_id` must exist, be approved and not archived, and some renderer's GPU test must
   have passed (the not-tested case has its own message). `""` clears it, and echoing the stored
   mascot is not refused. A mascot is refused on a `cartoon_3d`, `under_the_hood`, `case_file_story`, `paper_diorama`, `archive_engraving`, `editorial_collage`, `storybook_reveal`, `puppet_history`, `midcentury_howto`, `comic_panels`, `process_cast`, `flat_vector_science`,
-  `isometric_infographic` or `night_signal` video
+  `isometric_infographic`, `night_signal` or `code_walkthrough` video
   (`visual_styles.py::NO_MASCOT_STYLES`), and a switch to one of those styles clears the stored one.
 - A `visual_style` different from the stored one clears the record of a style `auto` picked
   (`style_pick`, `style_runner_up`, `style_reason`) and the renderer and canvas recorded for the old
@@ -528,14 +526,13 @@ once, at `TOPIC_APPROVED`, after the main style is decided (by a person or by `a
 formula and the script. The tubematic-insert-routing skill calls it
 ([Main styles and inserts](10-scene-authoring.md#main-styles-and-inserts)).
 
-- `inserts` is a list of insert style ids from `insert_routing.candidates`, at most
+- `inserts` is a list of insert style ids from `insert_routing.candidates` (the insert styles the main style hosts: Code Walkthrough leaves out `code_scenes`, its pack's `inserts.exclude`), at most
   `insert_routing.max_styles` (`inserts.MAX_STYLES_PER_VIDEO`), or `[]` when no insert helps. It is
   stored as JSON in `videos.insert_styles`.
 - `reason` is one sentence of at most 300 characters, shown on the dashboard.
 
 It refuses a video not at `TOPIC_APPROVED`, a main style not decided yet, an Inserts setting of
-None, a main style that takes no inserts (Cartoon 3D, a 3D world on `auto`, a whole System Flow or
-Terminal Doc video made before they became insert styles), an insert style the install cannot make,
+None, a main style that takes no inserts (Cartoon 3D, a 3D world on `auto`), an insert style the main style excludes, an insert style the install cannot make,
 and a second decision. The `UPDATE` repeats the row conditions. A new main style (a switch to the
 runner-up, a return to the topic) clears the choice, so it is made again for the new style.
 
@@ -748,7 +745,7 @@ cropped hard to fit the frame. The Under the Hood skill asks for `1:1`, because 
 at their own shape in a band narrower than the frame.
 
 A video whose style draws every picture in code (its pack's `routing.images` is 0, as for Paper
-Diorama, Whiteboard or Bean Explainer) is refused before any request (`server.py::_image_plan`).
+Diorama or Bean Explainer) is refused before any request (`server.py::_image_plan`).
 
 A style built on generated stills has a `pictures` block in its pack, and that block drives three
 things here (`visual_styles.py::_check_pictures` checks its shape):
@@ -819,8 +816,7 @@ frame in software GL. The tool takes the scene-work claim, as it writes into the
 `grid`, it overlays a labelled grid in normalised `[u, v]` coordinates (0 to 1 across and down the
 image), so the agent can read off an anchor point for an overlay. The grid is drawn on a copy in
 memory. `preview_frames`, `cartoon_still`, `cartoon_read_still`, `render_mascot_sheets`, `render_bean_props`,
-`preview_doodles`, `render_storybook_props`, `render_paper_props`, `render_style_props`, `render_style_parts` and
-`preview_terminal_moves` also
+`render_storybook_props`, `render_paper_props`, `render_style_props` and `render_style_parts` also
 return pictures.
 
 ### `run_code`
@@ -885,18 +881,6 @@ in its place is no record. On the CPU fallback a call costs
 about 6 CPU seconds to bundle the project and about 1 more per frame; the stills server keeps the
 bundle, so it costs the frames alone.
 
-### `preview_doodles`
-
-`preview_doodles(doodles)` takes the doodles a Whiteboard video defines for itself (`{name:
-strokes}`, the format of `props.whiteboard.doodles`), checks each one with the per-doodle rules
-`write_scene_config` applies (`whiteboard.check_doodles`), and returns the names and a picture: each
-doodle in a labelled cell over a faint 0-100 grid, beside the shipped `coin` and `car` in grey for
-scale. It needs no video and writes nothing. `mcp/doodle_preview.py` draws the sheet with Pillow
-from the same expanded geometry the renderer uses, without the hand wobble, so a call takes
-milliseconds. It exists because no check can tell whether a drawing reads as the object it is meant
-to be ([Whiteboard](10-scene-authoring.md#whiteboard)). The board-level rules (every defined doodle drawn by an item,
-every item's doodle defined) apply only at `write_scene_config`.
-
 ---
 
 ## Scene files
@@ -924,8 +908,7 @@ while it renders.
 returns. `source="installed"` reads the installed library. An installed name may also be a path
 inside an installed scene's folder, up to three parts (`beanExplainer/props/lifeProps`,
 `storybookAtlas/props/things`), which is how a Bean Explainer, Storybook Atlas or Flat Vector Science agent (`flatVector/props`) reads the
-library props it models its own on, and a Terminal Doc agent reads the kit its moves are built
-from (`terminalDoc/kit`). The path must match
+library props it models its own on. The path must match
 `_INSTALLED_NESTED` and resolve inside the installed library.
 
 A Cartoon 3D module is named bare with its `video_id` (`sets/street.ts`) or composed as
@@ -1014,19 +997,6 @@ as `render_bean_props`: `bean_preview.py::render_preview` with `script=STYLE_PAR
 `renderer/remotion/style-tools/render-parts.mjs` on software GL, under the same lock and timeouts, and
 a killed preview leaves its folder in `style-tools/.tmp/`.
 
-### `preview_terminal_moves`
-
-`preview_terminal_moves(video_id)` renders the moves a Terminal Doc video's agent wrote for it (the
-config's `customMoves`, so `write_scene_config` comes first) and returns the picture after a JSON
-block. Each move is drawn at four moments, from its first frame to its last, cropped to the slot box
-it draws in and outlined in red, with the text the config gives it, on the video's skin
-([Terminal Doc](10-scene-authoring.md#terminal-doc)). A move draws from the frame it is given, never
-from `useCurrentFrame`, which is what lets one still show four moments of it.
-
-`mcp/terminal_preview.py::render_preview` runs `renderer/remotion/terminal-tools/render-moves.mjs`
-the way [`render_bean_props`](#render_bean_props) runs its script: software GL, a bundle entry per
-call that imports only this video's move files, the same `_heavy_checks_lock` and the same timeouts.
-
 ### `list_scene_files`
 
 `list_scene_files(source="all", video_id="")` lists generated and installed scenes. `video_id`
@@ -1064,16 +1034,6 @@ It checks:
   `props[props_key]` must match the package's `schema.json`, and the errors name the path that
   fails. The pack's caption settings fill every `subtitles` key the config leaves out, and inserts
   are refused with the pack's message. `mcp/external_style.py` holds the checks.
-- A `system_flow` video holds the one installed `SystemFlow` scene, and its diagram passes
-  `mcp/system_flow.py` (boards on word starts, node and row limits, label lengths, icons, an acyclic
-  connected graph, events in a drawable order, no still stretch over 3.5 seconds). No other style may
-  use `SystemFlow`. Its `subtitles` are filled from the style pack when the config has none. The
-  rules are in [System Flow](10-scene-authoring.md#system-flow).
-- A `whiteboard` video holds the one installed `Whiteboard` scene, and its board passes
-  `mcp/whiteboard.py` (regions and items on word starts, slots and fit, doodle names, arrows that
-  cross nothing, a marker that can keep up, no still stretch over 3.5 seconds, a recap long enough
-  for every region's number and at most 8 seconds). No other style may use `Whiteboard`. Its `subtitles` are filled from the style pack when
-  the config has none. The rules are in [Whiteboard](10-scene-authoring.md#whiteboard).
 - A `bean_explainer` video holds the one installed `BeanExplainer` scene, and its sections and shots
   pass `mcp/bean_explainer.py` (cuts and poses on word starts, the prop library, the video's own
   props and their files, the other catalogues, a layout with no label over a prop or a bean, labels that do not repeat the narration,
@@ -1086,12 +1046,6 @@ It checks:
   seconds). No other style may use `StorybookAtlas`. The style pack's caption settings fill every
   `subtitles` key the config leaves out. The rules are in
   [Storybook Atlas](10-scene-authoring.md#storybook-atlas).
-- A `terminal_doc` video holds the one installed `TerminalDoc` scene, and its beats and moves pass
-  `mcp/terminal_doc.py` (cuts on word starts, one element per slot, at most 4 on screen, strings that
-  fit, moves in a playable order and finished before the cut, stage text that does not repeat the
-  narration, the video's own moves and their files, no still stretch over 3 seconds). No other style
-  may use `TerminalDoc`. The style pack's caption settings, in the skin's colours, fill every
-  `subtitles` key the config leaves out. The rules are in [Terminal Doc](10-scene-authoring.md#terminal-doc).
 - `inserts`, when the config has them or the script marks a segment, pass `mcp/inserts.py::check`
   and each insert style's own `check_insert`; `CodeScenes` and `FormatPacks` are never one of the
   `scenes`. The rules are in [Main styles and inserts](10-scene-authoring.md#main-styles-and-inserts).
@@ -1181,9 +1135,16 @@ It checks:
   seconds). No other style may use `IsometricInfographic`. The style pack's caption settings, with the
   `card` background, fill every `subtitles` key the config leaves out. The rules are in
   [Isometric Infographic](10-scene-authoring.md#isometric-infographic).
+- A `code_walkthrough` video holds the one installed `CodeScenes` scene, and its cards pass
+  `mcp/code_walkthrough.py` (card 1 at frame 0 with its code on screen, later cards on word starts and
+  outside insert windows, each card passing the Code Scenes insert checks, no still stretch over 5
+  seconds, a last step with a highlight and an output pane, and the last output pane of each card run in
+  the code sandbox, at most 6 runs). `CodeScenes` is refused as a scene in any other style. The style
+  pack's caption settings fill every `subtitles` key the config leaves out. The rules are in
+  [Code Walkthrough](10-scene-authoring.md#code-walkthrough).
 - `subtitles.emphasis`, on any style, names word indexes the narration has, at most one word in 5.
   `subtitles.look` is `plain`, `selection` or `fill`. `subtitles.background` is one of `pill`, `shadow`,
-  `outline`, `label`, `none`, `log` and `card` (`SUBTITLE_BACKGROUNDS`), and `subtitles.letterSpacing` is
+  `outline`, `label`, `none`, `chip` and `card` (`SUBTITLE_BACKGROUNDS`), and `subtitles.letterSpacing` is
   from -0.05 to 0.3 em.
 
 It records two things in the same transaction as the rename of the staged file into place:
@@ -1287,11 +1248,10 @@ tool confirms or removes an install: the person does both on the dashboard.
    the agent may have redrawn it since (`server.py::_bean_custom_prop_errors`,
    `server.py::_storybook_custom_prop_errors`, `server.py::_character_custom_prop_errors`,
    `server.py::_fv_custom_prop_errors`).
-10. A Terminal Doc video's own moves, the same way (`server.py::_td_custom_move_errors`).
-11. Mascot cues, for a video that has a mascot: the scene-config carries a non-empty `mascot` list.
+10. Mascot cues, for a video that has a mascot: the scene-config carries a non-empty `mascot` list.
    `write_scene_config` already checked the cues (see
    [the `mascot` key](10-scene-authoring.md#mascots)).
-12. A typecheck of this video's scenes passes: `npx tsc --noEmit -p` with a temporary config that
+11. A typecheck of this video's scenes passes: `npx tsc --noEmit -p` with a temporary config that
     extends `tsconfig.json` and includes the video's own `generated/<video_id>/` directory and any
     other generated file its config names. `tsc` follows their imports, so the installed components
     and kits they use are checked too. Other videos' scenes are not: the generated tree holds every
@@ -1301,19 +1261,19 @@ tool confirms or removes an install: the person does both on the dashboard.
     `npx` runs `tsc` as a child of its own, and the error asks the agent to call again. The first
     20 lines of a failure are reported. The check is skipped if `npx` is unavailable or the video
     has no generated scenes.
-13. The [text-layout audit](11-rendering-and-review.md#the-text-layout-audit), which is advisory.
+12. The [text-layout audit](11-rendering-and-review.md#the-text-layout-audit), which is advisory.
     It runs when the checks above found no errors, the `text_layout_audit_enabled` setting is on
     and the video is not Cartoon 3D (a painted canvas has no text rects to measure). Its findings
     go to `warnings`. For a mascot video it also
     reports measured text that may sit under the mascot's box at a sampled frame (the box is the
     engine's whole canvas, emote headroom included). For a mixed-scenes video it also measures the
     pictures on frames 0 and 6.
-14. The [picture checks](10-scene-authoring.md#picture-warnings), which are advisory and read the
+13. The [picture checks](10-scene-authoring.md#picture-warnings), which are advisory and read the
     scene-config and the timeline only: a data-driven style's opening with no subject, and a turn,
     re-opening or payoff with nothing new on screen near its first word. Their findings go to
     `warnings` after the audit's, whether or not the audit ran.
 
-Checks 12 and 13 each start a Node process (`tsc`, or a webpack bundle and a browser), and several
+Checks 11 and 12 each start a Node process (`tsc`, or a webpack bundle and a browser), and several
 agent sessions can validate at once. The MCP server runs them for one `validate_job` call at a time
 (`_heavy_checks_lock`). A call that waits longer than 300 seconds (`HEAVY_CHECK_WAIT_SECS`) for the
 others returns an error that says nothing is wrong with the video and asks for another call.

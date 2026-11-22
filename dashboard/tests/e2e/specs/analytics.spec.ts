@@ -61,9 +61,9 @@ async function withWatchTime(page: import("@playwright/test").Page) {
       social_account_id: "spc_yt", platform: "youtube", videos: 60, min_group: 20,
       dimensions: [
         { id: "visual_style", label: "Visual style", groups: [
-          watchGroup("system_flow", "System Flow", 34),
+          watchGroup("stick", "Stick Explainer", 34),
           watchGroup("long", "A visual style whose label is much longer than the others", 20, 7),
-          watchGroup("whiteboard", "Whiteboard", 6),
+          watchGroup("bean_explainer", "Bean Explainer", 6),
         ] },
         { id: "script_profile", label: "Script profile", groups: [watchGroup("", "No profile", 60)] },
         { id: "domain", label: "Domain", groups: [watchGroup("git", "Git", 60)] },
@@ -107,9 +107,9 @@ test.describe("Analytics", () => {
       }
 
       await page.getByTestId("tab-watch").click();
-      await expect(page.getByTestId("watch-group-system_flow")).toBeVisible();
-      await expect(page.getByTestId("watch-small-whiteboard")).toHaveText("TOO FEW");
-      await expect(page.getByTestId("watch-small-system_flow")).toHaveCount(0);
+      await expect(page.getByTestId("watch-group-stick")).toBeVisible();
+      await expect(page.getByTestId("watch-small-bean_explainer")).toHaveText("TOO FEW");
+      await expect(page.getByTestId("watch-small-stick")).toHaveCount(0);
       // A figure only some of the group's videos report says how many.
       await expect(page.getByTestId("watch-watched_pct-long")).toContainText("(7 of 20, too few)");
       expect(await pageScrollsSideways(page)).toBe(false);

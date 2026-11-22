@@ -27,9 +27,9 @@
  *
  * Measured in CPU-seconds per frame over the whole skill example (1,218
  * frames, rendered from a prebuilt bundle with software GL, concurrency 2):
- * 0.47 here, 0.23 for System Flow's example on the same day by the same
+ * 0.47 here, 0.23 for a plain DOM style's example on the same day by the same
  * method (2.1x). Nearly all of it is the plate's slow push, a new picture on
- * every frame; a beat with no plate costs about what System Flow does.
+ * every frame; a beat with no plate costs about what a plain DOM style does.
  */
 import React, { useEffect, useState } from "react";
 import { AbsoluteFill, cancelRender, continueRender, delayRender, useCurrentFrame, useVideoConfig } from "remotion";
@@ -510,7 +510,7 @@ export default function ArchiveEngraving({ archive }: ArchiveEngravingProps) {
   return (
     <AbsoluteFill style={{ background: COLORS.parchment, overflow: "hidden" }}>
       {/* under the page, never over it: a full-frame canvas over changing content is blended again on every
-          frame, which measured about two thirds of a System Flow frame on its own */}
+          frame, which measured about two thirds of a plain DOM frame on its own */}
       <PaperFinish grain={0.45} vignette={1} edge={COLORS.edge} seed={1947} />
       <div style={{ position: "absolute", left: 34, top: 34, right: 34, bottom: 34, border: `1.5px solid ${COLORS.rule}` }} />
       <div style={{ position: "absolute", left: 44, top: 44, right: 44, bottom: 44, border: `0.75px solid ${COLORS.rule}` }} />

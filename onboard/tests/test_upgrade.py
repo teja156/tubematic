@@ -594,6 +594,71 @@ def test_the_inserts_migration_constant_names_the_real_migration(upgrade):
     assert names[upgrade.INSERTS_MIGRATION] == "inserts"
 
 
+# ── System Flow, Terminal Doc and Whiteboard are removed (TMDEV-262) ───────
+
+def _before_retired_styles(upgrade, env, *videos):
+    con = sqlite3.connect(env.db_path)
+    con.execute("DELETE FROM schema_migrations WHERE version >= ?", (upgrade.RETIRED_STYLES_MIGRATION,))
+    for vid, status, style, voiced in videos:
+        con.execute("INSERT INTO videos (id, topic, status, visual_style, voice_file_path, created_at, "
+                    "updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                    (vid, f"topic {vid}", status, style, "/jobs/a.mp3" if voiced else "", NOW, NOW))
+    con.commit()
+    con.close()
+
+
+def test_a_voiced_video_in_a_removed_style_refuses_the_upgrade(upgrade, env):
+    """Migration 0032 would send it back for a new script, and voicing that is
+    charged again: the person decides first."""
+    _before_retired_styles(upgrade, env, ("wb", "VIDEO_READY", "whiteboard", True))
+    code, order, rep = _run(upgrade, env)
+    assert code == 1
+    assert order == []
+    text = rep.text()
+    assert "topic wb (VIDEO_READY, Whiteboard)" in text and "--force" in text and "charged" in text
+
+
+def test_force_sends_them_back_after_saying_what_it_costs(upgrade, env):
+    _before_retired_styles(upgrade, env, ("wb", "VOICE_READY", "whiteboard", True))
+    code, order, rep = _run(upgrade, env, force=True)
+    assert code == 0
+    assert "--force" in rep.text() and "charged again by ElevenLabs" in rep.text()
+    assert _index(order, "docker compose stop") < _index(order, "docker compose up -d")
+
+
+def test_unvoiced_and_finished_videos_in_a_removed_style_do_not_refuse(upgrade, env):
+    """An unvoiced one only goes back to Auto (nothing paid is lost); a
+    published one is history."""
+    _before_retired_styles(upgrade, env, ("wb_script", "SCRIPT_READY", "whiteboard", False),
+                           ("wb_pub", "PUBLISHED", "whiteboard", True))
+    code, _, _ = _run(upgrade, env)
+    assert code == 0
+
+
+def test_no_stop_is_refused_while_the_retired_styles_migration_is_pending(upgrade, env):
+    _before_retired_styles(upgrade, env)
+    code, order, rep = _run(upgrade, env, no_stop=True)
+    assert code == 1
+    assert order == []
+    assert "--no-stop" in rep.text() and "Whiteboard" in rep.text()
+
+
+def test_once_the_retired_styles_migration_has_run_nothing_is_checked(upgrade, env):
+    con = sqlite3.connect(env.db_path)
+    con.execute("INSERT INTO videos (id, topic, status, visual_style, voice_file_path, created_at, updated_at) "
+                "VALUES ('wb', 't', 'VIDEO_READY', 'whiteboard', '/a.mp3', ?, ?)", (NOW, NOW))
+    con.commit()
+    con.close()
+    code, _, _ = _run(upgrade, env, no_stop=True)
+    assert code == 0
+
+
+def test_the_retired_styles_migration_constant_names_the_real_migration(upgrade):
+    from tubematic_core import db as tdb_real
+    names = {m.version: m.name for m in tdb_real.discover()}
+    assert names[upgrade.RETIRED_STYLES_MIGRATION] == "retired_styles"
+
+
 def test_the_upgrade_creates_missing_tokens_before_up(upgrade, env):
     """Compose refuses to start a service whose token file is missing."""
     from tubematic_core import auth

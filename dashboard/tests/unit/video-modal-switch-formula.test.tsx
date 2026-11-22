@@ -38,7 +38,7 @@ function makeVideo(status: VideoStatus, extra: Partial<Video> = {}): Video {
     producibility_score: 5, status, script: null, voice_file_path: null, timeline_path: null,
     scene_config_path: null, video_path: null, archived_at: null, video_version: 1,
     gemini_feedback: null, youtube_url: null, voice_id: "", created_at: "2026-01-01T00:00:00Z",
-    updated_at: "2026-01-01T00:00:00Z", comments: [], visual_style: "system_flow",
+    updated_at: "2026-01-01T00:00:00Z", comments: [], visual_style: "stick",
     formula_choice: "", formula_pick: "follow-the-flow", formula_runner_up: "scene-story",
     formula_reason: "A request moves through fixed stages.",
     ...extra,

@@ -161,21 +161,18 @@ first. Any write to the column changes render order.
 
 `motion_graphics`, `stick` and `illustrated` are permission sets: each names which scene
 vocabularies the video may draw from. `bean_explainer` makes the whole video one cartoon-bean scene
-written as data, `whiteboard` one board
-scene written as data, `storybook_atlas` one picture-book scene in chapters written as data,
+written as data, `storybook_atlas` one picture-book scene in chapters written as data,
 `under_the_hood` one scene of annotated
 close-up photographs written as data, and `case_file_story` one scene of painted stills with meters
-and number cards written as data (the last two need an OpenAI key), and `paper_diorama` one scene of cut-paper rooms with a clay critter written as data (it makes no pictures and needs no key), and `archive_engraving` one scene of engraved plates, name cards and charts on a parchment page written as data (it needs an OpenAI key), `editorial_collage` one scene of printed, cut-out cards on a light page written as data (it needs an OpenAI key), and `storybook_reveal` one scene of pencil-painted pages that reveal a story written as data (it needs an OpenAI key), `puppet_history` one scene of round-headed puppets in era costumes acting out beats on sets, cards and maps written as data, `midcentury_howto` one scene of a cartoon presenter and numbered steps written as data, `comic_panels` one scene of comic pages read panel by panel written as data, `process_cast` one scene of a drawn cast acting out a process at stations, written as data, and `flat_vector_science`, `isometric_infographic` and `night_signal` one scene each of glowing scale shots, an isometric board and pictogram warnings, written as data (none needs a key or a GPU). `cartoon_3d` selects a different renderer (one painted 3D world written as code for the
+and number cards written as data (the last two need an OpenAI key), and `paper_diorama` one scene of cut-paper rooms with a clay critter written as data (it makes no pictures and needs no key), and `archive_engraving` one scene of engraved plates, name cards and charts on a parchment page written as data (it needs an OpenAI key), `editorial_collage` one scene of printed, cut-out cards on a light page written as data (it needs an OpenAI key), and `storybook_reveal` one scene of pencil-painted pages that reveal a story written as data (it needs an OpenAI key), `puppet_history` one scene of round-headed puppets in era costumes acting out beats on sets, cards and maps written as data, `midcentury_howto` one scene of a cartoon presenter and numbered steps written as data, `comic_panels` one scene of comic pages read panel by panel written as data, `process_cast` one scene of a drawn cast acting out a process at stations, written as data, and `flat_vector_science`, `isometric_infographic` and `night_signal` one scene each of glowing scale shots, an isometric board and pictogram warnings, written as data, and `code_walkthrough` one scene of code cards read step by step, written as data (none needs a key or a GPU). `cartoon_3d` selects a different renderer (one painted 3D world written as code for the
 video) and needs a working GPU. `low_poly_skit` uses the same renderer with its own kit and needs no GPU.
 `auto` leaves the choice to the agent. The values are checked in
 code against the style packs, and the column has no CHECK constraint, so a new style needs no
 migration.
 [Frozen choices](02-pipeline.md#frozen-choices) covers when each may change.
 
-`system_flow`, `terminal_doc`, `code_scenes` and `format_packs` are insert styles: they draw short
-insert scenes inside another style's video, and no write sets one as a new `visual_style`. A video
-that holds `system_flow` or `terminal_doc` from an earlier version keeps it and renders as one
-whole-video diagram or typographic scene written as data.
+`code_scenes` and `format_packs` are insert styles: they draw short insert scenes inside another
+style's video, and no write sets one as a new `visual_style`.
 
 Under `auto` the agent first picks a style, at `TOPIC_APPROVED` (`choose_visual_style`). A pack it
 picks becomes `visual_style`, and `style_pick`, `style_runner_up` and `style_reason` record that
@@ -779,6 +776,7 @@ only in the pre-migration backup.
 | `0029_inserts.py` | Adds `videos.insert_mode`, `insert_styles` and `insert_reason` and `projects.default_insert_mode`, and moves stored `system_flow` and `terminal_doc` choices off those styles. Details below | Yes |
 | `0030_voice_speed.sql` | Adds `videos.voice_speed` and `videos.voiced_speed`, `NULL` on every existing video | No |
 | `0031_external_styles_fence.py` | Changes no data. Raises the schema version above what 2.3.x knows. Details below | Yes |
+| `0032_retired_styles.py` | Moves every unfinished video and domain default off `whiteboard`, `system_flow` and `terminal_doc`, the styles this version removes. Details below | Yes |
 
 `0001_baseline.py` is Python because SQLite has no `ADD COLUMN IF NOT EXISTS`, and a `.sql` file
 cannot express an `ALTER TABLE` guarded by a pragma check. Every statement in it is idempotent, so
@@ -823,15 +821,32 @@ outside the list would make every `generate_image` call refuse.
 - sets `insert_styles` to `[]` on every video not at `TOPIC_PROPOSED` or `TOPIC_APPROVED`, because
   its script was written without insert marks
 
-A video in either style that is already voiced keeps it and finishes as one whole-video scene.
-
 `0031_external_styles_fence.py` exists for rollback. A video in an
 [external style](10-scene-authoring.md#external-styles) stores an `ext_` id in
 `videos.visual_style`, which 2.3.x does not know and renders blank. Applying the migration takes the
 pre-upgrade backup, and the older `upgrade.py` refuses the newer database until that backup is
 restored.
 
-While `0016`, `0019` or `0029` is pending, `upgrade.py` refuses `--no-stop`, because containers
+`0032_retired_styles.py` leaves archived videos and finished ones (`PUBLISHED`,
+`PARTIALLY_PUBLISHED`, `SCHEDULED`, `PUBLISHING`, `TOPIC_REJECTED`, `FAILED`) as they are, and it:
+
+- sets a domain's `default_visual_style` of a removed style to `auto`, and clears a
+  `style_runner_up` that names one
+- sends a video whose `visual_style` or `style_pick` is a removed style back to `auto` the way `0029`
+  does, clearing its style pick, recorded renderer and canvas, formula pick and insert decision
+- keeps the script of a video not yet voiced whose main style survives but which chose a removed
+  insert: the id leaves `insert_styles`, and the segments marked with it lose the mark, so the main
+  style draws them. One with no script yet has its insert decision cleared, to be made again
+- sends a voiced or rendered video (`VOICING` to `VIDEO_APPROVED`, or `REVISION_REQUESTED` with a
+  voice file) that names a removed style or insert back to `TOPIC_APPROVED` for a new script, and
+  empties its voice, timeline, scene-config and video paths. The files stay on disk
+- adds a `human` comment to each video it moves
+
+The migration's `voiced_videos()` lists the voiced ones without changing anything. `upgrade.py`
+calls it before the stop and refuses while the list is not empty, unless you pass `--force`
+(`upgrade.py::_check_retired_styles`), because voicing the new script is charged again.
+
+While `0016`, `0019`, `0029` or `0032` is pending, `upgrade.py` refuses `--no-stop`, because containers
 recreated one at a time would leave old code running against the new database. A row that was `RENDERING`
 when `0019` was applied keeps `renderer_id = ''`. The worker's lease sweep re-queues it, counts a
 retry and comments "Render interrupted by the upgrade".

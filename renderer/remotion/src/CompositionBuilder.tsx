@@ -72,8 +72,8 @@ interface GeneratedSceneConfig {
 type SceneConfig = TextRevealSceneConfig | GeneratedSceneConfig;
 
 /**
- * One insert scene (TMDEV-224): a short scene from an insert style (System
- * Flow, Terminal Doc) drawn over the main style's scenes and under the
+ * One insert scene (TMDEV-224): a short scene from an insert style (Code
+ * Scenes, Format Packs) drawn over the main style's scenes and under the
  * captions. The agent writes `style`, the window and `props`; write_scene_config
  * fills `src` (the installed scene that draws the style), `palette` (the
  * video's canvas, which the insert follows) and `shift` (pixels the insert's

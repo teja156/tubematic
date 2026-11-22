@@ -10,8 +10,8 @@
  * validates against ./beanExplainer/contract.ts before the video can render.
  *
  * Kept cheap on the CPU renderer (software GL), measured in CPU-seconds per
- * frame over the whole example video: 0.28 here, 0.17 for System Flow's
- * example, 0.10 for an empty frame with the same captions. What got it there:
+ * frame over the whole example video: 0.28 here, 0.17 for a plain DOM
+ * style's example, 0.10 for an empty frame with the same captions. What got it there:
  * - The bean is a cached bitmap (./beanExplainer/sprite.tsx). Drawn as live
  *   SVG it alone cost about 0.3 per frame; as a sprite, 0.07.
  * - Everything settles: springs end at exactly 1, marks stop pulsing after a

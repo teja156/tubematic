@@ -478,7 +478,7 @@ def finish_render(video_id: str) -> None:
             # against its own look: ink, blur and grading are the style.
             is_cartoon_3d = raw_style == "cartoon_3d" or (
                 (row["resolved_renderer"] if row else "") or "") == "cartoon_3d"
-            # A style whose pack describes its own look (System Flow) is judged
+            # A style whose pack describes its own look is judged
             # against that description instead of the canvas blocks.
             style_pack = pipeline.tvs.pack(raw_style)
             style_block = (style_pack or {}).get("review", "")

@@ -1,6 +1,6 @@
 ---
 name: tubematic-inserts
-description: Place a video's insert scenes (System Flow diagrams, Terminal Doc strings, Code Scenes code, Format Packs messages and lists) inside its main style — one insert inside each script segment marked as an insert, the main style's data held quiet under it, written in the config's inserts list — the rules every main-style authoring skill follows
+description: Place a video's insert scenes (Code Scenes code, Format Packs messages and lists) inside its main style — one insert inside each script segment marked as an insert, the main style's data held quiet under it, written in the config's inserts list — the rules every main-style authoring skill follows
 ---
 
 # Tubematic insert scenes
@@ -29,19 +29,18 @@ Inserts go in a top-level list beside `scenes`. You write four keys per insert:
 ```json
 "inserts": [
   {
-    "style": "system_flow",
+    "style": "code_scenes",
     "startFrame": 612,
-    "durationInFrames": 228,
-    "props": {"systemFlow": {"boards": [ ... ]}}
+    "durationInFrames": 234,
+    "props": {"codeScenes": {"lang": "python", "steps": [ ... ]}}
   }
 ]
 ```
 
 - `style`: the segment's `insert` value from `get_timeline`.
 - `startFrame`, `durationInFrames`: the window, in the video's frames.
-- `props`: the insert style's data, under its props key (`systemFlow`, `terminalDoc`, `codeScenes`,
-  `formatPacks`). Write it with the insert style's own skill, section **As an insert**
-  (`tubematic-system-flow`, `tubematic-terminal-doc`, `tubematic-code-scenes`,
+- `props`: the insert style's data, under its props key (`codeScenes`, `formatPacks`).
+  Write it with the insert style's own skill, section **As an insert** (`tubematic-code-scenes`,
   `tubematic-format-packs`; the pack's `authoring_skill`). Its frames are the video's frames, like the main style's.
 
 Leave out `src`, `palette`, `shift`, `firstFrames` and `insertTransition`: `write_scene_config`
@@ -94,35 +93,33 @@ move) is fixed with the insert style's skill.
 
 ## Worked example
 
-A Whiteboard video, 1500 frames, five segments of 10 seconds; the script marked segment 3
-(frames 600 to 890) `"insert": "system_flow"`. The narration in it: "Your browser asks a resolver,
-which asks the root servers, and gets back an address."
+A Stick video, 1500 frames; the script marked segment 3 (frames 600 to 846) `"insert": "code_scenes"`.
+The narration in it: "Your name goes straight into the query. Type a quote, OR one equals one, and
+every row comes back. A placeholder keeps what you type out of the SQL."
 
-- Window: the first word "Your" starts at 600. The part worth a diagram runs to "address" ending at
-  828. `startFrame` 600, `durationInFrames` 240 (8 s).
-- Whiteboard: region 3 starts at 840, the first frame after the insert; no item has `at` from 600 to
-  839.
-- The insert: one board starting at 600, three nodes (browser, resolver, root), packets timed to
-  "asks" and "gets back", a chip with the address. Written with `tubematic-system-flow`, **As an
-  insert**.
+- Window: the first word "Your" starts at 612. The part worth showing as code runs to "SQL", whose
+  last word starts at 818. `startFrame` 612, `durationInFrames` 234 (7.8 s), ending on frame 845.
+- Stick: the scene before the insert started at 600, and the next scene starts at 846, the first
+  frame after the insert; no scene starts from 613 to 845 and no event falls inside the window.
+- The insert: four steps timed to the words ("Your", "Type", "every", "placeholder"): the vulnerable
+  query with its f-string line in focus, an error callout under `{name}`, the loop in focus with an
+  output pane of three rows, and the code morphing to the parameterised query. Written with
+  `tubematic-code-scenes`, **As an insert**; the full entry, checked by the validator, is that
+  skill's `reference/example-insert.json`.
 
 ```json
 "inserts": [
-  {"style": "system_flow", "startFrame": 600, "durationInFrames": 240,
-   "props": {"systemFlow": {"boards": [{"startFrame": 600, "headline": "Who knows the address?",
-     "nodes": [{"id": "browser", "label": "Browser", "icon": "browser"},
-               {"id": "resolver", "label": "Resolver", "icon": "dns"},
-               {"id": "root", "label": "Root Server", "icon": "server"}],
-     "edges": [{"from": "browser", "to": "resolver"}, {"from": "resolver", "to": "root"}],
-     "events": [{"type": "node", "node": "browser", "at": 600},
-                {"type": "node", "node": "resolver", "at": 640},
-                {"type": "edge", "edge": "browser>resolver", "at": 650},
-                {"type": "packet", "edge": "browser>resolver", "at": 670},
-                {"type": "node", "node": "root", "at": 700},
-                {"type": "edge", "edge": "resolver>root", "at": 710},
-                {"type": "packet", "edge": "resolver>root", "at": 730},
-                {"type": "packet", "edge": "resolver>root", "at": 770, "reverse": true},
-                {"type": "chip", "edge": "browser>resolver", "at": 790, "text": "93.184.216.34"}]}]}}}
+  {"style": "code_scenes", "startFrame": 612, "durationInFrames": 234,
+   "props": {"codeScenes": {"lang": "python", "file": "users.py", "tag": "SQL injection",
+     "steps": [
+       {"at": 612, "label": "the bug", "focus": [3],
+        "code": "name = input(\"Name: \")\nsql = (\"SELECT * FROM users \"\n       f\"WHERE name = '{name}'\")\nfor row in db.execute(sql):\n    print(row)"},
+       {"at": 676, "error": {"line": 3, "match": "{name}", "text": "Whatever was typed becomes SQL"}},
+       {"at": 731, "focus": [4, 5],
+        "output": {"lines": ["(1, 'alice', 'admin')", "(2, 'bob', 'user')", "(3, 'carol', 'user')"], "label": "3 rows"}},
+       {"at": 790, "label": "the fix", "focus": [3, 4],
+        "code": "name = input(\"Name: \")\nsql = (\"SELECT * FROM users \"\n       \"WHERE name = ?\")\nfor row in db.execute(sql, (name,)):\n    print(row)"}
+     ]}}}
 ]
 ```
 

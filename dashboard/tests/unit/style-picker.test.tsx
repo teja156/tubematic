@@ -41,7 +41,7 @@ describe("StylePicker", () => {
     const list = openStyleList("sp");
     expect(within(list).getByTestId("sp-group-2d")).toBeTruthy();
     expect(within(list).getByTestId("sp-group-3d").textContent).toContain("Cartoon 3D");
-    expect(within(list).getByTestId("sp-group-insert").textContent).toContain("System Flow");
+    expect(within(list).getByTestId("sp-group-insert").textContent).toContain("Code Scenes");
     expect(styleOption("sp", "cartoon_3d").textContent).toContain("GPU");
     expect(styleOption("sp", "stick").textContent).not.toContain("GPU");
   });
@@ -49,16 +49,16 @@ describe("StylePicker", () => {
   it("picks a row on click and closes", () => {
     const onChange = vi.fn();
     render(<Harness onChange={onChange} />);
-    pickStyle("sp", "whiteboard");
-    expect(onChange).toHaveBeenCalledWith("whiteboard");
-    expect(styleValue("sp")).toBe("whiteboard");
+    pickStyle("sp", "bean_explainer");
+    expect(onChange).toHaveBeenCalledWith("bean_explainer");
+    expect(styleValue("sp")).toBe("bean_explainer");
     expect(screen.queryByTestId("sp-list")).toBeNull();
   });
 
   it("never picks an insert style or one the install cannot make", () => {
     const onChange = vi.fn();
     render(<Harness onChange={onChange} canUseOpenAI={false} gpu={{ status: "not_usable" }} />);
-    for (const v of ["system_flow", "illustrated", "cartoon_3d"]) {
+    for (const v of ["code_scenes", "illustrated", "cartoon_3d"]) {
       expect(styleOption("sp", v).getAttribute("aria-disabled")).toBe("true");
       fireEvent.click(styleOption("sp", v));
     }
@@ -85,10 +85,10 @@ describe("StylePicker", () => {
     expect(document.activeElement?.getAttribute("data-value")).not.toBe("auto");
     fireEvent.keyDown(list, { key: "Home" });
     expect(document.activeElement?.getAttribute("data-value")).toBe("auto");
-    fireEvent.keyDown(list, { key: "w" });
-    expect(document.activeElement?.getAttribute("data-value")).toBe("whiteboard");
+    fireEvent.keyDown(list, { key: "b" });
+    expect(document.activeElement?.getAttribute("data-value")).toBe("bean_explainer");
     fireEvent.keyDown(list, { key: "Enter" });
-    expect(onChange).toHaveBeenCalledWith("whiteboard");
+    expect(onChange).toHaveBeenCalledWith("bean_explainer");
   });
 
   it("opens the preview from a row's eye without picking it, then steps and picks from there", () => {
@@ -115,7 +115,7 @@ describe("StylePicker", () => {
   it("previews an insert or an unavailable style without offering to use it", () => {
     render(<Harness gpu={{ status: "not_usable" }} />);
     openStyleList("sp");
-    fireEvent.click(screen.getByTestId("sp-preview-system_flow"));
+    fireEvent.click(screen.getByTestId("sp-preview-code_scenes"));
     expect(screen.getByTestId("style-preview").textContent).toContain("never for a whole video");
     expect(screen.queryByTestId("style-preview-use")).toBeNull();
     fireEvent.keyDown(screen.getByTestId("style-preview"), { key: "Escape" });
@@ -124,11 +124,11 @@ describe("StylePicker", () => {
   it("leaves the arrow keys to the player when its controls have focus", () => {
     render(<Harness />);
     openStyleList("sp");
-    fireEvent.click(screen.getByTestId("sp-preview-whiteboard"));
+    fireEvent.click(screen.getByTestId("sp-preview-bean_explainer"));
     fireEvent.keyDown(screen.getByTestId("style-preview-video"), { key: "ArrowRight" });
-    expect(screen.getByTestId("style-preview-title").textContent).toBe("Whiteboard");
+    expect(screen.getByTestId("style-preview-title").textContent).toBe("Bean Explainer");
     fireEvent.keyDown(screen.getByTestId("style-preview-title"), { key: "ArrowRight" });
-    expect(screen.getByTestId("style-preview-title").textContent).not.toBe("Whiteboard");
+    expect(screen.getByTestId("style-preview-title").textContent).not.toBe("Bean Explainer");
   });
 
   it("says why a style shown in the preview cannot be made here", () => {
@@ -153,7 +153,7 @@ describe("external styles (TMDEV-252)", () => {
     render(<Harness styles={[...WITH_INSERTS, EXTERNAL]} />);
     openStyleList("sp");
     expect(styleOption("sp", "ext_paper").textContent).toContain("EXTERNAL");
-    expect(styleOption("sp", "whiteboard").textContent).not.toContain("EXTERNAL");
+    expect(styleOption("sp", "bean_explainer").textContent).not.toContain("EXTERNAL");
     fireEvent.click(screen.getByTestId("sp-preview-ext_paper"));
     expect(screen.getByTestId("style-preview-tag-ext")).toBeTruthy();
     const video = screen.getByTestId("style-preview-video");
@@ -164,9 +164,9 @@ describe("external styles (TMDEV-252)", () => {
 
 describe("StylePreviewButton", () => {
   it("opens the preview of a frozen style, with no way to pick it", () => {
-    render(<StylePreviewButton styleId="whiteboard" styles={PACK_STYLES} testId="eye" />);
+    render(<StylePreviewButton styleId="bean_explainer" styles={PACK_STYLES} testId="eye" />);
     fireEvent.click(screen.getByTestId("eye"));
-    expect(screen.getByTestId("style-preview-title").textContent).toBe("Whiteboard");
+    expect(screen.getByTestId("style-preview-title").textContent).toBe("Bean Explainer");
     expect(screen.queryByTestId("style-preview-use")).toBeNull();
   });
 

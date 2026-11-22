@@ -22,7 +22,7 @@
  *
  * Measured in CPU-seconds per frame over the whole skill example (956 frames,
  * rendered from a prebuilt bundle with software GL, concurrency 2): 0.44 here,
- * 0.23 for System Flow's example on the same day by the same method (1.9x).
+ * 0.23 for a plain DOM style's example on the same day by the same method (1.9x).
  * The detailed paper rooms are most of it, and the torn-tag captions about 0.1.
  */
 import React, { useEffect, useState } from "react";

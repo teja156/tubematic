@@ -1,0 +1,242 @@
+{
+ "totalFrames": 760,
+ "fps": 30,
+ "audioDurationSeconds": 25.33,
+ "words": [
+  {
+   "word": "This",
+   "startFrame": 6,
+   "endFrame": 18
+  },
+  {
+   "word": "function",
+   "startFrame": 20,
+   "endFrame": 36
+  },
+  {
+   "word": "adds",
+   "startFrame": 38,
+   "endFrame": 50
+  },
+  {
+   "word": "an",
+   "startFrame": 52,
+   "endFrame": 62
+  },
+  {
+   "word": "item.",
+   "startFrame": 64,
+   "endFrame": 76
+  },
+  {
+   "word": "Its",
+   "startFrame": 88,
+   "endFrame": 99
+  },
+  {
+   "word": "default",
+   "startFrame": 101,
+   "endFrame": 116
+  },
+  {
+   "word": "list",
+   "startFrame": 118,
+   "endFrame": 130
+  },
+  {
+   "word": "is",
+   "startFrame": 132,
+   "endFrame": 142
+  },
+  {
+   "word": "made",
+   "startFrame": 144,
+   "endFrame": 156
+  },
+  {
+   "word": "once,",
+   "startFrame": 158,
+   "endFrame": 170
+  },
+  {
+   "word": "when",
+   "startFrame": 178,
+   "endFrame": 190
+  },
+  {
+   "word": "the",
+   "startFrame": 192,
+   "endFrame": 203
+  },
+  {
+   "word": "function",
+   "startFrame": 205,
+   "endFrame": 221
+  },
+  {
+   "word": "is",
+   "startFrame": 223,
+   "endFrame": 233
+  },
+  {
+   "word": "defined.",
+   "startFrame": 235,
+   "endFrame": 250
+  },
+  {
+   "word": "Call",
+   "startFrame": 262,
+   "endFrame": 274
+  },
+  {
+   "word": "it",
+   "startFrame": 276,
+   "endFrame": 286
+  },
+  {
+   "word": "twice,",
+   "startFrame": 288,
+   "endFrame": 301
+  },
+  {
+   "word": "and",
+   "startFrame": 309,
+   "endFrame": 320
+  },
+  {
+   "word": "the",
+   "startFrame": 322,
+   "endFrame": 333
+  },
+  {
+   "word": "same",
+   "startFrame": 335,
+   "endFrame": 347
+  },
+  {
+   "word": "list",
+   "startFrame": 349,
+   "endFrame": 361
+  },
+  {
+   "word": "comes",
+   "startFrame": 363,
+   "endFrame": 376
+  },
+  {
+   "word": "back",
+   "startFrame": 378,
+   "endFrame": 390
+  },
+  {
+   "word": "with",
+   "startFrame": 392,
+   "endFrame": 404
+  },
+  {
+   "word": "both",
+   "startFrame": 406,
+   "endFrame": 418
+  },
+  {
+   "word": "items",
+   "startFrame": 420,
+   "endFrame": 433
+  },
+  {
+   "word": "in",
+   "startFrame": 435,
+   "endFrame": 445
+  },
+  {
+   "word": "it.",
+   "startFrame": 447,
+   "endFrame": 457
+  },
+  {
+   "word": "The",
+   "startFrame": 469,
+   "endFrame": 480
+  },
+  {
+   "word": "fix",
+   "startFrame": 482,
+   "endFrame": 493
+  },
+  {
+   "word": "is",
+   "startFrame": 495,
+   "endFrame": 505
+  },
+  {
+   "word": "a",
+   "startFrame": 507,
+   "endFrame": 516
+  },
+  {
+   "word": "default",
+   "startFrame": 518,
+   "endFrame": 533
+  },
+  {
+   "word": "of",
+   "startFrame": 535,
+   "endFrame": 545
+  },
+  {
+   "word": "None.",
+   "startFrame": 547,
+   "endFrame": 559
+  },
+  {
+   "word": "Make",
+   "startFrame": 571,
+   "endFrame": 583
+  },
+  {
+   "word": "a",
+   "startFrame": 585,
+   "endFrame": 594
+  },
+  {
+   "word": "fresh",
+   "startFrame": 596,
+   "endFrame": 609
+  },
+  {
+   "word": "list",
+   "startFrame": 611,
+   "endFrame": 623
+  },
+  {
+   "word": "inside,",
+   "startFrame": 625,
+   "endFrame": 639
+  },
+  {
+   "word": "and",
+   "startFrame": 647,
+   "endFrame": 658
+  },
+  {
+   "word": "every",
+   "startFrame": 660,
+   "endFrame": 673
+  },
+  {
+   "word": "call",
+   "startFrame": 675,
+   "endFrame": 687
+  },
+  {
+   "word": "starts",
+   "startFrame": 689,
+   "endFrame": 703
+  },
+  {
+   "word": "empty.",
+   "startFrame": 705,
+   "endFrame": 718
+  }
+ ]
+}

@@ -447,7 +447,7 @@ def test_a_bad_custom_prop_entry_is_refused(change, fragment):
     (ROCKET.replace("const lift", "const jitter = Math.random();\n  const lift", 1), "randomness"),
     ('import x from "lodash";\n' + ROCKET, "it imports lodash"),
     (ROCKET.replace("export default function", "export function"), "default-export"),
-    # gaps the Storybook Atlas and Terminal Doc reviews found in this shared list
+    # gaps the Storybook Atlas review found in this shared list
     ('import fs from"fs";\n' + ROCKET, "it imports fs"),
     (ROCKET + '\nconst s = { background: "linear-gradient(red, blue)" };', "a CSS gradient"),
     (ROCKET + '\nconst m = import ("fs");', "a dynamic import"),

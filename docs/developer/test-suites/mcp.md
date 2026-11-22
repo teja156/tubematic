@@ -682,8 +682,7 @@ Covers `mcp/bean_explainer.py`, the checks `write_scene_config` runs on a Bean E
   of range, a text slot too long, a bad act name) is refused, and so is a prop file that is missing,
   uses a filter, a gradient (SVG or CSS), randomness, a timer, a dynamic import, `performance`, a
   fetch, Remotion's media parts, the page or a `Function` constructor, imports another package
-  (`from"fs"` with no space included) or has no default export. Terminal Doc and its moves share this
-  list.
+  (`from"fs"` with no space included) or has no default export.
 - `validate_job`'s re-check finds a prop file redrawn with a gradient, or deleted, after the config was
   written. A value of the wrong type (a list where an id belongs, scene props that are not an object)
   gets a sentence back and raises nothing. `.filter(Boolean)` is ordinary code while an SVG filter is
@@ -736,38 +735,6 @@ per-stretch sampling ([Storybook Atlas](../10-scene-authoring.md#storybook-atlas
   chapter start, an event or a constellation's `thenAt` inside a window is refused, because the book
   is hidden there, and a chapter starting on the frame a window ends is accepted. A window over a
   stretch that would otherwise be too still is not counted as still.
-
-### `test_terminal_doc.py`
-
-Covers `mcp/terminal_doc.py`, the checks `write_scene_config` runs on a Terminal Doc config,
-`preview_terminal_moves`, `validate_job`'s re-check of the agent's own moves, and the text audit's
-per-beat sampling ([Terminal Doc](../10-scene-authoring.md#terminal-doc)).
-
-- The limits, timings, geometry, sizes, slots, custom-move limits and catalogues equal the ones in the
-  renderer's `contract.ts`, read from the TypeScript source, and the pack's `extra` lists the same
-  moves, slots, sizes, tones, reveals, cuts and skins. Both sides answer the shared cases in
-  `fixtures/terminal_doc_contract.json` (characters per size, number cells, note wrapping, every
-  move's length).
-- The `log` caption look and its `accent` are values `_validate_subtitles` accepts, read from
-  `Subtitles.tsx`'s type: without that, the server would refuse the style's own captions in either
-  skin. The server's lists of backgrounds, keys and looks equal the ones `Subtitles.tsx` declares, so
-  a look added on one side only is caught here.
-- The skill's worked example passes. Each refusal names its beat, event and cause: an unknown skin,
-  move, slot, size or tone, a cut off the words, a string too wide for its size, an encode not from
-  `a` to `c` or with `b` taken, a move on an element that is still playing or not on stage, two
-  elements in one slot, a reused id, more than 4 elements on screen, a bracket reaching into a taken
-  slot, stage text that repeats the narration, a move too close to its cut, and a still stretch over
-  3 seconds. A cleared slot can be used again.
-- A move the agent wrote (the skill's `example-move-caesar.tsx`) passes. A bad `customMoves` entry, a
-  text longer than the move takes, and a move file that is missing, uses a filter, randomness or
-  `useCurrentFrame`, imports anything but the kit, or has no default export are refused, at write time
-  and again by `validate_job` after a rewrite. A video id that is a UUID works for the files and the
-  preview script.
-- `write_scene_config` writes the pack's `log` captions, in amber for the `crt` skin, under the keys
-  the config sets, refuses a broken config before writing anything, and refuses `TerminalDoc` as a
-  scene of another style (it is an insert style there) and other scenes on a whole Terminal Doc video. `preview_terminal_moves` refuses another
-  style, a video with no config and a config with no moves, returns the picture (the renderer stubbed)
-  with each move's slot and text, and gives way to a heavy check that holds the lock.
 
 ### `test_under_the_hood.py`
 
@@ -1276,44 +1243,44 @@ Covers `mcp/inserts.py`, the insert half of `write_scene_config`, `choose_insert
 `insert_routing`, the insert marks in `update_video`, and the text audit's insert passes
 ([Main styles and inserts](../10-scene-authoring.md#main-styles-and-inserts)).
 
-- A sound System Flow insert and a sound Terminal Doc insert pass, over a synthetic timeline of five
+- A sound Code Scenes insert and a sound Format Packs insert pass, over a synthetic timeline of five
   segments with the middle one marked.
 - Each refusal names its insert and cause: longer than 9 seconds or shorter than 2, off a word, not
   an insert style, an unknown key, outside the video, outside a segment marked with its style,
   running into the next segment, in the first or last segment, over the payoff's first word, back to
   back or overlapping another, inserts over a third of the video, a main scene starting under one, a
   marked segment with no insert over it, and a style the video did not choose.
-- The Inserts setting None, a main style that hosts none (Cartoon 3D) and a whole System Flow video
-  made before inserts each refuse inserts with their own message.
-- The insert style's own checks run over the window: a first board or beat off the insert's first
-  frame, custom moves and a skin in a Terminal Doc insert, and more than 3 boards are refused.
+- The Inserts setting None and a main style that hosts none (Cartoon 3D) each refuse inserts with their own message.
+- The insert style's own checks run over the window: a first step or screen off the insert's first
+  frame is refused.
 - Captions low in the frame leave an insert in place or lift it a little; captions at the top push
   it down and it stays inside the frame. `fill` names the scene, the palette (the video's canvas) and
   the main style's transition, and a mascot cue may not land inside an insert.
-- `write_scene_config` writes the filled insert; `SystemFlow` as a scene is refused with the insert
+- `write_scene_config` writes the filled insert; `CodeScenes` as a scene is refused with the insert
   message.
 - `choose_inserts` records the styles once, accepts `[]`, and refuses an undecided main style,
-  Inserts None, Cartoon 3D, a video past `TOPIC_APPROVED` and unknown styles. `insert_routing` is
-  decided when there is nothing to choose and lists every insert style.
+  Inserts None, Cartoon 3D, a video past `TOPIC_APPROVED`, unknown styles and an insert style the
+  main style excludes (Code Walkthrough takes no Code Scenes). `insert_routing` is
+  decided when there is nothing to choose and lists every insert style the main style hosts. A config
+  that carries an excluded insert is refused by `check` with its own message.
 - `update_video` refuses marks on the first segment and any mark with Inserts None, warns about a
   long insert segment (`insert_long`), and refuses an insert style as a video's style on a change
   only. A domain cannot default to an insert style, and its `default_insert_mode` seeds new videos.
-- The text audit samples each insert's boards and beats and names them as inserts.
+- The text audit samples each insert's steps and screens and names them as inserts.
 
 - No insert opens on an empty board: `fill` writes each insert's `firstFrames` from its style's
-  module (System Flow's first node and label, Terminal Doc's first word, 0 for Code Scenes), capped
+  module (0 for Code Scenes and Format Packs), capped
   at `FIRST_FRAMES_MAX` and inside the window; `write_scene_config` writes it and accepts a config
   sent back with it; the text audit samples the frame before each window and its first frame and
   warns when the insert has no text of its own there.
 - An insert belongs to the segment that starts at or before it, also when the previous segment's
   last word ends on that frame; non-object `props` are refused with a sentence; captions the
   shift cannot clear are refused; a main scene starting on an insert's first frame is refused; an
-  insert anywhere in the segment that opens the payoff is refused; a System Flow insert's last events
-  are read before its final frames; an insert longer than its pack's `max_seconds` is refused; a
+  insert anywhere in the segment that opens the payoff is refused; an insert longer than its pack's `max_seconds` is refused; a
   mascot cue in an insert's transition frames is refused.
 
 Trap: `BLOCKS` in `inserts.py` is where each insert style draws on the frame, read from each insert
-pack's `insert.block`; a test reads System Flow's band from `camera.ts`, so a layout change there
+pack's `insert.block`; a test reads Code Scenes' band from its contract, so a layout change there
 that moves the block fails until the pack's block is updated.
 
 ### `test_code_scenes.py`
@@ -1327,7 +1294,7 @@ text audit's per-step sampling ([Code Scenes](../10-scene-authoring.md#code-scen
   and which output pane each step shows come from the same fixture, and no line count within the
   limits needs a font under 32 px.
 - A sound four-step insert and a typed first step pass.
-- Each refusal names its step and cause: an unknown language (a shell is Terminal Doc's), no steps,
+- Each refusal names its step and cause: an unknown language (a shell is not code), no steps,
   an unknown key, a tag too long, a first step off the insert's first frame or with no code, steps
   too close, too near the end or off a word, a repeated code version, a tab, too many lines, a line
   too long, a focus or error line the code lacks, an error match not on its line or a message too
@@ -1337,7 +1304,10 @@ text audit's per-step sampling ([Code Scenes](../10-scene-authoring.md#code-scen
   or the output (accented letters pass), a label in another script, an error message too wide for the
   callout, and a tag and label too wide for the header row.
 - `write_scene_config` writes a Code Scenes insert with its scene, palette and shift filled, names a
-  Code Scenes problem in its refusal, and refuses `CodeScenes` as one of the scenes.
+  Code Scenes problem in its refusal, and refuses `CodeScenes` as one of the scenes of a video in any
+  other style (it is the one scene of a Code Walkthrough video: `check_scene_use` takes the video's style).
+- The walkthrough limits (`WALKTHROUGH`) equal the shared fixture's `walkthrough` entry, which
+  `codeScenes.test.ts` checks against `contract.ts`.
 - The header row ends at the watermark's keep-out line (the fixture's `keep_out_x`, 18 px left of the
   mark), and a tag and step label that would reach it are refused.
 - The output check refuses a pane that differs from what the code printed, accepts one that matches
@@ -1382,75 +1352,6 @@ text audit's sampling between changes ([Format Packs](../10-scene-authoring.md#f
   a Format Packs problem in its refusal, and refuses `FormatPacks` as one of the scenes.
 - Every top-row text (the EXAMPLE tag, list title, question, headline) ends at or left of the
   watermark's keep-out line, as the fixture's `top_text_right` says.
-
-### `test_system_flow.py`
-
-Covers `mcp/system_flow.py`, the checks `write_scene_config` runs on a System Flow config, and the
-text audit's per-board sampling ([System Flow](../10-scene-authoring.md#system-flow)).
-
-- The limits, timings, tones and event types equal the ones in the renderer's `contract.ts`, read
-  from the TypeScript source, and both sides answer the shared cases in
-  `fixtures/system_flow_contract.json` (label wrapping, row assignment). The pack's icon list equals
-  the icons `icons.ts` draws.
-- The skill's worked example (`reference/example-config.json`, timed against
-  `reference/example-timeline.json`) passes.
-- Each refusal names its board and cause: a fourth node in a row, a fourth row, a cycle, an unknown
-  icon, a label too long, an edge before its source lands, a packet before its edge has drawn, an
-  event outside its board, a board not on a word, a disconnected node, and a still stretch over
-  3.5 seconds.
-- `write_scene_config` writes a sound config with the style's captions, refuses a bad one before
-  writing anything, refuses `SystemFlow` as a scene of another style (it is an insert style there),
-  other scenes on a whole System Flow video, and a `SystemFlow` entry of any type but `generated`.
-- An event that cannot be drawn and read before its board fades out is refused, a node's label
-  typing included (the last board has no fade-out and ends on its final frame). Two chips or two
-  focuses too close together, and a second fault on one node, are refused. The
-  stillness rule counts seconds at the timeline's frame rate, whatever `fps` the config claims.
-- The text audit samples each board.
-
-Trap: the rows are the validator's promise to the renderer. `layout.ts` pins dagre to them through
-each edge's `minlen`; a change to `compute_rows` on one side only lets a frame show more nodes in a
-row than the check counted.
-
-### `test_whiteboard.py`
-
-Covers `mcp/whiteboard.py`, the checks `write_scene_config` runs on a Whiteboard config, and the
-text audit's per-region sampling ([Whiteboard](../10-scene-authoring.md#whiteboard)).
-
-- The board sizes, limits, timings, slots, inks, marks and glyph widths equal the renderer's, read
-  from the TypeScript source, and both sides answer the shared cases in
-  `fixtures/whiteboard_contract.json`. The pack's doodle list equals the doodles `doodles.ts` draws.
-  Rounding follows JavaScript's `Math.round`.
-- The skill's worked example passes. It opens on a doodle at frame 0, which may sit before the first
-  word and is scheduled from `TIMING.openLead` frames before frame 0 (shared case `schedule_open`).
-- Each refusal names its region, item and cause: a region count outside 2 to 6, an unknown layout,
-  slot or doodle, a used slot, text that does not fit or uses a character the font lacks, an item
-  off a word, out of order or before the camera arrives, a mark or arrow on a missing or later item,
-  an arrow across another item, a second highlight, a marker that cannot keep up, an item drawn as
-  the camera leaves, a still stretch over 3.5 seconds at the narration's frame rate, and a recap
-  too short for every region's number or longer than 8 seconds.
-- A wrong type (a list where a name belongs, props that are not an object, a `big` that is not a
-  boolean) is refused with a message, never raised.
-- `write_scene_config` writes a sound config with the style's captions on the light canvas, refuses
-  a bad one before writing anything, refuses `Whiteboard` on another style, other scenes on a
-  Whiteboard video and a dark canvas, and skips the word check when there is no timeline.
-- The text audit samples each region and the recap.
-- With insert windows passed as `quiet`, the example still passes when nothing starts inside one. A
-  region start, an item's `at` or `recapFrame` inside a window is refused, because the board is
-  hidden there, and a region starting on the frame a window ends is accepted. A window over a stretch
-  that would otherwise be too still is not counted as still.
-- The doodle expander answers the shared cases (every primitive, and a digest of the whole shipped
-  library) as `doodles.ts` does, and every shipped doodle passes the rules a video's own doodle
-  must, since the agent copies from them. A video's own doodle is accepted, and refused when it
-  reuses a shipped name, is defined but never drawn, leaves the box, uses an unknown primitive or a
-  wrong number of values, asks for a huge arc or star, has a single-point stroke, too many strokes,
-  or is one of more than 8; an item naming a doodle that is neither shipped nor defined is refused.
-- `preview_doodles` returns the names and a picture with a cell for each doodle and the two shipped
-  references, and refuses a doodle `write_scene_config` would refuse for its own sake. An extreme
-  number (one that overflows the trigonometry or a float) is refused, never raised, and a doodle of a
-  million segments is refused from its point count without being expanded.
-
-Trap: the validator's placement and timing must equal the renderer's to the frame. The tests that
-read `contract.ts` and the shared fixture are what catch a change made on one side only.
 
 ### `test_watermark.py`
 
@@ -1554,6 +1455,34 @@ style.
 - `read_style_install_file` returns a staged text file and refuses a path outside the package, a binary
   file and an unknown install: the agent workspace denies Read on the data folder.
 - No MCP tool confirms or removes an install.
+
+### `test_code_walkthrough.py`
+
+Covers `mcp/code_walkthrough.py`, the checks `write_scene_config` runs on a Code Walkthrough config, the
+text audit's per-step sampling and the picture checks
+([Code Walkthrough](../10-scene-authoring.md#code-walkthrough)).
+
+- The limits equal the shared fixture's `walkthrough` entry, the module draws with the Code Scenes
+  component, and the pack's sound path and captions agree with it.
+- The skill's worked example (`reference/example-config.json`, timed against
+  `reference/example-timeline.json`) passes and is not changed by the check.
+- Each refusal names its card and cause: anything but the one `CodeScenes` scene, a scene that does not span
+  the video, missing or extra props keys, no cards or too many, a first card off frame 0, card starts
+  that do not increase or are off a word, a card cut before it can be read, a typed reveal or no code
+  on card 1, and a payoff with no highlight or no output pane (an inherited pane counts, a pane cleared
+  by a code change does not). A value of the wrong type is reported, never raised.
+- A card is checked as an insert: its step limits, character set and header fit come from
+  `code_scenes.check_insert`, with the walkthrough's longer stillness limit. A voiced pause and an
+  insert window are not stillness, and no card or step may start inside an insert window.
+- The output panes are run through a fake runner: the last pane of each card is run and a difference is
+  refused with what the code printed; a run that could not happen refuses nothing; a config of ten
+  cards costs at most six runs and the last card is run first.
+- The scene rule: only a Code Walkthrough video uses the one scene, and no other scene is allowed in it.
+- The text audit samples each step once its morph and pane have settled, and the picture checks read
+  card starts and steps as changes and warn on an empty first card.
+- `write_scene_config` writes a sound config with the style's captions, writes nothing for a broken
+  one, refuses a pane that is not what the code prints (the runner stubbed), and refuses the scene in
+  another style.
 
 ### `test_night_signal.py`
 
@@ -1664,12 +1593,11 @@ Covers `mcp/picture_checks.py` and its place in `validate_job`
 - A segment owes its beat's role once, where the beat starts, and a beat label matches whatever its
   case and spacing. Segments with no beat, or a video with no formula, owe nothing past the opening
   and get no beat warnings. A Cartoon 3D config gets none either.
-- A System Flow node entering by `TIMING.openWithin` opens the video; one frame later is warned.
 - A mixed-scenes video that cuts on every beat is quiet. A turn or payoff inside a running scene is
   warned with its time, segment, beat and first words. A cut `CHANGE_LEAD` frames before the word
   or `CHANGE_WINDOW` after it counts, one frame further does not.
-- Every style reports its cuts as changes; a System Flow chip alone does not count, and a
-  Whiteboard doodle counts when the marker starts it. Malformed data is skipped, never raised.
+- Every style reports its cuts as changes; a Bean label alone does not count. Malformed data is
+  skipped, never raised.
 - `validate_job` adds these warnings after the text audit's.
 
 Trap: the quiet cases matter as much as the warnings. Each skill's example is what the agent copies,

@@ -5,7 +5,7 @@ import { videoStyleId } from "./visualStyles";
  * The per-video Inserts setting and how a video's inserts read (TMDEV-224).
  *
  * A video has one main style. With the setting on Auto the agent may add a
- * few short insert scenes (a System Flow diagram, a Terminal Doc string)
+ * few short insert scenes (a Code Scenes card, a Format Packs chat)
  * where the narration reaches what they show best, and it often adds none.
  * None forbids them. Whether a style can carry inserts at all is pack data:
  * GET /visual-styles gives each main style `inserts.host`.

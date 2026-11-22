@@ -87,6 +87,7 @@ install they are the untagged images that earlier builds left.
 | Work is running: a render, a voicing, an agent session or an upload | Pause the pipeline, wait, and run it again. `--force` goes ahead, and that work is lost |
 | No dashboard password is set | Run `python3 onboard.py --set-password` from the new directory, then run it again |
 | No OpenAI key is stored | Add one on **Settings → API Keys** in the running version, then run it again |
+| A voiced video still uses a style this version removed (Whiteboard, System Flow or Terminal Doc) | Publish or schedule it as it is, or delete it, then run it again. `--force` goes ahead and sends each one listed back to **Topic Approved** for a new script, and voicing that script is charged again |
 | A scene the agent wrote imports a component this version removed | Delete or fix the files it lists, under `~/.tubematic-data/scenes/generated/`, then run it again |
 | A scene the agent wrote cannot be read by your user | Run the `sudo find … chmod 664` command it prints, then run it again |
 | The GPU you chose is gone, or the NVIDIA Container Toolkit is | Run `python3 onboard.py --step gpu`, then run it again |

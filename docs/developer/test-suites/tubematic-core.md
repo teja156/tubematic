@@ -98,11 +98,10 @@ Covers `tubematic_core/visual_styles.py` and the style packs it loads
   with no GPU at all and Cartoon 3D is not. Its mascot and insert refusals, its `karaoke` captions and its
   place in the no-mascot set are pinned. `test_every_main_style_hosts_inserts_except_the_3d_worlds` holds both 3D worlds to
   `host: false` with a refusal text.
-- System Flow, Bean Explainer, Storybook Atlas, Terminal Doc, Under the Hood and Case File Story each have their
+- Bean Explainer, Storybook Atlas, Under the Hood and Case File Story each have their
   renderer, canvas, skill and permissions pinned; Bean Explainer's bean, Storybook Atlas's people and
   Under the Hood's presenter count as figures but neither line art nor generated characters.
-  Storybook Atlas's captions use the `label` background, Terminal Doc's are the `log` look, and each
-  Terminal Doc skin changes only caption keys. Under the Hood needs an OpenAI key, caps its
+  Storybook Atlas's captions use the `label` background. Under the Hood needs an OpenAI key, caps its
   photographs at 12, takes no mascot and uses the `selection` caption look. Case File Story needs
   an OpenAI key, counts 16 stills and a lead sheet, takes no mascot, uses the `fill` caption look,
   carries the four prompt texts `generate_image` adds, and its `script` text states the ending, the
@@ -141,31 +140,34 @@ Covers `tubematic_core/visual_styles.py` and the style packs it loads
   "mascot", and its routing's `avoid_for` sends a process acted out by people or roles to Stick
   Explainer. The styles that take no mascot are Cartoon 3D, Under the Hood, Case File Story,
   Paper Diorama, Archive and Engraving, Editorial Collage, Storybook Reveal, Puppet History,
-  Mid-century How-To, Comic Panels, Process Cast, Night Signal, Flat Vector Science and Isometric
-  Infographic, and no other.
+  Mid-century How-To, Comic Panels, Process Cast, Night Signal, Flat Vector Science, Isometric
+  Infographic and Code Walkthrough, and no other.
 - Night Signal, Flat Vector Science and Isometric Infographic each have their renderer, canvas, skill,
   order and picker group pinned, allow no figures, line art or generated characters, need no OpenAI key
   and no GPU, show no images, take no mascot (and say why) and name the transition they host inserts
   with (`glitch`, `dip`, `push`). Night Signal's captions are upper-case with letter spacing, Isometric
   Infographic's use the `card` background, and each library the pack carries is not empty. Night
   Signal is available on an install with no key and an untested GPU.
-- Whiteboard fixes the light canvas, allows no figures, needs nothing, names its own skill, and its
-  routing's `avoid_for` names System Flow, Stick and Photo Explainer, the styles Auto must tell it
-  apart from.
+- Code Walkthrough has its renderer, canvas, skill, order and picker group pinned, allows no figures, line art
+  or generated characters, needs no OpenAI key and no GPU, shows no images, takes no mascot (and says why),
+  hosts inserts with a `dip` and excludes Code Scenes, and carries the Code Scenes captions and a sound block.
+  `hosted_insert_styles` gives the insert styles each main style hosts, and `insert_candidates` lists only those.
 - Every pack says how it shows the opening, a turn, the payoff and the ending (`picture`), and
   `agent_view` hands a copy of it to the agent, the mixed scenes' block under `auto`. Case File
-  Story's ending is its choice card and Whiteboard's its recap.
+  Story's ending is its choice card.
 - A malformed pack is refused with the field at fault, `auto` cannot be a pack, and every shipped
   pack passes. Every pack states what it cannot show (`routing.cannot_show`). The optional
   `routing.images`, `routing.moods` and `script` are checked when present, and a pack without them
   still loads.
-- System Flow, Terminal Doc, Code Scenes and Format Packs are the insert styles and every other pack
+- Code Scenes and Format Packs are the insert styles and every other pack
   is a main style; a stored insert style still reads as a style, and choosing one as a video's style
   is refused with a reason.
   Every main style hosts inserts except Cartoon 3D, whose pack says why, and every host names a
   transition from `inserts.TRANSITIONS`. `public_list` and `agent_view` carry `role` and `inserts`.
   A malformed `role`, `inserts` or `insert` block is refused with the field at fault, including an
-  `insert.block` that is not two whole pixel values, top above bottom, inside the frame.
+  `insert.block` that is not two whole pixel values, top above bottom, inside the frame. A main style's optional
+  `inserts.exclude` is refused when it is not a list of insert style ids, repeats one, names the pack's own id
+  or sits on a pack that hosts nothing.
 - A `pictures` block (a style built on generated stills) needs an OpenAI key and a picture count,
   and a malformed one is refused with the field at fault: a cap message without its `{count}` and
   `{cap}`, an empty prompt text, a shape outside the three sizes, an unknown or repeated treatment,
@@ -308,6 +310,23 @@ Trap: 2.3.x renders a video in an external style blank. The fence is what makes 
 refuse the newer database until the backup is restored, so the test fails if the migration is removed
 or renumbered below the line.
 
+### `test_retired_styles_migration.py`
+
+Covers migration `0032`, which moves what is unfinished off the removed Whiteboard, System Flow and
+Terminal Doc styles. It seeds a database at `0031` with a video in each status class and checks that:
+
+- a domain default and a runner-up in a removed style are cleared to Auto
+- a video in a removed style goes back to Auto, and one with a script or a voice goes back to
+  `TOPIC_APPROVED`, while a topic revision with no script stays put
+- a voiced or rendered video loses its voice, timeline, scene-config and render paths, and its
+  comment says voicing is charged again
+- an unvoiced video whose main style survives keeps its script and only loses the removed insert
+- finished, archived and unrelated videos never move, and a second run changes nothing
+- `voiced_videos()` lists the videos the migration sends back for a paid re-voicing
+
+Trap: `upgrade.py` refuses on what `voiced_videos()` returns. A change that sent another video back
+for a new voice without adding it to that list would charge a person who was never asked.
+
 ### `test_formulas.py`
 
 Covers `tubematic_core/formulas.py` and the files in `tubematic_core/formulas/`
@@ -437,13 +456,14 @@ the fixed topic set in `tests/fixtures/style_routing_cases.json`
 
 - Every main pack, then `scenes`, is a candidate in pack order, and a pack added at run time becomes
   one with no other edit. An insert style is never a candidate for the main style; every insert pack
-  is an insert candidate, with its routing block and its longest length.
+  is an insert candidate, with its routing block and its longest length, except the ones the main style
+  excludes (Code Walkthrough's candidates are Format Packs only).
 - Each candidate, `scenes` included, carries its routing block (`cannot_show` too) and its image
   count, and the list shares no state with the packs.
 - A candidate is unavailable for the same reasons that refuse the choice: no OpenAI key, a GPU that
   is not working or not tested, a mascot on a style that takes none (a 3D world, Under the Hood, Case File Story, Paper Diorama,
   Archive and Engraving, Editorial Collage, Storybook Reveal, Puppet History, Mid-century How-To, Comic Panels, Process Cast, Night Signal,
-  Flat Vector Science, Isometric Infographic).
+  Flat Vector Science, Isometric Infographic, Code Walkthrough).
   `scenes` is always available.
 - Every topic names only real outcomes, and every outcome is the first expectation of at least
   three topics. No topic expects an insert style as its main style; every insert style is expected

@@ -141,7 +141,7 @@ do not move, so audio sync is unaffected.
 
 ### Insert scenes
 
-An insert is a short scene in an insert style (System Flow, Terminal Doc, Code Scenes, Format Packs)
+An insert is a short scene in an insert style (Code Scenes, Format Packs)
 drawn over the main style for a window of frames. The rules for when a video has inserts and where they go are in
 [Main styles and inserts](10-scene-authoring.md#main-styles-and-inserts).
 
@@ -165,8 +165,7 @@ holds its first frame through the way in and its last through the way out (`Inse
 `activeInsert`, `insertLook`, `glitchBands`), and `TRANSITION_FRAMES` gives their lengths.
 
 An insert never opens on an empty board. Each entry carries `firstFrames`, the frames its first
-element takes to settle (System Flow's first node and its label, Terminal Doc's first word; Code
-Scenes and Format Packs draw theirs settled on their first frame, so 0). `write_scene_config` fills
+element takes to settle (Code Scenes and Format Packs draw theirs settled on their first frame, so 0). `write_scene_config` fills
 it from the insert style's module (`server.py::_INSERT_FIRST_FRAMES`), capped at
 `tubematic_core/inserts.py::FIRST_FRAMES_MAX`. `CompositionBuilder` wraps every insert's scene in a
 Remotion `<Freeze>` at `transitions.ts::heldFrame`: until the Sequence reaches that frame, the scene
@@ -253,12 +252,6 @@ entry, nothing in the line moves or resizes. A word listed in `emphasis` is draw
 from the moment it is spoken, with the box scaling in over 8 frames. The `label` background is an
 ivory printed label hugging the phrase, a diamond each side, every word at full strength, with a
 2-frame fade and no rise.
-
-The `log` look (`background: "log"`) draws the run as a terminal log instead
-(`Subtitles.tsx::LogStrip`): a `LOG` label and a running clock over a hairline, then the run
-left-aligned behind a `›` prompt, each word typed on as it is spoken, with a block caret after the
-word being spoken. That word is in `accent`; the words already spoken stay, dimmed. Terminal Doc uses
-it.
 
 The `card` background (`Subtitles.tsx`) draws the phrase on a warm-white card with an ink border and a
 flat offset shadow, the words left-aligned beside a small isometric cube chip. Isometric Infographic uses it.
@@ -390,10 +383,10 @@ MCP tool and `CompositionBuilder` reads the file directly. No schema file exists
   ],
   "inserts": [                // optional; see Insert scenes
     {
-      "style": "system_flow",
+      "style": "code_scenes",
       "startFrame": 600, "durationInFrames": 240,
-      "props": { "systemFlow": { "boards": [ … ] } },
-      "src": "SystemFlow", "palette": "light", "shift": 0   // filled by write_scene_config
+      "props": { "codeScenes": { "lang": "python", "steps": [ … ] } },
+      "src": "CodeScenes", "palette": "light", "shift": 0   // filled by write_scene_config
     }
   ],
   "insertTransition": "wipe", // filled by write_scene_config
@@ -424,7 +417,7 @@ MCP tool and `CompositionBuilder` reads the file directly. No schema file exists
 | `scenes[].props` | Forwarded to the component. See [Props a scene receives](#props-a-scene-receives) |
 | `scenes[].transitionToNext` | `{"durationInFrames": N}`. See [Crossfades](#crossfades) |
 | `inserts` | Optional. The [insert scenes](#insert-scenes), in time order |
-| `inserts[].style`, `startFrame`, `durationInFrames`, `props` | Written by the agent: the insert style id, the window on the video's frames, and the style's data under its props key (`systemFlow`, `terminalDoc`) |
+| `inserts[].style`, `startFrame`, `durationInFrames`, `props` | Written by the agent: the insert style id, the window on the video's frames, and the style's data under its props key (`codeScenes`, `formatPacks`) |
 | `inserts[].src`, `palette`, `shift` | Filled by `write_scene_config` (`mcp/inserts.py::fill`): the component from the pack's `insert.component`, the video's canvas, and the caption clearance (`mcp/inserts.py::shift_for`) |
 | `insertTransition` | Filled by `write_scene_config` from the main style's `inserts.transition`. Absent when the config has no inserts |
 
@@ -443,20 +436,12 @@ the whole render, because Remotion's `<Img>` retries twice and then cancels it.
 - `mascot`, if present, belongs to a video that has a mascot and passes the cue rules.
 - A Cartoon 3D scene is the only scene, its beats cover the video, and the scene kind agrees with the
   video's renderer ([Scene Authoring](10-scene-authoring.md#cartoon-3d)).
-- A video that holds System Flow as its style from an earlier version has the one `SystemFlow`
-  scene and its diagram passes the System Flow checks; no other video has `SystemFlow` in `scenes`
-  ([Scene Authoring](10-scene-authoring.md#system-flow)).
 - A Bean Explainer video has the one `BeanExplainer` scene and its sections and shots pass the Bean
   Explainer checks; no other video uses `BeanExplainer`
   ([Scene Authoring](10-scene-authoring.md#bean-explainer)).
-- A Whiteboard video has the one `Whiteboard` scene and its board passes the Whiteboard checks; no
-  other video uses `Whiteboard` ([Scene Authoring](10-scene-authoring.md#whiteboard)).
 - A Storybook Atlas video has the one `StorybookAtlas` scene and its chapters pass the Storybook
   Atlas checks; no other video uses `StorybookAtlas`
   ([Scene Authoring](10-scene-authoring.md#storybook-atlas)).
-- A video that holds Terminal Doc as its style from an earlier version has the one `TerminalDoc`
-  scene and its beats and moves pass the Terminal Doc checks; no other video has `TerminalDoc` in
-  `scenes` ([Scene Authoring](10-scene-authoring.md#terminal-doc)).
 - An Under the Hood video has the one `UnderTheHood` scene and its plates and events pass the Under
   the Hood checks; no other video uses `UnderTheHood`
   ([Scene Authoring](10-scene-authoring.md#under-the-hood)).
@@ -495,9 +480,11 @@ the whole render, because Remotion's `<Img>` retries twice and then cancels it.
 - An Isometric Infographic video has the one `IsometricInfographic` scene and its boards pass the
   Isometric Infographic checks; no other video uses `IsometricInfographic`
   ([Scene Authoring](10-scene-authoring.md#isometric-infographic)).
+- A Code Walkthrough video has the one `CodeScenes` scene and its cards pass the Code Walkthrough checks;
+  in any other video `CodeScenes` is an insert's component and is refused in `scenes`
+  ([Scene Authoring](10-scene-authoring.md#code-walkthrough)).
 - `inserts`, if present or if the script marks a segment `insert`, passes `mcp/inserts.py::check`:
-  the window rules, the style's own checks (`system_flow.check_insert`, `terminal_doc.check_insert`,
-  `code_scenes.check_insert`, `format_packs.check_insert`),
+  the window rules, the style's own checks (`code_scenes.check_insert`, `format_packs.check_insert`),
   and no main scene starting inside a window. Each main style's checks treat the windows as quiet
   spans, and no mascot cue may fall inside one
   ([Main styles and inserts](10-scene-authoring.md#main-styles-and-inserts)).
@@ -507,12 +494,9 @@ The tool refuses the write while another session holds the
 is queued or rendering (`status_mismatch`).
 
 `canvas` is the only default the tool writes into most files, besides each insert's `src`, `palette`
-and `shift` and the `insertTransition`, which the agent never writes. A System Flow or Whiteboard config
-with no `subtitles` also gets its style pack's caption settings, because its captions are part of the
-style's look. A Bean Explainer, Storybook Atlas, Under the Hood, Case File Story, Paper Diorama, Archive and Engraving, Editorial Collage, Storybook Reveal, Puppet History, Mid-century How-To, Comic Panels, Process Cast, Night Signal, Flat Vector
-Science or Isometric Infographic config gets them under whatever
-`subtitles` keys it sets, so a config that sets only `emphasis` keeps the look. A Terminal Doc config
-gets them the same way, with its skin's colours and font over the pack's. An Under the Hood config
+and `shift` and the `insertTransition`, which the agent never writes. A Bean Explainer, Storybook Atlas, Under the Hood, Case File Story, Paper Diorama, Archive and Engraving, Editorial Collage, Storybook Reveal, Puppet History, Mid-century How-To, Comic Panels, Process Cast, Night Signal, Flat Vector
+Science, Isometric Infographic or Code Walkthrough config gets them under whatever
+`subtitles` keys it sets, so a config that sets only `emphasis` keeps the look. An Under the Hood config
 also gets each plate's `aspect`, read from its photograph. The
 components apply the other defaults at render time, so a changed default reaches every video whose
 config omits the key.
@@ -539,10 +523,10 @@ from the video's visual style or the canvas the agent recorded, and otherwise wi
 | `fontFamily` | `system-ui, sans-serif` | A non-empty string. See [Fonts](#fonts) |
 | `fontSize` | `62` | 28 to 120 |
 | `color` | `null` | A CSS colour. `null` follows the canvas: white on dark, near-black on light |
-| `background` | `"pill"` | `"pill"` (a translucent plate), `"shadow"`, `"outline"` (bold text, thick dark stroke, no plate), `"label"` (an ivory printed label), `"none"`, `"log"` (a terminal log strip), `"chip"` (a cream paper chip) or `"card"` (a cube-chip card); see [Grouping words](#grouping-words) |
+| `background` | `"pill"` | `"pill"` (a translucent plate), `"shadow"`, `"outline"` (bold text, thick dark stroke, no plate), `"label"` (an ivory printed label), `"none"`, `"chip"` (a cream paper chip) or `"card"` (a cube-chip card); see [Grouping words](#grouping-words) |
 | `position` | `0.78` | 0.05 to 0.95. The vertical centre as a fraction of frame height |
 | `uppercase` | `false` | `true` or `false` |
-| `accent` | `null` | A CSS colour: the word being spoken in the `log` look, an `emphasis` word on a `chip`, the tags in the `tags` look, the marker in the `highlight` look, the word once spoken in the `karaoke` look. `null` uses each one's own colour |
+| `accent` | `null` | A CSS colour: an `emphasis` word on a `chip`, the tags in the `tags` look, the marker in the `highlight` look, the word once spoken in the `karaoke` look. `null` uses each one's own colour |
 | `emphasis` | `[]` | Distinct word indexes into the timeline's words (0 is the first). Each is drawn on a red box once spoken, or in a selection box under the `selection` look. At most one word in 5 (`SUBTITLE_EMPHASIS_EVERY`) |
 | `letterSpacing` | Each background's own | A number, -0.05 to 0.3. Extra space between letters in ems, for the plain look |
 | `look` | `"plain"` | `"plain"`, `"selection"`, `"fill"`, `"tags"`, `"highlight"` or `"karaoke"`; see [Grouping words](#grouping-words) |
@@ -564,12 +548,11 @@ rules are on [Scene Authoring](10-scene-authoring.md#mascots).
 
 `renderer/remotion/src/scenes/installed/` is the committed library. A config entry can reference
 `KenBurnsImage`, `PanelImage` and `StepFlowDiagram` directly, with `"source": "installed"`.
-`BeanExplainer`, `Whiteboard`, `StorybookAtlas`, `UnderTheHood`, `CaseFileStory`, `PaperDiorama`, `ArchiveEngraving`, `EditorialCollage`, `StorybookReveal`, `PuppetHistory`, `MidcenturyHowTo`,
+`BeanExplainer`, `StorybookAtlas`, `UnderTheHood`, `CaseFileStory`, `PaperDiorama`, `ArchiveEngraving`, `EditorialCollage`, `StorybookReveal`, `PuppetHistory`, `MidcenturyHowTo`,
 `ComicPanels` and `ProcessCast` are referenced the same way, by
-videos of their own style only. `SystemFlow` and `TerminalDoc` are drawn as
-[insert scenes](#insert-scenes) from the `inserts` list, and as a video's one scene only for a video
-that holds their style from an earlier version. `CodeScenes` and `FormatPacks` are insert scenes
-only, and `write_scene_config` refuses them in `scenes`. The other
+videos of their own style only. `CodeScenes` and `FormatPacks` are insert scenes,
+drawn from the `inserts` list ([insert scenes](#insert-scenes)), and `write_scene_config` refuses them in `scenes`,
+except `CodeScenes` in a Code Walkthrough video, where it is the one scene. The other
 files are wrappers and helpers that a scene imports. The directory's `README.md` is the catalogue the
 agent reads.
 
@@ -636,19 +619,6 @@ which would put a dark slab on a light canvas. The light theme draws black line 
 background. The component exposes two whole palettes and no single colour prop, because a diagram is
 legible only if its background, both node states and both edge states agree.
 
-### `SystemFlow`
-
-`SystemFlow` draws a System Flow insert, or a whole System Flow video, from `props.systemFlow`, with
-its own canvas, headline and camera; its helpers are in `systemFlow/`. Given an `insert` prop, it
-times its boards from `origin`, draws in its `light` look (dark ink and teal on paper) when
-`palette` is `light` and in its `dark` look otherwise (`LOOKS`), and moves its boards and header down
-by `shift` with a positioned offset, because a CSS-transformed layer is composited again every frame
-in software GL. It loads its fonts (Barlow, Space Grotesk, JetBrains
-Mono) from `public/fonts/` before the first frame, so a renderer with no internet access draws the
-same picture; the default caption font is unaffected. Its contract, layout, camera and the reasons
-it avoids gradients, filters and dashed strokes are in
-[System Flow](10-scene-authoring.md#system-flow).
-
 ### `BeanExplainer`
 
 `BeanExplainer` draws a whole Bean Explainer video from `props.beanExplainer`, with its own colour
@@ -666,14 +636,6 @@ scene imports them under a `delayRender` handle, and one that fails to load fail
 `BeanPropPreview` composition, from a bundle entry it writes per call into `bean-tools/.tmp/`
 (ignored by git) that imports only that video's prop files. The contract and the reason the bean is drawn as a cached bitmap
 are in [Bean Explainer](10-scene-authoring.md#bean-explainer).
-### `Whiteboard`
-
-`Whiteboard` draws a whole Whiteboard video from `props.whiteboard`: one board, a camera over it, a
-floating marker and the closing pull-back. Its helpers are in `whiteboard/`. It loads its
-handwriting font (Kalam) from `public/fonts/` before the first frame, and the style pack's captions
-use the same font. It draws its ink on a canvas; its contract, its layouts and the measurement that
-put the ink on a canvas are in [Whiteboard](10-scene-authoring.md#whiteboard).
-
 ### `StorybookAtlas`
 
 `StorybookAtlas` draws a whole Storybook Atlas video from `props.storybookAtlas`, with its own paper,
@@ -694,23 +656,6 @@ style pack's `extra` and `mcp/tests/fixtures/storybook_atlas_contract.json` from
 contract and the reason every drawing is a cached bitmap are in
 [Storybook Atlas](10-scene-authoring.md#storybook-atlas).
 
-### `TerminalDoc`
-
-`TerminalDoc` draws a Terminal Doc insert, or a whole Terminal Doc video, from `props.terminalDoc`,
-with its ciphertext wall, the CRT glass of its `crt` skin and its moves; its helpers are in
-`terminalDoc/`. Its skins are in `terminalDoc/kit.tsx::SKIN_TOKENS`: `house` (near-black), `crt` and
-`paper` (dark ink on paper). Given an `insert` prop, it times its beats from `origin`, takes the
-`paper` skin when `palette` is `light` and `house` otherwise, ignores `customMoves`, and moves its
-stage by `shift` with a positioned offset. It loads its fonts (IBM Plex Mono, and VT323 for the `crt` skin) from `public/fonts/`
-before the first frame; the style's `log` captions use the same faces, which this scene loads.
-
-A whole Terminal Doc video can also use moves its agent wrote, in `generated/<video_id>/move-*.tsx`. The
-scene imports them under a `delayRender` handle, and one that fails to load fails the render.
-`terminal-tools/render-moves.mjs` renders them for the `preview_terminal_moves` tool on the
-`TerminalMovePreview` composition, from a bundle entry it writes per call into `terminal-tools/.tmp/`
-(ignored by git) that imports only that video's move files. The contract and the reason the wall is
-a canvas are in [Terminal Doc](10-scene-authoring.md#terminal-doc).
-
 ### `CodeScenes`
 
 `CodeScenes` draws a Code Scenes insert from `props.codeScenes`: an editor card whose code morphs
@@ -721,6 +666,14 @@ scene. Given an `insert` prop it times its steps from `origin`, takes its white 
 is `light`, and moves its layout by `shift` with a positioned offset. It loads JetBrains Mono and
 Barlow from `public/fonts/` before the first frame. The contract is in
 [Code Scenes](10-scene-authoring.md#code-scenes).
+
+Given `props.codeWalkthrough` (`{cards}`) instead, it draws a whole [Code Walkthrough](10-scene-authoring.md#code-walkthrough)
+video: each card runs the same card body in a `Sequence` from its `start`, on the dark palette, and the
+card before keeps its last frame for a few frames under the next card as that one fades in. Each card
+moves down by `walkthroughShift` (`codeScenes/contract.ts`), so its header, card and tallest output
+pane sit centred in the band the insert uses. The offset is fixed for the whole card, so nothing moves
+between its steps, and cards of different heights sit at slightly different heights. An insert keeps
+the top of the band, because the main style's layout around it expects it there.
 
 ### `FormatPacks`
 
@@ -1027,7 +980,7 @@ against, beside the Cartoon 3D kit and sharing its `camera.ts`, `kit/set.ts` and
 
 `camera.ts` gains `joltAt` and `jolted` (a vertical jolt over six frames on each hit frame) and `whip`
 (a hard-eased move between two framings that also returns how much to blur). The runner has no ink,
-shadow, lens, bloom or grade pass, which is why the style costs a small multiple of System Flow per
+shadow, lens, bloom or grade pass, which is why the style costs a small multiple of the reference scene per
 frame on a CPU where Cartoon 3D costs hours.
 
 ## The mascot layer
@@ -1113,23 +1066,12 @@ license is kept at `public/mascot/kit/LICENSE-ClaudeAnimationBase`). It ships p5
 p5.brush (MIT), with their licenses beside them in `public/mascot/lib/`. The shipped mascot, Tubi, is
 original. None of the source's own characters are included.
 
-`SystemFlow`'s icons (`systemFlow/icons.ts`) are path data from [Lucide](https://lucide.dev) (ISC
-License; the license is in the file's header). Its fonts in `public/fonts/` are Barlow, Space Grotesk
-and JetBrains Mono, each under the SIL Open Font License 1.1, with the license beside them. Its layout
-uses [@dagrejs/dagre](https://github.com/dagrejs/dagre) (MIT License).
-
 `BeanExplainer`'s bean and props are original drawings. Its fonts in `public/fonts/` are Fredoka,
 Patrick Hand and Instrument Sans, each under the SIL Open Font License 1.1, with the license beside
 them.
 
-`Whiteboard`'s font in `public/fonts/` is Kalam, under the SIL Open Font License 1.1, with the license
-beside it (`OFL-Kalam.txt`). Its shipped doodles (`whiteboard/doodles.json`) are original.
-
 `StorybookAtlas`'s guide, people, props and backdrops are original drawings. Its font in
 `public/fonts/` is EB Garamond, under the SIL Open Font License 1.1, with the license beside it.
-
-`TerminalDoc`'s fonts in `public/fonts/` are IBM Plex Mono and VT323, each under the SIL Open Font
-License 1.1, with the license beside them.
 
 `CodeScenes` uses the JetBrains Mono and Barlow files in `public/fonts/` (SIL Open Font License 1.1).
 Its syntax colouring comes from Shiki and its grammars and themes, under the MIT License.

@@ -22,7 +22,7 @@
  *
  * Measured in CPU-seconds per frame over the whole skill example (about 1,400 frames,
  * rendered from a prebuilt bundle with software GL, concurrency 2): 0.41
- * here, 0.26 for System Flow's example on the same day by the same method
+ * here, 0.26 for a plain DOM style's example on the same day by the same method
  * (1.6x, the ratio Under the Hood measured). The slow push makes every frame
  * a new full-frame painting to capture and encode; the cards cost little.
  */

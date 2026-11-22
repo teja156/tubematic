@@ -41,6 +41,18 @@ VIDEOS = [
 ]
 
 
+
+def _migrate(db):
+    """Run the migrations up to and including 0029, the one under test: a
+    later one (0032 retires the styles seeded here) would move these rows again."""
+    through = pathlib.Path(db).parent / "migrations_through_0029"
+    if not through.exists():
+        through.mkdir()
+        for mig in tdb.discover():
+            if mig.version <= 29:
+                shutil.copy(mig.path, through / mig.path.name)
+    tdb.migrate(db, migrations_dir=through)
+
 def _db_at_0028(tmp_path) -> pathlib.Path:
     older = tmp_path / "migrations_to_0028"
     older.mkdir()
@@ -94,7 +106,7 @@ def _comments(db) -> dict:
 
 def test_domain_defaults_in_an_insert_style_become_auto(tmp_path):
     db = _db_at_0028(tmp_path)
-    tdb.migrate(db)
+    _migrate(db)
     con = sqlite3.connect(db)
     got = dict(con.execute("SELECT id, default_visual_style FROM projects"))
     modes = {r[0] for r in con.execute("SELECT DISTINCT default_insert_mode FROM projects")}
@@ -105,7 +117,7 @@ def test_domain_defaults_in_an_insert_style_become_auto(tmp_path):
 
 def test_unvoiced_videos_in_an_insert_style_go_back_to_auto(tmp_path):
     db = _db_at_0028(tmp_path)
-    tdb.migrate(db)
+    _migrate(db)
     rows = _rows(db)
     expect_status = {"sf_proposed": "TOPIC_PROPOSED", "sf_approved": "TOPIC_APPROVED",
                      "td_script": "TOPIC_APPROVED", "td_revision_unvoiced": "TOPIC_APPROVED",
@@ -134,7 +146,7 @@ def test_unvoiced_videos_in_an_insert_style_go_back_to_auto(tmp_path):
 
 def test_voiced_and_later_videos_keep_their_style(tmp_path):
     db = _db_at_0028(tmp_path)
-    tdb.migrate(db)
+    _migrate(db)
     rows = _rows(db)
     for vid in ("td_voiced", "sf_revision", "sf_scheduled", "td_archived"):
         before = next(v for v in VIDEOS if v[0] == vid)
@@ -146,7 +158,7 @@ def test_voiced_and_later_videos_keep_their_style(tmp_path):
 
 def test_scripts_written_before_inserts_never_get_any(tmp_path):
     db = _db_at_0028(tmp_path)
-    tdb.migrate(db)
+    _migrate(db)
     rows = _rows(db)
     for vid, status, *_ in VIDEOS:
         expected = ("" if status in ("TOPIC_PROPOSED", "TOPIC_APPROVED")
@@ -157,7 +169,7 @@ def test_scripts_written_before_inserts_never_get_any(tmp_path):
 
 def test_other_styles_are_untouched(tmp_path):
     db = _db_at_0028(tmp_path)
-    tdb.migrate(db)
+    _migrate(db)
     rows = _rows(db)
     assert (rows["wb_script"]["status"], rows["wb_script"]["visual_style"],
             rows["wb_script"]["style_pick"], rows["wb_script"]["formula_pick"]) == (
@@ -167,16 +179,16 @@ def test_other_styles_are_untouched(tmp_path):
 
 def test_a_second_run_is_a_no_op(tmp_path):
     db = _db_at_0028(tmp_path)
-    tdb.migrate(db)
+    _migrate(db)
     first = _rows(db)
-    tdb.migrate(db)
+    _migrate(db)
     assert _rows(db) == first
 
 
 def test_a_new_video_starts_undecided_with_inserts_on_auto(tmp_path):
     db = tmp_path / "data" / "tubematic.db"
     db.parent.mkdir(parents=True)
-    tdb.migrate(db)
+    _migrate(db)
     con = sqlite3.connect(db)
     con.execute("INSERT INTO videos (id, topic, status, created_at, updated_at) "
                 "VALUES ('new', 't', 'TOPIC_PROPOSED', '2026-01-01T00:00:00Z', '2026-01-01T00:00:00Z')")
@@ -188,7 +200,7 @@ def test_a_new_video_starts_undecided_with_inserts_on_auto(tmp_path):
 
 def test_a_revision_asked_at_the_topic_is_still_carried_out_and_says_so(tmp_path):
     db = _db_at_0028(tmp_path)
-    tdb.migrate(db)
+    _migrate(db)
     (author, content), = _comments(db)["sf_topic_revision"]
     assert "still to be done" in content
 
@@ -199,6 +211,6 @@ def test_a_runner_up_that_names_an_insert_style_is_cleared(tmp_path):
     con.execute("UPDATE videos SET style_runner_up = 'system_flow' WHERE id = 'wb_script'")
     con.commit()
     con.close()
-    tdb.migrate(db)
+    _migrate(db)
     assert _rows(db)["wb_script"]["style_runner_up"] == ""
     assert _rows(db)["auto_approved"]["style_runner_up"] == ""

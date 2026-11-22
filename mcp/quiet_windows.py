@@ -6,7 +6,7 @@ data stays quiet there: nothing of it starts inside a window, and its
 insert is what changes on screen then). Each window is (a, b), frames a to
 b - 1, sorted, as mcp/inserts.py's windows() returns them.
 
-Shared by the whole-video main styles (whiteboard, bean_explainer,
+Shared by the whole-video main styles (bean_explainer,
 storybook_atlas, under_the_hood, case_file_story); free of the database and of I/O.
 """
 from __future__ import annotations

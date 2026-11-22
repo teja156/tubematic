@@ -15,15 +15,12 @@ from datetime import datetime, timezone
 import pytest
 
 import picture_checks as pc
-import system_flow
-import whiteboard
 import server
 
 REPO = pathlib.Path(__file__).resolve().parents[2]
 SKILLS = REPO / "agent_files" / "skills"
 EXAMPLES = {
-    "system_flow": "tubematic-system-flow", "whiteboard": "tubematic-whiteboard",
-    "bean_explainer": "tubematic-bean-explainer", "terminal_doc": "tubematic-terminal-doc",
+    "bean_explainer": "tubematic-bean-explainer",
     "storybook_atlas": "tubematic-storybook-atlas", "under_the_hood": "tubematic-under-the-hood",
     "case_file_story": "tubematic-case-file-story", "archive_engraving": "tubematic-archive-engraving",
     "editorial_collage": "tubematic-editorial-collage", "storybook_reveal": "tubematic-storybook-reveal",
@@ -68,30 +65,10 @@ def test_every_worked_example_opens_on_a_subject(style):
     assert pc.first_frame_warnings(_example(style)) == []
 
 
-def _sf_late(c):
-    _props(c)["boards"][0]["events"][0]["at"] = 20
-
-
-def _wb_text_first(c):
-    items = _props(c)["regions"][0]["items"]
-    items[0]["at"], items[1]["at"] = 43, 6
-    items[0], items[1] = items[1], items[0]
-
-
-def _wb_arrow_first(c):
-    _props(c)["regions"][0]["items"][0]["kind"] = "arrow"
-
-
 def _bean_late(c):
     for e in _props(c)["shots"][0]["events"]:
         if e["type"] in ("pose", "prop") and e["frame"] <= 3:
             e["frame"] = 6
-
-
-def _td_late(c):
-    for e in _props(c)["beats"][0]["events"]:
-        if e["at"] <= 3:
-            e["at"] = 6
 
 
 def _sb_still(c):
@@ -104,11 +81,7 @@ def _uth_no_photo(c):
 
 
 @pytest.mark.parametrize("style, mutate, fragment", [
-    ("system_flow", _sf_late, "headline alone"),
-    ("whiteboard", _wb_text_first, "blank board or on words alone"),
-    ("whiteboard", _wb_arrow_first, "not a doodle at frame 0"),
     ("bean_explainer", _bean_late, "empty field"),
-    ("terminal_doc", _td_late, "empty screen"),
     ("storybook_atlas", _sb_still, "still stage"),
     ("under_the_hood", _uth_no_photo, "dark panel"),
 ])
@@ -117,16 +90,6 @@ def test_a_first_frame_with_no_subject_is_warned(style, mutate, fragment):
     mutate(config)
     warnings = pc.first_frame_warnings(config)
     assert len(warnings) == 1 and fragment in warnings[0] and warnings[0].startswith("First frame:")
-
-
-def test_a_system_flow_node_in_the_first_frames_opens_the_video():
-    # the renderer draws a node entering by TIMING.openWithin half grown on frame 0
-    config = _example("system_flow")
-    first = _props(config)["boards"][0]["events"][0]
-    first["at"] = system_flow.TIMING["openWithin"]
-    assert pc.first_frame_warnings(config) == []
-    first["at"] += 1
-    assert pc.first_frame_warnings(config)
 
 
 def test_a_mixed_video_is_left_to_the_text_audit():
@@ -218,13 +181,13 @@ def test_no_formula_means_no_beat_warnings():
 
 
 def test_a_data_driven_change_is_read_from_the_style_data():
-    config = _example("system_flow")
-    frames = set(pc.change_frames("system_flow", config))
-    boards = _props(config)["boards"]
-    assert {b["startFrame"] for b in boards} <= frames
-    chips = {e["at"] for b in boards for e in b["events"] if e["type"] == "chip"}
-    others = {e["at"] for b in boards for e in b["events"] if e["type"] != "chip"}
-    assert not (chips - others) & frames  # a chip alone changes too little to count
+    config = _example("bean_explainer")
+    frames = set(pc.change_frames("bean_explainer", config))
+    shots = _props(config)["shots"]
+    assert {s["start"] for s in shots} <= frames
+    marks = {e["frame"] for s in shots for e in s["events"] if e["type"] in ("label", "mark")}
+    others = {e["frame"] for s in shots for e in s["events"] if e["type"] not in ("label", "mark")}
+    assert not (marks - others) & frames  # a label or a mark alone changes too little to count
     quiet = max(frames) + 200
     tl = [{"id": "seg-0", "startFrame": 0, "endFrame": 10},
           {"id": "seg-1", "startFrame": sorted(frames)[3], "endFrame": quiet},
@@ -232,8 +195,7 @@ def test_a_data_driven_change_is_read_from_the_style_data():
     script = [{"id": f"seg-{i}", "voice": "w", "visual": "v", "beat": b}
               for i, b in enumerate(["Symptom", "Turn", "Root cause"])]
     warnings = pc.check(config, tl, script, {"Turn": "turn", "Root cause": "payoff"}, 30)
-    assert len(warnings) == 1 and warnings[0].startswith("The payoff") and "new board" in warnings[0]
-
+    assert len(warnings) == 1 and warnings[0].startswith("The payoff") and "new shot" in warnings[0]
 
 
 def _fv_opening_ladder(c):
@@ -267,30 +229,8 @@ def test_every_style_reports_its_cuts_as_changes(style):
     assert pc._CHANGE_FIX[style]
 
 
-def test_a_whiteboard_doodle_counts_when_the_marker_starts_it():
-    config = _example("whiteboard")
-    regions = _props(config)["regions"]
-    frames = pc.change_frames("whiteboard", config)
-    assert -whiteboard.TIMING["openLead"] in frames  # the opening doodle is already being drawn at frame 0
-    doodle = next(it for r in regions[1:] for it in r["items"] if it["kind"] == "doodle")
-    assert doodle["at"] + 12 in frames  # its word is not the change; the marker starting it is
-
-
-def test_a_whiteboard_doodle_on_a_word_just_after_the_turn_counts():
-    config = _example("whiteboard")
-    regions = _props(config)["regions"]
-    doodle = next(it for r in regions[1:] for it in r["items"] if it["kind"] == "doodle")
-    word = doodle["at"] - 2  # the validator lets an item sit 2 frames after its word
-    tl = [{"id": "seg-0", "startFrame": 0, "endFrame": word},
-          {"id": "seg-1", "startFrame": word, "endFrame": word + 300}]
-    script = [{"id": "seg-0", "voice": "a", "visual": "", "beat": "Symptom"},
-              {"id": "seg-1", "voice": "b", "visual": "", "beat": "Turn"}]
-    assert pc.check(config, tl, script, {"Turn": "turn"}, 30) == []
-
-
 @pytest.mark.parametrize("bad", [
-    {"scenes": [{"src": "SystemFlow", "props": "x"}]},
-    {"scenes": [{"src": "Whiteboard", "props": {"whiteboard": {"regions": [{"items": ["x"]}]}}}]},
+    {"scenes": [{"src": "BeanExplainer", "props": "x"}]},
     {"scenes": [{"src": "BeanExplainer", "props": {"beanExplainer": {"shots": [
         {"start": 0, "events": [{"type": ["pose"], "frame": 0}]}]}}}]},
 ])
@@ -301,8 +241,8 @@ def test_data_the_style_validator_refuses_is_not_judged_and_does_not_raise(bad):
 
 
 def test_malformed_data_is_skipped_not_raised():
-    assert pc.change_frames("whiteboard", {"scenes": [{"src": "Whiteboard", "props": {"whiteboard": 3}}]}) == []
-    assert pc.first_frame_warnings({"scenes": [{"src": "SystemFlow", "props": {}}]})
+    assert pc.change_frames("bean_explainer", {"scenes": [{"src": "BeanExplainer", "props": {"beanExplainer": 3}}]}) == []
+    assert pc.first_frame_warnings({"scenes": [{"src": "BeanExplainer", "props": {}}]})
 
 
 # ── through validate_job ──────────────────────────────────────────────────────

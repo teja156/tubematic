@@ -28,8 +28,8 @@ const YOUTUBE = {
   social_account_id: "spc_yt", platform: "youtube", videos: 56, min_group: 20,
   dimensions: [
     { id: "visual_style", label: "Visual style", groups: [
-      group("system_flow", "System Flow", 34),
-      group("whiteboard", "Whiteboard", 6, { avg_watch_secs: { median: 24.5, n: 6 } }),
+      group("stick", "Stick Explainer", 34),
+      group("bean_explainer", "Bean Explainer", 6, { avg_watch_secs: { median: 24.5, n: 6 } }),
     ] },
     { id: "script_profile", label: "Script profile", groups: [group("", "No profile", 56)] },
     { id: "domain", label: "Domain", groups: [group("git", "Git", 56)] },
@@ -46,7 +46,7 @@ const INSTAGRAM = {
   ...YOUTUBE, social_account_id: "spc_ig", platform: "instagram", videos: 40,
   dimensions: [
     { id: "visual_style", label: "Visual style", groups: [
-      group("system_flow", "System Flow", 40, {
+      group("stick", "Stick Explainer", 40, {
         avg_watch_secs: { median: 23.5, n: 38 },
         // Only the videos whose length was stored have a share.
         watched_pct: { median: 25, n: 9 },
@@ -79,7 +79,7 @@ describe("WatchTimePanel", () => {
   it("asks for no account first and shows the one the API chose", async () => {
     const fetchMock = stub();
     render(<WatchTimePanel names={NAMES} />);
-    await screen.findByTestId("watch-group-system_flow");
+    await screen.findByTestId("watch-group-stick");
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(String(fetchMock.mock.calls[0][0])).toBe("/api/proxy/analytics/watch-time");
     const select = screen.getByTestId("watch-account") as HTMLSelectElement;
@@ -92,37 +92,37 @@ describe("WatchTimePanel", () => {
   it("shows each group's size and its three figures", async () => {
     stub();
     render(<WatchTimePanel names={{}} />);
-    const row = await screen.findByTestId("watch-group-system_flow");
-    expect(row).toHaveTextContent("System Flow");
+    const row = await screen.findByTestId("watch-group-stick");
+    expect(row).toHaveTextContent("Stick Explainer");
     expect(row).toHaveTextContent("34");
-    expect(screen.getByTestId("watch-avg_watch_secs-system_flow")).toHaveTextContent("31 s");
-    expect(screen.getByTestId("watch-watched_pct-system_flow")).toHaveTextContent("41.5%");
-    expect(screen.getByTestId("watch-stayed_pct-system_flow")).toHaveTextContent("60%");
+    expect(screen.getByTestId("watch-avg_watch_secs-stick")).toHaveTextContent("31 s");
+    expect(screen.getByTestId("watch-watched_pct-stick")).toHaveTextContent("41.5%");
+    expect(screen.getByTestId("watch-stayed_pct-stick")).toHaveTextContent("60%");
   });
 
   it("marks a group under the threshold as too few, and still shows it", async () => {
     stub();
     render(<WatchTimePanel names={{}} />);
-    await screen.findByTestId("watch-group-whiteboard");
-    expect(screen.getByTestId("watch-small-whiteboard")).toHaveTextContent("TOO FEW");
-    expect(screen.getByTestId("watch-avg_watch_secs-whiteboard")).toHaveTextContent("24.5 s");
-    expect(screen.queryByTestId("watch-small-system_flow")).toBeNull();
+    await screen.findByTestId("watch-group-bean_explainer");
+    expect(screen.getByTestId("watch-small-bean_explainer")).toHaveTextContent("TOO FEW");
+    expect(screen.getByTestId("watch-avg_watch_secs-bean_explainer")).toHaveTextContent("24.5 s");
+    expect(screen.queryByTestId("watch-small-stick")).toBeNull();
   });
 
   it("takes the threshold from the API", async () => {
     stub({ "": { ...YOUTUBE, min_group: 40 } });
     render(<WatchTimePanel names={{}} />);
-    await screen.findByTestId("watch-group-system_flow");
-    expect(screen.getByTestId("watch-small-system_flow")).toBeInTheDocument();
+    await screen.findByTestId("watch-group-stick");
+    expect(screen.getByTestId("watch-small-stick")).toBeInTheDocument();
   });
 
   it("re-reads for the account picked, since accounts are never combined", async () => {
     const fetchMock = stub();
     render(<WatchTimePanel names={{}} />);
-    await screen.findByTestId("watch-group-system_flow");
+    await screen.findByTestId("watch-group-stick");
     fireEvent.change(screen.getByTestId("watch-account"), { target: { value: "spc_ig" } });
     await waitFor(() =>
-      expect(screen.getByTestId("watch-avg_watch_secs-system_flow")).toHaveTextContent("23.5 s"));
+      expect(screen.getByTestId("watch-avg_watch_secs-stick")).toHaveTextContent("23.5 s"));
     expect(String(fetchMock.mock.calls[1][0]))
       .toBe("/api/proxy/analytics/watch-time?social_account_id=spc_ig");
   });
@@ -130,32 +130,32 @@ describe("WatchTimePanel", () => {
   it("says how many videos a figure speaks for when not all report it, and dashes one nobody reports", async () => {
     stub({ "": INSTAGRAM });
     render(<WatchTimePanel names={{}} />);
-    await screen.findByTestId("watch-group-system_flow");
-    expect(screen.getByTestId("watch-avg_watch_secs-system_flow")).toHaveTextContent("23.5 s (38 of 40)");
+    await screen.findByTestId("watch-group-stick");
+    expect(screen.getByTestId("watch-avg_watch_secs-stick")).toHaveTextContent("23.5 s (38 of 40)");
     // Nine videos are as hard to read as a nine-video group, and it says so.
-    expect(screen.getByTestId("watch-watched_pct-system_flow"))
+    expect(screen.getByTestId("watch-watched_pct-stick"))
       .toHaveTextContent("25% (9 of 40, too few)");
-    const stayed = screen.getByTestId("watch-stayed_pct-system_flow");
+    const stayed = screen.getByTestId("watch-stayed_pct-stick");
     expect(stayed).toHaveTextContent("—");
     expect(stayed).not.toHaveTextContent("0");
     // The group itself is big enough; only the share rests on few videos.
-    expect(screen.queryByTestId("watch-small-system_flow")).toBeNull();
+    expect(screen.queryByTestId("watch-small-stick")).toBeNull();
   });
 
   it("changes the grouping without asking the API again", async () => {
     const fetchMock = stub();
     render(<WatchTimePanel names={{}} />);
-    await screen.findByTestId("watch-group-system_flow");
+    await screen.findByTestId("watch-group-stick");
     fireEvent.change(screen.getByTestId("watch-group-by"), { target: { value: "script_length" } });
     expect(screen.getByTestId("watch-group-200")).toHaveTextContent("200 to 249 words");
-    expect(screen.queryByTestId("watch-group-system_flow")).toBeNull();
+    expect(screen.queryByTestId("watch-group-stick")).toBeNull();
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
   it("shows a grouping it has no name for, and the group whose key is empty", async () => {
     stub();
     render(<WatchTimePanel names={{}} />);
-    await screen.findByTestId("watch-group-system_flow");
+    await screen.findByTestId("watch-group-stick");
     expect(screen.getByRole("option", { name: "Formula" })).toBeInTheDocument();
     fireEvent.change(screen.getByTestId("watch-group-by"), { target: { value: "formula" } });
     expect(screen.getByTestId("watch-group-follow-the-flow")).toHaveTextContent("Follow the Flow");
@@ -169,7 +169,7 @@ describe("WatchTimePanel", () => {
     stub({ "": {
       ...YOUTUBE, platform: "tiktok",
       dimensions: [{ id: "visual_style", label: "Visual style", groups: [
-        group("system_flow", "System Flow", 30,
+        group("stick", "Stick Explainer", 30,
               { avg_watch_secs: none, watched_pct: none, stayed_pct: none })] }],
     } });
     render(<WatchTimePanel names={{}} />);
@@ -193,16 +193,16 @@ describe("WatchTimePanel", () => {
         : Promise.resolve({ ok: true, json: async () => YOUTUBE }));
     vi.stubGlobal("fetch", fetchMock);
     render(<WatchTimePanel names={{}} />);
-    await screen.findByTestId("watch-group-system_flow");
+    await screen.findByTestId("watch-group-stick");
     fireEvent.change(screen.getByTestId("watch-account"), { target: { value: "spc_ig" } });
     // Gone at once, while the request is still out.
-    expect(screen.queryByTestId("watch-group-system_flow")).toBeNull();
+    expect(screen.queryByTestId("watch-group-stick")).toBeNull();
     expect(await screen.findByTestId("watch-time-error")).toHaveTextContent("API restarting");
     expect((screen.getByTestId("watch-account") as HTMLSelectElement).value).toBe("spc_ig");
-    expect(screen.queryByTestId("watch-group-system_flow")).toBeNull();
+    expect(screen.queryByTestId("watch-group-stick")).toBeNull();
     // Picking the first account again brings its figures back.
     fireEvent.change(screen.getByTestId("watch-account"), { target: { value: "spc_yt" } });
-    expect(await screen.findByTestId("watch-group-system_flow")).toBeInTheDocument();
+    expect(await screen.findByTestId("watch-group-stick")).toBeInTheDocument();
     expect(screen.queryByTestId("watch-time-error")).toBeNull();
   });
 

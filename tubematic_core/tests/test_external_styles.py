@@ -293,7 +293,7 @@ def test_an_installed_style_has_a_pack_and_a_broken_one_has_none(installed):
     ("auto", True, True, False),
     ("night_signal", True, True, False),
     ("cartoon_3d", True, True, True),
-    ("system_flow", True, False, False),
+    ("code_scenes", True, False, False),
 ])
 def test_style_membership_includes_installed_styles(installed, style, known, main, world):
     assert tvs.is_known_style(style) is known
@@ -354,7 +354,7 @@ def test_an_installed_style_takes_no_mascot(installed):
     cond = mascots.cartoon_mascot_clash_sql("?", "?", "?")
     assert con.execute(f"SELECT {cond}", ("ext_dom", "", "m1")).fetchone()[0] == 1
     assert con.execute(f"SELECT {cond}", ("night_signal", "", "m1")).fetchone()[0] == 1
-    assert con.execute(f"SELECT {cond}", ("whiteboard", "", "m1")).fetchone()[0] == 0
+    assert con.execute(f"SELECT {cond}", ("stick", "", "m1")).fetchone()[0] == 0
 
 
 @pytest.mark.parametrize("config, style", [
@@ -395,7 +395,7 @@ def test_the_registry_sees_a_file_edited_in_place(tmp_path, monkeypatch):
 @pytest.mark.parametrize("line", [
     'import x from "../../ext_other/components/Main";',
     'import "../../outside";',
-    'const m = import("../../installed/Whiteboard");',
+    'const m = import("../../installed/BeanExplainer");',
     'import y from "/etc/thing";',
     "export * from '../../x';",
 ])

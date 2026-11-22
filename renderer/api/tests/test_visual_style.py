@@ -393,7 +393,7 @@ def test_the_gpu_gate():
               '{"configured": true, "ok": true}', '[]']
     assert [pipeline.gpu_probe_status(r) for r in probes] == [
         "unknown", "unknown", "unknown", "not_configured", "not_usable", "working", "unknown"]
-    for style in ("auto", "stick", "illustrated", "system_flow", "whiteboard", ""):
+    for style in ("auto", "stick", "illustrated", "code_scenes", "bean_explainer", ""):
         for status in ("unknown", "not_configured", "not_usable", "working"):
             assert pipeline.cartoon_3d_gpu_error(style, status) == "", (style, status)
     assert pipeline.cartoon_3d_gpu_error("cartoon_3d", "working") == ""
@@ -408,7 +408,7 @@ def test_the_style_list_comes_from_the_packs(client):
     rows = client.get("/visual-styles").get_json()["styles"]
     assert [r["id"] for r in rows] == list(pipeline.VISUAL_STYLES)
     by_id = {r["id"]: r for r in rows}
-    assert by_id["system_flow"]["label"] == "System Flow" and by_id["system_flow"]["available"]
+    assert by_id["code_scenes"]["label"] == "Code Scenes" and by_id["code_scenes"]["available"]
     assert by_id["cartoon_3d"]["experimental"] is True
 
 
@@ -425,20 +425,20 @@ def test_the_style_list_says_what_this_install_cannot_make(client, db_path):
 
 
 def test_an_insert_style_is_refused_as_a_videos_style(client):
-    """System Flow and Terminal Doc are insert styles (TMDEV-224): they draw
+    """Code Scenes and Format Packs are insert styles (TMDEV-224): they draw
     short scenes inside another style's video, never a whole video."""
     vid = _video(client)
-    for style in ("system_flow", "terminal_doc"):
+    for style in ("code_scenes", "format_packs"):
         r = client.patch(f"/videos/{vid}", json={"visual_style": style})
         assert r.status_code == 400 and "insert style" in r.get_json()["error"]
-    assert client.get(f"/videos/{vid}").get_json()["visual_style"] != "system_flow"
+    assert client.get(f"/videos/{vid}").get_json()["visual_style"] != "code_scenes"
     by_id = {r["id"]: r for r in client.get("/visual-styles").get_json()["styles"]}
-    assert by_id["system_flow"]["role"] == "insert" and by_id["whiteboard"]["role"] == "main"
+    assert by_id["code_scenes"]["role"] == "insert" and by_id["stick"]["role"] == "main"
 
 
-def test_whiteboard_needs_nothing_to_be_chosen(client):
+def test_bean_explainer_needs_nothing_to_be_chosen(client):
     vid = _video(client)
-    assert client.patch(f"/videos/{vid}", json={"visual_style": "whiteboard"}).status_code == 200
+    assert client.patch(f"/videos/{vid}", json={"visual_style": "bean_explainer"}).status_code == 200
     by_id = {r["id"]: r for r in client.get("/visual-styles").get_json()["styles"]}
-    assert by_id["whiteboard"]["label"] == "Whiteboard" and by_id["whiteboard"]["available"]
-    assert by_id["whiteboard"]["canvas"] == "light"
+    assert by_id["bean_explainer"]["label"] == "Bean Explainer" and by_id["bean_explainer"]["available"]
+    assert by_id["bean_explainer"]["canvas"] == "light"

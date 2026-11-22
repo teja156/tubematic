@@ -195,7 +195,7 @@ export function videoStyleId(
  * How a video's style reads on a card once the pickers are gone.
  *
  * When Auto picked the style (style_pick, before the script), the label says
- * so: "Auto — System Flow". Under the mixed scene system it also names the
+ * so: "Auto — Stick Explainer". Under the mixed scene system it also names the
  * canvas once the agent has chosen it. A video scripted before Auto picked
  * styles reads as it always did: the canvas or the world the agent settled
  * on. Before anything is chosen, it says so rather than implying one.

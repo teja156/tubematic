@@ -676,21 +676,6 @@ Covers the `tubematic-storybook-atlas` skill ([Storybook Atlas](../10-scene-auth
 Trap: `reference/contract.md`'s tables are generated from the pack. A prop or backdrop added to the
 library and left out of that file is one no agent will use.
 
-### `test_terminal_doc_skill.py`
-
-Covers the `tubematic-terminal-doc` skill ([Terminal Doc](../10-scene-authoring.md#terminal-doc)).
-
-- The skill is loadable by an unattended run (not explicit-only), its pack names it as the authoring
-  skill, and the operator skill routes to it.
-- The skill and `reference/contract.md` list every move, and the contract every slot (with its
-  centre and sizes), size (with its characters per line), tone, whole-video skin, reveal and cut.
-  The `paper` skin is left out: it is an insert's look on a light video, which the server sets and
-  the agent never writes.
-- The limits the skill and the contract state are the ones `mcp/terminal_doc.py` enforces, the
-  worked example passes the validator and uses at least ten of the moves, and the uninstaller removes
-  the skill.
-- The skill teaches moves of the agent's own within the validator's limits, and its worked move,
-  `example-move-caesar.tsx`, passes the validator's source checks.
 ### `test_under_the_hood_skill.py`
 
 Covers the `tubematic-under-the-hood` skill ([Under the Hood](../10-scene-authoring.md#under-the-hood)).
@@ -868,7 +853,8 @@ Covers `scripts/gallery.py` and the gallery repository skeleton in `scripts/gall
   pack in `visual_styles.PACKS` with the preview the dashboard plays (copied to `builtin/`), what it
   renders on, whether it is a whole video or scenes inside another style, and whether it needs an
   OpenAI key, with no download. Those stay out of `index.json`, which installs read. A pack with no
-  preview fails the build. Its one script is the constant `gallery._PAGE_JS` with no submitter text in
+  preview fails the build. The tab bar scrolls sideways on a narrow phone, so no tab may reach below
+  it: 1px of overflow there draws a vertical scrollbar on Windows. Its one script is the constant `gallery._PAGE_JS` with no submitter text in
   it, and a Content-Security-Policy allows only that script's and the stylesheet's hashes, so markup a
   submitter slipped past the escaping could never run.
 - The page wears the dashboard's look: its colour tokens equal `dashboard/app/globals.css`'s (they
@@ -1071,18 +1057,6 @@ Covers the `tubematic-isometric-infographic` skill
 - The skill teaches the tools and leaves the captions to the style.
 - The reference example passes the validator, and the uninstaller removes the skill.
 
-### `test_system_flow_skill.py`
-
-Covers the `tubematic-system-flow` skill ([System Flow](../10-scene-authoring.md#system-flow)).
-
-- The skill is loadable by an unattended run (not explicit-only), its pack names it as the authoring
-  skill, and the operator skill routes by `style.authoring_skill`.
-- The icon list and the limits the skill states are the ones `mcp/system_flow.py` enforces.
-- The reference files ship, and the uninstaller removes the skill.
-
-Trap: a skill that teaches a value the validator refuses teaches the agent to be refused on every
-video. Change a limit in `system_flow.py` and the skill text together.
-
 ### `test_style_routing_skill.py`
 
 Covers the `tubematic-style-routing` skill
@@ -1156,11 +1130,23 @@ Covers the `tubematic-code-scenes` skill ([Code Scenes](../10-scene-authoring.md
   others. Its worked example
   (`agent_files/skills/tubematic-code-scenes/reference/example-insert.json`) passes the validator
   at the frames the skill names.
-- It keeps the boundary with Terminal Doc (a command typed at a shell goes there) and the rule that
+- It keeps the boundary with shell commands (a command typed at a shell is not an insert) and the rule that
   output is shown only when certain for the languages the sandbox cannot run, and says that the
   sandbox checks the others; it has one **Check and submit** step; `uninstall.py` removes it.
 - The `tubematic-run-code` skill ships, names `sandbox_unavailable` and the lack of a network, and is
   listed in the skills README and removed by `uninstall.py`.
+
+### `test_code_walkthrough_skill.py`
+
+Covers the `tubematic-code-walkthrough` skill ([Code Walkthrough](../10-scene-authoring.md#code-walkthrough)).
+
+- Its name matches the pack's `authoring_skill`, the operator routes to it, `uninstall.py` removes it
+  and the skills README lists it; it loads without being explicit-only.
+- It states the limits `mcp/code_walkthrough.py` and `mcp/code_scenes.py` enforce, and its contract
+  lists the languages the validator accepts and no others.
+- Its worked example (`reference/example-config.json` against `reference/example-timeline.json`) passes
+  the validator, opens on card 1's code with no typed reveal and ends on a highlight and an output pane.
+- It keeps the style's promises: no pictures, no closing card, Format Packs hosted and Code Scenes not.
 
 ### `test_format_packs_skill.py`
 
@@ -1177,8 +1163,7 @@ Covers the `tubematic-format-packs` skill ([Format Packs](../10-scene-authoring.
 
 Covers the look step in the skills ([`preview_frames`](../06-mcp-server.md#preview_frames)).
 
-- Every main style's authoring skill, and the two legacy whole-video paths (System Flow and Terminal
-  Doc), name `preview_frames`, the `preview_not_taken` refusal and a numbered **Look before you
+- Every main style's authoring skill names `preview_frames`, the `preview_not_taken` refusal and a numbered **Look before you
   submit** step that comes before its `submit_render` step. The list is read from the style packs,
   so a style added later is held to it with no edit here.
 - The 3D worlds (Cartoon 3D and Low-Poly Skit) name `cartoon_still` and never `preview_frames`.
@@ -1194,27 +1179,23 @@ Covers the skills that make a video with insert scenes
 ([Main styles and inserts](../10-scene-authoring.md#main-styles-and-inserts)).
 
 - The operator runs `tubematic-insert-routing` after style routing and before formula routing at
-  `TOPIC_APPROVED`, and names every insert pack as an insert style, with a whole System Flow or
-  Terminal Doc video only as a legacy case.
+  `TOPIC_APPROVED`, and names every insert pack as an insert style.
 - The script-writing skill's insert marks keep to the rules `update_video` enforces (never the first
   or last segment, never two in a row, never the payoff, only the video's chosen insert styles), name
   the target length from `tubematic_core/inserts.py` and the `insert_long` warning the server
   returns, and its segment shape names the `insert` key.
 - Every main style that takes inserts, by its pack, sends its authoring skill to
   `tubematic-inserts`, and the mixed scene system does too. Case File Story keeps inserts off its
-  cards and its ending. The scene system draws a marked diagram beat as the insert, and under Photo
-  Explainer draws no diagram scene of its own (an insert, or a labelled photograph). Cartoon 3D,
+  cards and its ending. The scene system draws a marked beat as the insert, and under Photo
+  Explainer draws no diagram scene of its own (a labelled photograph instead). Cartoon 3D,
   whose pack takes none, says so.
-- The insert styles' skills open with an **As an insert** section; System Flow's and Terminal Doc's
-  still name the legacy whole video, which a style that was only ever an insert has none of. The
-  first two state the limits
-  `mcp/system_flow.py` and `mcp/terminal_doc.py` enforce on an insert (the board or beat count, no
-  moves of the agent's own and no skin in Terminal Doc), and keep the legacy whole-video path.
+- The insert styles' skills open with an **As an insert** section that names the insert's window,
+  its leave-alone keys and its no-mascot rule.
 - The skills README lists the insert routing and insert placing skills, and none of these skills
   carries a ticket id.
 
-Trap: these skills are read at different steps by one agent. One that still teaches System Flow or
-Terminal Doc as a whole-video style sends the agent down a path `write_scene_config` refuses.
+Trap: these skills are read at different steps by one agent. One that teaches an insert style as a whole-video style sends the agent down a path
+`write_scene_config` refuses.
 
 ### `test_eval_formula_routing.py`
 
@@ -1323,22 +1304,6 @@ model is called.
 - The answer is the last JSON object in the reply that holds a script. A script is scored on its
   spoken words, with its record when it has one.
 - The summary shows both sides for each topic and counts each warning per side.
-### `test_whiteboard_skill.py`
-
-Covers the `tubematic-whiteboard` skill ([Whiteboard](../10-scene-authoring.md#whiteboard)).
-
-- The skill is loadable by an unattended run (not explicit-only), its pack names it as the authoring
-  skill, and the operator skill routes to it.
-- The doodle list, the layouts and their slots, and the limits the skill states are the ones
-  `mcp/whiteboard.py` enforces.
-- The worked example passes the validator against its own timeline, and the uninstaller removes the
-  skill.
-- The skill's `reference/doodles.json` is the shipped library and its names are the pack's list, and
-  the skill teaches every primitive, the preview tool and the custom-doodle limits.
-
-Trap: a skill that teaches a value the validator refuses teaches the agent to be refused on every
-video. Change a limit in `whiteboard.py` and the skill text together.
-
 ### `test_tubematic_remote_renderer.py`
 
 Covers `scripts/tubematic_remote_renderer.py`, the stdlib-only script that installs, upgrades,

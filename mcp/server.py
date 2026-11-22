@@ -104,9 +104,6 @@ except ModuleNotFoundError:  # pragma: no cover - exercised by vqa/stage_script.
 # that vqa/stage_script.py uses.
 import frame_preview  # the preview_frames tool (TMDEV-241); a sibling module like cartoon
 import cartoon  # the Cartoon 3D tools and checks (TMDEV-185); a sibling module like text_audit
-import system_flow  # the System Flow checks (TMDEV-196); a sibling module like cartoon
-import whiteboard  # the Whiteboard checks (TMDEV-197); a sibling module like system_flow
-import doodle_preview  # draws a Whiteboard video's own doodles for the agent to look at (TMDEV-197)
 import bean_explainer  # the Bean Explainer checks (TMDEV-198), the same way
 import storybook_atlas  # the Storybook Atlas checks (TMDEV-200), the same way
 import under_the_hood  # the Under the Hood checks (TMDEV-201), the same way
@@ -125,9 +122,8 @@ import flat_vector_science  # the Flat Vector Science checks (TMDEV-236), the sa
 import isometric_infographic  # the Isometric Infographic checks (TMDEV-237), the same way
 import mascot_sheets  # renders a mascot's model sheets (a Node script on software GL)
 import bean_preview  # renders a Bean Explainer video's own props for the agent to look at
-import terminal_doc  # the Terminal Doc checks (TMDEV-199), the same way
-import terminal_preview  # renders a Terminal Doc video's own moves for the agent to look at
 import code_scenes  # the Code Scenes insert checks (TMDEV-239), the same way
+import code_walkthrough  # the Code Walkthrough checks (TMDEV-262), the same way
 import sandbox_client  # hands code to the tubematic-sandbox container through a spool folder (TMDEV-242); never runs it here
 import format_packs  # the Format Packs insert checks (TMDEV-240), the same way
 import inserts as inserts_mod  # the insert-scene checks (TMDEV-224)
@@ -362,7 +358,7 @@ ANGLE_WRITE_STATUSES = ("TOPIC_PROPOSED", "TOPIC_APPROVED", "REVISION_REQUESTED"
 # one word at a time is a deliberate style, not a mistake.
 # Keep in sync: renderer/remotion/src/scenes/installed/Subtitles.tsx (which
 # holds the defaults — they are NOT repeated here, so there is nothing to drift).
-SUBTITLE_BACKGROUNDS = ("pill", "shadow", "outline", "label", "none", "log", "chip", "card")
+SUBTITLE_BACKGROUNDS = ("pill", "shadow", "outline", "label", "none", "chip", "card")
 SUBTITLE_NUMERIC_RANGES = {
     "maxWords": (1, 7),
     "fontSize": (28, 120),
@@ -1476,7 +1472,7 @@ def _insert_routing(video: dict) -> dict:
         "limits": {"target_seconds": tinserts.TARGET_SECONDS, "max_seconds": tinserts.MAX_SECONDS,
                    "max_share": round(tinserts.MAX_SHARE, 3),
                    "min_main_gap_seconds": tinserts.MIN_MAIN_GAP_SECONDS},
-        "candidates": tvs.insert_candidates(bool(_openai_key()), _gpu_probe_status()),
+        "candidates": tvs.insert_candidates(bool(_openai_key()), _gpu_probe_status(), video.get("visual_style") or ""),
     }
 
 
@@ -2934,13 +2930,9 @@ def update_video(
     and full-bleed imagery, no figures), "stick" (light canvas, hand-drawn line
     art, panel-framed imagery), "illustrated" (characters are generated
     illustrated assets; you pick both the drawing style and the canvas from the
-    topic), "system_flow" (the whole video is one diagram scene written as
-    data), "whiteboard" (the whole video is one whiteboard scene written as
-    data), "bean_explainer" (the whole video is one cartoon-bean scene written
+    topic), "bean_explainer" (the whole video is one cartoon-bean scene written
     as data, props from a fixed library), "storybook_atlas" (the whole video is
-    one picture-book scene in chapters, written as data), "terminal_doc" (the
-    whole video is one typographic scene written as data: strings, numbers and
-    ciphertext on a dark terminal), "under_the_hood" (the whole video is one
+    one picture-book scene in chapters, written as data), "under_the_hood" (the whole video is one
     scene of close-up photographs with labels pinned to them, written as data;
     needs an OpenAI key), "case_file_story" (the whole video is one scene of
     painted stills with a meter row and number cards, written as data; needs
@@ -2952,9 +2944,11 @@ def update_video(
     stickers the camera glides across, written as data; needs an OpenAI key),
     "storybook_reveal" (the whole video is one picture-book scene whose painted
     pages are revealed in pencil, then colour, written as data; needs an OpenAI
-    key) or "cartoon_3d" (one 3D world; needs a working GPU).
-    get_pipeline_status's visual_styles lists every style and whether this
-    install can make it. The scene styles are permissions, not looks. Like script_profile_id, a human
+    key), "code_walkthrough" (the whole video is one scene of code cards whose
+    code changes step by step, written as data) or "cartoon_3d" (one 3D world;
+    needs a working GPU). These are examples: get_pipeline_status's
+    visual_styles lists every main style, with its label, tagline and canvas,
+    and whether this install can make it; any main style there is accepted. The scene styles are permissions, not looks. Like script_profile_id, a human
     picks it at the topic checkpoint and it is frozen afterwards; set it here
     only from a slash command that creates a video, before flipping it to
     TOPIC_APPROVED. "illustrated", "under_the_hood", "case_file_story", "archive_engraving", "editorial_collage" and "storybook_reveal" are refused while no
@@ -2967,10 +2961,8 @@ def update_video(
     Write it once, when you choose the canvas while authoring the scene config,
     and never again: a revision round must render on the canvas the video
     already uses. Writable only when the style does not already fix a canvas —
-    that is "auto" and "illustrated"; "motion_graphics", "stick",
-    "system_flow", "whiteboard", "bean_explainer", "storybook_atlas", "terminal_doc",
-    "under_the_hood", "case_file_story", "paper_diorama", "archive_engraving", "editorial_collage",
-    "storybook_reveal" and "cartoon_3d" fix theirs.
+    that is "auto" and "illustrated"; every other built-in style fixes its own
+    (get_pipeline_status's visual_styles gives each style's canvas).
 
     resolved_renderer: under "auto", which renderer the video uses — "dom"
     (the scene components). Auto reaches Cartoon 3D by picking the cartoon_3d
@@ -3844,9 +3836,13 @@ def choose_inserts(video_id: str, inserts: list[str], reason: str) -> dict:
     if not host.get("host"):
         return {"error": why or "This video's style takes no insert scenes."}
     unavailable = {c["id"]: c["unavailable_reason"]
-                   for c in tvs.insert_candidates(bool(_openai_key()), _gpu_probe_status())
+                   for c in tvs.insert_candidates(bool(_openai_key()), _gpu_probe_status(), style)
                    if not c["available"]}
     for i in chosen:
+        if i not in tvs.hosted_insert_styles(style):
+            return {"error": f"{i!r} is not hosted by {tvs.pack(style)['label']}: that style already draws the same "
+                             "look itself. Choose an insert style it hosts: "
+                             f"{', '.join(tvs.hosted_insert_styles(style)) or 'none'}"}
         if i in unavailable:
             return {"error": f"{i!r} is not available on this install: {unavailable[i]}"}
     with _conn() as con:
@@ -4169,11 +4165,9 @@ def upsert_project(
         generates no curriculum sub-topics, and create_video refuses to file
         into it. Clearing is_curriculum_seed on a paused domain reactivates it.
     default_visual_style: which visual register this domain's *curriculum*
-        videos start in — "auto" or any style in get_pipeline_status's
-        visual_styles ("motion_graphics", "stick", "illustrated", "system_flow",
-        "bean_explainer", "storybook_atlas", "terminal_doc", "cartoon_3d",
-        "whiteboard", "under_the_hood", "case_file_story", "paper_diorama",
-        "archive_engraving", "editorial_collage", "storybook_reveal").
+        videos start in — "auto" or any main style get_pipeline_status lists
+        in visual_styles (for example "stick", "code_walkthrough" or
+        "cartoon_3d"); an insert style is refused.
         "" means the domain has no preference and every video starts at
         "auto". Videos filed here by trending, mining or manual are unaffected.
         Changing it to "illustrated" is refused while no OpenAI key is stored.
@@ -6180,13 +6174,6 @@ def validate_job(video_id: str) -> dict:
             errors.extend(_fv_custom_prop_errors(video_id, scene_config))
     except Exception as e:
         errors.append(f"Custom prop check failed: {e}")
-    # A Terminal Doc video's own moves (TMDEV-199), for the same reason.
-    try:
-        if "scene_config" in dir() and isinstance(scene_config, dict):
-            errors.extend(_td_custom_move_errors(video_id, scene_config))
-    except Exception as e:
-        errors.append(f"Custom move check failed: {e}")
-
     # An Under the Hood plate's aspect (TMDEV-201). write_scene_config reads it
     # from the photograph, but the skill lets the agent regenerate a photograph
     # under its own name afterwards: a new shape would render stretched and
@@ -8295,56 +8282,6 @@ def run_code(video_id: str, language: str, code: str, inputs: list[str] | None =
     return [json.dumps(result, indent=2), *images]
 
 
-# The shipped Whiteboard doodles: /app/remotion in the image, renderer/remotion
-# in a checkout. The preview draws two of them beside the agent's for scale.
-_WHITEBOARD_LIBRARY_PATHS = (
-    REPO_ROOT / "remotion" / "src" / "scenes" / "installed" / "whiteboard" / "doodles.json",
-    REPO_ROOT / "renderer" / "remotion" / "src" / "scenes" / "installed" / "whiteboard" / "doodles.json",
-)
-_DOODLE_PREVIEW_REFERENCES = ("coin", "car")
-
-
-def _whiteboard_reference_doodles() -> dict:
-    for path in _WHITEBOARD_LIBRARY_PATHS:
-        try:
-            library = json.loads(path.read_text(encoding="utf-8"))
-        except (OSError, ValueError):
-            continue
-        return {n: library[n] for n in _DOODLE_PREVIEW_REFERENCES if n in library}
-    return {}
-
-
-@mcp.tool
-def preview_doodles(doodles: dict):
-    """Draw Whiteboard doodles you defined yourself, to look at before you use them.
-
-    doodles: {name: strokes}, exactly as you will put it in
-    props.whiteboard.doodles (the tubematic-whiteboard skill's
-    reference/contract.md documents the format; reference/doodles.json is the
-    shipped library in the same format). At most 8.
-
-    Checks each doodle with the per-doodle rules write_scene_config uses (the
-    board-level ones, such as every doodle being drawn by an item, apply only
-    when you write the config) and returns
-    {"error": ...} listing every problem, or {doodles, references} followed by
-    a picture: each doodle in a cell over a faint 0-100 grid, then two shipped
-    doodles in grey for scale. The video draws them with a slight hand wobble
-    the picture leaves out. Look at each one: if it does not read at once as
-    the thing it is meant to be, simplify it or change it and preview again.
-    Needs no video and writes nothing.
-    """
-    library = tvs.pack(whiteboard.STYLE_ID)["extra"]["doodles"]
-    if isinstance(doodles, dict) and not doodles:
-        return {"error": "doodles is empty; give at least one {name: strokes}."}
-    problems = whiteboard.check_doodles(doodles, library)
-    if problems:
-        return {"error": "The doodles have problems: " + " ".join(problems)}
-    references = _whiteboard_reference_doodles()
-    font, _ = _load_grid_font(22 * doodle_preview.SUPERSAMPLE)
-    png = doodle_preview.render_sheet(doodles, references, font)
-    from fastmcp.utilities.types import Image as MCPImage
-    meta = {"doodles": list(doodles), "references": list(references)}
-    return [json.dumps(meta, indent=2), MCPImage(data=png, format="png")]
 def _new_file_mode() -> int:
     """0o666 less this process's umask: the mode open() gives a new file.
 
@@ -8493,11 +8430,10 @@ def write_scene_config(video_id: str, config: dict) -> dict:
             {"enabled": false} only when you can say why this video is better
             without them. Optional keys: maxWords (1-7, how many words are on
             screen at once), fontFamily, fontSize, color (null follows the
-            canvas), background ("pill"/"shadow"/"outline"/"label"/"none"/"log"/"card";
+            canvas), background ("pill"/"shadow"/"outline"/"label"/"none"/"card";
             "outline" is bold text with a thick dark stroke and no plate, the
             look of narrated cartoon Shorts; "label" is a printed ivory label
-            with a diamond each side, the Storybook Atlas look; "log" is typed
-            into a terminal log strip, the Terminal Doc look; "card" is a warm
+            with a diamond each side, the Storybook Atlas look; "card" is a warm
             white card with an ink border and a cube chip, the Isometric
             Infographic look), position (fraction of frame height), uppercase,
             letterSpacing (-0.05 to 0.3, in em: spaced capitals), emphasis (a list of word indexes into
@@ -8539,13 +8475,12 @@ def write_scene_config(video_id: str, config: dict) -> dict:
     scene-config: **never** write scene-config.json using Claude Code's file
     tools, the same rule write_scene_file enforces for .tsx files.
 
-    A System Flow, Bean Explainer, Whiteboard, Storybook Atlas, Under the
-    Hood or Case File Story video is one installed scene (SystemFlow,
-    BeanExplainer, Whiteboard, StorybookAtlas, UnderTheHood or CaseFileStory)
+    A Bean Explainer, Storybook Atlas, Under the Hood or Case File Story
+    video is one installed scene (BeanExplainer, StorybookAtlas, UnderTheHood
+    or CaseFileStory)
     from frame 0 for totalFrames, whose props hold the whole video as data;
     that data is checked here against the style's contract (the
-    tubematic-system-flow, tubematic-bean-explainer, tubematic-whiteboard,
-    tubematic-storybook-atlas, tubematic-under-the-hood and
+    tubematic-bean-explainer, tubematic-storybook-atlas, tubematic-under-the-hood and
     tubematic-case-file-story skills document it) and refused with one
     sentence per problem. Each style
     fills subtitles with its own caption look when the config has none. For
@@ -9031,45 +8966,6 @@ def render_paper_props(video_id: str):
             MCPImage(data=buf.getvalue(), format="png")]
 
 
-def _td_custom_list(config) -> list:
-    """A Terminal Doc config's customMoves, or [] for any other config."""
-    try:
-        custom = config["scenes"][0]["props"][terminal_doc.PROPS_KEY].get("customMoves") or []
-    except (KeyError, IndexError, TypeError, AttributeError):
-        return []
-    return custom if isinstance(custom, list) else []
-
-
-def _td_custom_sources(video_id: str, config) -> dict[str, str]:
-    """The text of every move file a Terminal Doc config's customMoves names, by
-    src. A file that cannot be read is left out, which the validator reports as
-    missing."""
-    out: dict[str, str] = {}
-    for c in _td_custom_list(config):
-        src = c.get("src") if isinstance(c, dict) else None
-        if not isinstance(src, str) or src.count("/") != 1 or src.split("/")[0] != video_id:
-            continue
-        name = src.split("/")[1]
-        if _check_scene_name(name):
-            continue
-        try:
-            out[src] = _source_path(video_id, None, name, ".tsx").read_text(encoding="utf-8")
-        except (tjobs.UnsafePath, OSError, ValueError):
-            continue
-    return out
-
-
-def _td_custom_move_errors(video_id: str, config) -> list[str]:
-    """validate_job's re-check of a Terminal Doc config's own moves against their
-    files as they are now; [] when the config has none."""
-    custom = _td_custom_list(config)
-    if not custom:
-        return []
-    errs, _ = terminal_doc.custom_move_errors(custom, video_id, _td_custom_sources(video_id, config))
-    return [f"Custom move: {e}" for e in errs]
-
-
-
 @mcp.tool
 def render_style_parts(video_id: str):
     """Look at the parts you drew for a Night Signal, Flat Vector Science or
@@ -9152,74 +9048,6 @@ def render_style_parts(video_id: str):
     meta = {"video_id": video_id, "parts": [c.get("id") for c in custom if isinstance(c, dict)]}
     return [json.dumps(meta, indent=2), MCPImage(data=buf.getvalue(), format="png")]
 
-@mcp.tool
-def preview_terminal_moves(video_id: str):
-    """Look at the moves you wrote for a Terminal Doc video before you submit it.
-
-    Renders every move listed in the video's scene-config `customMoves` (so
-    write_scene_config first) on the video's skin: four moments of each, from
-    its first frame to its last, inside the slot box it is drawn in (outlined),
-    with the text the config gives it. Ink outside the box will run into the
-    slot above or below. Rewrite a move with write_scene_file and call this
-    again; it reads the files as they are now. It renders on the CPU and waits
-    its turn behind other heavy checks, so it can take a minute or two.
-
-    Returns {video_id, moves} followed by the picture, or {"error": ...} (a
-    render failure carries the renderer's error output, often a type error in
-    a move file: fix it and call again).
-    """
-    err = _video_id_error(video_id)
-    if err:
-        return err
-    _init_db()
-    with _conn() as con:
-        row = con.execute("SELECT visual_style FROM videos WHERE id = ?", (video_id,)).fetchone()
-    if not row:
-        return {"error": f"Video not found: {video_id}"}
-    if (row["visual_style"] or "") != terminal_doc.STYLE_ID:
-        return {"error": "preview_terminal_moves is for Terminal Doc videos; this video's visual_style is "
-                         f"{row['visual_style'] or 'auto'!r}."}
-    try:
-        config = json.loads(tjobs.job_file(JOBS_DIR, video_id, tjobs.SCENE_CONFIG).read_text(encoding="utf-8"))
-        data = config["scenes"][0]["props"][terminal_doc.PROPS_KEY]
-    except (tjobs.UnsafePath, OSError, ValueError, KeyError, IndexError, TypeError):
-        return {"error": "This video has no Terminal Doc scene-config yet: write it with write_scene_config "
-                         "(customMoves listing your moves) first."}
-    custom = data.get("customMoves") or []
-    if not custom:
-        return {"error": "The scene-config lists no customMoves, so there is nothing of yours to preview."}
-    uses: dict[str, dict] = {}
-    for beat in data.get("beats") or []:
-        for e in beat.get("events") or []:
-            if e.get("type") == "custom" and isinstance(e.get("move"), str):
-                uses.setdefault(e["move"], {"slot": e.get("slot", "b"), "text": e.get("text", "")})
-    spec = {"skin": terminal_doc.skin_of(config),
-            "moves": [{**c, **uses.get(c.get("id"), {"slot": "b", "text": ""})} for c in custom]}
-    if not _heavy_checks_lock.acquire(timeout=HEAVY_CHECK_WAIT_SECS):
-        return {"error": f"Other checks kept the renderer busy for {HEAVY_CHECK_WAIT_SECS}s. Nothing is wrong "
-                         "with this video; call preview_terminal_moves again."}
-    try:
-        with tempfile.TemporaryDirectory(prefix="tubematic-terminal-moves-") as tmp:
-            out_png = Path(tmp) / "moves.png"
-            try:
-                terminal_preview.render_preview(_MASCOT_REMOTION, spec, out_png)
-            except terminal_preview.TerminalPreviewError as e:
-                return {"error": str(e)}
-            from PIL import Image as PILImage
-            from fastmcp.utilities.types import Image as MCPImage
-            with PILImage.open(out_png) as src:
-                src.load()
-                img = src.convert("RGB")
-    finally:
-        _heavy_checks_lock.release()
-    longest = max(img.size)
-    if longest > _READ_IMAGE_MAX_EDGE:
-        ratio = _READ_IMAGE_MAX_EDGE / longest
-        img = img.resize((max(1, round(img.size[0] * ratio)), max(1, round(img.size[1] * ratio))), PILImage.LANCZOS)
-    buf = io.BytesIO()
-    img.save(buf, format="PNG")
-    meta = {"video_id": video_id, "moves": [c.get("id") for c in custom]}
-    return [json.dumps(meta, indent=2), MCPImage(data=buf.getvalue(), format="png")]
 
 
 def _timeline_words(video_id: str) -> list[str]:
@@ -9243,9 +9071,6 @@ def _snippet_runner(language: str, code: str):
 # style id: fps, the narration's word starts and words, then the entry. A new
 # insert style adds its module's check_insert here.
 _INSERT_CHECKS = {
-    system_flow.STYLE_ID: lambda fps, starts, words, e: system_flow.check_insert(
-        e, fps, starts, tvs.pack(system_flow.STYLE_ID)["extra"]["icons"]),
-    terminal_doc.STYLE_ID: lambda fps, starts, words, e: terminal_doc.check_insert(e, fps, starts, words),
     code_scenes.STYLE_ID: lambda fps, starts, words, e: code_scenes.check_insert(e, fps, starts, words, _snippet_runner),
     format_packs.STYLE_ID: lambda fps, starts, words, e: format_packs.check_insert(e, fps, starts, words),
 }
@@ -9254,10 +9079,7 @@ _INSERT_CHECKS = {
 # the renderer holds while the insert comes in (no insert opens on an empty
 # board). Code Scenes and Format Packs draw their first element settled on
 # their first frame, so they hold their first frame.
-_INSERT_FIRST_FRAMES = {
-    system_flow.STYLE_ID: system_flow.insert_first_frames,
-    terminal_doc.STYLE_ID: terminal_doc.insert_first_frames,
-}
+_INSERT_FIRST_FRAMES: dict = {}
 
 
 def _insert_host(row) -> tuple[dict, str]:
@@ -9270,11 +9092,7 @@ def _insert_host(row) -> tuple[dict, str]:
     p = tvs.pack(row["visual_style"] or "") or {}
     if host["host"]:
         return host, ""
-    msg = (p.get("messages") or {}).get("inserts", "")
-    if not msg and p.get("role") == "insert":
-        msg = (f"This is a whole {p['label']} video, made before {p['label']} became an insert style: it "
-               "takes no insert scenes. Remove config.inserts.")
-    return host, msg
+    return host, (p.get("messages") or {}).get("inserts", "")
 
 
 def _insert_errors(video_id: str, row, config: dict) -> list[str]:
@@ -9358,7 +9176,8 @@ def _write_scene_config_locked(video_id: str, config: dict) -> dict:
     # ── Insert-only styles (TMDEV-239) ───────────────────────────────────────
     # Styles that were never a whole video: their scene is never one of a
     # video's scenes.
-    only_insert_err = code_scenes.check_scene_use(scenes) or format_packs.check_scene_use(scenes)
+    only_insert_err = (code_scenes.check_scene_use(scenes, row["visual_style"])
+                       or format_packs.check_scene_use(scenes))
     if only_insert_err:
         return {"error": only_insert_err}
 
@@ -9386,43 +9205,8 @@ def _write_scene_config_locked(video_id: str, config: dict) -> dict:
         if ext_pack.get("captions") and (given is None or isinstance(given, dict)):
             config["subtitles"] = {**ext_pack["captions"], **(given or {})}
 
-    # ── System Flow (TMDEV-196) ──────────────────────────────────────────────
-    # A whole-video style: one installed SystemFlow scene whose props hold the
-    # diagram as data, checked here so an overcrowded or mistimed diagram is
-    # refused before it costs a render. Its captions are part of the look, so
-    # the style pack's caption settings fill a config that sent none.
-    sf_err = system_flow.check_scene_use(row["visual_style"], scenes)
-    if sf_err:
-        return {"error": sf_err}
-    if (row["visual_style"] or "") == system_flow.STYLE_ID:
-        fps, word_starts = _timeline_word_starts(video_id)
-        # The narration's fps, never the config's: the stillness rule is in seconds,
-        # and a config claiming another rate would stretch it.
-        problems = system_flow.check(config, fps, word_starts,
-                                     tvs.pack(system_flow.STYLE_ID)["extra"]["icons"])
-        if problems:
-            return {"error": "The System Flow diagram has problems: " + " ".join(problems)}
-        if "subtitles" not in config:
-            config["subtitles"] = dict(tvs.pack(system_flow.STYLE_ID)["captions"])
-
-    # ── Whiteboard (TMDEV-197) ───────────────────────────────────────────────
-    # The same shape as System Flow: one installed Whiteboard scene whose props
-    # hold the board as data, checked here so writing that does not fit, an
-    # arrow through other writing or a marker that cannot keep up is refused
-    # before it costs a render.
-    wb_err = whiteboard.check_scene_use(row["visual_style"], scenes)
-    if wb_err:
-        return {"error": wb_err}
-    if (row["visual_style"] or "") == whiteboard.STYLE_ID:
-        fps, word_starts = _timeline_word_starts(video_id)
-        problems = whiteboard.check(config, fps, word_starts,
-                                    tvs.pack(whiteboard.STYLE_ID)["extra"]["doodles"], quiet=quiet)
-        if problems:
-            return {"error": "The Whiteboard board has problems: " + " ".join(problems)}
-        if "subtitles" not in config:
-            config["subtitles"] = dict(tvs.pack(whiteboard.STYLE_ID)["captions"])
     # ── Bean Explainer (TMDEV-198) ───────────────────────────────────────────
-    # The same shape as System Flow: one installed BeanExplainer scene whose
+    # A whole-video style: one installed BeanExplainer scene whose
     # props hold the sections, shots and events as data, checked here against
     # the pack's catalogue (props, poses, faces...) before it costs a render.
     be_err = bean_explainer.check_scene_use(row["visual_style"], scenes)
@@ -9459,23 +9243,6 @@ def _write_scene_config_locked(video_id: str, config: dict) -> dict:
         given = config.get("subtitles")
         if given is None or isinstance(given, dict):
             config["subtitles"] = {**tvs.pack(storybook_atlas.STYLE_ID)["captions"], **(given or {})}
-    # ── Terminal Doc (TMDEV-199) ─────────────────────────────────────────────
-    # The same shape again: one installed TerminalDoc scene whose props hold
-    # the beats and moves as data. Its typed LOG captions are part of the
-    # look, in the skin's colours, under whatever the config sets.
-    td_err = terminal_doc.check_scene_use(row["visual_style"], scenes)
-    if td_err:
-        return {"error": td_err}
-    if (row["visual_style"] or "") == terminal_doc.STYLE_ID:
-        fps, word_starts = _timeline_word_starts(video_id)
-        problems = terminal_doc.check(config, fps, word_starts, _timeline_words(video_id), video_id,
-                                      _td_custom_sources(video_id, config))
-        if problems:
-            return {"error": "The Terminal Doc video has problems: " + " ".join(problems)}
-        given = config.get("subtitles")
-        if given is None or isinstance(given, dict):
-            config["subtitles"] = {**terminal_doc.captions_for(tvs.pack(terminal_doc.STYLE_ID),
-                                                               terminal_doc.skin_of(config)), **(given or {})}
     # ── Under the Hood (TMDEV-201) ───────────────────────────────────────────
     # The same shape again: one installed UnderTheHood scene whose props hold
     # plates (generated photographs) and the events pinned to them. Each
@@ -9645,6 +9412,22 @@ def _write_scene_config_locked(video_id: str, config: dict) -> dict:
         given = config.get("subtitles")
         if given is None or isinstance(given, dict):
             config["subtitles"] = {**tvs.pack(night_signal.STYLE_ID)["captions"], **(given or {})}
+    # ── Code Walkthrough (TMDEV-262) ─────────────────────────────────────────
+    # The same shape again: one installed CodeScenes scene whose props hold the
+    # cards as data; each card is checked as a Code Scenes insert is, and the
+    # last pane of each card is run in the sandbox.
+    cw_err = code_walkthrough.check_scene_use(row["visual_style"], scenes)
+    if cw_err:
+        return {"error": cw_err}
+    if (row["visual_style"] or "") == code_walkthrough.STYLE_ID:
+        fps, word_starts = _timeline_word_starts(video_id)
+        problems = code_walkthrough.check(config, fps, word_starts, _timeline_words(video_id), quiet=quiet,
+                                          run=_snippet_runner, silences=_timeline_silences(video_id))
+        if problems:
+            return {"error": "The Code Walkthrough video has problems: " + " ".join(problems)}
+        given = config.get("subtitles")
+        if given is None or isinstance(given, dict):
+            config["subtitles"] = {**tvs.pack(code_walkthrough.STYLE_ID)["captions"], **(given or {})}
 
     # ── subtitles (TMDEV-101) ────────────────────────────────────────────────
     # Absent means on with defaults, so nothing is filled in here: writing the
@@ -10142,8 +9925,7 @@ def read_scene_file(scene_name: str, video_id: str = "", source: str = "generate
         scene_name = "/".join(filter(None, (split[0], split[1] + split[2])))
     elif source == "installed" and "/" in scene_name:
         # A file inside an installed scene's own folder: a library prop of the
-        # Bean Explainer (`beanExplainer/props/lifeProps`), System Flow's
-        # icons. A read-only reference for the agent, so the path is checked to
+        # Bean Explainer (`beanExplainer/props/lifeProps`). A read-only reference for the agent, so the path is checked to
         # stay inside the installed library.
         if not _INSTALLED_NESTED.match(scene_name):
             return {"error": f"scene_name '{scene_name}' is not an installed file path; use letters, digits "

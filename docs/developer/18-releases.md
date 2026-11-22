@@ -546,6 +546,12 @@ In order, `run_upgrade` refuses when:
 - no dashboard password is set (`tubematic_core.auth.has_admin_password`),
 - no OpenAI key is stored (`_has_openai_key`), because every scene image comes from OpenAI,
 - a generated scene imports the removed component (next section),
+- a voiced or rendered video still uses a removed style or insert (Whiteboard, System Flow or
+  Terminal Doc) and `--force` was not given (`_check_retired_styles`). Migration `0032` would send it
+  back for a new script, and voicing that script is charged again. The list comes from the
+  migration's own `voiced_videos()`, and the check runs a second time before the stop. With
+  `--force` the upgrade names the videos and the charge, then goes on
+  ([`0032_retired_styles.py`](03-database.md#migrations)),
 - the GPU override or the remote-renderers override has a problem (`gpu.override_problems`,
   `remote_renderers.override_problems`), because the later `up` would fail after the stop,
 - `--no-stop` was given and this upgrade needs a full stop (see [`--no-stop`](#--no-stop)),
@@ -608,7 +614,7 @@ Two more cases refuse, because the check cannot tell whether the file imports th
 
 `--no-stop` skips the stop, so `up -d` recreates the containers one at a time and old code runs
 for a moment against the new schema. Use it only for an upgrade whose migrations are additive.
-`run_upgrade` refuses it in five cases:
+`run_upgrade` refuses it in six cases:
 
 | Refused while | Why |
 |---|---|
@@ -617,6 +623,7 @@ for a moment against the new schema. Use it only for an upgrade whose migrations
 | The schema is below `OPENAI_ONLY_IMAGES_MIGRATION` | Old containers would keep reading the `image_provider` setting that migration deletes |
 | The schema is below `RENDER_GATEWAY_MIGRATION` | An old renderer would keep claiming from the database beside the render gateway |
 | The schema is below `INSERTS_MIGRATION` | The migration sends videos not yet voiced in System Flow or Terminal Doc back to Auto, and an old MCP server could let an agent pick those insert styles for them again |
+| The schema is below `RETIRED_STYLES_MIGRATION` | The migration removes System Flow, Terminal Doc and Whiteboard, and an old MCP server could let an agent pick them again, or an old renderer could draw their scenes blank |
 
 `_worker_split_pending` decides from the command the running renderer was created with. A
 leftover `tubematic-worker` container says nothing about which code the renderer runs. A renderer

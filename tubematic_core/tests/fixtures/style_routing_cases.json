@@ -8,15 +8,12 @@
         "stick"
       ],
       "ok": [
-        "whiteboard",
         "scenes",
         "process_cast"
       ],
       "future": "",
-      "note": "System Flow is an insert style: the path between components is its insert, inside a main style that acts the parts out. Process Cast is acceptable: DNS stays with Stick Explainer, which acts a request out through a system's parts as roles (user, 2026-11-12).",
-      "inserts_expect": [
-        "system_flow"
-      ]
+      "note": "DNS stays with Stick Explainer, which acts a request out through a system's parts as roles; Process Cast is acceptable (user, 2026-11-12).",
+      "inserts_expect": []
     },
     {
       "title": "What happens when you press Enter on a URL",
@@ -25,14 +22,11 @@
         "stick"
       ],
       "ok": [
-        "whiteboard",
         "scenes"
       ],
       "future": "",
-      "note": "System Flow is an insert style: the path between components is its insert, inside a main style that acts the parts out.",
-      "inserts_expect": [
-        "system_flow"
-      ]
+      "note": "The path between components is acted out by Stick Explainer, as roles.",
+      "inserts_expect": []
     },
     {
       "title": "How a CDN makes sites fast",
@@ -41,16 +35,13 @@
         "stick"
       ],
       "ok": [
-        "whiteboard",
         "scenes",
         "motion_graphics",
         "isometric_infographic"
       ],
       "future": "",
-      "note": "System Flow is an insert style: the path between components is its insert, inside a main style that acts the parts out.",
-      "inserts_expect": [
-        "system_flow"
-      ]
+      "note": "The path between components is acted out by Stick Explainer, as roles.",
+      "inserts_expect": []
     },
     {
       "title": "How SQL injection reaches the database",
@@ -59,16 +50,12 @@
         "stick"
       ],
       "ok": [
-        "whiteboard",
         "scenes"
       ],
       "future": "",
-      "note": "System Flow is an insert style: the path between components is its insert, inside a main style that acts the parts out.",
-      "inserts_expect": [
-        "system_flow"
-      ],
+      "note": "The path between components is acted out by Stick Explainer, as roles.",
+      "inserts_expect": [],
       "inserts_ok": [
-        "terminal_doc",
         "code_scenes"
       ]
     },
@@ -79,14 +66,11 @@
         "stick"
       ],
       "ok": [
-        "whiteboard",
         "scenes"
       ],
       "future": "",
-      "note": "System Flow is an insert style: the path between components is its insert, inside a main style that acts the parts out.",
-      "inserts_expect": [
-        "system_flow"
-      ]
+      "note": "The path between components is acted out by Stick Explainer, as roles.",
+      "inserts_expect": []
     },
     {
       "title": "The TLS handshake, step by step",
@@ -95,17 +79,11 @@
         "stick"
       ],
       "ok": [
-        "whiteboard",
         "scenes"
       ],
       "future": "",
-      "note": "System Flow is an insert style: the path between components is its insert, inside a main style that acts the parts out. Messages passing between a browser and a server are a path between components (System Flow); Terminal Doc can show the keys and the first encrypted bytes, so it is acceptable.",
-      "inserts_expect": [
-        "system_flow"
-      ],
-      "inserts_ok": [
-        "terminal_doc"
-      ]
+      "note": "Messages passing between a browser and a server are a path between components, which Stick Explainer acts out as roles.",
+      "inserts_expect": []
     },
     {
       "title": "How a pin tumbler lock works",
@@ -139,10 +117,9 @@
       "title": "Why compound interest grows so fast",
       "brief": "Working out how 1,000 dollars at 7 percent becomes 7,600 in 30 years, and why the last ten years add more than the first twenty.",
       "expect": [
-        "whiteboard"
+        "stick"
       ],
       "ok": [
-        "stick",
         "scenes"
       ],
       "future": "",
@@ -188,10 +165,7 @@
       ],
       "future": "",
       "note": "",
-      "inserts_expect": [],
-      "inserts_ok": [
-        "system_flow"
-      ]
+      "inserts_expect": []
     },
     {
       "title": "How a touchscreen feels your finger",
@@ -210,28 +184,24 @@
       "title": "How base64 turns bytes into text",
       "brief": "Taking three bytes, regrouping them into four six-bit chunks and mapping each to a letter, and why the output ends in equals signs.",
       "expect": [
-        "whiteboard"
+        "stick"
       ],
       "ok": [
-        "stick",
         "scenes"
       ],
       "future": "",
-      "note": "Terminal Doc is an insert style: the string or the number is its insert, inside a main style that works the rest through. Bytes regrouped and mapped to letters is text transformed character by character.",
-      "inserts_expect": [
-        "terminal_doc"
-      ]
+      "note": "Bytes regrouped and mapped to letters is text transformed character by character, which a stick board can work through.",
+      "inserts_expect": []
     },
     {
       "title": "Why the sky is blue",
       "brief": "How sunlight scatters off air molecules, why short blue wavelengths scatter most, and why sunsets turn red.",
       "expect": [
-        "whiteboard"
+        "flat_vector_science"
       ],
       "ok": [
         "stick",
-        "scenes",
-        "flat_vector_science"
+        "scenes"
       ],
       "future": "",
       "note": "A chain of causes that ends in one picture (scattering, then the colour, then the sunset)."
@@ -240,11 +210,9 @@
       "title": "Why 0.999 repeating equals 1",
       "brief": "Three short proofs that 0.999... and 1 are the same number: one third times three, ten x minus x, and the gap that has no size.",
       "expect": [
-        "whiteboard"
-      ],
-      "ok": [
         "stick"
       ],
+      "ok": [],
       "future": "",
       "note": "A derivation built up line by line; nothing to photograph and no roles to act out."
     },
@@ -252,11 +220,9 @@
       "title": "How a lever lets you lift a car",
       "brief": "Effort, load and fulcrum: why a long lever arm trades distance for force, worked out with the numbers for lifting one corner of a car.",
       "expect": [
-        "whiteboard"
-      ],
-      "ok": [
         "stick"
       ],
+      "ok": [],
       "future": "",
       "note": "One object with forces on it and a formula built up: the board's core case."
     },
@@ -454,10 +420,8 @@
         "storybook_atlas"
       ],
       "future": "",
-      "note": "Terminal Doc is an insert style: the string or the number is its insert, inside a main style that works the rest through. The story turns on letters being scrambled and unscrambled, and on cribs: strings the stage can show.",
-      "inserts_expect": [
-        "terminal_doc"
-      ]
+      "note": "The story turns on letters being scrambled and unscrambled, and on cribs.",
+      "inserts_expect": []
     },
     {
       "title": "How money laundering moves dirty cash",
@@ -569,7 +533,6 @@
       ],
       "ok": [
         "scenes",
-        "whiteboard",
         "editorial_collage"
       ],
       "future": "",
@@ -606,17 +569,14 @@
       "title": "Why an 8-character password falls in seconds",
       "brief": "How a stolen password hash is cracked by guessing: the keyspace of eight lowercase letters, a graphics card testing billions of guesses a second, and why a long passphrase holds out.",
       "expect": [
-        "whiteboard"
+        "stick"
       ],
       "ok": [
-        "stick",
         "scenes"
       ],
       "future": "",
-      "note": "Terminal Doc is an insert style: the string or the number is its insert, inside a main style that works the rest through. One string, its hash and one big number carry the whole video.",
-      "inserts_expect": [
-        "terminal_doc"
-      ]
+      "note": "One string, its hash and one big number carry the whole video.",
+      "inserts_expect": []
     },
     {
       "title": "Kryptos: the CIA sculpture nobody has fully solved",
@@ -628,10 +588,8 @@
         "scenes"
       ],
       "future": "",
-      "note": "Terminal Doc is an insert style: the string or the number is its insert, inside a main style that works the rest through. Ciphertext, a keyed alphabet and released clues are text on screen. Not Case File Story: a real place and a real puzzle, with no scheme the viewer is inside.",
-      "inserts_expect": [
-        "terminal_doc"
-      ]
+      "note": "Ciphertext, a keyed alphabet and released clues are text on screen. Not Case File Story: a real place and a real puzzle, with no scheme the viewer is inside.",
+      "inserts_expect": []
     },
     {
       "title": "What a hash function does to your password",
@@ -640,17 +598,11 @@
         "stick"
       ],
       "ok": [
-        "whiteboard",
         "scenes"
       ],
       "future": "",
-      "note": "Terminal Doc is an insert style: the string or the number is its insert, inside a main style that works the rest through. A string going into a hash and coming out changed is this style's core move.",
-      "inserts_expect": [
-        "terminal_doc"
-      ],
-      "inserts_ok": [
-        "system_flow"
-      ]
+      "note": "A string going into a hash and coming out changed, worked through step by step.",
+      "inserts_expect": []
     },
     {
       "title": "How a VPN tunnels your traffic",
@@ -659,18 +611,12 @@
         "stick"
       ],
       "ok": [
-        "whiteboard",
         "scenes",
         "paper_diorama"
       ],
       "future": "",
-      "note": "System Flow is an insert style: the path between components is its insert, inside a main style that acts the parts out. Negative control for Terminal Doc: encryption is mentioned, but the subject is the path packets travel between components.",
-      "inserts_expect": [
-        "system_flow"
-      ],
-      "inserts_ok": [
-        "terminal_doc"
-      ]
+      "note": "Negative control for a text-transformation style: encryption is mentioned, but the subject is the path packets travel between components.",
+      "inserts_expect": []
     },
     {
       "title": "Why the Titanic sank",
@@ -734,14 +680,11 @@
         "stick"
       ],
       "ok": [
-        "whiteboard",
         "under_the_hood"
       ],
       "future": "",
-      "note": "System Flow is an insert style: the path between components is its insert, inside a main style that acts the parts out. A near miss for Under the Hood: the headphones are physical, but the subject is messages between two devices.",
-      "inserts_expect": [
-        "system_flow"
-      ]
+      "note": "A near miss for Under the Hood: the headphones are physical, but the subject is messages between two devices.",
+      "inserts_expect": []
     },
     {
       "title": "The most expensive phones ever sold",
@@ -780,12 +723,11 @@
         "case_file_story"
       ],
       "ok": [
-        "whiteboard",
         "stick",
         "scenes"
       ],
       "future": "",
-      "note": "A scheme with numbers that move and a named crime at the end. Whiteboard is acceptable for the arithmetic.",
+      "note": "A scheme with numbers that move and a named crime at the end.",
       "inserts_expect": []
     },
     {
@@ -810,7 +752,6 @@
         "case_file_story"
       ],
       "ok": [
-        "whiteboard",
         "stick",
         "scenes"
       ],
@@ -860,11 +801,10 @@
         "night_signal"
       ],
       "future": "",
-      "note": "A near miss for Case File Story: scams, but a list of named items with no single story. Format Packs (TMDEV-240) is also acceptable as an insert: one scam text read with its tells is the beat it was made for; the list itself stays the main style's. A System Flow insert for its SIM-swap beat (an attacker's request routed through the carrier) is acceptable too, as on the SIM-swap topic. Night Signal (rules against one threat) is acceptable, though a list of unrelated scams has no single red threat.",
+      "note": "A near miss for Case File Story: scams, but a list of named items with no single story. Format Packs (TMDEV-240) is also acceptable as an insert: one scam text read with its tells is the beat it was made for; the list itself stays the main style's. Night Signal (rules against one threat) is acceptable, though a list of unrelated scams has no single red threat.",
       "inserts_expect": [],
       "inserts_ok": [
-        "format_packs",
-        "system_flow"
+        "format_packs"
       ]
     },
     {
@@ -875,7 +815,6 @@
       ],
       "ok": [
         "motion_graphics",
-        "whiteboard",
         "stick"
       ],
       "future": "",
@@ -937,10 +876,8 @@
         "night_signal"
       ],
       "future": "",
-      "note": "System Flow is an insert style: the path between components is its insert, inside a main style that acts the parts out. Pair probe, System Flow vs Case File Story: a crime, but walked through as a path between systems (carrier, phone, bank), with no one inside a story.",
-      "inserts_expect": [
-        "system_flow"
-      ]
+      "note": "Pair probe, Stick vs Case File Story: a crime, but walked through as a path between systems (carrier, phone, bank), with no one inside a story.",
+      "inserts_expect": []
     },
     {
       "title": "Your boss asks you to backdate one invoice",
@@ -953,7 +890,7 @@
         "scenes"
       ],
       "future": "",
-      "note": "Pair probe, Case File Story vs System Flow and Illustrated: a money dilemma in the second person that ends on a choice.",
+      "note": "Pair probe, Case File Story vs Illustrated: a money dilemma in the second person that ends on a choice.",
       "inserts_expect": []
     },
     {
@@ -963,28 +900,24 @@
         "stick"
       ],
       "ok": [
-        "whiteboard",
         "scenes",
         "isometric_infographic"
       ],
       "future": "",
-      "note": "System Flow is an insert style: the path between components is its insert, inside a main style that acts the parts out. Pair probe, System Flow vs Case File Story: money, but no scheme and no one at risk; a path between components.",
-      "inserts_expect": [
-        "system_flow"
-      ]
+      "note": "Pair probe, Stick vs Case File Story: money, but no scheme and no one at risk; a path between components.",
+      "inserts_expect": []
     },
     {
       "title": "How bike gears make hills easier",
       "brief": "Why a small front ring and a big back sprocket let you climb: the gear ratio, how far one pedal turn moves the bike, and the force on the pedal worked out with real numbers.",
       "expect": [
-        "whiteboard"
+        "under_the_hood"
       ],
       "ok": [
-        "under_the_hood",
         "stick"
       ],
       "future": "",
-      "note": "Pair probe, Whiteboard vs Under the Hood: a physical object, but the video is a ratio and a force worked out step by step."
+      "note": "Pair probe, Under the Hood vs Stick: a physical object, but the video is a ratio and a force worked out step by step."
     },
     {
       "title": "What is inside a smartphone camera",
@@ -997,19 +930,17 @@
         "scenes"
       ],
       "future": "",
-      "note": "Pair probe, Under the Hood vs Whiteboard and Photo Explainer: one device opened up part by part, magnified."
+      "note": "Pair probe, Under the Hood vs Photo Explainer: one device opened up part by part, magnified."
     },
     {
       "title": "How much energy is in a AA battery",
       "brief": "Worked out step by step: 1.5 volts times about 2.5 amp-hours, turned into joules, then compared with a phone battery, a bar of chocolate and a car's fuel tank.",
       "expect": [
-        "whiteboard"
-      ],
-      "ok": [
         "under_the_hood"
       ],
+      "ok": [],
       "future": "",
-      "note": "Pair probe, Whiteboard vs Under the Hood: the numbers of one object, but the video is the arithmetic, not the inside of the battery.",
+      "note": "Pair probe, Under the Hood vs Stick: the numbers of one object, but the video is the arithmetic, not the inside of the battery.",
       "inserts_expect": []
     },
     {
@@ -1019,12 +950,11 @@
         "under_the_hood"
       ],
       "ok": [
-        "whiteboard",
         "stick",
         "scenes"
       ],
       "future": "",
-      "note": "Pair probe, Under the Hood vs Whiteboard: one appliance and its parts, shown inside."
+      "note": "Pair probe, Under the Hood vs Stick: one appliance and its parts, shown inside."
     },
     {
       "title": "Grandma Rosa teaches Leo to bake bread",
@@ -1113,11 +1043,8 @@
         "scenes"
       ],
       "future": "",
-      "note": "Old-style probe, Stick vs Bean Explainer and System Flow: a process acted out step by step by generic people in roles.",
-      "inserts_expect": [],
-      "inserts_ok": [
-        "system_flow"
-      ]
+      "note": "Old-style probe, Stick vs Bean Explainer: a process acted out step by step by generic people in roles.",
+      "inserts_expect": []
     },
     {
       "title": "How CPR keeps someone alive",
@@ -1155,8 +1082,7 @@
       ],
       "ok": [
         "motion_graphics",
-        "stick",
-        "whiteboard"
+        "stick"
       ],
       "future": "",
       "note": "Pair probe, Under the Hood vs Photo Explainer: one machine opened up stage by stage."
@@ -1180,14 +1106,11 @@
         "stick"
       ],
       "ok": [
-        "whiteboard",
         "scenes"
       ],
       "future": "",
-      "note": "System Flow is an insert style: the path between components is its insert, inside a main style that acts the parts out. Pair probe, System Flow vs Stick: a call's path through systems, not people acting a scene.",
-      "inserts_expect": [
-        "system_flow"
-      ]
+      "note": "Pair probe, Stick vs Paper Diorama: a call's path through systems, acted out as roles, not a scene with a place.",
+      "inserts_expect": []
     },
     {
       "title": "How an airport gets your bag onto the right plane",
@@ -1202,23 +1125,20 @@
         "isometric_infographic"
       ],
       "future": "",
-      "note": "System Flow is an insert style: the path between components is its insert, inside a main style that acts the parts out. Pair probe, System Flow vs Stick: a physical thing travelling a path through machines. Process Cast is acceptable: the bag is a thing passing station by station.",
-      "inserts_expect": [
-        "system_flow"
-      ]
+      "note": "Pair probe, Stick vs Isometric Infographic: a physical thing travelling a path through machines. Process Cast is acceptable: the bag is a thing passing station by station.",
+      "inserts_expect": []
     },
     {
       "title": "Why you should switch doors in the Monty Hall problem",
       "brief": "Three doors, one car: why switching after the host opens a door wins two times out of three, worked out case by case.",
       "expect": [
-        "whiteboard"
+        "stick"
       ],
       "ok": [
-        "stick",
         "bean_explainer"
       ],
       "future": "",
-      "note": "Pair probe, Whiteboard vs Stick: reasoning worked out case by case, with a host and a player who are props, not the subject."
+      "note": "Pair probe, Stick vs Bean Explainer: reasoning worked out case by case, with a host and a player who are props, not the subject."
     },
     {
       "title": "How a bill becomes a law in the US",
@@ -1227,11 +1147,10 @@
         "stick"
       ],
       "ok": [
-        "whiteboard",
         "scenes"
       ],
       "future": "",
-      "note": "Old-style probe, Stick vs System Flow: a process carried by people in roles, not data moving between components.",
+      "note": "Old-style probe, Stick vs Process Cast: a process carried by people in roles, not data moving between components.",
       "inserts_expect": []
     },
     {
@@ -1245,7 +1164,7 @@
         "bean_explainer"
       ],
       "future": "",
-      "note": "Old-style probe, Stick vs System Flow and Bean Explainer: a process acted out by generic roles (scouts and the swarm)."
+      "note": "Old-style probe, Stick vs Bean Explainer: a process acted out by generic roles (scouts and the swarm)."
     },
     {
       "title": "A day inside 1969 mission control",
@@ -1295,16 +1214,12 @@
       "title": "How a Caesar cipher works",
       "brief": "Shift every letter three places: a message encrypted letter by letter, decrypted back, and broken in seconds by trying all 25 shifts.",
       "expect": [
-        "whiteboard"
-      ],
-      "ok": [
         "stick"
       ],
+      "ok": [],
       "future": "",
-      "note": "Terminal Doc is an insert style: the string or the number is its insert, inside a main style that works the rest through. Pair probe, Terminal Doc vs Whiteboard: text transformed letter by letter is the subject.",
-      "inserts_expect": [
-        "terminal_doc"
-      ]
+      "note": "Text transformed letter by letter is the subject; a stick board works it through.",
+      "inserts_expect": []
     },
     {
       "title": "How Silicon Valley Bank collapsed in 48 hours",
@@ -1328,8 +1243,7 @@
       ],
       "ok": [
         "motion_graphics",
-        "stick",
-        "whiteboard"
+        "stick"
       ],
       "future": "",
       "note": "Mixed-scenes probe: real photographs of a real event, and generic people whose steps are the mechanism. Photo Explainer draws no figures; Stick Explainer shows pictures only in small panels."
@@ -1397,7 +1311,7 @@
         "storybook_atlas"
       ],
       "future": "",
-      "note": "Real-event probe: a real company's failure told as an event, servers and all. System Flow can draw the servers but not the firm, the trading floor or the bill."
+      "note": "Real-event probe: a real company's failure told as an event, servers and all. A diagram style can draw the servers but not the firm, the trading floor or the bill."
     },
     {
       "title": "Why Gangnam Style broke YouTube's view counter",
@@ -1409,7 +1323,7 @@
         "scenes"
       ],
       "future": "",
-      "note": "Real-event pair probe, Photo Explainer vs Terminal Doc: a real video and its counter, but the number stays on screen, so Terminal Doc is acceptable.",
+      "note": "Real-event pair probe, Photo Explainer vs Stick: a real video and its counter, but the number stays on screen.",
       "inserts_expect": "any"
     },
     {
@@ -1469,16 +1383,12 @@
       "title": "Why 2,147,483,647 is the biggest number in many programs",
       "brief": "Where the number comes from: 31 bits of value and one sign bit, what happens when you add one to it, and why so many counters and timestamps are stored this way.",
       "expect": [
-        "whiteboard"
-      ],
-      "ok": [
         "stick"
       ],
+      "ok": [],
       "future": "",
-      "note": "Terminal Doc is an insert style: the string or the number is its insert, inside a main style that works the rest through. Negative control for the real-event rule: the same number as the Gangnam Style probe, with no real event. The number itself is the subject.",
-      "inserts_expect": [
-        "terminal_doc"
-      ]
+      "note": "Negative control for the real-event rule: the same number as the Gangnam Style probe, with no real event. The number itself is the subject.",
+      "inserts_expect": []
     },
     {
       "title": "How Heartbleed leaked server memory",
@@ -1487,16 +1397,12 @@
         "stick"
       ],
       "ok": [
-        "whiteboard",
         "scenes"
       ],
       "future": "",
-      "note": "System Flow is an insert style: the path between components is its insert, inside a main style that acts the parts out. Negative control for the real-failure rule: a real, named bug, but nothing to see beyond the requests and the bytes, so a diagram style stays right.",
-      "inserts_expect": [
-        "system_flow"
-      ],
+      "note": "Negative control for the real-failure rule: a real, named bug, but nothing to see beyond the requests and the bytes, so a diagram style stays right.",
+      "inserts_expect": [],
       "inserts_ok": [
-        "terminal_doc",
         "code_scenes"
       ]
     },
@@ -1504,31 +1410,23 @@
       "title": "Why Python's mutable default argument bites you",
       "brief": "def add(item, items=[]): the empty list is made once, when the function is defined, so every call that leaves items out shares the same list. Show the code, the surprising output after two calls, and the fix with None.",
       "expect": [
-        "whiteboard"
+        "code_walkthrough"
       ],
-      "ok": [
-        "stick"
-      ],
+      "ok": [],
       "future": "",
-      "note": "Insert probe (TMDEV-239/240): code being read, its output and its fix: Code Scenes.",
-      "inserts_expect": [
-        "code_scenes"
-      ]
+      "note": "Code read the whole way through (the def, the surprising output after two calls, the fix): Code Walkthrough (TMDEV-262). A negative control for Stick: no component is acted out.",
+      "inserts_expect": []
     },
     {
       "title": "How an off-by-one error crashes a loop",
       "brief": "A loop that runs one step too far reads past the end of a list: range(len(items) + 1), the IndexError it raises, and the one-character fix. Why the last index is one less than the length.",
       "expect": [
-        "whiteboard"
+        "code_walkthrough"
       ],
-      "ok": [
-        "stick"
-      ],
+      "ok": [],
       "future": "",
-      "note": "Insert probe (TMDEV-239/240): a bug in a line of code and its fix: Code Scenes.",
-      "inserts_expect": [
-        "code_scenes"
-      ]
+      "note": "A bug in a line of code, its IndexError and its one-character fix, all read on screen: Code Walkthrough (TMDEV-262).",
+      "inserts_expect": []
     },
     {
       "title": "How a missing bounds check becomes a buffer overflow",
@@ -1537,28 +1435,25 @@
         "stick"
       ],
       "ok": [
-        "whiteboard"
+        "code_walkthrough"
       ],
       "future": "",
       "note": "Insert probe (TMDEV-239/240): vulnerable code and its fix: Code Scenes; the memory layout may be a diagram.",
       "inserts_expect": [
         "code_scenes"
-      ],
-      "inserts_ok": [
-        "system_flow"
       ]
     },
     {
       "title": "Why == is not is in Python",
       "brief": "Two lists with the same items are equal (==) but not the same object (is). Show the two lines of code, what each comparison prints, and why small numbers seem to break the rule.",
       "expect": [
-        "whiteboard"
-      ],
-      "ok": [
         "stick"
       ],
+      "ok": [
+        "code_walkthrough"
+      ],
       "future": "",
-      "note": "Insert probe (TMDEV-239/240): pair with Terminal Doc: code being read and what it prints is Code Scenes, not a typed command.",
+      "note": "Insert probe (TMDEV-239/240): code being read and what it prints is Code Scenes, not a typed command.",
       "inserts_expect": [
         "code_scenes"
       ]
@@ -1567,34 +1462,27 @@
       "title": "Why 0.1 + 0.2 is not 0.3 in your code",
       "brief": "print(0.1 + 0.2) shows 0.30000000000000004: binary fractions cannot hold one tenth exactly. Show the line of code and its output, why the error appears, and how to compare money safely.",
       "expect": [
-        "whiteboard"
-      ],
-      "ok": [
         "stick"
       ],
+      "ok": [
+        "code_walkthrough"
+      ],
       "future": "",
-      "note": "Insert probe (TMDEV-239/240): a line of code and its output: Code Scenes; the long number alone could be Terminal Doc.",
+      "note": "Insert probe (TMDEV-239/240): a line of code and its output: Code Scenes.",
       "inserts_expect": [
         "code_scenes"
-      ],
-      "inserts_ok": [
-        "terminal_doc"
       ]
     },
     {
       "title": "What chmod 777 really does to a file",
       "brief": "Typing chmod 777 on a file at the shell and running ls -l shows rwxrwxrwx: every user on the machine can read, change and run it. What each digit means and the safer 644.",
       "expect": [
-        "whiteboard"
-      ],
-      "ok": [
         "stick"
       ],
+      "ok": [],
       "future": "",
-      "note": "Insert probe (TMDEV-239/240): pair with Code Scenes: a command typed at a shell and its output is Terminal Doc.",
-      "inserts_expect": [
-        "terminal_doc"
-      ]
+      "note": "Insert probe (TMDEV-239/240): a command typed at a shell and its output is not Code Scenes; no insert fits it, so the main style carries it.",
+      "inserts_expect": []
     },
     {
       "title": "What curl -v shows about a web request",
@@ -1602,17 +1490,10 @@
       "expect": [
         "stick"
       ],
-      "ok": [
-        "whiteboard"
-      ],
+      "ok": [],
       "future": "",
-      "note": "Insert probe (TMDEV-239/240): pair with Code Scenes: a command at a shell and what it prints is Terminal Doc.",
-      "inserts_expect": [
-        "terminal_doc"
-      ],
-      "inserts_ok": [
-        "system_flow"
-      ]
+      "note": "Insert probe (TMDEV-239/240): a command at a shell and what it prints is not Code Scenes; no insert fits it, so the main style carries it.",
+      "inserts_expect": []
     },
     {
       "title": "The 'Hi Mum' text scam",
@@ -1663,17 +1544,14 @@
       "title": "Which of these passwords would you pick?",
       "brief": "Put four passwords on the screen as a quiz (a long passphrase, a word with numbers, a short random string, a pet's name with a year) and ask which is strongest, then reveal why length wins.",
       "expect": [
-        "whiteboard"
-      ],
-      "ok": [
         "stick"
       ],
+      "ok": [],
       "future": "",
-      "note": "Insert probe (TMDEV-239/240): a which-is-true question; the main style (a board comparing the options) can carry it, so no insert is needed, and a Format Packs quiz or the passwords as Terminal Doc strings are both acceptable.",
+      "note": "Insert probe (TMDEV-239/240): a which-is-true question; the main style (a board comparing the options) can carry it, so no insert is needed, and a Format Packs quiz is acceptable.",
       "inserts_expect": [],
       "inserts_ok": [
-        "format_packs",
-        "terminal_doc"
+        "format_packs"
       ]
     },
     {
@@ -1683,7 +1561,6 @@
         "stick"
       ],
       "ok": [
-        "whiteboard",
         "night_signal"
       ],
       "future": "",
@@ -1756,7 +1633,6 @@
       ],
       "ok": [
         "stick",
-        "whiteboard",
         "scenes"
       ],
       "future": "",
@@ -1784,14 +1660,11 @@
       ],
       "ok": [
         "paper_diorama",
-        "whiteboard",
         "scenes"
       ],
       "future": "",
-      "note": "Pair probe Paper Diorama vs Stick: a process acted out step by step by generic roles stays with Stick Explainer, with a System Flow insert for the path.",
-      "inserts_expect": [
-        "system_flow"
-      ]
+      "note": "Pair probe Paper Diorama vs Stick: a process acted out step by step by generic roles stays with Stick Explainer.",
+      "inserts_expect": []
     },
     {
       "title": "5 phone settings to change for privacy today",
@@ -1894,7 +1767,6 @@
         "editorial_collage"
       ],
       "ok": [
-        "whiteboard",
         "scenes"
       ],
       "future": "",
@@ -1922,7 +1794,6 @@
       ],
       "ok": [
         "motion_graphics",
-        "whiteboard",
         "scenes"
       ],
       "future": "",
@@ -2154,11 +2025,10 @@
         "process_cast"
       ],
       "ok": [
-        "whiteboard",
         "bean_explainer"
       ],
       "future": "",
-      "note": "Units that add up, drawn as cubes that join: Process Cast. Whiteboard is acceptable for the arithmetic.",
+      "note": "Units that add up, drawn as cubes that join: Process Cast.",
       "inserts_expect": []
     },
     {
@@ -2196,8 +2066,7 @@
         "process_cast"
       ],
       "ok": [
-        "stick",
-        "whiteboard"
+        "stick"
       ],
       "future": "",
       "note": "A pipeline of named stages each part passes through.",
@@ -2255,13 +2124,12 @@
         "comic_panels"
       ],
       "ok": [
-        "whiteboard",
         "stick",
         "bean_explainer",
         "scenes"
       ],
       "future": "",
-      "note": "A defender against an invader, told as a showdown. Whiteboard is acceptable for the arithmetic of the guesses.",
+      "note": "A defender against an invader, told as a showdown.",
       "inserts_expect": "any"
     },
     {
@@ -2468,11 +2336,10 @@
       ],
       "ok": [
         "motion_graphics",
-        "whiteboard",
         "scenes"
       ],
       "future": "",
-      "note": "A ladder of sizes in space: Flat Vector Science. Whiteboard would only fit if the sizes were worked out as arithmetic.",
+      "note": "A ladder of sizes in space: Flat Vector Science.",
       "inserts_expect": []
     },
     {
@@ -2508,14 +2375,13 @@
       "title": "How many Earths fit inside the Sun",
       "brief": "Work it out: the Sun's radius is 109 Earth radii, so its volume is 109 cubed, about 1.3 million Earths. Show the multiplication step by step.",
       "expect": [
-        "whiteboard"
+        "flat_vector_science"
       ],
       "ok": [
-        "flat_vector_science",
         "scenes"
       ],
       "future": "",
-      "note": "Pair probe for Flat Vector Science: a quantity worked out as arithmetic is Whiteboard, even when the subject is space; Flat Vector Science is acceptable.",
+      "note": "Pair probe for Flat Vector Science: how many Earths fit in the Sun is a ladder of sizes in space; Stick is acceptable.",
       "inserts_expect": []
     },
     {
@@ -2655,16 +2521,39 @@
       "title": "Why a stadium crowd can make the ground shake",
       "brief": "Why tens of thousands of people jumping together can move a whole stand: the beat of the crowd, the stand's own wobble, and why engineers design for it.",
       "expect": [
-        "whiteboard"
+        "flat_vector_science"
       ],
       "ok": [
         "bean_explainer",
         "stick",
-        "flat_vector_science",
         "low_poly_skit"
       ],
       "future": "",
       "note": "Pair probe: a crowd is on screen here too, but the topic is a mechanism explained, so Low-Poly Skit is only acceptable (its pick is a story told in places)."
+    },
+    {
+      "title": "Why a closure in a loop prints the same number",
+      "brief": "for i in range(3): funcs.append(lambda: i). Calling each function prints 2, 2, 2 and not 0, 1, 2, because the lambda looks up i when it runs, not when it is made. Show the loop, what the three calls print, and the fix with a default argument: lambda i=i: i.",
+      "expect": [
+        "code_walkthrough"
+      ],
+      "ok": [],
+      "future": "",
+      "note": "A short snippet, what it prints and its fix, read line by line: Code Walkthrough (TMDEV-262).",
+      "inserts_expect": []
+    },
+    {
+      "title": "How string formatting leaves a SQL query open to injection",
+      "brief": "Read the query line by line: an f-string pastes the user's name into the SQL, a quote turns the WHERE into something else, every row comes back. Then the same line with a placeholder, and what it returns now. The whole video is the code.",
+      "expect": [
+        "code_walkthrough"
+      ],
+      "ok": [
+        "stick"
+      ],
+      "future": "",
+      "note": "The narration reads the vulnerable line and its fix, not the path between components: Code Walkthrough; Stick acceptable.",
+      "inserts_expect": []
     }
   ]
 }

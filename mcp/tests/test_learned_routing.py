@@ -79,7 +79,7 @@ def _video(vid="vid_1", status="TOPIC_APPROVED", project="dom", choice=""):
     with server._conn() as con:
         con.execute(
             "INSERT INTO videos (id, project_id, topic, status, visual_style, style_pick, "
-            "formula_choice, created_at, updated_at) VALUES (?, ?, 'a topic', ?, 'system_flow', "
+            "formula_choice, created_at, updated_at) VALUES (?, ?, 'a topic', ?, 'stick', "
             "'', ?, ?, ?)", (vid, project, status, choice, _now(), _now()))
     return vid
 

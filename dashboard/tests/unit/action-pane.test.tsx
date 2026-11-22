@@ -688,7 +688,7 @@ describe("ActionPane — visual style picker", () => {
     expect(styleValue(id)).toBe("auto");
     expect([...styleOptionValues(id)].sort()).toEqual(PACK_STYLES.map((s) => s.id).sort());
     expect(styleOptionValues(id)[0]).toBe("auto");
-    expect(styleOptionValues(id)).toContain("system_flow");
+    expect(styleOptionValues(id)).toContain("code_scenes");
   });
 
   it("disables Cartoon 3D, saying why, while the renderer's GPU is not working", () => {

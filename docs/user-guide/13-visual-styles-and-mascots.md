@@ -51,7 +51,7 @@ the sounds are chosen.
 | **Flat Vector Science (experimental)** | Flat glowing creatures, cells and planets drift on a dark backdrop, named by pills whose words light up as they are spoken. Shots show scale: a dive through the ocean, a ladder of sizes, a zoom by powers of ten. No images | Nothing |
 | **Isometric Infographic (experimental)** | A small isometric world of flat blocks on cream paper. One thing travels a route that draws ahead of it, buildings drop in, pins name places with a number, and a counter keeps the running total. No images | Nothing |
 | **Night Signal (experimental)** | A calm warning told in glowing white pictograms on black, with the one danger in red: a stranger at the door, a doorbell camera, a phone screen, RULE cards and a card of steps. Scenes change through short glitches. No images | Nothing |
-| **Whiteboard** | One big white board. A floating marker writes and draws each step just after the narrator says it, and the camera glides between parts of the board. It ends on the whole board, each part numbered. No people and no images | Nothing |
+| **Code Walkthrough (experimental)** | Code read on screen, card by card. The lines being read light up, a bug gets a red squiggle, the code changes into its fix and a small pane shows what it prints. It cuts to a new card when the subject changes. No images | Nothing |
 
 Photo Explainer, Stick Explainer and Illustrated set the canvas and how people are drawn. They do not limit what a scene can show. A Stick
 Explainer video still draws a process as a diagram, and still shows a generated image for a real
@@ -165,15 +165,16 @@ background would flash, and a viewer reads that as a broken render.
 - Choose **Night Signal** for a warning: what to do, or never do, when a stranger, a call, a link or
   a knock at night is the danger, and safety steps for a bad moment. The script is a calm list of
   rules told to the viewer as "you". It suits a dark, serious tone only. It is experimental.
-- Choose **Whiteboard** for an idea worked out step by step: a formula built up, money arithmetic
-  such as interest or a percentage, an everyday chain of causes that ends in one picture, two ideas
-  side by side. The script is written like a teacher at a board, one step per sentence, ending on one
-  sentence that sums the idea up.
+- Choose **Code Walkthrough** for a video that reads code the whole way through: a bug and its fix in
+  Python, JavaScript or another language, two versions of a snippet compared, what a few lines print.
+  Every sentence of the script points at a line the card shows, and the last one is about the final
+  code and its output. It suits topics where the code is the subject. A topic that shows only a line or
+  two takes an insert in another style. It is experimental.
 
 ### What Auto does
 
 When you approve a topic left on Auto, the agent picks a style before it writes the script, because
-the script is written for the style: a Whiteboard script works an idea out one step at a time,
+the script is written for the style: a Night Signal script is a calm list of rules,
 for example. It reads what each style is made for and avoids, compares that with the topic, and
 picks the style that clearly fits. It considers every style this install can make: Illustrated only
 while an OpenAI key is stored, Under the Hood, Case File Story, Editorial Collage, Archive and
@@ -212,10 +213,7 @@ topic: a revised topic returns to Auto, and the agent picks again after you appr
 A Bean Explainer video has a fixed look, so its pick is the whole decision: the agent picks the background colour, the character's
 accessory and the props, and times every pose to the narration. When the library has nothing for an
 object the video needs, the agent draws that prop itself in the same style and checks the drawing
-before the video renders. A Whiteboard video is the same again: the agent picks what to write and
-draw for each step from a fixed set of layouts and a library of simple drawings, times it to the
-narration, and draws a simple one of its own, checked before use, when the library has nothing for
-an object such as a bicycle.
+before the video renders.
 A Storybook Atlas video works the same way too: the agent splits the narration into chapters, picks
 each chapter's room or landscape, dresses the people of the story, and times every walk, object and
 plate to the narration, drawing an object of its own when the library lacks one.
@@ -264,8 +262,6 @@ and the video goes back to its style right after it.
 
 | Insert | What it shows |
 |---|---|
-| **System Flow** | A diagram of parts: components appear as line icons in boxes, connectors draw between them, and points of light travel along the connectors, for a request crossing a network or the steps of a protocol |
-| **Terminal Doc** | Text as the picture: a password being hashed, letters scrambled into a cipher, a command typed and what it prints, a large number resolving out of noise |
 | **Code Scenes** | A few lines of real code on an editor card: the lines being read light up, a bug gets a red squiggle and a message, the code changes into its fix, and a small pane shows what it prints |
 | **Format Packs** | Phone-style formats: a made-up message thread with the scam's tells circled, a short numbered list, a quiz with a locked answer, or a news strap with a changing number |
 
@@ -274,8 +270,13 @@ phone numbers come only from the ranges set aside for fiction, and every made-up
 headline carries an EXAMPLE tag, so a still from the video cannot pass for a real screenshot. A
 headline shown with its source is a quote from that source.
 
-Code Scenes shows what a snippet prints only when the code makes it certain. Nothing runs the code,
-so the AI review checks that output against the code and sends the video back when it does not match.
+Code Scenes shows what a snippet prints only when the code makes it certain. Tubematic runs Python,
+JavaScript and TypeScript snippets in a sandbox and refuses an output pane that differs from what the
+code prints. For other languages the AI review checks the output against the code and sends the video
+back when it does not match.
+
+A Code Walkthrough video hosts Format Packs inserts but not Code Scenes ones: its own cards already
+look the same.
 
 An insert follows the video's canvas, so on a white video it is drawn dark on paper. A Cartoon 3D
 or Low-Poly Skit video takes no inserts.
@@ -284,8 +285,6 @@ The **Inserts** setting decides whether a video may have them. On **Auto** the a
 it picks the style and before it writes the script; many videos get none. On **None** the video has
 none. The video's window shows the decision in the **Inserts** row, with the agent's reason, and the
 Script tab marks each part of the script an insert shows.
-
-Videos voiced before System Flow and Terminal Doc became inserts keep their whole-video look.
 
 ### Where you choose
 
@@ -301,7 +300,7 @@ Click the style field to open the list. **Auto** comes first, then the 2D styles
 styles. A style marked **EXP** is experimental. A style marked **GPU** renders on a GPU only. A
 style this install cannot make is greyed out, with the reason under its name.
 
-![The visual style list open on the New Video page: the 2D styles, each with an eye button, with Whiteboard chosen and four styles marked EXP; under 3D, Cartoon 3D is greyed out with "needs a working GPU"; under Inserts, System Flow is greyed out because an insert style is never a whole video](../images/style-picker.png)
+![The visual style list open on the New Video page: the 2D styles, each with an eye button and most marked EXP, with Code Walkthrough chosen; under 3D, Cartoon 3D is greyed out with "needs a working GPU"; under Inserts, Code Scenes and Format Packs are greyed out because an insert style is never a whole video](../images/style-picker.png)
 
 The eye button on a row plays a few seconds of that style in a window, with **Prev** and **Next**
 to step through the others and **Use this style** to pick the one you are watching. Picking a style
@@ -310,7 +309,7 @@ there does not approve the topic.
 ![The preview window for Storybook Atlas: a still of the style's looping preview on the left, and on the right its name, the 2D and EXP tags, one line on what the style is for, Prev and Next, and Use this style](../images/style-preview.png)
 
 At the bottom of the list, **Inserts** are styles used for a few seconds inside another style, such
-as a diagram of a mechanism. You can watch their preview, and you cannot choose one for a whole
+as a code card. You can watch their preview, and you cannot choose one for a whole
 video.
 
 After the topic is approved, the eye button beside **Visual style** in the video's window plays the
@@ -433,11 +432,11 @@ Mascots are experimental and off by default. A video has one only if you pick it
 the GPU, so you can pick a mascot only while a renderer's GPU test has passed. Cartoon 3D, Low-Poly Skit, Under
 the Hood, Case File Story, Paper Diorama, Editorial Collage, Archive and Engraving, Storybook
 Reveal, Puppet History, Mid-century How-To, Comic Panels, Process Cast, Flat Vector Science, Isometric
-Infographic and Night Signal videos cannot have one: Under
+Infographic, Night Signal and Code Walkthrough videos cannot have one: Under
 the Hood and Mid-century How-To have their own presenter, Case File Story its own lead character, Paper
 Diorama its own critter and Storybook Reveal its own hero, Editorial Collage and Archive and Engraving
 are serious documentary pages a cartoon character would not suit, and Puppet History, Comic Panels and
-Process Cast have a whole cast of drawn characters that a mascot would be confused with. Flat
+Process Cast have a whole cast of drawn characters that a mascot would be confused with, and a Code Walkthrough card is all code, with no room for a character over it. Flat
 Vector Science, Isometric Infographic and Night Signal draw a world a mascot would not fit, at a scale
 or in colours it would break. Low-Poly Skit is built from one house figure made of 3D shapes, and a flat mascot picture would not sit in its world.
 

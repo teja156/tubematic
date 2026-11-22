@@ -50,9 +50,11 @@ def test_surrounding_whitespace_is_ignored():
 def test_the_list_starts_with_auto_and_holds_every_pack():
     assert tvs.VISUAL_STYLES[0] == "auto"
     assert set(tvs.VISUAL_STYLES[1:]) == {p.stem for p in tvs.PACKS_DIR.glob("*.json")}
-    assert {"motion_graphics", "stick", "illustrated", "cartoon_3d", "system_flow",
-            "bean_explainer", "whiteboard", "storybook_atlas", "terminal_doc",
+    assert {"motion_graphics", "stick", "illustrated", "cartoon_3d",
+            "bean_explainer", "storybook_atlas",
             "under_the_hood", "case_file_story"} <= set(tvs.VISUAL_STYLES)
+    # the retired styles are no longer packs, so they are not styles
+    assert not {"system_flow", "terminal_doc", "whiteboard"} & set(tvs.VISUAL_STYLES)
 
 
 def test_effective_canvas():
@@ -60,7 +62,7 @@ def test_effective_canvas():
     assert tvs.effective_canvas("auto", "") == ""
     assert tvs.effective_canvas("auto", " light ") == "light"
     assert tvs.effective_canvas("illustrated", "dark") == "dark"  # illustrated leaves it to the agent
-    assert tvs.effective_canvas("system_flow", "") == "dark"
+    assert tvs.effective_canvas("under_the_hood", "") == "dark"
 
 
 def test_the_refusals_come_from_the_packs():
@@ -71,31 +73,10 @@ def test_the_refusals_come_from_the_packs():
     assert tvs.cartoon_3d_gpu_error("cartoon_3d", "unknown") == tvs.CARTOON3D_GPU_UNKNOWN
     assert tvs.cartoon_3d_gpu_error("cartoon_3d", "not_usable") == tvs.CARTOON3D_NEEDS_GPU
     assert tvs.cartoon_3d_gpu_error("cartoon_3d", "working") == ""
-    assert tvs.cartoon_3d_gpu_error("system_flow", "unknown") == ""
+    assert tvs.cartoon_3d_gpu_error("stick", "unknown") == ""
 
 
-def test_system_flow():
-    p = tvs.pack("system_flow")
-    assert p["renderer"] == "dom" and p["canvas"] == "dark"
-    assert p["authoring_skill"] == "tubematic-system-flow"
-    assert not any(p["allows"].values()) and not any(p["needs"].values())
-    assert "review" in p and "captions" in p
-    assert len(p["extra"]["icons"]) == len(set(p["extra"]["icons"]))
 
-
-def test_whiteboard():
-    """A whole-video style like System Flow, on the light canvas, with no
-    figures of any kind (a role is a doodle) and nothing to install."""
-    p = tvs.pack("whiteboard")
-    assert p["renderer"] == "dom" and tvs.effective_canvas("whiteboard", "dark") == "light"
-    assert p["authoring_skill"] == "tubematic-whiteboard"
-    assert not any(p["allows"].values()) and not any(p["needs"].values())
-    assert not tvs.figures_allowed("whiteboard") and not tvs.characters_allowed("whiteboard")
-    assert "review" in p and p["captions"]["fontFamily"].startswith("Kalam")
-    assert p["extra"]["doodles"] == sorted(set(p["extra"]["doodles"]))
-    # TMDEV-203 routes on these; each must name what sets it apart.
-    avoid = " ".join(p["routing"]["avoid_for"])
-    assert "System Flow" in avoid and "Stick" in avoid and "Photo Explainer" in avoid
 def test_bean_explainer():
     p = tvs.pack("bean_explainer")
     assert p["renderer"] == "dom" and p["canvas"] == "light"
@@ -127,22 +108,6 @@ def test_storybook_atlas():
     assert tvs.effective_canvas("storybook_atlas", "dark") == "light"
 
 
-def test_terminal_doc():
-    p = tvs.pack("terminal_doc")
-    assert p["renderer"] == "dom" and p["canvas"] == "dark"
-    assert p["authoring_skill"] == "tubematic-terminal-doc"
-    assert p["experimental"] is False
-    # the text is the picture: no figures, no line art, no generated characters
-    assert not any(p["allows"].values()) and not any(p["needs"].values())
-    assert "review" in p and p["captions"]["background"] == "log"
-    assert p["routing"]["images"] == 0
-    # each skin's caption changes are caption keys
-    assert set(p["extra"]["skins"]) == {"house", "crt", "paper"}  # paper: an insert on a light canvas
-    for skin in p["extra"]["skins"].values():
-        assert set(skin["captions"]) <= set(p["captions"]) | {"accent"}
-    assert tvs.effective_canvas("terminal_doc", "light") == "dark"
-
-
 def test_under_the_hood():
     p = tvs.pack("under_the_hood")
     assert p["renderer"] == "dom" and p["canvas"] == "dark"
@@ -163,7 +128,8 @@ def test_under_the_hood():
     assert set(tvs.NO_MASCOT_STYLES) == {"cartoon_3d", "under_the_hood", "case_file_story", "paper_diorama",
                                          "archive_engraving", "editorial_collage", "storybook_reveal",
                                          "midcentury_howto", "comic_panels", "process_cast", "puppet_history",
-                                         "night_signal", "flat_vector_science", "isometric_infographic", "low_poly_skit"}
+                                         "night_signal", "flat_vector_science", "isometric_infographic", "low_poly_skit",
+                                         "code_walkthrough"}
     rows = {r["id"]: r for r in tvs.public_list(openai_key_set=True, gpu_status="working")}
     assert rows["under_the_hood"]["mascot"] is False and rows["cartoon_3d"]["mascot"] is False
     assert rows["auto"]["mascot"] is True and rows["stick"]["mascot"] is True
@@ -320,6 +286,42 @@ def test_night_signal():
     assert rows["night_signal"]["available"] and rows["night_signal"]["mascot"] is False
 
 
+def test_code_walkthrough():
+    p = tvs.pack("code_walkthrough")
+    assert p["role"] == "main" and p["renderer"] == "dom" and p["canvas"] == "dark"
+    assert p["authoring_skill"] == "tubematic-code-walkthrough"
+    assert p["experimental"] is True and p["order"] == 250 and p["dimension"] == "2d"
+    assert p["preview"] == "code_walkthrough"
+    # the whole video is code on a card: no figures, no generated characters, no pictures, no GPU
+    assert tvs.figures_allowed("code_walkthrough") is False
+    assert tvs.line_art_allowed("code_walkthrough") is False
+    assert tvs.characters_allowed("code_walkthrough") is False
+    assert tvs.needs_openai_key("code_walkthrough") is False and tvs.needs_gpu("code_walkthrough") is False
+    assert p["routing"]["images"] == 0
+    assert tvs.effective_canvas("code_walkthrough", "light") == "dark"
+    # a mascot would sit over the code being read
+    assert p["mascot"] is False and "code" in p["messages"]["mascot"]
+    # it hosts Format Packs but not Code Scenes: its cards already look the same
+    assert p["inserts"] == {"host": True, "transition": "dip", "exclude": ["code_scenes"]}
+    assert tvs.hosted_insert_styles("code_walkthrough") == ("format_packs",)
+    assert tvs.hosted_insert_styles("stick") == tvs.INSERT_STYLES
+    assert tvs.hosted_insert_styles("auto") == tvs.INSERT_STYLES
+    # it draws the card the Code Scenes insert draws, with its captions
+    assert p["captions"] == tvs.pack("code_scenes")["captions"]
+    assert p["sound"]["clock"] == "video"
+    rows = {r["id"]: r for r in tvs.public_list(openai_key_set=False, gpu_status="unknown")}
+    assert rows["code_walkthrough"]["available"] and rows["code_walkthrough"]["mascot"] is False
+    assert rows["code_walkthrough"]["inserts"]["exclude"] == ["code_scenes"]
+
+
+def test_the_insert_candidates_leave_out_what_the_main_style_excludes():
+    every = [r["id"] for r in tvs.insert_candidates(True, "working")]
+    assert every == list(tvs.INSERT_PACKS)
+    assert [r["id"] for r in tvs.insert_candidates(True, "working", "auto")] == every
+    assert [r["id"] for r in tvs.insert_candidates(True, "working", "stick")] == every
+    assert [r["id"] for r in tvs.insert_candidates(True, "working", "code_walkthrough")] == ["format_packs"]
+
+
 def test_low_poly_skit():
     p = tvs.pack("low_poly_skit")
     # it shares Cartoon 3D's engine (the generated world, the beat gate), and has its own authoring skill
@@ -400,7 +402,7 @@ def test_the_public_list_says_why_a_style_is_unavailable():
     assert rows["illustrated"]["unavailable_reason"] == "needs an OpenAI key"
     assert rows["under_the_hood"]["unavailable_reason"] == "needs an OpenAI key"
     assert rows["cartoon_3d"]["unavailable_reason"] == "GPU not tested yet"
-    assert rows["system_flow"]["available"] and rows["whiteboard"]["available"]
+    assert rows["stick"]["available"] and rows["code_scenes"]["available"]
     rows = {r["id"]: r for r in tvs.public_list(openai_key_set=True, gpu_status="not_usable")}
     assert rows["illustrated"]["available"]
     assert rows["cartoon_3d"]["unavailable_reason"] == "needs a working GPU"
@@ -409,8 +411,8 @@ def test_the_public_list_says_why_a_style_is_unavailable():
 
 
 def test_the_agent_view_names_the_authoring_skill():
-    assert tvs.agent_view("system_flow")["authoring_skill"] == "tubematic-system-flow"
-    assert tvs.agent_view("whiteboard")["authoring_skill"] == "tubematic-whiteboard"
+    assert tvs.agent_view("code_scenes")["authoring_skill"] == "tubematic-code-scenes"
+    assert tvs.agent_view("bean_explainer")["authoring_skill"] == "tubematic-bean-explainer"
     assert tvs.agent_view("cartoon_3d")["authoring_skill"] == "tubematic-cartoon3d"
     assert tvs.agent_view("stick")["authoring_skill"] == "tubematic-scene-config"
     assert tvs.agent_view("auto")["authoring_skill"] == "tubematic-scene-config"
@@ -531,15 +533,14 @@ def test_every_style_says_how_it_shows_the_opening_the_turn_and_the_payoff():
 
 
 def test_a_style_with_its_own_ending_says_so():
-    # The user's decision: Case File Story ends on its choice card and
-    # Whiteboard on its recap; every other style holds on the payoff.
+    # The user's decision: Case File Story ends on its choice card; every
+    # other style holds on the payoff.
     assert "choice card" in tvs.PACKS["case_file_story"]["picture"]["ending"]
-    assert "recap" in tvs.PACKS["whiteboard"]["picture"]["ending"]
     assert "No closing card" in tvs.SCENES_PICTURE["ending"]
 
 
 def test_the_agent_view_carries_the_style_script_guidance():
-    assert "component" in tvs.agent_view("system_flow")["script"]
+    assert "code" in tvs.agent_view("code_scenes")["script"]
     assert tvs.agent_view("stick")["script"] == ""
     assert tvs.agent_view("auto")["script"] == ""
 
@@ -549,17 +550,16 @@ def test_the_agent_view_carries_the_style_script_guidance():
 def test_the_insert_styles_are_the_insert_only_styles_and_the_rest_are_main():
     # The user's decision (TMDEV-223): these are only ever scenes inside another
     # style's video, never a whole video.
-    assert set(tvs.INSERT_STYLES) == {"system_flow", "terminal_doc", "code_scenes", "format_packs"}
+    assert set(tvs.INSERT_STYLES) == {"code_scenes", "format_packs"}
     assert tvs.MAIN_STYLES == ("auto",) + tuple(s for s in tvs.PACKS if s not in tvs.INSERT_STYLES)
-    # A stored legacy value still reads as a style.
-    assert {"system_flow", "terminal_doc"} <= set(tvs.VISUAL_STYLES)
+    assert set(tvs.INSERT_STYLES) <= set(tvs.VISUAL_STYLES)
 
 
 def test_every_main_style_hosts_inserts_except_the_3d_worlds():
     hosts = {sid: tvs.hosts_inserts(sid)["host"] for sid in tvs.MAIN_PACKS}
     assert {sid for sid, host in hosts.items() if not host} == set(tvs.WORLD_STYLES)
     assert tvs.hosts_inserts("auto") == tvs.SCENES_INSERTS
-    assert tvs.hosts_inserts("system_flow") == {"host": False}  # a legacy whole-video video
+    assert tvs.hosts_inserts("code_scenes") == {"host": False}  # an insert style is never a video's own style
     for sid, p in tvs.MAIN_PACKS.items():
         if p["inserts"]["host"]:
             assert p["inserts"]["transition"] in tinserts.TRANSITIONS, sid
@@ -567,16 +567,16 @@ def test_every_main_style_hosts_inserts_except_the_3d_worlds():
 
 
 def test_an_insert_style_is_refused_as_a_video_style_with_a_reason():
-    assert "insert style" in tvs.insert_style_error("system_flow")
-    assert "Terminal Doc" in tvs.insert_style_error(" terminal_doc ")
-    assert tvs.insert_style_error("whiteboard") == ""
+    assert "insert style" in tvs.insert_style_error("code_scenes")
+    assert "Format Packs" in tvs.insert_style_error(" format_packs ")
+    assert tvs.insert_style_error("stick") == ""
     assert tvs.insert_style_error("auto") == ""
 
 
 def test_the_public_list_and_the_agent_view_carry_the_role():
     rows = {r["id"]: r for r in tvs.public_list(True, "working")}
-    assert rows["system_flow"]["role"] == "insert"
-    assert rows["whiteboard"]["role"] == "main" and rows["whiteboard"]["inserts"]["host"] is True
+    assert rows["code_scenes"]["role"] == "insert"
+    assert rows["stick"]["role"] == "main" and rows["stick"]["inserts"]["host"] is True
     assert rows["cartoon_3d"]["inserts"] == {"host": False}
     assert rows["auto"]["role"] == "main"
     view = tvs.agent_view("bean_explainer")
@@ -585,7 +585,7 @@ def test_the_public_list_and_the_agent_view_carry_the_role():
 
 
 def _insert_pack(**over):
-    data = json.loads((tvs.PACKS_DIR / "system_flow.json").read_text())
+    data = json.loads((tvs.PACKS_DIR / "code_scenes.json").read_text())
     data.update(over)
     return data
 
@@ -597,6 +597,14 @@ def _insert_pack(**over):
     (lambda: _valid(inserts={"host": True, "transition": "spin"}), "inserts.transition"),
     (lambda: _valid(inserts={"host": False, "transition": "cut"}), "only the key host"),
     (lambda: _valid(inserts={"host": False}), "messages.inserts"),
+    (lambda: _valid(inserts={"host": True, "transition": "cut", "extra": 1}), "inserts.transition"),
+    (lambda: _valid(inserts={"host": False, "exclude": ["code_scenes"]}), "only the key host"),
+    (lambda: _valid(inserts={"host": True, "transition": "cut", "exclude": "code_scenes"}), "inserts.exclude"),
+    (lambda: _valid(inserts={"host": True, "transition": "cut", "exclude": ["code_scenes", "code_scenes"]}),
+     "inserts.exclude"),
+    (lambda: _valid(inserts={"host": True, "transition": "cut", "exclude": [""]}), "inserts.exclude"),
+    (lambda: _valid(id="stick", inserts={"host": True, "transition": "cut", "exclude": ["stick"]}),
+     "inserts.exclude"),
     (lambda: _valid(insert={"max_seconds": 8}), 'no "insert" block'),
     (lambda: _insert_pack(inserts={"host": True, "transition": "cut"}), 'no "inserts" block'),
     (lambda: _insert_pack(insert={"max_seconds": 8}), "insert: {max_seconds"),
@@ -619,7 +627,7 @@ def _insert_pack(**over):
 ])
 def test_a_malformed_role_block_is_refused(make, fragment):
     data = make()
-    name = "system_flow.json" if data.get("id") == "system_flow" else "stick.json"
+    name = "code_scenes.json" if data.get("id") == "code_scenes" else "stick.json"
     with pytest.raises(tvs.PackError, match=fragment.replace(".", r"\.")):
         tvs._check_pack(pathlib.Path(name), data)
 
@@ -673,7 +681,7 @@ def test_motion_graphics_is_labelled_photo_explainer_and_yields_close_calls():
     p = tvs.pack("motion_graphics")
     assert p["label"] == "Photo Explainer"  # the stored id is unchanged
     assert p["routing"]["yields_ties"] is True
-    # Its diagrams are System Flow inserts: no picture duty asks it to build one.
+    # A diagram is no picture duty of this style: nothing asks it to build one.
     assert "diagram" not in " ".join(p["picture"].values()).lower()
     others = [sid for sid, q in tvs.MAIN_PACKS.items() if q["routing"].get("yields_ties")]
     assert others == ["motion_graphics"]

@@ -24,7 +24,7 @@ function makeVideo(status: VideoStatus, extra: Partial<Video> = {}): Video {
     scene_config_path: null, video_path: null, archived_at: null, video_version: 1,
     gemini_feedback: null, youtube_url: null, voice_id: "", created_at: "2026-01-01T00:00:00Z",
     updated_at: "2026-01-01T00:00:00Z", comments: [],
-    visual_style: "system_flow", style_pick: "system_flow", style_runner_up: "stick",
+    visual_style: "bean_explainer", style_pick: "bean_explainer", style_runner_up: "stick",
     style_reason: "A packet's path through a network.",
     ...extra,
   };

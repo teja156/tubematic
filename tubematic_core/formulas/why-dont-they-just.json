@@ -23,9 +23,7 @@
     "the answer has a source"
   ],
   "styles": [
-    "system_flow",
     "storybook_atlas",
-    "whiteboard",
     "puppet_history"
   ],
   "words": [

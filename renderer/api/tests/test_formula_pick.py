@@ -55,7 +55,7 @@ def client(db_path):
 
 
 def _video(db_path, vid="vid_1", status="SCRIPT_READY", pick="follow-the-flow",
-           runner_up="scene-story", choice="", hooks=HOOKS, style="system_flow"):
+           runner_up="scene-story", choice="", hooks=HOOKS, style="stick"):
     con = sqlite3.connect(db_path)
     con.execute(
         "INSERT INTO videos (id, project_id, topic, status, visual_style, formula_choice, "
@@ -313,7 +313,7 @@ def test_a_script_written_by_hand_drops_the_pick_and_keeps_the_choice(client, db
 def test_a_style_switch_drops_the_formula_pick_so_it_is_made_for_the_new_style(client, db_path):
     _video(db_path, choice="")
     con = sqlite3.connect(db_path)
-    con.execute("UPDATE videos SET style_pick = 'system_flow', style_runner_up = 'stick' "
+    con.execute("UPDATE videos SET style_pick = 'bean_explainer', style_runner_up = 'stick' "
                 "WHERE id = 'vid_1'")
     con.commit()
     con.close()

@@ -6,7 +6,7 @@ frames. These tests pin the shared contract with the renderer (the fixture
 both sides run) and every refusal an unattended agent can hit: code too large
 for the card, steps too close or off the narration's words, a still stretch,
 an error that names characters the line does not have, and output that is
-really a shell session (a command typed at a terminal is Terminal Doc's).
+really a shell session or a typed command.
 """
 import copy
 import json
@@ -55,6 +55,7 @@ def test_the_constants_match_the_fixture():
     assert cs.LIMITS == FIXTURE["limits"]
     assert cs.TIMING == FIXTURE["timing"]
     assert list(cs.BAND) == FIXTURE["band"]
+    assert cs.WALKTHROUGH == FIXTURE["walkthrough"]
 
 
 def test_the_pack_draws_in_the_contract_band():
@@ -104,7 +105,7 @@ def test_steps_without_word_starts_are_not_snapped():
 # ── refusals ────────────────────────────────────────────────────────────────
 
 @pytest.mark.parametrize("change, fragment", [
-    (lambda e: e["props"]["codeScenes"].update(lang="bash"), "Terminal Doc insert"),
+    (lambda e: e["props"]["codeScenes"].update(lang="bash"), "not a shell command"),
     (lambda e: e["props"]["codeScenes"].update(steps=[]), "1 to 4 steps"),
     (lambda e: e["props"]["codeScenes"].update(colour="red"), "unknown keys"),
     (lambda e: e["props"]["codeScenes"].update(tag="X" * 25), "codeScenes.tag"),
@@ -311,6 +312,13 @@ def test_an_emoji_or_a_wide_letter_in_the_code_is_refused():
 def test_an_emoji_in_the_output_is_refused():
     errors = _check(_step(_entry(), 2, output={"lines": ["ok ✅"]}))
     assert any("emoji or a wide letter" in m for m in errors), errors
+
+
+def test_an_output_entry_holding_two_lines_is_refused():
+    """The pane is sized by the number of entries, so a newline inside one
+    would draw a line the pane clips away."""
+    errors = _check(_step(_entry(), 2, output={"lines": ["one\ntwo"]}))
+    assert any("an output line is one line" in m for m in errors), errors
 
 
 def test_accented_letters_are_plain_characters():

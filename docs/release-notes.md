@@ -25,6 +25,19 @@ To move an install to a newer version, follow [Upgrading](user-guide/07-upgradin
    for rendering from then on has them, including revisions of older videos. To keep your videos as
    they were, turn off **Sound effects** on **Settings → Rendering** before your agent submits the
    next one.
+4. Whiteboard, System Flow and Terminal Doc are removed. When you upgrade:
+   - a domain that used one of them as its default style now uses Auto
+   - a video not yet voiced in Whiteboard goes back to Auto, and its agent writes a new script for
+     the style Auto picks
+   - a video not yet voiced that used System Flow or Terminal Doc insert scenes keeps its script,
+     and its main style draws those parts
+   - published and scheduled videos are not changed
+
+   The upgrade stops and lists any video that is already voiced or rendered and still uses one of
+   them. Publish or schedule each one as it is, or delete it, then run the upgrade again. If you run
+   it with `--force` instead, those videos go back to **Topic Approved** for a new script, and
+   voicing it is charged by ElevenLabs again.
+   [When it stops](https://docs.tubematic.ai/user-guide/upgrading#when-it-stops) lists this case.
 
 ### Added
 
@@ -62,6 +75,13 @@ To move an install to a newer version, follow [Upgrading](user-guide/07-upgradin
   describes them.
 - An external style can name which of the built-in sounds its own motion makes, and
   `/tubematic-create-style` sets this up for the styles it builds. A style cannot carry sound files.
+- Code Walkthrough, a new style for videos that read code on screen from start to finish. Each
+  snippet sits on a code card that changes step by step as the narration explains it, with the lines
+  being discussed highlighted, errors called out and the output shown below. Python, JavaScript and
+  TypeScript output is checked by running the code. It is experimental, and its videos can use
+  Format Packs insert scenes. Code Scenes stays an insert scene for a few lines of code inside
+  another style.
+  [The styles](https://docs.tubematic.ai/user-guide/visual-styles-and-mascots#the-styles) lists it.
 
 ### Changed
 
@@ -78,6 +98,15 @@ To move an install to a newer version, follow [Upgrading](user-guide/07-upgradin
   could land as loud as the voice or louder, and the music could sit close to it. The agent now keeps
   effects well under the voice and the music lower, and fixes a soundtrack whose effects or music
   come out too loud before it submits the video.
+
+### Removed
+
+- The Whiteboard style, and the System Flow and Terminal Doc insert scenes. Code Scenes and Format
+  Packs are the insert scenes left. Topics they suited are routed to the other styles: Stick
+  Explainer for components passing messages, Flat Vector Science and Under the Hood for how something
+  works.
+- The agent tools `preview_doodles` and `preview_terminal_moves`, which only those styles used.
+- The `log` caption look, a terminal strip only Terminal Doc used.
 
 ## v2.3.1
 

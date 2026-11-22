@@ -34,7 +34,9 @@ In order:
 Flags:
   --check          Report the install's state and change nothing
   --dry-run        Show what would happen; change nothing
-  --force          Proceed even though work is in flight (it will be killed)
+  --force          Proceed even though work is in flight (it will be killed),
+                   and send voiced videos in a style this version removed back
+                   for a new script (voicing it again is charged)
   --no-stop        Skip the stop and let `up -d` recreate containers one at a
                    time. Only for an upgrade whose migrations you know are
                    additive: old code briefly runs against the new schema.
@@ -708,6 +710,13 @@ RENDER_GATEWAY_MIGRATION = 19
 # re-routed videos without deciding their inserts — see the --no-stop refusal
 # in run_upgrade.
 INSERTS_MIGRATION = 29
+# The migration that removes System Flow, Terminal Doc and Whiteboard
+# (TMDEV-262). It sends a voiced or rendered video that still names one of them
+# back for a new script, so voicing it again is charged: the upgrade refuses
+# while one exists unless --force (_check_retired_styles). An old MCP server
+# recreated last would let an agent pick a removed style again, and an old
+# renderer would draw a removed scene — see the --no-stop refusal in run_upgrade.
+RETIRED_STYLES_MIGRATION = 32
 
 
 def _worker_split_pending() -> bool:
@@ -764,6 +773,46 @@ def _report_external_styles(data_root: Path, rep) -> None:
     for s in bad:
         rep.warn(f"The installed external style {s.id} cannot be used with this version: {s.reason}. "
                  "It shows as unavailable until its package is updated or removed.")
+
+
+def _check_retired_styles(db_path, rep, *, force: bool, applied: int) -> bool:
+    """False when a voiced or rendered video still names a style this version
+    removed (TMDEV-262) and --force was not given.
+
+    Migration 0032 sends such a video back to Topic Approved for a new script,
+    so its voice and render are no longer used and voicing it again is charged.
+    The migration's own voiced_videos() says which: the list and the migration
+    can never disagree. Read-only, and only while 0032 is still to run."""
+    if applied >= RETIRED_STYLES_MIGRATION:
+        return True
+    import importlib.util
+    from tubematic_core import db as tdb
+    mig = next((m for m in tdb.discover() if m.version == RETIRED_STYLES_MIGRATION), None)
+    if mig is None:
+        return True
+    spec = importlib.util.spec_from_file_location("tubematic_migration_0032", mig.path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    con = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True)
+    try:
+        videos = module.voiced_videos(con)
+    finally:
+        con.close()
+    if not videos:
+        return True
+    names = "; ".join(f"{v['topic'] or v['id']} ({v['status']}, {' and '.join(v['styles'])})"
+                      for v in videos)
+    if not force:
+        rep.warn("This version removes the System Flow, Terminal Doc and Whiteboard styles, and "
+                 f"these voiced videos still use one: {names}. Publish or schedule each one as it is, "
+                 "or delete it, then re-run this upgrade. Or re-run with --force to send them back "
+                 "for a new script: their voice and render are no longer used, and voicing the new "
+                 "script is charged again by ElevenLabs. Nothing was stopped.")
+        return False
+    rep.warn("--force: these voiced videos use a style this version removes, and go back to Topic "
+             f"Approved for a new script: {names}. Their voice and render are no longer used, and "
+             "voicing each new script is charged again by ElevenLabs.")
+    return True
 
 
 def _check_removed_giffx(data_root: Path, rep, *, configs: bool = True) -> bool:
@@ -867,6 +916,8 @@ def run_upgrade(*, dry_run: bool, force: bool, no_stop: bool, install_mode: str 
         return 1
     if not _check_removed_giffx(data_root, rep):
         return 1
+    if not _check_retired_styles(db_path, rep, force=force, applied=applied):
+        return 1
     _report_external_styles(data_root, rep)
     # A GPU override (onboard/gpu.py) whose runtime or GPU has gone makes the
     # `up` in "Start" fail after everything is already stopped. Checked here,
@@ -911,6 +962,11 @@ def run_upgrade(*, dry_run: bool, force: bool, no_stop: bool, install_mode: str 
                  "containers recreated one at a time could pick those styles again for them. "
                  "Re-run without --no-stop.")
         return 1
+    if no_stop and applied < RETIRED_STYLES_MIGRATION:
+        rep.warn("--no-stop is refused for this upgrade: it removes the System Flow, Terminal Doc "
+                 "and Whiteboard styles, and old containers recreated one at a time could pick "
+                 "them again or render their scenes blank. Re-run without --no-stop.")
+        return 1
 
     errors = [i for i in checks.check_prerequisites(mode=mode)
               if not i.ok and i.severity == "error"]
@@ -949,6 +1005,10 @@ def run_upgrade(*, dry_run: bool, force: bool, no_stop: bool, install_mode: str 
                 return 1
             if not _check_removed_giffx(data_root, rep, configs=False):
                 rep.info("The new images are in place. Nothing was stopped.")
+                return 1
+            # Again: a video may have been voiced while the images were fetched.
+            if not force and not _check_retired_styles(db_path, rep, force=False, applied=applied):
+                rep.info("The new images are in place.")
                 return 1
             if no_stop:
                 rep.warn("--no-stop: containers are recreated one at a time, so old code "

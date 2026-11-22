@@ -28,11 +28,8 @@ your own judgment.
     no style clearly fits, it stays mixed scenes: you pick the canvas later and use whichever
     vocabularies the beats actually require), `motion_graphics` (dark canvas, no figures at all), `stick` (white canvas,
     hand-drawn line figures), `illustrated` (generated character artwork, you choose the canvas
-    and whether the art is playful or serious), `system_flow` (the whole video is one diagram per
-    subject, written as data), `bean_explainer` (a cartoon bean reacting among props, written as
-    data), `whiteboard` (the whole video is one big board of handwriting and doodles, written as
-    data), `storybook_atlas` (a picture book told in chapters, written as data), `terminal_doc` (strings,
-    numbers and ciphertext on a dark terminal, written as data), `under_the_hood` (close-up photographs
+    and whether the art is playful or serious), `bean_explainer` (a cartoon bean reacting among props, written as
+    data), `storybook_atlas` (a picture book told in chapters, written as data), `under_the_hood` (close-up photographs
     of one object with labels pinned to its parts, written as data; it needs an OpenAI key),
     `case_file_story` (a second-person suspense story in painted stills with meters and number
     cards, written as data; it needs an OpenAI key), `paper_diorama` (a playful explainer in paper
@@ -49,7 +46,8 @@ your own judgment.
     as data), `night_signal` (a deadpan warning in glowing
     pictograms on black, one red threat per scene, written as data), `flat_vector_science`
     (flat glowing creatures, cells and planets drifting in the dark, showing scale, written as data),
-    `isometric_infographic` (one thing's journey across an isometric board of blocks, written as data) or
+    `isometric_infographic` (one thing's journey across an isometric board of blocks, written as data),
+    `code_walkthrough` (code read card by card on screen, ending on its output, written as data) or
     `cartoon_3d` (a 3D world; it needs a working GPU). There is no dashboard here, so this chat is the
     only place that choice can be made, and it is frozen the moment the topic is approved.
     `get_pipeline_status()` returns every style as `visual_styles`,

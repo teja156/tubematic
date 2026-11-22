@@ -13,7 +13,7 @@
  * validates against ./storybookAtlas/contract.ts before the video can render.
  *
  * Measured on the CPU renderer (software GL), in CPU-seconds per frame of the
- * whole process tree: 0.34 over the whole worked example (System Flow 0.17,
+ * whole process tree: 0.34 over the whole worked example (a plain DOM style 0.17,
  * Bean Explainer 0.28). A settled chapter costs about 0.30, a plate up to 0.34,
  * and a morph followed by a wipe 0.40 for its few seconds. An empty frame with
  * captions costs about 0.06 and a flat full-frame colour nothing more, while the

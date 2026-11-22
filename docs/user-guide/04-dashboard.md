@@ -119,7 +119,7 @@ Two notices can appear on this page:
 
 ### The video window
 
-![The video window on its Video tab. The player is on the left, paused inside a Terminal Doc insert in a Whiteboard video. The side panel has the approval buttons and the video's details, including its Inserts row](../images/video-window.png)
+![The video window on its Video tab. The player is on the left, paused on a Code Walkthrough card with an error callout under its first line. The side panel has the approval buttons and the video's details, including its Visual Style and Inserts rows](../images/video-window.png)
 
 Click a card or a row to open the video. The left side has tabs:
 
@@ -152,7 +152,7 @@ To save the video, use the player's own menu, or take the file from
 
 Creates a video from a topic you type.
 
-![The New Video page with a title and a topic filled in, the formula left on Auto and Whiteboard chosen as the visual style](../images/new-video.png)
+![The New Video page with a title and a topic filled in, the formula left on Auto and Code Walkthrough chosen as the visual style](../images/new-video.png)
 
 | Field | Notes |
 |---|---|

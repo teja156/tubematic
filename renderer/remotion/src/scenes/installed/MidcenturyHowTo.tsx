@@ -21,7 +21,7 @@
  *   as much (a full-frame image is the cost, whatever it shows). The
  *   off-register fills carry the printed look without it.
  * Measured over the whole example video: 0.35 CPU-seconds per frame, against
- * 0.25 for System Flow's example rendered the same day.
+ * 0.25 for a plain DOM style's example rendered the same day.
  * Text the layout audit must measure (the title, the step header, tags, labels
  * and insets) is HTML.
  */
