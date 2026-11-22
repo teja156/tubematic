@@ -1269,7 +1269,10 @@ text block and a picture. It reads only the frames the judge prompt lists.
 `judge_frames_record(video_id, answers)` records one judge's answers: `{frames: [{frame, seen,
 shows, clean, why, fix?}, …]}`, one entry per frame in the prompt's order. Identical answers are
 refused, because the next judge must be a different, fresh one. It is refused when the video changed
-after the stills were drawn. It returns the status after the record.
+after the stills were drawn, and until every frame has been opened with `judge_read_frame` since the
+last judge recorded, so answers cannot be recorded for stills nobody looked at. The tool cannot tell
+who looked: that each judge is a fresh subagent is the skills' rule. It returns the status after the
+record.
 
 ---
 

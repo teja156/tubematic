@@ -67,7 +67,15 @@ def _answers(frames, bad=(), seen="a thing", **more):
                         **({"fix": "show the thing"} if f in bad else {})} for f in frames], **more}
 
 
-def _record(job, answers):
+def _look(job):
+    """What a judge does first: open every still."""
+    for f in fj._read(job["jobs"], VID).get("frames") or []:
+        fj.note_read(job["jobs"], VID, f["frame"])
+
+
+def _record(job, answers, look=True):
+    if look:
+        _look(job)
     return fj.record(job["jobs"], VID, job["scenes"], answers, "- the look\n")
 
 
@@ -120,6 +128,22 @@ def test_two_judges_who_agree_pass_it(job):
     done = _record(job, _answers(frames, seen="another view"))
     assert done["passed"] is True and done["need"] is None and done["summary"].startswith("PASS")
     assert fj.gate(job["jobs"], VID, job["scenes"]) == ("passed", [])
+
+
+def test_answers_for_stills_nobody_opened_are_refused(job):
+    """Each judge opens every still itself: the reads are forgotten when a judge records."""
+    frames = _judge(job)["frames"]
+    with pytest.raises(fj.JudgeError, match="nobody has opened frames 0, 58"):
+        _record(job, _answers(frames), look=False)
+    fj.note_read(job["jobs"], VID, 0)
+    with pytest.raises(fj.JudgeError, match="nobody has opened frames 58, 158"):
+        _record(job, _answers(frames), look=False)
+    assert _record(job, _answers(frames))["need"] == "a second judge"
+    with pytest.raises(fj.JudgeError, match="nobody has opened"):
+        _record(job, _answers(frames, seen="second"), look=False)
+    # a frame that was never drawn is not a read
+    fj.note_read(job["jobs"], VID, 59)
+    assert 59 not in fj._read(job["jobs"], VID)["reads"]
 
 
 def test_identical_answers_are_not_a_second_judge(job):
@@ -281,6 +305,13 @@ def queued(job, tmp_path, monkeypatch):
     return job
 
 
+def _tool_record(answers):
+    """A judge at the tools: open every still, then record."""
+    for a in answers["frames"]:
+        server.judge_read_frame(VID, a["frame"])
+    return server.judge_frames_record(VID, answers)
+
+
 def _verdict_on_row():
     with server._conn() as con:
         return con.execute("SELECT status, judge_verdict FROM videos WHERE id = ?", (VID,)).fetchone()
@@ -293,17 +324,17 @@ def test_submit_render_refuses_a_video_the_judges_have_not_passed(queued):
     assert status["need"] == "two judges"
     # the judges are told the style's own look
     assert "pictogram" in status["judge_prompt"].lower()
-    server.judge_frames_record(VID, _answers(status["frames"]))
+    _tool_record(_answers(status["frames"]))
     assert "A judge is still owed" in server.submit_render(VID)["detail"]
-    assert server.judge_frames_record(VID, _answers(status["frames"], seen="b"))["passed"] is True
+    assert _tool_record(_answers(status["frames"], seen="b"))["passed"] is True
     assert server.submit_render(VID)["judge"] == "passed"
     assert tuple(_verdict_on_row()) == ("RENDER_QUEUED", "passed")
 
 
 def test_a_failed_verdict_is_named_in_the_refusal(queued):
     frames = server.judge_frames(VID)["frames"]
-    server.judge_frames_record(VID, _answers(frames, bad={0}))
-    server.judge_frames_record(VID, _answers(frames, bad={0}, seen="b"))
+    _tool_record(_answers(frames, bad={0}))
+    _tool_record(_answers(frames, bad={0}, seen="b"))
     out = server.submit_render(VID)
     assert out["error"] == "judge_not_passed" and "frame 0 does not show what is said" in out["detail"]
     assert tuple(_verdict_on_row()) == ("VOICE_READY", "")

@@ -10615,7 +10615,8 @@ def judge_frames(video_id: str) -> dict:
 def judge_read_frame(video_id: str, frame: int):
     """One still the frame judge drew, by its frame number. This is how a
     judge sees what it judges: the prompt lists the frames and this call
-    shows each. A pure read.
+    shows each. judge_frames_record refuses answers until every frame has
+    been opened with this call since the last judge recorded.
 
     Returns a text block and the picture, or {error}.
     """
@@ -10628,6 +10629,7 @@ def judge_read_frame(video_id: str, frame: int):
         return {"error": str(e)}
     if path.is_symlink() or not path.is_file():
         return {"error": f"no judged still for frame {frame} of {video_id}: the frames are the ones the judge prompt lists"}
+    frame_judge.note_read(JOBS_DIR, video_id, frame)
     from fastmcp.utilities.types import Image as MCPImage
     return [json.dumps({"video_id": video_id, "frame": frame}), MCPImage(data=path.read_bytes(), format="png")]
 

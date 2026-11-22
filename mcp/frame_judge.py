@@ -71,6 +71,27 @@ def frame_file(jobs_dir, video_id: str, frame: int) -> Path:
     return _folder(jobs_dir, video_id) / f"f{frame:04d}.png"
 
 
+def note_read(jobs_dir, video_id: str, frame: int) -> None:
+    """Remember that a still was opened since the last judge recorded. record
+    asks for every frame to have been opened, so answers cannot be recorded
+    for stills nobody looked at. It cannot tell who looked: that a judge is a
+    fresh subagent is the skills' rule, as it is for the 3D beat gate."""
+    lock = cartoon._lock_for(video_id)
+    if not lock.acquire(timeout=cartoon.RECORD_WAIT_SECS):
+        return
+    try:
+        rec = _read(jobs_dir, video_id)
+        if rec.get("status") == "ok" and frame in [f["frame"] for f in rec.get("frames") or []] \
+                and frame not in (rec.get("reads") or []):
+            rec["reads"] = (rec.get("reads") or []) + [frame]
+            try:
+                _write(jobs_dir, video_id, rec)
+            except JudgeError:
+                pass
+    finally:
+        lock.release()
+
+
 # ── What is judged ───────────────────────────────────────────────────────────
 
 def content_key(jobs_dir, video_id: str, scenes_dir) -> str:
@@ -318,7 +339,7 @@ def judge(jobs_dir, video_id: str, remotion_dir: Path, scenes_dir, *, watermark:
     if rec.get("key") == key and rec.get("frames"):
         return _status(rec, video_id, look)
     frames = pick_frames(config, timeline)
-    new = {"key": key, "at": _now(), "frames": frames, "judges": [], "rounds": rec.get("rounds") or [],
+    new = {"key": key, "at": _now(), "frames": frames, "judges": [], "reads": [], "rounds": rec.get("rounds") or [],
            "status": "ok", "why": ""}
     try:
         frame_preview.preview(jobs_dir, video_id, remotion_dir, [f["frame"] for f in frames], watermark=watermark,
@@ -374,6 +395,11 @@ def record(jobs_dir, video_id: str, scenes_dir, answers, look: str) -> dict:
         if not before["need"]:
             raise JudgeError("the judges have already decided this video: " + before["summary"])
         clean = _check_answers(answers, [f["frame"] for f in rec["frames"]])
+        unread = [f["frame"] for f in rec["frames"] if f["frame"] not in (rec.get("reads") or [])]
+        if unread:
+            raise JudgeError("a judge looks at every still before it answers, and since the last answers were "
+                             f"recorded nobody has opened frame{'s' if len(unread) > 1 else ''} "
+                             f"{', '.join(map(str, unread))}: call judge_read_frame for each, then record")
         if any(j.get("answers") == clean for j in rec["judges"]):
             raise JudgeError("these answers are identical to a judge's already recorded: the next judge is a "
                              "different, fresh one that reads the stills itself")
@@ -381,6 +407,7 @@ def record(jobs_dir, video_id: str, scenes_dir, answers, look: str) -> dict:
         if solo and rec["judges"]:
             raise JudgeError("self_judged is for an agent with no subagents, which records one answer alone")
         rec["judges"].append({"at": _now(), "self_judged": solo, "answers": clean})
+        rec["reads"] = []       # the next judge opens the stills itself
         after = verdict(rec)
         if not after["need"] and not after["passed"]:
             rec["rounds"] = (rec.get("rounds") or []) + [{"key": rec["key"], "at": _now(), "fails": after["fails"]}]
