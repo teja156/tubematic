@@ -435,7 +435,8 @@ which knows their beats, and every other video takes this one.
    subagents records one answer with `self_judged`, and that answer alone gives the verdict.
 
 The record is `<video_id>/preview/judge/judge.json`. It also lists the frames opened since the
-last judge recorded, and `judge_frames_record` refuses answers until every frame is on that list. Its verdict is keyed to the scene-config, the
+last judge recorded, and `judge_frames_record` refuses answers until every frame is on that list.
+Each failed round is kept there with its failed frames and findings. Its verdict is keyed to the scene-config, the
 timeline and the video's own scene source (`frame_judge.content_key`), so a change to any of them
 needs new stills and new judges, and an unchanged video is not judged again. When the stills
 cannot be drawn the record says `unavailable` and the check passes, so a renderer that cannot draw

@@ -421,7 +421,10 @@ def record(jobs_dir, video_id: str, scenes_dir, answers, look: str) -> dict:
         rec["reads"] = []       # the next judge opens the stills itself
         after = verdict(rec)
         if not after["need"] and not after["passed"]:
-            rec["rounds"] = (rec.get("rounds") or []) + [{"key": rec["key"], "at": _now(), "fails": after["fails"]}]
+            # the findings go with the round: the next round's stills replace these judges' answers, and a
+            # person reading a handed-over video's record wants to see what was tried
+            rec["rounds"] = (rec.get("rounds") or []) + [{"key": rec["key"], "at": _now(), "fails": after["fails"],
+                                                          "findings": after["findings"]}]
         _write(jobs_dir, video_id, rec)
     finally:
         lock.release()

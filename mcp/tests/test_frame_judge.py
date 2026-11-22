@@ -255,6 +255,10 @@ def test_the_third_failed_round_hands_it_over(job):
     assert fj.gate(job["jobs"], VID, job["scenes"])[0] == "failed"
     last = _fail_a_round(job, 3)
     assert last["failed_rounds"] == fj.MAX_ROUNDS and "goes to a person" in last["next"]
+    # each failed round keeps what the judges found, after its answers are replaced by the next round's
+    rounds = fj._read(job["jobs"], VID)["rounds"]
+    assert [r["fails"] for r in rounds] == [[0], [0], [0]]
+    assert all("frame 0 does not show what is said" in r["findings"][0] for r in rounds)
     state, findings = fj.gate(job["jobs"], VID, job["scenes"])
     assert state == "handed_over" and findings
     # a fix after that is judged again, and a pass is a pass
