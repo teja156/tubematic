@@ -65,9 +65,12 @@ def _folder(jobs_dir, video_id: str) -> Path:
 
 
 def frame_file(jobs_dir, video_id: str, frame: int) -> Path:
-    """The still of one judged frame."""
-    if isinstance(frame, bool) or not isinstance(frame, int) or not 0 <= frame <= cartoon.MAX_FRAME:
-        raise JudgeError("frame must be one of the frame numbers the judge prompt lists")
+    """The still of one frame the judges were asked about: a frame of the
+    current record, never a picture an older round left in the folder."""
+    listed = [f.get("frame") for f in _read(jobs_dir, video_id).get("frames") or [] if isinstance(f, dict)]
+    if isinstance(frame, bool) or not isinstance(frame, int) or frame not in listed:
+        raise JudgeError("frame must be one of the frame numbers the judge prompt lists"
+                         + (f" ({', '.join(map(str, listed))})" if listed else ""))
     return _folder(jobs_dir, video_id) / f"f{frame:04d}.png"
 
 
@@ -141,11 +144,19 @@ def pick_frames(config: dict, timeline: dict) -> list[dict]:
                 return _says(words, a, b)
         return _says(words, *bounds[0]) if frame < bounds[0][0] else _says(words, *bounds[-1])
 
-    fixed = {0: "the opening frame", total - 1: "the last frame"}
+    ends = {0: "the opening frame", total - 1: "the last frame"}
+    mids: dict[int, str] = {}
     for e in config.get("inserts") or []:
         if isinstance(e, dict) and isinstance(e.get("startFrame"), int) and isinstance(e.get("durationInFrames"), int):
-            mid = min(total - 1, e["startFrame"] + e["durationInFrames"] // 2)
-            fixed.setdefault(mid, "a custom scene" if e.get("style") == tinserts.CUSTOM else "an insert scene")
+            mid = max(0, min(total - 1, e["startFrame"] + e["durationInFrames"] // 2))
+            if mid not in ends:
+                mids.setdefault(mid, "a custom scene" if e.get("style") == tinserts.CUSTOM else "an insert scene")
+    # Both ends are always seen. More inserts than there is room for are thinned evenly, like the sentences.
+    room = MAX_FRAMES - len(ends)
+    keep = sorted(mids)
+    if len(keep) > room:
+        keep = [keep[int(k * len(keep) / room)] for k in range(room)]
+    fixed = {**ends, **{f: mids[f] for f in keep}}
     late: dict[int, int] = {}
     for i, s in enumerate(segments):
         f = min(total - 1, s["startFrame"] + int((s["endFrame"] - s["startFrame"]) * SEGMENT_POINT))
@@ -157,7 +168,7 @@ def pick_frames(config: dict, timeline: dict) -> list[dict]:
         keep = [keep[int(k * len(keep) / room)] for k in range(room)]
     picked = dict(fixed)
     picked.update({f: f"sentence {late[f] + 1}" for f in keep})
-    return [{"frame": f, "what": picked[f], "says": says_at(f)} for f in sorted(picked)][:MAX_FRAMES]
+    return [{"frame": f, "what": picked[f], "says": says_at(f)} for f in sorted(picked)]
 
 
 # ── The record ───────────────────────────────────────────────────────────────

@@ -105,6 +105,12 @@ def test_a_long_video_is_thinned_to_twelve_frames_keeping_both_ends():
     assert frames == sorted(set(frames))
 
 
+def test_more_inserts_than_there_is_room_for_never_cost_the_last_frame():
+    cfg = {"inserts": [{"style": "code_scenes", "startFrame": 100 + i * 200, "durationInFrames": 60} for i in range(14)]}
+    frames = [f["frame"] for f in fj.pick_frames(cfg, {"totalFrames": 3000, "segments": [], "words": []})]
+    assert len(frames) == fj.MAX_FRAMES and frames[0] == 0 and frames[-1] == 2999
+
+
 def test_a_timeline_without_segments_still_gets_its_ends():
     assert [f["frame"] for f in fj.pick_frames({}, {"totalFrames": 90, "words": []})] == [0, 58, 89]
 
@@ -356,6 +362,9 @@ def test_the_judge_reads_only_the_frames_that_were_drawn(queued):
     seen = server.judge_read_frame(VID, 58)
     assert json.loads(seen[0]) == {"video_id": VID, "frame": 58}
     assert "error" in server.judge_read_frame(VID, 59)
+    # a picture an older round left in the folder is not one of this round's frames
+    (queued["dir"] / "preview" / "judge" / "f0059.png").write_bytes(b"old")
+    assert "58, 158" in server.judge_read_frame(VID, 59)["error"]
     assert "error" in server.judge_read_frame(VID, -1)
     assert "error" in server.judge_read_frame("../x", 0)
 
