@@ -79,8 +79,8 @@ def test_a_pick_with_treatments_is_recorded_and_the_comparison_is_left_as_a_comm
     lines = comment["content"].split("\n")
     assert lines[0] == "Auto picked Night Signal after comparing 2 styles for this topic."
     # the picked style first, whatever order the agent gave them in
-    assert lines[1].startswith("- Night Signal: opens on") and "a custom scene." in lines[1]
-    assert lines[2].startswith("- Stick Explainer:")
+    assert lines[1].startswith("- Night Signal. Opening: A phone lights up") and "a custom scene." in lines[1]
+    assert lines[2].startswith("- Stick Explainer. Opening:")
 
 
 def test_the_candidates_say_what_each_style_is(db):

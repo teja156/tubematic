@@ -286,7 +286,7 @@ def render_report(rows: list[dict], model: str, started: str, cost: float = 0.0)
                       f"- Reason: {r.get('reason', '')}"]
             for t in r.get("treatments") or []:
                 if isinstance(t, dict):
-                    lines.append(f"- {t.get('style')}: opens on {t.get('opening')} Payoff: {t.get('payoff')} "
+                    lines.append(f"- {t.get('style')}. Opening: {t.get('opening')} Payoff: {t.get('payoff')} "
                                  f"Weakest: {t.get('weakest')}")
             if r.get("treatment_error"):
                 lines.append(f"- The tool would refuse these treatments: {r['treatment_error']}")

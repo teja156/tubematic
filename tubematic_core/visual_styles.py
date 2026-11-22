@@ -938,7 +938,7 @@ def treatments_comment(treatments: list, style: str) -> str:
     lines = [f"Auto picked {route_label(style)} after comparing {len(order)} styles for this topic."]
     for t in order:
         one = {k: " ".join(t[k].split()) for k in TREATMENT_KEYS}
-        lines.append(f"- {route_label(one['style'])}: opens on {one['opening']} Payoff: {one['payoff']} "
+        lines.append(f"- {route_label(one['style'])}. Opening: {one['opening']} Payoff: {one['payoff']} "
                      f"Weakest beat: {one['weakest']}")
     return "\n".join(lines)
 
