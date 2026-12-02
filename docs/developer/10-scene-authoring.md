@@ -465,8 +465,8 @@ its opening check, and the AI review prompt describes it (`inserts.CUSTOM_REVIEW
 `get_video`'s `style.script` ends with `visual_styles.CUSTOM_SCENE_SCRIPT` for these styles, so the
 script can brief a beat the style's parts cannot draw, and `style.custom_scene` gives the colours,
 font and look the scene must use. The decision is made in the `tubematic-insert-routing` skill,
-which the agent already runs to list the video's beats: for a style whose `style.custom_scene` is
-set, it names the beat the style shows worst (the picked style's `Weakest beat:` line in the
+which the agent already runs to list the video's beats: for a video whose style has
+`style.custom_scene` set and whose Inserts setting is Auto, it names the beat the style shows worst (the picked style's `Weakest beat:` line in the
 comparison comment, or its own reading when a person chose the style), chooses an insert, a custom
 scene or a named part of the style for it, and writes that in its beats comment. The script then
 briefs that segment with `custom scene:`. A video whose inserts were chosen before this step ran has
