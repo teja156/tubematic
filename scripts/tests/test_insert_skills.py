@@ -81,6 +81,9 @@ def test_insert_routing_decides_what_shows_the_weakest_beat():
     script = " ".join(tvs.CUSTOM_SCENE_SCRIPT.split())
     assert "starts `Weakest beat:`" in script and "When no comment on the video has such a line" in script
     assert "put the `Weakest beat:` line in your script comment" in script
+    # the guidance rides on the style, not the video, so it has to rule out Inserts = None itself:
+    # mcp/inserts.py refuses a custom scene there
+    assert "skip this paragraph when the video's `insert_routing.mode` is `none`" in script
     assert "the insert-routing step names the beat the style shows worst" in _flat("tubematic-inserts")
 
 

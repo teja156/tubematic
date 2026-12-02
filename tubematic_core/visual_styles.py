@@ -557,7 +557,9 @@ def custom_scene(visual_style: str) -> dict | None:
 # Appended to a template style's script guidance (agent_view), so the script
 # may brief a beat the style's own parts cannot draw.
 CUSTOM_SCENE_SCRIPT = (
-    "\n\nA custom scene: when a middle segment says something this style's parts would show poorly, its `visual` "
+    "\n\nA custom scene (skip this paragraph when the video's `insert_routing.mode` is `none`: that Inserts "
+    "setting turns custom scenes off, and the scene check refuses one): when a middle segment says something "
+    "this style's parts would show poorly, its `visual` "
     "brief may start with `custom scene:` and describe one picture made for this video alone, in the style's "
     "colours (\"custom scene: two keys sliding together until their teeth lock\"). At most two segments, never "
     "the first, the last or the one that opens the payoff, never two in a row, each about 4 to 8 seconds of "
