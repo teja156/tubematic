@@ -55,6 +55,31 @@ def test_the_operator_treats_every_insert_style_as_an_insert_style():
         assert f"`{sid}`" in sentence, sid
 
 
+# --- the weakest beat --------------------------------------------------------
+
+def test_insert_routing_decides_what_shows_the_weakest_beat():
+    """A custom scene was a paragraph an author could pass over, and in a live
+    test no agent wrote one unprompted. The routing step that already lists the
+    beats now has to name the one the style shows worst and say what covers it,
+    and the script guidance and the placing skill both point back at that."""
+    text = _flat("tubematic-insert-routing")
+    step = text[text.index("## Step 4: the weakest beat"):text.index("## Step 5: record it")]
+    for needed in ("`get_video(video_id).style.custom_scene` is not `null`", "starts `Auto picked`",
+                   "`Weakest beat:`", "a person chose the style", "**An insert**", "**A custom scene**",
+                   "**A part of the style**", "never has more than two"):
+        assert needed in step, needed
+    record = text[text.index("## Step 5: record it"):]
+    assert "Weakest beat:" in record and "Covered by:" in record
+    # the comment the step reads is the one choose_visual_style writes
+    comment = tvs.treatments_comment(
+        [{"style": "stick", "opening": "a", "payoff": "b", "weakest": "c"},
+         {"style": "night_signal", "opening": "a", "payoff": "b", "weakest": "c"}], "stick")
+    assert comment.startswith("Auto picked") and "Weakest beat:" in comment
+    # the script guidance and the placing skill name the same hand-over
+    assert "your beats comment says a custom scene covers the weakest beat" in tvs.CUSTOM_SCENE_SCRIPT
+    assert "the insert-routing step names the beat the style shows worst" in _flat("tubematic-inserts")
+
+
 # --- the script writer ------------------------------------------------------
 
 def test_the_script_writer_keeps_the_marks_inside_the_rules_update_video_enforces():

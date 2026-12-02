@@ -61,7 +61,8 @@ To move an install to a newer version, follow [Upgrading](user-guide/07-upgradin
   could only show what its own parts draw. The agent can now write up to two short scenes of its own
   inside such a video, in the style's colours and lettering, for a moment the style cannot draw. The
   style still opens and ends the video and shows its main point, and custom scenes follow the
-  limits of insert scenes. Setting a video's **Inserts** to **None** turns them off for that video.
+  limits of insert scenes. Before the script, the agent names the moment the style shows worst and
+  what will show it, in a comment that starts with "Weakest beat". Setting a video's **Inserts** to **None** turns them off for that video.
   [Custom scenes](https://docs.tubematic.ai/user-guide/visual-styles-and-mascots#custom-scenes)
   describes them.
 - The style preview now says what each style is: whether the agent writes every scene, fills one

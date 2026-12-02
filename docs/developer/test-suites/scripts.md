@@ -1198,6 +1198,10 @@ Covers the skills that make a video with insert scenes
 
 - The operator runs `tubematic-insert-routing` after style routing and before formula routing at
   `TOPIC_APPROVED`, and names every insert pack as an insert style.
+- `tubematic-insert-routing` has a step that names the beat the main style shows worst and chooses
+  an insert, a custom scene or a part of the style for it, reading the comment `choose_visual_style`
+  writes, and the script guidance and `tubematic-inserts` both refer to that step. A custom scene
+  described only in a paragraph of the placing skill is one an author passes over.
 - The script-writing skill's insert marks keep to the rules `update_video` enforces (never the first
   or last segment, never two in a row, never the payoff, only the video's chosen insert styles), name
   the target length from `tubematic_core/inserts.py` and the `insert_long` warning the server

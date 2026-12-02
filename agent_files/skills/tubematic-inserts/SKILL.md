@@ -92,10 +92,11 @@ cannot draw, you may write that one picture yourself: a **custom scene**, a few 
 for this video alone in the style's colours and lettering, and shown through the insert layer. It is
 allowed when `get_video(video_id).style.custom_scene` is not `null`.
 
-Use one when a segment's `visual` brief starts with `custom scene:`, or when you find at scene time
+Use one when a segment's `visual` brief starts with `custom scene:` (the insert-routing step names
+the beat the style shows worst and the script briefs it this way), or when you find at scene time
 that the style's parts would show a middle beat poorly and a picture of your own would show it
 clearly. Never use one for the opening, the payoff or the ending: the style carries those. A video
-takes at most two, and most videos need none.
+takes at most two. A beat the style already shows well gets none.
 
 **1. Write the scene** with `write_scene_file(video_id, scene_name, tsx_content)`: one React
 component, default export, like any scene of the scene system.

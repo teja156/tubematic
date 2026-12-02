@@ -391,7 +391,7 @@ written (`mcp/inserts.py::check`).
 flowchart TD
     A["TOPIC_PROPOSED<br/>Inserts: Auto or None"] --> B["TOPIC_APPROVED<br/>main style decided"]
     B --> C{"insert_routing.decided?"}
-    C -->|no| D["tubematic-insert-routing:<br/>beats an insert shows better"]
+    C -->|no| D["tubematic-insert-routing:<br/>beats an insert shows better,<br/>what shows the weakest beat"]
     D --> E["choose_inserts<br/>insert_styles = [...] or []"]
     C -->|yes| F["formula routing"]
     E --> F
@@ -464,8 +464,13 @@ its opening check, and the AI review prompt describes it (`inserts.CUSTOM_REVIEW
 
 `get_video`'s `style.script` ends with `visual_styles.CUSTOM_SCENE_SCRIPT` for these styles, so the
 script can brief a beat the style's parts cannot draw, and `style.custom_scene` gives the colours,
-font and look the scene must use. The `tubematic-inserts` skill's "A custom scene" section and the
-same paragraph in each template style's skill tell the agent when one earns its place: more than
+font and look the scene must use. The decision is made in the `tubematic-insert-routing` skill,
+which the agent already runs to list the video's beats: for a style whose `style.custom_scene` is
+set, it names the beat the style shows worst (the picked style's `Weakest beat:` line in the
+comparison comment, or its own reading when a person chose the style), chooses an insert, a custom
+scene or a named part of the style for it, and writes that in its beats comment. The script then
+briefs that segment with `custom scene:`. The `tubematic-inserts` skill's "A custom scene" section
+and the same paragraph in each template style's skill say how to write and place one: more than
 about a third of a video in custom scenes means the style does not fit the topic.
 
 ### How the renderer draws an insert

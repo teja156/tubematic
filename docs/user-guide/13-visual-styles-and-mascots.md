@@ -291,6 +291,10 @@ first or the last scene, and never two in a row. The captions stay on screen. Vi
 scenes or 3D world style have none, because their scenes are already written for the video. The
 **Inserts** setting set to **None** turns custom scenes off as well.
 
+Before it writes the script, the agent names the beat the style shows worst and says what will show
+it: a part of the style, an insert or a custom scene. You can read that in the video's comments, on
+the line that starts with "Weakest beat".
+
 ### Frame judges
 
 The agent looks at its own video before it submits it, but an author passes its own work. So every
