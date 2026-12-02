@@ -76,7 +76,11 @@ def test_insert_routing_decides_what_shows_the_weakest_beat():
          {"style": "night_signal", "opening": "a", "payoff": "b", "weakest": "c"}], "stick")
     assert comment.startswith("Auto picked") and "Weakest beat:" in comment
     # the script guidance and the placing skill name the same hand-over
-    assert "your beats comment says a custom scene covers the weakest beat" in tvs.CUSTOM_SCENE_SCRIPT
+    # ... and the script step makes the decision itself when routing never ran with this step
+    # (insert_routing.decided was already true): the script guidance is read for every such video
+    script = " ".join(tvs.CUSTOM_SCENE_SCRIPT.split())
+    assert "starts `Weakest beat:`" in script and "When no comment on the video has such a line" in script
+    assert "put the `Weakest beat:` line in your script comment" in script
     assert "the insert-routing step names the beat the style shows worst" in _flat("tubematic-inserts")
 
 

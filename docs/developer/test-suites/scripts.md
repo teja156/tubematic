@@ -1200,7 +1200,9 @@ Covers the skills that make a video with insert scenes
   `TOPIC_APPROVED`, and names every insert pack as an insert style.
 - `tubematic-insert-routing` has a step that names the beat the main style shows worst and chooses
   an insert, a custom scene or a part of the style for it, reading the comment `choose_visual_style`
-  writes, and the script guidance and `tubematic-inserts` both refer to that step. A custom scene
+  writes, and the script guidance and `tubematic-inserts` both refer to that step. The script
+  guidance also makes the decision itself when no comment carries it, because insert routing is
+  skipped for a video whose inserts are already chosen. A custom scene
   described only in a paragraph of the placing skill is one an author passes over.
 - The script-writing skill's insert marks keep to the rules `update_video` enforces (never the first
   or last segment, never two in a row, never the payoff, only the video's chosen insert styles), name

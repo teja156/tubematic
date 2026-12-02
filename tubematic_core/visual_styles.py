@@ -562,8 +562,11 @@ CUSTOM_SCENE_SCRIPT = (
     "colours (\"custom scene: two keys sliding together until their teeth lock\"). At most two segments, never "
     "the first, the last or the one that opens the payoff, never two in a row, each about 4 to 8 seconds of "
     "narration. Use one only where it shows the sentence clearly better than the style's own parts would. "
-    "When your beats comment says a custom scene covers the weakest beat, the segment that carries that beat "
-    "gets this brief."
+    "The insert-routing step names the beat this style shows worst and what covers it, on a comment line that "
+    "starts `Weakest beat:`. When that line says a custom scene, the segment that carries the beat gets this "
+    "brief. When no comment on the video has such a line (the inserts were chosen before that step existed, or "
+    "a session ended early), name the beat yourself before you write, decide the same way (an insert, a custom "
+    "scene, or a part of the style you can name), and put the `Weakest beat:` line in your script comment."
 )
 
 

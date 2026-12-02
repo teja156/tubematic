@@ -469,7 +469,8 @@ which the agent already runs to list the video's beats: for a style whose `style
 set, it names the beat the style shows worst (the picked style's `Weakest beat:` line in the
 comparison comment, or its own reading when a person chose the style), chooses an insert, a custom
 scene or a named part of the style for it, and writes that in its beats comment. The script then
-briefs that segment with `custom scene:`. The `tubematic-inserts` skill's "A custom scene" section
+briefs that segment with `custom scene:`. A video whose inserts were chosen before this step ran has
+no such line, so `CUSTOM_SCENE_SCRIPT` tells the script step to make the same decision itself. The `tubematic-inserts` skill's "A custom scene" section
 and the same paragraph in each template style's skill say how to write and place one: more than
 about a third of a video in custom scenes means the style does not fit the topic.
 
