@@ -37,7 +37,7 @@ import {
 } from "./beanExplainer/contract";
 import { WHOLE_PROP_ACTS, wholePropMotion } from "./beanExplainer/props";
 import { LIBRARY_KIT, makeKit, type Drawing, type PropKit } from "./beanExplainer/kit";
-import { BADGE_SLOT, STRIP, anchorOf, clamp01, ease, kickAt, sectionContentStart, settled, stageAt, type PropState, type StageState } from "./beanExplainer/stage";
+import { BADGE_SLOT, STRIP, anchorOf, clamp01, ease, enterClock, kickAt, sectionContentStart, settled, stageAt, type PropState, type StageState } from "./beanExplainer/stage";
 
 const FLOOR = "#E8E8E8";
 const FLOOR_LOW = "#DEDEDE";
@@ -49,7 +49,7 @@ export const PropView: React.FC<{ p: PropState; frame: number; fps: number; kit:
   const Draw = kit.draw(p.prop);
   const box = kit.size(p.prop);
   if (!Draw) return null;
-  const t = frame - p.since;
+  const t = enterClock(p.since, frame);
   let dx = 0, dy = 0, s = 1, op = 1;
   if (p.enter === "drop") {
     const k = clamp01(t / TIMING.propIn);
@@ -326,7 +326,7 @@ export default function BeanExplainer({ beanExplainer, durationInFrames }: { bea
       {showStage && (
         <AbsoluteFill style={camT ? { transform: `translate(${cam.x}px, ${cam.y}px) scale(${1 + cam.z})`, transformOrigin: "540px 1100px" } : undefined}>
           {state.labels.map((l) => {
-            const k = frame - l.since;
+            const k = enterClock(l.since, frame);
             const s = settled(spring({ frame: Math.max(0, k), fps, config: { stiffness: 260, damping: 15, mass: 0.6 } }), k);
             const lines = wrapLabel(l.text);
             return (

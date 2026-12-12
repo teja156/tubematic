@@ -15,6 +15,9 @@ and submit_render refuses a video without a pass.
 A video that the judges fail MAX_ROUNDS times is handed to a person instead of
 being held: submit_render lets it through and says so, with the open
 findings, so a video the agent cannot fix reaches a human and never loops.
+A round the author leaves after a judge failed a frame, by changing the video
+before the judges have decided, is a failed round too: the limit would
+otherwise never be reached by an author that fixes after the first judge.
 
 The stills are drawn by frame_preview into <video>/preview/judge/, which the
 stills server already accepts. The record is one JSON file there. The verdict
@@ -214,6 +217,15 @@ def _write(jobs_dir, video_id: str, rec: dict) -> None:
 
 # ── The verdict ──────────────────────────────────────────────────────────────
 
+def _ok(a) -> bool:
+    return bool(a.get("shows")) and bool(a.get("clean"))
+
+
+def _finding(frame: int, said: dict) -> str:
+    what = "does not show what is said" if not said.get("shows") else "has a defect"
+    return f"frame {frame} {what}: {said.get('why', '')}" + (f" Fix: {said['fix']}" if said.get("fix") else "")
+
+
 def verdict(rec: dict) -> dict:
     """What the judges have decided for the record's frames:
     {passed, need, judges, tie, fails, findings, summary}. Two judges must
@@ -235,10 +247,7 @@ def verdict(rec: dict) -> dict:
         out.update(need="a second judge", summary="1 of 2 judges recorded: a second fresh judge must answer the same prompt")
         return out
 
-    def ok(a) -> bool:
-        return bool(a.get("shows")) and bool(a.get("clean"))
-
-    yes = {f: sum(ok(j["answers"][i]) for j in judges) for i, f in enumerate(frames)}
+    yes = {f: sum(_ok(j["answers"][i]) for j in judges) for i, f in enumerate(frames)}
     tie = [f for f in frames if yes[f] * 2 == n]
     if tie:
         out.update(need="a third judge to break the tie", tie=tie,
@@ -249,15 +258,31 @@ def verdict(rec: dict) -> dict:
     findings = []
     for i, f in enumerate(frames):
         if f in fails:
-            said = next((j["answers"][i] for j in judges if not ok(j["answers"][i])), {})
-            what = "does not show what is said" if not said.get("shows") else "has a defect"
-            findings.append(f"frame {f} {what}: {said.get('why', '')}"
-                            + (f" Fix: {said['fix']}" if said.get("fix") else ""))
+            findings.append(_finding(f, next((j["answers"][i] for j in judges if not _ok(j["answers"][i])), {})))
     who = "the author judged its own frames (no subagent)" if solo else f"{n} judges"
     out.update(passed=not fails, fails=fails, findings=findings,
                summary=(f"PASS: {who}, every one of {len(frames)} frames shows what is said and is clean" if not fails
                         else f"FAIL: frame{'s' if len(fails) > 1 else ''} {', '.join(map(str, fails))} ({who})"))
     return out
+
+
+def _left_round(rec: dict) -> dict | None:
+    """The failed round an older record stands for when the video changed
+    before its judges had decided: a judge had failed a frame, so the change is
+    the author acting on that judge's findings. None when the round was
+    decided (record counted it) or no judge had failed anything."""
+    if rec.get("status") != "ok" or not verdict(rec)["need"]:
+        return None
+    judges = rec.get("judges") or []
+    fails, findings = [], []
+    for i, f in enumerate(f["frame"] for f in rec.get("frames") or []):
+        said = next((j["answers"][i] for j in judges if not _ok(j["answers"][i])), None)
+        if said:
+            fails.append(f)
+            findings.append(_finding(f, said))
+    if not fails:
+        return None
+    return {"key": rec.get("key"), "at": _now(), "fails": fails, "findings": findings, "judges": len(judges)}
 
 
 def _status(rec: dict, video_id: str, look: str) -> dict:
@@ -287,8 +312,9 @@ HOW = (
     "the stills and records its own answers. When it has finished, call judge_frames again: the status says whether "
     "another judge is owed (two must agree; a frame they split on goes to a third). One judge per subagent, each a "
     "new one. Never answer the prompt yourself, never edit or relay a judge's answers, never re-run a judge whose "
-    "answer you dislike. Only when your agent has no way at all to start a subagent: answer the prompt yourself "
-    "once, as strictly as a stranger would, and record it with \"self_judged\": true."
+    "answer you dislike. A video changed after a judge failed a frame and before the round is decided counts as a "
+    "failed round. Only when your agent has no way at all to start a subagent: answer the prompt yourself once, as "
+    "strictly as a stranger would, and record it with \"self_judged\": true."
 )
 
 
@@ -336,7 +362,9 @@ def judge(jobs_dir, video_id: str, remotion_dir: Path, scenes_dir, *, watermark:
           look: str) -> dict:
     """The status of the video's verdict, drawing the stills first when the
     video has changed since the last ones (which starts a new round: the old
-    judges' answers were about another picture). Raises JudgeError."""
+    judges' answers were about another picture). A round left that way after a
+    judge failed a frame is counted as failed, and `note` says so. Raises
+    JudgeError."""
     try:
         config_path, timeline_path, _audio = cartoon._job_files(jobs_dir, video_id)
         config = json.loads(config_path.read_text(encoding="utf-8"))
@@ -350,8 +378,9 @@ def judge(jobs_dir, video_id: str, remotion_dir: Path, scenes_dir, *, watermark:
     if rec.get("key") == key and rec.get("frames"):
         return _status(rec, video_id, look)
     frames = pick_frames(config, timeline)
-    new = {"key": key, "at": _now(), "frames": frames, "judges": [], "reads": [], "rounds": rec.get("rounds") or [],
-           "status": "ok", "why": ""}
+    left = _left_round(rec)
+    new = {"key": key, "at": _now(), "frames": frames, "judges": [], "reads": [],
+           "rounds": (rec.get("rounds") or []) + ([left] if left else []), "status": "ok", "why": ""}
     try:
         frame_preview.preview(jobs_dir, video_id, remotion_dir, [f["frame"] for f in frames], watermark=watermark,
                               mascot_code=mascot_code, subdir=JUDGE_DIR, most=MAX_FRAMES)
@@ -360,7 +389,13 @@ def judge(jobs_dir, video_id: str, remotion_dir: Path, scenes_dir, *, watermark:
     except frame_preview.PreviewError as e:
         raise JudgeError(str(e))
     _write(jobs_dir, video_id, new)
-    return _status(new, video_id, look)
+    out = _status(new, video_id, look)
+    if left:
+        out["note"] = (
+            f"You changed the video after a judge failed frame{'s' if len(left['fails']) > 1 else ''} "
+            f"{', '.join(map(str, left['fails']))} and before the judges had decided that round, so it counts as "
+            f"failed round {len(new['rounds'])} of {MAX_ROUNDS}.")
+    return out
 
 
 def _check_answers(answers, frames: list[int]) -> list[dict]:
