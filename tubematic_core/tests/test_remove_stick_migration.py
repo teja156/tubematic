@@ -179,6 +179,13 @@ def test_a_videos_table_without_the_later_columns_does_not_stop_the_migration():
     con = sqlite3.connect(":memory:")
     con.execute("CREATE TABLE projects (id TEXT, default_visual_style TEXT)")
     con.execute("CREATE TABLE videos (id TEXT, status TEXT, visual_style TEXT, archived_at TEXT, created_at TEXT)")
-    con.execute("INSERT INTO videos VALUES ('old', 'PUBLISHED', 'stick', NULL, '2026-01-01T00:00:00Z')")
+    con.execute("CREATE TABLE comments (id INTEGER PRIMARY KEY, video_id TEXT, author TEXT, content TEXT, "
+                "created_at TEXT)")
+    con.execute("ALTER TABLE videos ADD COLUMN updated_at TEXT")
+    for vid, status in (("old", "PUBLISHED"), ("proposed", "TOPIC_PROPOSED"), ("script", "SCRIPT_READY"),
+                        ("ready", "VIDEO_READY")):
+        con.execute("INSERT INTO videos VALUES (?, ?, 'stick', NULL, '2026-01-01T00:00:00Z', NULL)", (vid, status))
     mod.up(con)
-    assert con.execute("SELECT visual_style FROM videos").fetchone()[0] == "stick"
+    rows = dict(con.execute("SELECT id, visual_style || ' ' || status FROM videos"))
+    assert rows == {"old": "stick PUBLISHED", "proposed": "auto TOPIC_PROPOSED", "script": "auto TOPIC_APPROVED",
+                    "ready": "auto VIDEO_READY"}

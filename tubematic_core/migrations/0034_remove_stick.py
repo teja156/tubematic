@@ -66,13 +66,15 @@ def up(con):
             # yet stays where it is so the person's request is still done.
             target = (status if status in ("TOPIC_PROPOSED", "TOPIC_APPROVED")
                       or (status == "REVISION_REQUESTED" and not scripted) else "TOPIC_APPROVED")
-            moved = ("status = ?, agent_no_progress_count = 0, agent_stuck_at = NULL, updated_at = ?"
-                     if target != status else "status = ?")
+            cleared = "".join(f"{c} = '', " for c in (
+                "style_pick", "style_runner_up", "style_reason", "resolved_renderer", "resolved_visual_style",
+                "formula_pick", "formula_runner_up", "formula_reason", "formula_evidence",
+                "insert_styles", "insert_reason") if c in cols)
+            unstuck = "".join(f"{c} = {v}, " for c, v in (
+                ("agent_no_progress_count", "0"), ("agent_stuck_at", "NULL")) if c in cols)
+            moved = "status = ?, " + unstuck + "updated_at = ?" if target != status else "status = ?"
             con.execute(
-                "UPDATE videos SET visual_style = 'auto', style_pick = '', style_runner_up = '', "
-                "style_reason = '', resolved_renderer = '', resolved_visual_style = '', "
-                "formula_pick = '', formula_runner_up = '', formula_reason = '', formula_evidence = '', "
-                "insert_styles = '', insert_reason = '', " + moved + " WHERE id = ?",
+                "UPDATE videos SET visual_style = 'auto', " + cleared + moved + " WHERE id = ?",
                 (target, now, vid) if target != status else (target, vid))
             then = ("Auto picks its style when the topic is approved." if status == "TOPIC_PROPOSED"
                     else "The topic revision asked for is still to be done; Auto picks the style once the "
@@ -81,9 +83,13 @@ def up(con):
                     else "Its agent picks a style and writes a new script; the old script is discarded.")
             what = f"Stick Explainer, this video's style, was removed, so its style is back on Auto. {then}"
         else:
-            con.execute(
-                "UPDATE videos SET visual_style = 'auto', style_pick = 'scenes', style_runner_up = '', "
-                "style_reason = ?, resolved_visual_style = 'light' WHERE id = ?", (_REASON, vid))
+            # style_pick is what makes it a mixed-scenes video; a table too old to have the column
+            # (see above) has no pick to record, and Auto alone already means mixed scenes there.
+            sets = [("visual_style", "'auto'")] + [(c, v) for c, v in (
+                ("style_pick", "'scenes'"), ("style_runner_up", "''"), ("style_reason", "?"),
+                ("resolved_visual_style", "'light'")) if c in cols]
+            con.execute("UPDATE videos SET " + ", ".join(f"{c} = {v}" for c, v in sets) + " WHERE id = ?",
+                        ((_REASON,) if "style_reason" in cols else ()) + (vid,))
             what = ("Stick Explainer, this video's style, was removed. This video keeps its script, voice "
                     "and scenes and finishes as a mixed-scenes video on the light canvas. If it is sent "
                     "back for a new script, Auto picks its style again.")
