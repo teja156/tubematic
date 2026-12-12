@@ -270,6 +270,61 @@ def test_the_third_failed_round_hands_it_over(job):
     assert fj.gate(job["jobs"], VID, job["scenes"]) == ("passed", [])
 
 
+# ── a round left before the judges decided it ────────────────────────────────
+
+def _change(job, n):
+    (job["scenes"] / VID / "Main.tsx").write_text(f"export default () => 'change {n}';\n")
+
+
+def test_a_fix_after_one_judge_failed_a_frame_counts_as_a_failed_round(job):
+    frames = _judge(job)["frames"]
+    assert _record(job, _answers(frames, bad={0}))["need"] == "a second judge"
+    _change(job, 1)                                    # the author fixes on the first judge's finding
+    again = _judge(job)
+    assert again["failed_rounds"] == 1 and again["need"] == "two judges"
+    assert "after a judge failed frame 0" in again["note"] and "failed round 1 of 3" in again["note"]
+    left = fj._read(job["jobs"], VID)["rounds"]
+    assert [(r["fails"], r["judges"]) for r in left] == [([0], 1)]
+    assert "frame 0 does not show what is said" in left[0]["findings"][0]
+    # asking again for the same video counts nothing more and repeats no note
+    same = _judge(job)
+    assert same["failed_rounds"] == 1 and "note" not in same
+
+
+def test_a_fix_while_the_judges_are_split_counts_as_a_failed_round(job):
+    frames = _judge(job)["frames"]
+    _record(job, _answers(frames))
+    assert "third" in _record(job, _answers(frames, bad={58}, seen="b"))["need"]
+    _change(job, 1)
+    assert _judge(job)["failed_rounds"] == 1
+    assert fj._read(job["jobs"], VID)["rounds"][0]["judges"] == 2
+
+
+def test_a_change_after_a_judge_who_failed_nothing_counts_nothing(job):
+    frames = _judge(job)["frames"]
+    _record(job, _answers(frames))
+    _change(job, 1)
+    again = _judge(job)
+    assert again["failed_rounds"] == 0 and "note" not in again
+    # nor does a change before any judge answered
+    _change(job, 2)
+    assert _judge(job)["failed_rounds"] == 0
+
+
+def test_rounds_left_after_the_first_judge_reach_the_limit(job):
+    for n in (1, 2, 3):
+        _change(job, n)
+        _record(job, _answers(_judge(job)["frames"], bad={0}, seen=f"a{n}"))
+    _change(job, 4)
+    status = _judge(job)
+    assert status["failed_rounds"] == fj.MAX_ROUNDS
+    assert fj.gate(job["jobs"], VID, job["scenes"])[0] == "owed"
+    # the next round the judges fail hands the video over
+    _record(job, _answers(status["frames"], bad={0}, seen="a"))
+    _record(job, _answers(status["frames"], bad={0}, seen="b"))
+    assert fj.gate(job["jobs"], VID, job["scenes"])[0] == "handed_over"
+
+
 # ── a tool that cannot draw ──────────────────────────────────────────────────
 
 def test_stills_that_cannot_be_drawn_are_recorded_and_pass(job, monkeypatch):

@@ -10591,14 +10591,16 @@ def judge_frames(video_id: str) -> dict:
     is now: a scene-config, timeline or scene file written afterwards needs
     new stills and new judges, which the next call starts.
 
-    On FAIL, fix each finding (`findings`), look, and call this again. After
-    three failed rounds submit_render queues the video for a person to see,
-    with the open findings in its comments. A 3D world video is judged by
+    On FAIL, fix each finding (`findings`), look, and call this again. A
+    video changed after a judge failed a frame and before the round is decided
+    counts as a failed round too (`note` says so). After three failed rounds
+    submit_render queues the video for a person to see, with the open
+    findings in its comments. A 3D world video is judged by
     cartoon_beat_gate instead. Costs no API credit; each still costs CPU.
 
     Returns {passed, need, judges, tie, fails, findings, summary, frames,
-    failed_rounds, max_rounds, judge_prompt?, how?, next?, unavailable?}, or
-    {error}.
+    failed_rounds, max_rounds, judge_prompt?, how?, next?, note?,
+    unavailable?}, or {error}.
     """
     def run():
         with _conn() as con:
