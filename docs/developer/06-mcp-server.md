@@ -1252,7 +1252,9 @@ The verdict is keyed to the scene-config, the timeline and the video's own scene
 (`frame_judge.content_key`), so anything that changes the picture needs new stills and new
 judges. When the stills cannot be drawn, the tool records `unavailable` and the check passes, so a
 renderer that cannot draw never stops the pipeline. On a failure the result lists `findings` for the
-agent to fix. After `MAX_ROUNDS` (3) failed rounds `submit_render` queues the video anyway
+agent to fix. A video changed after a judge failed a frame, and before the judges have decided
+that round, starts a new round and counts the old one as failed (`frame_judge._left_round`); the
+result's `note` says so. After `MAX_ROUNDS` (3) failed rounds `submit_render` queues the video anyway
 ([`submit_render`](#submit_render)). The tool calls no paid API, and each still costs CPU.
 
 The 3D world styles keep the [beat gate](#cartoon_beat_gate), which knows their beats, and are not

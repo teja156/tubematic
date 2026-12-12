@@ -296,7 +296,8 @@ opening, one in each sentence, the middle of every insert and custom scene, and 
 the words spoken at that moment. For each frame they answer two questions: does the picture show
 what is being said, and is the frame free of defects such as overlap, cut-off text, an empty frame,
 a broken image or the look of another style. Two judges must agree on a frame, and a third breaks a
-split. The agent fixes what they find and has the video judged again.
+split. The agent fixes what they find and has the video judged again. A fix the agent makes after
+one judge fails a frame, before the second has answered, counts as a failed round.
 
 If the video still fails after three rounds, Tubematic renders it anyway so you can see it, because
 a video the agent cannot fix would otherwise stall. The **Frame judges** row in the video's window

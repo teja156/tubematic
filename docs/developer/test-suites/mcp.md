@@ -1790,6 +1790,9 @@ Covers `mcp/frame_judge.py`, the three judge tools and the judge check in `submi
   refused. An agent with no subagents records one answer, and the summary says so.
 - Any change to the config, timeline or a scene source after the verdict needs a new one, and a
   judge cannot record for the stills of an older video.
+- A video changed after a judge failed a frame, with the round undecided (one judge, or a split), is
+  counted as a failed round with that judge's findings, and three such rounds reach the limit. A
+  change after a judge who failed nothing, or before any judge answered, counts nothing.
 - The third failed round hands the video over: `submit_render` queues it, records `handed_over` and
   comments with the open findings. Stills that cannot be drawn pass. A refused request records
   nothing. An unreadable config is no way past the judges.

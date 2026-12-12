@@ -35,7 +35,7 @@ Every event has `type` and `frame` (a whole frame number), and a shot lists its 
 | `arrow` | `from`, `to`: a prop or a bean on stage at each end |
 
 Poses: `stand`, `point`, `present`, `wave`, `cheer`, `shrug`, `think`, `facepalm`, `hands-hips`, `panic`, `lean`. Faces: `neutral`, `happy`, `worried`, `shocked`, `squint`, `smug`, `sad`, `angry`. Looks: `front`, `left`, `right`. Marks: `sweat`, `alarm`, `question`, `exclaim`, `sparkle`, `shock`, `anger`, `idea`.
-Entrances: `pop`, `drop`, `slide`, `rise`.
+Entrances: `pop`, `drop`, `slide`, `rise`. A prop or label at frame 0 has already entered on the first frame.
 
 ## The stage
 
