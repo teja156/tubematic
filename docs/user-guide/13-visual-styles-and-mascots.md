@@ -136,7 +136,7 @@ background would flash, and a viewer reads that as a broken render.
   like a real person. It is experimental.
 - Choose **Process Cast** for an invisible process whose actors are things: bits adding up to a
   byte, cells and organs at work, the layers of a system met one by one, a build passing through
-  named stages. The script names each part once and keeps calling it by that name, because each part
+  named stages, a message handed from one part of a system to the next. The script names each part once and keeps calling it by that name, because each part
   becomes a character with that name on its tag, and it moves the story from one place to the next.
   The characters are the style's own cast and have nothing to do with mascots. It is
   experimental.
@@ -152,8 +152,9 @@ background would flash, and a viewer reads that as a broken render.
   agent can draw one more when the library lacks it. It is experimental.
 - Choose **Isometric Infographic** for one thing's journey through a system of places: a parcel from
   a warehouse to your door, water from a reservoir to your tap, power from a plant to your socket.
-  The script follows the thing station by station and says the running number aloud. It suits
-  places and routes better than a process acted out by people. It is experimental.
+  It also suits a request, a call or a payment routed from one system to the next, drawn as one item
+  travelling the board. The script follows the thing station by station and says the running number
+  aloud. It suits places and routes better than a process acted out by people. It is experimental.
 - Choose **Night Signal** for a warning: what to do, or never do, when a stranger, a call, a link or
   a knock at night is the danger, and safety steps for a bad moment. The script is a calm list of
   rules told to the viewer as "you". It suits a dark, serious tone only. It is experimental.

@@ -2282,7 +2282,7 @@ at the first station, and everything happens at the station it shows. Slots are 
 overlap (`process_cast.py::crowding`), so a wide `units` body needs the slot beside it free.
 
 Its `routing` gives Auto processes whose actors are things: units that add up, cells and organs, the
-parts of a system met one by one, a pipeline of named stages. The
+parts of a system met one by one, a pipeline of named stages, a message handed from part to part. The
 `follow-the-flow` and `escalating-ladder` formulas list the style.
 
 The library holds 22 props (`contract.ts::PROPS`, each with its box and text limit) and 7 kinds of
