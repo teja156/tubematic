@@ -350,7 +350,7 @@ Covers the visual style over HTTP and the style contract of the AI review prompt
   object `tubematic_core.visual_styles` holds, and `mcp/server.py` imports the same names from it.
   The GPU gate passes only `working` and gives `unknown` its own message.
 - `GET /visual-styles` lists `auto` and every [style pack](../10-scene-authoring.md#style-packs),
-  says why a style is unavailable on the install, and `stick` can be chosen with nothing
+  says why a style is unavailable on the install, and `motion_graphics` can be chosen with nothing
   configured. An insert style (Code Scenes, Format Packs) is refused as a video's style, and the list
   marks each style's `role`.
 

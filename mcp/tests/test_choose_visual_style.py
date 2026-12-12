@@ -78,12 +78,12 @@ def _row(vid="vid_1"):
 def test_a_pack_pick_becomes_the_videos_visual_style(db):
     _video()
     out = server.choose_visual_style("vid_1", "bean_explainer", "A packet's path through a network.",
-                                     runner_up="stick")
+                                     runner_up="motion_graphics")
     assert out["visual_style"] == "bean_explainer"
     assert out["style"]["authoring_skill"] == "tubematic-bean-explainer"
     assert out["style"]["script"]  # the style's own script guidance reaches the script writer
     assert _row() == {"status": "TOPIC_APPROVED", "visual_style": "bean_explainer",
-                      "style_pick": "bean_explainer", "style_runner_up": "stick",
+                      "style_pick": "bean_explainer", "style_runner_up": "motion_graphics",
                       "style_reason": "A packet's path through a network."}
     # Every existing reader now sees the picked style.
     assert server.get_video("vid_1")["style"]["id"] == "bean_explainer"
@@ -101,24 +101,24 @@ def test_scenes_keeps_auto_and_records_the_decision(db):
 
 def test_the_choice_is_made_once(db):
     _video()
-    assert "error" not in server.choose_visual_style("vid_1", "stick", "A mechanism.")
+    assert "error" not in server.choose_visual_style("vid_1", "bean_explainer", "A mechanism.")
     err = server.choose_visual_style("vid_1", "motion_graphics", "Changed my mind.")
     assert "made once" in err["error"]
-    assert _row()["visual_style"] == "stick"
+    assert _row()["visual_style"] == "bean_explainer"
 
 
 def test_a_person_chosen_style_is_never_overridden(db):
-    _video(style="stick")
+    _video(style="motion_graphics")
     err = server.choose_visual_style("vid_1", "bean_explainer", "Fits better.")
     assert "chosen by a person" in err["error"]
-    assert _row()["visual_style"] == "stick"
+    assert _row()["visual_style"] == "motion_graphics"
 
 
 @pytest.mark.parametrize("status", ["TOPIC_PROPOSED", "SCRIPT_READY", "VOICE_READY",
                                     "REVISION_REQUESTED"])
 def test_only_at_topic_approved(db, status):
     _video(status=status)
-    err = server.choose_visual_style("vid_1", "stick", "A mechanism.")
+    err = server.choose_visual_style("vid_1", "motion_graphics", "A mechanism.")
     assert "TOPIC_APPROVED" in err["error"]
     assert _row()["style_pick"] == ""
 
@@ -127,16 +127,16 @@ def test_an_archived_video_is_refused(db):
     _video()
     with server._conn() as con:
         con.execute("UPDATE videos SET archived_at = ? WHERE id = 'vid_1'", (_now(),))
-    assert server.choose_visual_style("vid_1", "stick", "A mechanism.")["error"] == "video_archived"
+    assert server.choose_visual_style("vid_1", "motion_graphics", "A mechanism.")["error"] == "video_archived"
 
 
 @pytest.mark.parametrize("args, fragment", [
     (("nonsense", "r"), "Invalid style"),
     (("auto", "r"), "Invalid style"),
-    (("stick", "r", "nonsense"), "Invalid runner_up"),
-    (("stick", "r", "stick"), "different style"),
-    (("stick", "   "), "reason is required"),
-    (("stick", "x" * 301), "limit is 300"),
+    (("motion_graphics", "r", "nonsense"), "Invalid runner_up"),
+    (("motion_graphics", "r", "motion_graphics"), "different style"),
+    (("motion_graphics", "   "), "reason is required"),
+    (("motion_graphics", "x" * 301), "limit is 300"),
 ])
 def test_bad_arguments_are_refused(db, args, fragment):
     _video()
@@ -148,7 +148,7 @@ def test_an_unavailable_style_or_runner_up_is_refused_with_the_reason(db):
     _video()
     err = server.choose_visual_style("vid_1", "illustrated", "Recurring characters.")
     assert "needs an OpenAI key" in err["error"]
-    err = server.choose_visual_style("vid_1", "stick", "Roles.", runner_up="illustrated")
+    err = server.choose_visual_style("vid_1", "motion_graphics", "Roles.", runner_up="illustrated")
     assert "runner_up" in err["error"] and "needs an OpenAI key" in err["error"]
     err = server.choose_visual_style("vid_1", "cartoon_3d", "A place.")
     assert "GPU not tested yet" in err["error"]
@@ -174,8 +174,8 @@ def test_the_update_repeats_every_check(db, monkeypatch):
     real_row = server._style_choice_row
 
     for change in ("UPDATE videos SET status = 'SCRIPT_READY'",
-                   "UPDATE videos SET visual_style = 'stick'",
-                   "UPDATE videos SET style_pick = 'stick'",
+                   "UPDATE videos SET visual_style = 'motion_graphics'",
+                   "UPDATE videos SET style_pick = 'motion_graphics'",
                    f"UPDATE videos SET archived_at = '{_now()}'"):
         with server._conn() as con:
             con.execute("UPDATE videos SET status = 'TOPIC_APPROVED', visual_style = 'auto', "
@@ -263,7 +263,7 @@ def test_a_person_chosen_style_reads_as_decided(db):
 
 def test_a_topic_revision_gives_an_auto_pick_back_to_auto(db):
     _video()
-    server.choose_visual_style("vid_1", "bean_explainer", "A path.", runner_up="stick")
+    server.choose_visual_style("vid_1", "bean_explainer", "A path.", runner_up="motion_graphics")
     with server._conn() as con:
         con.execute("UPDATE videos SET status = 'REVISION_REQUESTED' WHERE id = 'vid_1'")
     assert server.set_video_status("vid_1", "TOPIC_PROPOSED")["status"] == "TOPIC_PROPOSED"
@@ -273,7 +273,7 @@ def test_a_topic_revision_gives_an_auto_pick_back_to_auto(db):
 
 def test_the_guarded_status_write_resets_too(db):
     _video()
-    server.choose_visual_style("vid_1", "stick", "A mechanism.")
+    server.choose_visual_style("vid_1", "motion_graphics", "A mechanism.")
     with server._conn() as con:
         con.execute("UPDATE videos SET status = 'REVISION_REQUESTED' WHERE id = 'vid_1'")
     server.set_video_status("vid_1", "TOPIC_PROPOSED", only_if_current_status="REVISION_REQUESTED")
@@ -281,9 +281,9 @@ def test_the_guarded_status_write_resets_too(db):
 
 
 def test_a_person_chosen_style_survives_a_topic_revision(db):
-    _video(status="REVISION_REQUESTED", style="stick")
+    _video(status="REVISION_REQUESTED", style="motion_graphics")
     server.set_video_status("vid_1", "TOPIC_PROPOSED")
-    assert _row()["visual_style"] == "stick"
+    assert _row()["visual_style"] == "motion_graphics"
 
 
 def test_other_transitions_keep_the_pick(db):
@@ -295,13 +295,13 @@ def test_other_transitions_keep_the_pick(db):
 
 def test_a_changed_style_clears_the_pick_and_the_same_one_keeps_it(db):
     _video()
-    server.choose_visual_style("vid_1", "bean_explainer", "A path.", runner_up="stick")
+    server.choose_visual_style("vid_1", "bean_explainer", "A path.", runner_up="motion_graphics")
     with server._conn() as con:
         con.execute("UPDATE videos SET status = 'TOPIC_PROPOSED' WHERE id = 'vid_1'")
     assert "error" not in server.update_video("vid_1", visual_style="bean_explainer")
     assert _row()["style_pick"] == "bean_explainer"
-    assert "error" not in server.update_video("vid_1", visual_style="stick")
-    assert _row() == {"status": "TOPIC_PROPOSED", "visual_style": "stick", "style_pick": "",
+    assert "error" not in server.update_video("vid_1", visual_style="motion_graphics")
+    assert _row() == {"status": "TOPIC_PROPOSED", "visual_style": "motion_graphics", "style_pick": "",
                       "style_runner_up": "", "style_reason": ""}
 
 
@@ -442,6 +442,6 @@ def test_a_style_change_with_a_mascot_is_not_judged_against_the_old_3d_renderer(
     mid = _mascot()
     _video(status="TOPIC_PROPOSED")
     _set_resolved("cartoon_3d", "")
-    out = server.update_video("vid_1", visual_style="stick", mascot_id=mid)
+    out = server.update_video("vid_1", visual_style="motion_graphics", mascot_id=mid)
     assert "error" not in out, out
-    assert _resolved() == ("", "") and _row()["visual_style"] == "stick"
+    assert _resolved() == ("", "") and _row()["visual_style"] == "motion_graphics"

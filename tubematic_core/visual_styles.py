@@ -81,8 +81,7 @@ SCENES_LABEL = "Mixed scenes"
 SCENES_ROUTING = {
     "best_for": [
         "a topic where full-frame pictures of real, named things carry several beats and people or "
-        "roles acted out by figures carry others: Photo Explainer draws no figures, and Stick "
-        "Explainer shows pictures only in a few panels on its white canvas",
+        "roles acted out by figures carry others: Photo Explainer draws no figures",
         "topics no style describes better, where no one treatment carries the whole video",
     ],
     "avoid_for": [
@@ -623,10 +622,9 @@ def line_art_allowed(visual_style: str) -> bool:
 def characters_allowed(visual_style: str) -> bool:
     """Whether GENERATED character art (generate_character) is permitted.
 
-    Narrower than figures_allowed: Stick means hand-drawn line art, and letting
-    it reach for generated art would erase the difference the human chose. A
-    line-art figure next to a rendered one reads as an asset that failed to
-    load, so the two never mix in one video; this is the tool-level guard.
+    Narrower than figures_allowed: a style can draw its own figures and still
+    have no use for generated character art, and letting it reach for some
+    would erase the look the human chose.
     """
     return _allows(visual_style, "generated_characters", unknown=False)
 

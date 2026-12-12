@@ -442,7 +442,7 @@ describe("TopicsPage — default voice", () => {
   ];
   const DOMAIN = {
     id: "seed-1", name: "Linux internals", description: "kernels", is_curriculum_seed: 1,
-    status: "active", default_visual_style: "stick", default_voice_id: "a1",
+    status: "active", default_visual_style: "motion_graphics", default_voice_id: "a1",
     topic_cap: 300, topic_count: 12, expired: false, created_at: "2026-01-01T00:00:00Z",
   };
 
@@ -491,7 +491,7 @@ describe("TopicsPage — default voice", () => {
     fireEvent.change(select, { target: { value: "r1" } });
     await waitFor(() => expect(postedProject(spy)).toEqual({
       id: "seed-1", name: "Linux internals", description: "kernels", is_curriculum_seed: true,
-      status: "active", default_visual_style: "stick", default_voice_id: "r1",
+      status: "active", default_visual_style: "motion_graphics", default_voice_id: "r1",
       default_script_profile_id: "", default_mascot_id: "", default_agent_id: "", default_agent_model: "",
       default_agent_effort: "", default_formula_id: "", default_insert_mode: "auto",
       topic_cap: 300 }));
@@ -539,7 +539,7 @@ describe("TopicsPage — default script profile", () => {
   ];
   const DOMAIN = {
     id: "seed-1", name: "Linux internals", description: "kernels", is_curriculum_seed: 1,
-    status: "active", default_visual_style: "stick", default_voice_id: "",
+    status: "active", default_visual_style: "motion_graphics", default_voice_id: "",
     default_script_profile_id: "p-ready", topic_cap: 300, topic_count: 12, expired: false,
     created_at: "2026-01-01T00:00:00Z",
   };
@@ -607,7 +607,7 @@ describe("TopicsPage — default script profile", () => {
     fireEvent.change(select, { target: { value: "" } });
     await waitFor(() => expect(postedProject(spy)).toEqual({
       id: "seed-1", name: "Linux internals", description: "kernels", is_curriculum_seed: true,
-      status: "active", default_visual_style: "stick", default_voice_id: "",
+      status: "active", default_visual_style: "motion_graphics", default_voice_id: "",
       default_script_profile_id: "", default_mascot_id: "", default_agent_id: "", default_agent_model: "",
       default_agent_effort: "", default_formula_id: "", default_insert_mode: "auto",
       topic_cap: 300 }));
@@ -679,7 +679,7 @@ describe("TopicsPage — default mascot", () => {
   ];
   const DOMAIN = {
     id: "seed-1", name: "Linux internals", description: "kernels", is_curriculum_seed: 1,
-    status: "active", default_visual_style: "stick", default_voice_id: "",
+    status: "active", default_visual_style: "motion_graphics", default_voice_id: "",
     default_script_profile_id: "", default_mascot_id: "tubi", topic_cap: 300, topic_count: 12,
     expired: false, created_at: "2026-01-01T00:00:00Z",
   };
@@ -725,7 +725,7 @@ describe("TopicsPage — default mascot", () => {
     fireEvent.change(select, { target: { value: "none" } });
     await waitFor(() => expect(postedProject(spy)).toEqual({
       id: "seed-1", name: "Linux internals", description: "kernels", is_curriculum_seed: true,
-      status: "active", default_visual_style: "stick", default_voice_id: "",
+      status: "active", default_visual_style: "motion_graphics", default_voice_id: "",
       default_script_profile_id: "", default_mascot_id: "none", default_agent_id: "", default_agent_model: "",
       default_agent_effort: "", default_formula_id: "", default_insert_mode: "auto",
       topic_cap: 300 }));
@@ -1103,7 +1103,7 @@ describe("TopicsPage — domain summary and agent defaults", () => {
   const VOICES = [{ name: "Adam", voice_id: "a1", model_id: "eleven_v3" }];
   const DOMAIN = {
     id: "seed-1", name: "Linux internals", description: "kernels", is_curriculum_seed: 1,
-    status: "active", default_visual_style: "stick", default_voice_id: "a1",
+    status: "active", default_visual_style: "motion_graphics", default_voice_id: "a1",
     default_script_profile_id: "", default_mascot_id: "none",
     default_agent_id: "claude", default_agent_model: "sonnet", default_agent_effort: "max",
     topic_cap: 300, topic_count: 12, expired: false, created_at: "2026-01-01T00:00:00Z",
@@ -1129,7 +1129,7 @@ describe("TopicsPage — domain summary and agent defaults", () => {
       }
       if (urlStr.endsWith("/visual-styles")) {
         return Promise.resolve({ ok: true, json: () => Promise.resolve([
-          { id: "stick", label: "Stick Explainer", experimental: false, needs: {} },
+          { id: "motion_graphics", label: "Photo Explainer", experimental: false, needs: {} },
         ]) } as Response);
       }
       if (urlStr.includes("/settings")) {
@@ -1229,7 +1229,7 @@ describe("TopicsPage — domain summary and agent defaults", () => {
     fireEvent.blur(field);
     await waitFor(() => expect(projectPosts(spy)).toEqual([{
       id: "seed-1", name: "Linux internals", description: "Kernels.\n\nFor beginners; no jokes.",
-      is_curriculum_seed: true, status: "active", default_visual_style: "stick",
+      is_curriculum_seed: true, status: "active", default_visual_style: "motion_graphics",
       default_voice_id: "a1", default_script_profile_id: "", default_mascot_id: "none",
       default_agent_id: "claude", default_agent_model: "sonnet", default_agent_effort: "max",
       default_formula_id: "", default_insert_mode: "auto", topic_cap: 300 }]));
@@ -1489,7 +1489,7 @@ describe("TopicsPage — domain summary and agent defaults", () => {
     fireEvent.change(agent, { target: { value: "codex" } });
     await waitFor(() => expect(projectPosts(spy)).toEqual([{
       id: "seed-1", name: "Linux internals", description: "kernels", is_curriculum_seed: true,
-      status: "active", default_visual_style: "stick", default_voice_id: "a1",
+      status: "active", default_visual_style: "motion_graphics", default_voice_id: "a1",
       default_script_profile_id: "", default_mascot_id: "none",
       default_agent_id: "codex", default_agent_model: "", default_agent_effort: "max",
       default_formula_id: "", default_insert_mode: "auto",

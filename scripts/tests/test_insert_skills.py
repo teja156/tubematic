@@ -72,8 +72,8 @@ def test_insert_routing_decides_what_shows_the_weakest_beat():
     assert "Weakest beat:" in record and "Covered by:" in record
     # the comment the step reads is the one choose_visual_style writes
     comment = tvs.treatments_comment(
-        [{"style": "stick", "opening": "a", "payoff": "b", "weakest": "c"},
-         {"style": "night_signal", "opening": "a", "payoff": "b", "weakest": "c"}], "stick")
+        [{"style": "motion_graphics", "opening": "a", "payoff": "b", "weakest": "c"},
+         {"style": "night_signal", "opening": "a", "payoff": "b", "weakest": "c"}], "motion_graphics")
     assert comment.startswith("Auto picked") and "Weakest beat:" in comment
     # the script guidance and the placing skill name the same hand-over
     # ... and the script step makes the decision itself when routing never ran with this step

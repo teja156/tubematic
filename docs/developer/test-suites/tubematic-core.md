@@ -90,7 +90,7 @@ Covers `tubematic_core/visual_styles.py` and the style packs it loads
 ([Style packs](../10-scene-authoring.md#style-packs)).
 
 - Every gate (figures, line art, generated characters, fixed canvas, OpenAI key, GPU) answers for
-  `motion_graphics`, `stick`, `illustrated`, `cartoon_3d`, `auto`, a blank value and an unknown one
+  `motion_graphics`, `illustrated`, `cartoon_3d`, `auto`, a blank value and an unknown one
   as the table in the test says.
 - The refusal messages come from the packs, and the GPU gate passes only `working`.
 - `public_list` explains an unavailable style, and `agent_view` names the authoring skill.
@@ -106,10 +106,10 @@ Covers `tubematic_core/visual_styles.py` and the style packs it loads
   an OpenAI key, counts 16 stills and a lead sheet, takes no mascot, uses the `fill` caption look,
   carries the four prompt texts `generate_image` adds, and its `script` text states the ending, the
   subject limits and the lengths the term, the stamp and the options may have, and its `review`
-  text says the meter row is hidden on the closing choice. Archive and Engraving is a main style on the light canvas that needs an OpenAI key and no GPU, caps its engravings at 10 with a 9:16 shape and the `engraving` treatment, takes no mascot, hosts inserts with a `dip`, uses the `fill` caption look on a `chip`, names Storybook Atlas, Photo Explainer and Paper Diorama in its `routing.avoid_for`, and its `script` text states the name cards, dates, red marks and the ban on brands. Editorial Collage is a main style on the light canvas that needs an OpenAI key and no GPU, caps its prints and cut-outs at 10 with the `print` and `sticker` treatments and no fixed shape, takes no mascot, hosts inserts with a `cut`, uses the `highlight` caption look, names Photo Explainer, Case File Story, Stick Explainer, Bean Explainer and Paper Diorama in its `routing.avoid_for`, and its `script` text states the stations, the dates and numbers to say aloud and the ban on faces and newspaper names. Storybook Reveal is a main style on the light canvas that needs an OpenAI key and no GPU, caps its pages at 12 square stills plus a hero sheet made from text alone in a slot of its own (`routing.images` 13) with the `pencil` treatment, takes no mascot, hosts inserts with a `wipe`, uses the `fill` caption look with no plate, names Storybook Atlas, Archive and Engraving, Illustrated, Stick Explainer and Bean Explainer in its `routing.avoid_for`, and its `script` text states the one protagonist, the moral and the ban on brands. Paper Diorama is a main style on the light
+  text says the meter row is hidden on the closing choice. Archive and Engraving is a main style on the light canvas that needs an OpenAI key and no GPU, caps its engravings at 10 with a 9:16 shape and the `engraving` treatment, takes no mascot, hosts inserts with a `dip`, uses the `fill` caption look on a `chip`, names Storybook Atlas, Photo Explainer and Paper Diorama in its `routing.avoid_for`, and its `script` text states the name cards, dates, red marks and the ban on brands. Editorial Collage is a main style on the light canvas that needs an OpenAI key and no GPU, caps its prints and cut-outs at 10 with the `print` and `sticker` treatments and no fixed shape, takes no mascot, hosts inserts with a `cut`, uses the `highlight` caption look, names Photo Explainer, Case File Story, Bean Explainer and Paper Diorama in its `routing.avoid_for`, and its `script` text states the stations, the dates and numbers to say aloud and the ban on faces and newspaper names. Storybook Reveal is a main style on the light canvas that needs an OpenAI key and no GPU, caps its pages at 12 square stills plus a hero sheet made from text alone in a slot of its own (`routing.images` 13) with the `pencil` treatment, takes no mascot, hosts inserts with a `wipe`, uses the `fill` caption look with no plate, names Storybook Atlas, Archive and Engraving, Illustrated and Bean Explainer in its `routing.avoid_for`, and its `script` text states the one protagonist, the moral and the ban on brands. Paper Diorama is a main style on the light
   canvas that needs no key and no GPU, makes no pictures, takes no mascot (its own critter stands
-  there), hosts inserts with a `cut`, uses the `tags` caption look, names Bean Explainer and Stick
-  Explainer in its `routing.avoid_for`, and its `script` text states the rooms, the banner and
+  there), hosts inserts with a `cut`, uses the `tags` caption look, names Bean Explainer in its
+  `routing.avoid_for`, and its `script` text states the rooms, the banner and
   the stressed words. A pack that takes no mascot must say why.
 - Puppet History is an experimental 2D main style on the light canvas that hosts inserts with a
   `cut`, names its own skill, needs neither an OpenAI key nor a GPU, generates no images, counts its
@@ -130,15 +130,15 @@ Covers `tubematic_core/visual_styles.py` and the style packs it loads
   `push`, names its own skill, needs neither an OpenAI key nor a GPU, generates no images, counts its
   cast as figures but neither line art nor generated characters, uses the `label` caption background,
   and takes no mascot, with a refusal that names its cast. Its `avoid_for` hands a process with no
-  fight to Process Cast, a process or attack walked through by roles to Stick Explainer, a scam to
+  fight to Process Cast, a process or attack walked through by roles to no named style, a scam to
   Case File Story, a calm story to Illustrated and a list to Bean Explainer. Its `script` text says a
   balloon is a character's line and is never read aloud.
 - Process Cast is an experimental 2D main style on the light canvas that hosts inserts with a
   `cut`, names its own skill, needs neither an OpenAI key nor a GPU, generates no images, counts its
   cast as figures but neither line art nor generated characters, uses no caption background, and
   takes no mascot, with a refusal that names its cast. Its label, tagline and routing never say
-  "mascot", and its routing's `avoid_for` sends a process acted out by people or roles to Stick
-  Explainer. The styles that take no mascot are Cartoon 3D, Under the Hood, Case File Story,
+  "mascot", and its routing's `avoid_for` sends a process acted out by people or roles to
+  another style. The styles that take no mascot are Cartoon 3D, Under the Hood, Case File Story,
   Paper Diorama, Archive and Engraving, Editorial Collage, Storybook Reveal, Puppet History,
   Mid-century How-To, Comic Panels, Process Cast, Night Signal, Flat Vector Science, Isometric
   Infographic and Code Walkthrough, and no other.
@@ -314,7 +314,8 @@ or renumbered below the line.
 ### `test_retired_styles_migration.py`
 
 Covers migration `0032`, which moves what is unfinished off the removed Whiteboard, System Flow and
-Terminal Doc styles. It seeds a database at `0031` with a video in each status class and checks that:
+Terminal Doc styles. It seeds a database at `0031` with a video in each status class, applies the
+migrations up to `0032` and no later one, and checks that:
 
 - a domain default and a runner-up in a removed style are cleared to Auto
 - a video in a removed style goes back to Auto, and one with a script or a voice goes back to
@@ -327,6 +328,23 @@ Terminal Doc styles. It seeds a database at `0031` with a video in each status c
 
 Trap: `upgrade.py` refuses on what `voiced_videos()` returns. A change that sent another video back
 for a new voice without adding it to that list would charge a person who was never asked.
+
+### `test_remove_stick_migration.py`
+
+Covers migration `0034`, which moves what is unfinished off the removed Stick Explainer style. It
+seeds a database at `0033` with a Stick video in each status class and checks that:
+
+- a domain default and a runner-up of `stick` are cleared
+- a video not yet voiced goes back to Auto, one with a script returns to `TOPIC_APPROVED`, and a
+  topic revision with no script stays put
+- every other unfinished video, scheduled, publishing and failed ones included, keeps its script,
+  voice, scenes, render and status and is recorded as a mixed-scenes video on the light canvas
+- `updated_at` and the stuck counter change only on a video whose status changes
+- published, rejected and archived videos and videos in other styles never move, nothing
+  unfinished names `stick` afterwards, and a second run changes nothing
+
+Trap: the worker announces a video when its status or `updated_at` changes. A migration that
+stamped every row it touched would send a second "video ready" message for each one.
 
 ### `test_formulas.py`
 

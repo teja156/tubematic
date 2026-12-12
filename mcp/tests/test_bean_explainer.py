@@ -287,10 +287,10 @@ def test_props_may_overlap_each_other():
 def test_the_scene_use_rule():
     scenes = copy.deepcopy(EXAMPLE["scenes"])
     assert be.check_scene_use("bean_explainer", scenes) == ""
-    assert "visual_style is bean_explainer" in be.check_scene_use("stick", scenes)
+    assert "visual_style is bean_explainer" in be.check_scene_use("motion_graphics", scenes)
     scenes[0]["type"] = "TextReveal"
     assert "exactly one scene" in be.check_scene_use("bean_explainer", scenes)
-    assert be.check_scene_use("stick", [{"src": "intro", "type": "generated"}]) == ""
+    assert be.check_scene_use("motion_graphics", [{"src": "intro", "type": "generated"}]) == ""
 
 
 def test_shot_windows():
@@ -353,7 +353,7 @@ def test_a_broken_config_is_refused_before_anything_is_written(make_video):
 
 
 def test_another_style_cannot_use_the_bean_scene(make_video):
-    vid = make_video("vid_be4", style="stick")
+    vid = make_video("vid_be4", style="illustrated")
     result = server.write_scene_config(vid, copy.deepcopy(EXAMPLE))
     assert "visual_style is bean_explainer" in result["error"]
 
@@ -488,7 +488,7 @@ def test_write_scene_config_reads_the_prop_files_it_names(make_video, tmp_path, 
 # ── render_bean_props ────────────────────────────────────────────────────────
 
 def test_render_bean_props_refuses_what_it_cannot_preview(make_video):
-    assert "for Bean Explainer videos" in server.render_bean_props(make_video("vid_rp1", style="stick"))["error"]
+    assert "for Bean Explainer videos" in server.render_bean_props(make_video("vid_rp1", style="illustrated"))["error"]
     vid = make_video("vid_rp2")
     assert "no Bean Explainer scene-config yet" in server.render_bean_props(vid)["error"]
     assert "error" not in server.write_scene_config(vid, copy.deepcopy(EXAMPLE))

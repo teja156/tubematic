@@ -15,7 +15,7 @@ type RowVideo = Parameters<typeof insertsRowText>[0];
 
 function video(over: Partial<Video>): RowVideo {
   return { status: "SCRIPT_READY", insert_mode: "auto", insert_styles: "", insert_summary: null,
-           visual_style: "stick", resolved_renderer: "", style_pick: "", ...over };
+           visual_style: "motion_graphics", resolved_renderer: "", style_pick: "", ...over };
 }
 
 describe("INSERT_MODE_OPTIONS and insertMode", () => {
@@ -33,7 +33,7 @@ describe("INSERT_MODE_OPTIONS and insertMode", () => {
 
 describe("styleHostsInserts", () => {
   it("follows the pack's inserts.host", () => {
-    expect(styleHostsInserts("stick", PACK_STYLES)).toBe(true);
+    expect(styleHostsInserts("motion_graphics", PACK_STYLES)).toBe(true);
     expect(styleHostsInserts("cartoon_3d", PACK_STYLES)).toBe(false);
   });
 
@@ -46,7 +46,7 @@ describe("styleHostsInserts", () => {
 
   it("names the style when it locks the picker", () => {
     expect(insertsLockedReason("cartoon_3d", PACK_STYLES)).toBe("Cartoon 3D takes no inserts.");
-    expect(insertsLockedReason("stick", PACK_STYLES)).toBe("");
+    expect(insertsLockedReason("motion_graphics", PACK_STYLES)).toBe("");
   });
 });
 

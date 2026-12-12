@@ -62,7 +62,7 @@ describe("showMascotPicker / approvalMascot", () => {
   });
   it("sends no mascot on Cartoon 3D", () => {
     expect(approvalMascot("cartoon_3d", "tubi")).toBe("");
-    expect(approvalMascot("stick", "tubi")).toBe("tubi");
+    expect(approvalMascot("motion_graphics", "tubi")).toBe("tubi");
     // a style whose pack takes no mascot, from the served style list
     expect(approvalMascot("under_the_hood", "tubi", PACK_STYLES)).toBe("");
     expect(approvalMascot("under_the_hood", "tubi", null)).toBe("tubi");   // list not loaded: the API decides

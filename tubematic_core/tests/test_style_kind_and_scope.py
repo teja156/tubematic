@@ -36,7 +36,7 @@ def test_every_built_in_main_style_states_its_scope():
 def test_kind_is_read_from_how_the_style_is_authored():
     kinds = {sid: tvs.style_kind(p) for sid, p in tvs.MAIN_PACKS.items()}
     assert {s for s, k in kinds.items() if k == "world"} == set(tvs.WORLD_STYLES)
-    assert {s for s, k in kinds.items() if k == "free"} == {"motion_graphics", "stick", "illustrated"}
+    assert {s for s, k in kinds.items() if k == "free"} == {"motion_graphics", "illustrated"}
     assert kinds["case_file_story"] == kinds["bean_explainer"] == "template"
     assert tvs.style_kind(None) == "free" and tvs.style_scope(None) == "broad"
 

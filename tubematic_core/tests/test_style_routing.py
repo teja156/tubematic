@@ -58,7 +58,7 @@ def test_a_main_style_only_gets_the_insert_candidates_it_hosts():
     rows = tvs.insert_candidates(True, "working", "code_walkthrough")
     assert [r["id"] for r in rows] == ["format_packs"]
     assert "code_scenes" not in [r["id"] for r in tvs.insert_candidates(True, "working", "code_walkthrough")]
-    assert [r["id"] for r in tvs.insert_candidates(True, "working", "stick")] == list(tvs.INSERT_PACKS)
+    assert [r["id"] for r in tvs.insert_candidates(True, "working", "bean_explainer")] == list(tvs.INSERT_PACKS)
 
 
 def test_a_main_style_that_hosts_no_inserts_gets_no_insert_candidates():
@@ -71,7 +71,7 @@ def test_a_main_style_that_hosts_no_inserts_gets_no_insert_candidates():
 
 
 def test_a_new_pack_becomes_a_candidate_with_no_other_edit(monkeypatch):
-    extra = json.loads((tvs.PACKS_DIR / "stick.json").read_text())
+    extra = json.loads((tvs.PACKS_DIR / "motion_graphics.json").read_text())
     extra.update(id="zz_new", label="New Style", order=999)
     monkeypatch.setitem(tvs.MAIN_PACKS, "zz_new", tvs._check_pack(pathlib.Path("zz_new.json"), extra))
     ids = [c["id"] for c in tvs.routing_candidates(True, "working", False)]
@@ -131,7 +131,7 @@ def test_route_labels():
 
 
 def test_scenes_cannot_be_a_pack():
-    data = json.loads((tvs.PACKS_DIR / "stick.json").read_text())
+    data = json.loads((tvs.PACKS_DIR / "motion_graphics.json").read_text())
     data["id"] = tvs.SCENES
     with pytest.raises(tvs.PackError, match="mixed scene system"):
         tvs._check_pack(pathlib.Path("scenes.json"), data)

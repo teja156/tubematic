@@ -149,13 +149,13 @@ move) is fixed with the insert style's skill.
 
 ## Worked example
 
-A Stick video, 1500 frames; the script marked segment 3 (frames 600 to 846) `"insert": "code_scenes"`.
+A Photo Explainer video, 1500 frames; the script marked segment 3 (frames 600 to 846) `"insert": "code_scenes"`.
 The narration in it: "Your name goes straight into the query. Type a quote, OR one equals one, and
 every row comes back. A placeholder keeps what you type out of the SQL."
 
 - Window: the first word "Your" starts at 612. The part worth showing as code runs to "SQL", whose
   last word starts at 818. `startFrame` 612, `durationInFrames` 234 (7.8 s), ending on frame 845.
-- Stick: the scene before the insert started at 600, and the next scene starts at 846, the first
+- Photo Explainer: the scene before the insert started at 600, and the next scene starts at 846, the first
   frame after the insert; no scene starts from 613 to 845 and no event falls inside the window.
 - The insert: four steps timed to the words ("Your", "Type", "every", "placeholder"): the vulnerable
   query with its f-string line in focus, an error callout under `{name}`, the loop in focus with an

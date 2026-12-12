@@ -90,9 +90,9 @@ def test_an_unchanged_over_cap_description_still_saves_other_edits(client, db_pa
     con.execute("UPDATE projects SET description = ? WHERE id = 'db-internals'", (long_text,))
     con.commit()
     con.close()
-    r = _post(client, description=long_text, default_visual_style="stick")
+    r = _post(client, description=long_text, default_visual_style="bean_explainer")
     assert r.status_code == 201
-    assert r.get_json()["default_visual_style"] == "stick"
+    assert r.get_json()["default_visual_style"] == "bean_explainer"
     assert _stored(db_path) == long_text
 
 

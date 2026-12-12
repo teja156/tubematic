@@ -1,7 +1,7 @@
 import React from "react";
 import { AbsoluteFill } from "remotion";
 
-// Scaffold for a Stick Explainer scene (TMDEV-101) — the white ground, the
+// Scaffold for a stick-register scene (TMDEV-101) — the white ground, the
 // comic banner title and the panel framing the register uses.
 //
 // A wrapper component, NOT a scene: it takes your content as children, so it

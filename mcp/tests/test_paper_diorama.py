@@ -143,8 +143,8 @@ def test_the_skills_worked_example_passes():
 
 
 def test_the_scene_is_this_styles_alone():
-    assert "used only when" in pd.check_scene_use("stick", EXAMPLE["scenes"])
-    assert pd.check_scene_use("stick", [{"src": "Other"}]) == ""
+    assert "used only when" in pd.check_scene_use("motion_graphics", EXAMPLE["scenes"])
+    assert pd.check_scene_use("motion_graphics", [{"src": "Other"}]) == ""
     two = EXAMPLE["scenes"] + [{"type": "generated", "src": "x"}]
     assert "exactly one scene" in pd.check_scene_use("paper_diorama", two)
 
@@ -382,7 +382,7 @@ def test_a_long_pause_in_the_script_cannot_wedge_write_scene_config(make_video, 
 def test_the_scene_on_another_style_is_refused(make_video):
     with server._conn() as con:
         con.execute("DELETE FROM videos")
-    vid = make_video(style="stick")
+    vid = make_video(style="illustrated")
     assert "used only when" in server.write_scene_config(vid, copy.deepcopy(EXAMPLE))["error"]
 
 
@@ -397,7 +397,7 @@ def test_render_paper_props_refuses_what_it_cannot_preview(make_video):
     assert "error" not in server.write_scene_config(vid, copy.deepcopy(EXAMPLE))
     assert "has no customProps" in server.render_paper_props(vid)["error"]
     with server._conn() as con:
-        con.execute("UPDATE videos SET visual_style = 'stick'")
+        con.execute("UPDATE videos SET visual_style = 'motion_graphics'")
     assert "for Paper Diorama videos" in server.render_paper_props(vid)["error"]
 
 

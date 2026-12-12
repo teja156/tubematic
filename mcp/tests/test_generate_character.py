@@ -264,15 +264,15 @@ def test_it_writes_beside_the_scene_images(db, capture):
     assert (server.JOBS_DIR / "vid_c" / "images" / "ana-base.png").exists()
 
 
-def test_a_plain_stick_video_may_not_generate_characters(db, capture):
-    """Plain 'stick' is the hand-drawn tier. Honouring this call there would
-    quietly turn it into the illustrated one, which the human did not pick —
-    and would bill them for it."""
+def test_a_video_in_a_style_with_its_own_figures_may_not_generate_characters(db, capture):
+    """A style that allows figures but draws its own (here Bean Explainer).
+    Honouring this call there would quietly turn it into the illustrated one,
+    which the human did not pick — and would bill them for it."""
     with server._conn() as con:
-        con.execute("UPDATE videos SET visual_style = 'stick' WHERE id = 'vid_c'")
+        con.execute("UPDATE videos SET visual_style = 'bean_explainer' WHERE id = 'vid_c'")
     r = server.generate_character("vid_c", "ana-base", "a character")
     assert "does not use generated character art" in r["error"]
-    assert "StickFigure" in r["error"]
+    assert "draws its own" in r["error"]
     assert capture == {}, "no request should have been made"
 
 

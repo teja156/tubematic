@@ -13,7 +13,7 @@ import eval_style_routing as ev  # noqa: E402
 from tubematic_core import visual_styles as tvs  # noqa: E402
 
 CASE = {"title": "How DNS finds a website", "brief": "Resolvers and caching.",
-        "expect": ["bean_explainer"], "ok": ["stick"]}
+        "expect": ["bean_explainer"], "ok": ["illustrated"]}
 
 
 def test_the_prompt_carries_the_video_as_get_video_returns_it():
@@ -27,18 +27,18 @@ def test_the_prompt_carries_the_video_as_get_video_returns_it():
 
 
 def test_the_answer_is_the_last_json_object_with_a_style():
-    text = 'Thinking {"not": "it"} ... {"style": "stick", "runner_up": "scenes", "reason": "r"}'
-    assert ev.parse_answer(text)["style"] == "stick"
+    text = 'Thinking {"not": "it"} ... {"style": "motion_graphics", "runner_up": "scenes", "reason": "r"}'
+    assert ev.parse_answer(text)["style"] == "motion_graphics"
     assert ev.parse_answer("no json here") is None
     # the treatments inside an answer each hold a style too: the answer is the object with the reason
     nested = ('{"style": "night_signal", "reason": "r", "treatments": [{"style": "night_signal", "opening": "a"}, '
-              '{"style": "stick", "opening": "b"}]}')
+              '{"style": "motion_graphics", "opening": "b"}]}')
     assert ev.parse_answer(nested)["style"] == "night_signal"
 
 
 def test_verdicts():
     assert ev.verdict(CASE, "bean_explainer") == "best"
-    assert ev.verdict(CASE, "stick") == "ok"
+    assert ev.verdict(CASE, "illustrated") == "ok"
     assert ev.verdict(CASE, "motion_graphics") == "wrong"
 
 
@@ -79,7 +79,7 @@ def test_openrouter_sends_the_skill_as_system_and_the_video_as_user(monkeypatch)
     def fake_urlopen(req, timeout):
         sent["url"], sent["auth"], sent["timeout"] = req.full_url, req.get_header("Authorization"), timeout
         sent["body"] = json.loads(req.data)
-        return _Resp({"choices": [{"message": {"content": 'ok {"style": "bean_explainer", "runner_up": "stick"}'}}],
+        return _Resp({"choices": [{"message": {"content": 'ok {"style": "bean_explainer", "runner_up": "motion_graphics"}'}}],
                       "usage": {"cost": 0.0012}})
 
     monkeypatch.setattr(ev.urllib.request, "urlopen", fake_urlopen)
@@ -162,7 +162,7 @@ def test_openrouter_gives_up_on_a_reply_that_trickles_past_the_deadline(monkeypa
 
 def test_openrouter_reads_a_reply_that_arrives_in_pieces(monkeypatch):
     import time
-    body = json.dumps({"choices": [{"message": {"content": '{"style": "stick"}'}}]}).encode()
+    body = json.dumps({"choices": [{"message": {"content": '{"style": "motion_graphics"}'}}]}).encode()
 
     def slow(h):
         h.send_response(200)
@@ -177,25 +177,25 @@ def test_openrouter_reads_a_reply_that_arrives_in_pieces(monkeypatch):
     monkeypatch.setattr(ev, "OPENROUTER_URL", url)
     answer, err, _ = ev.ask_openrouter("v", "s", "m", 5, "k")
     srv.server_close()
-    assert answer["style"] == "stick" and err == ""
+    assert answer["style"] == "motion_graphics" and err == ""
 
 
 def test_openrouter_survives_odd_bodies(monkeypatch):
     monkeypatch.setattr(ev.urllib.request, "urlopen", lambda req, timeout: _Resp(["not", "an", "object"]))
     assert ev.ask_openrouter("v", "s", "m", 5, "k")[0] is None
     monkeypatch.setattr(ev.urllib.request, "urlopen", lambda req, timeout: _Resp(
-        {"choices": [{"message": {"content": '{"style": "stick"}'}}], "usage": {"cost": "n/a"}}))
+        {"choices": [{"message": {"content": '{"style": "motion_graphics"}'}}], "usage": {"cost": "n/a"}}))
     answer, _, cost = ev.ask_openrouter("v", "s", "m", 5, "k")
-    assert answer["style"] == "stick" and cost == 0.0
+    assert answer["style"] == "motion_graphics" and cost == 0.0
 
 
 def test_openrouter_keeps_a_reply_completed_just_past_the_deadline(monkeypatch):
     clock = iter([0.0, 10.0])
     monkeypatch.setattr(ev.time, "monotonic", lambda: next(clock))
-    body = {"choices": [{"message": {"content": '{"style": "stick"}'}}], "usage": {"cost": 0.001}}
+    body = {"choices": [{"message": {"content": '{"style": "motion_graphics"}'}}], "usage": {"cost": 0.001}}
     monkeypatch.setattr(ev.urllib.request, "urlopen", lambda req, timeout: _Resp(body))
     answer, err, cost = ev.ask_openrouter("v", "s", "m", 5, "k")
-    assert answer["style"] == "stick" and err == "" and cost == 0.001
+    assert answer["style"] == "motion_graphics" and err == "" and cost == 0.001
 
 
 # ── the insert step (TMDEV-224) ─────────────────────────────────────────────
@@ -229,7 +229,7 @@ def test_insert_verdicts():
 def test_the_report_counts_inserts_and_lists_wrong_ones():
     rows = [{"case": {**CASE, "inserts_expect": ["code_scenes"]}, "style": "bean_explainer", "verdict": "best",
              "inserts": ["code_scenes"], "insert_verdict": "right"},
-            {"case": {**CASE, "title": "T2", "inserts_expect": []}, "style": "stick", "verdict": "ok",
+            {"case": {**CASE, "title": "T2", "inserts_expect": []}, "style": "motion_graphics", "verdict": "ok",
              "inserts": ["format_packs"], "insert_verdict": "wrong", "beats": "b", "insert_reason": "r"}]
     report = ev.render_report(rows, "sonnet", "2026-11-12 12:00")
     assert "Inserts as expected: 1/2" in report and "## Wrong inserts" in report and "### T2" in report

@@ -213,8 +213,8 @@ A brief that reduces a named character, creature or real place to an icon, silho
 diagram is a defect: it tells `tubematic-scene-config` to draw a shape where the viewer expects the
 thing itself. That skill may reclassify a brief by subject, but never make it guess.
 
-**Where figures are permitted** — `visual_style` is `"stick"` or `"auto"`, the two options that
-do not exclude them — there is a fourth treatment: a beat about a **generic role** ("the user",
+**Where stick figures are permitted** — `visual_style` is `"auto"`, the mixed scene
+system — there is a fourth treatment: a beat about a **generic role** ("the user",
 "an attacker", anyone in a hypothetical or a walkthrough) is drawn as a posed stick figure, and its
 brief names the action and the emotion rather than the photography:
 `"scientist at a console, shocked, red alert pops in"`. That is a carve-out for generic roles only;
@@ -222,7 +222,7 @@ the rule directly above is unchanged, and a named, specific subject is still a r
 image.
 
 For the scene styles `visual_style` is a **permission set, not a look**. `motion_graphics`
-and `stick` are restrictions — on the canvas, and on whether figures may appear at all.
+is a restriction — on the canvas, and on whether figures may appear at all.
 `cartoon_3d` is a different renderer altogether: one painted 3D world written as code for that video
 by the **tubematic-cartoon3d** skill against the renderer's kit, with no other scene components,
 offered only while a renderer's GPU is working. `low_poly_skit` is the same engine with a flat-shaded

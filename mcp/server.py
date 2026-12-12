@@ -2928,8 +2928,7 @@ def update_video(
 
     visual_style: which vocabularies this video may draw from — "auto"
     (everything, canvas your choice), "motion_graphics" (dark canvas, animation
-    and full-bleed imagery, no figures), "stick" (light canvas, hand-drawn line
-    art, panel-framed imagery), "illustrated" (characters are generated
+    and full-bleed imagery, no figures), "illustrated" (characters are generated
     illustrated assets; you pick both the drawing style and the canvas from the
     topic), "bean_explainer" (the whole video is one cartoon-bean scene written
     as data, props from a fixed library), "storybook_atlas" (the whole video is
@@ -4181,7 +4180,7 @@ def upsert_project(
         into it. Clearing is_curriculum_seed on a paused domain reactivates it.
     default_visual_style: which visual register this domain's *curriculum*
         videos start in — "auto" or any main style get_pipeline_status lists
-        in visual_styles (for example "stick", "code_walkthrough" or
+        in visual_styles (for example "bean_explainer", "code_walkthrough" or
         "cartoon_3d"); an insert style is refused.
         "" means the domain has no preference and every video starts at
         "auto". Videos filed here by trending, mining or manual are unaffected.
@@ -8094,10 +8093,9 @@ def generate_character(video_id: str, character_name: str, prompt: str,
     if not prompt or not prompt.strip():
         return {"error": "prompt must not be empty"}
 
-    # The register decides whether generated character art is permitted at all.
-    # Plain "stick" means hand-drawn line art — that is the whole difference
-    # between it and the illustrated option, and silently honouring this call
-    # there would erase the choice the human made. Read fresh rather than from
+    # The style decides whether generated character art is permitted at all:
+    # silently honouring this call under a style that draws its own figures, or
+    # none, would erase the choice the human made. Read fresh rather than from
     # the row above, which selected only id.
     with _conn() as con:
         vrow = con.execute(
@@ -8105,10 +8103,10 @@ def generate_character(video_id: str, character_name: str, prompt: str,
     style = (vrow["visual_style"] if vrow else "") or ""
     if not characters_allowed(style):
         return {"error": f"This video's visual_style is {style!r}, which does not use generated "
-                         "character art. 'stick' means hand-authored StickFigure line art; "
-                         "'motion_graphics' has no figures at all. Only 'illustrated' and 'auto' "
-                         "may call this. Build the figure with StickFigure instead, or change the "
-                         "style at the topic checkpoint."}
+                         "character art: 'motion_graphics' has no figures at all, and a style "
+                         "with its own scene draws its own. Only 'illustrated' and 'auto' may "
+                         "call this. Change the style at the topic checkpoint if this video "
+                         "needs generated characters."}
 
     guard_err = _guard_scene_work(video_id)  # TMDEV-61: this spends money
     if guard_err:

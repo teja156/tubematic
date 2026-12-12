@@ -215,7 +215,7 @@ def test_nothing_starts_inside_an_insert_and_an_insert_is_not_a_still_stretch():
 
 def test_the_scene_use_rule():
     assert ns.check_scene_use("night_signal", EXAMPLE["scenes"]) == ""
-    assert "visual_style is night_signal" in ns.check_scene_use("stick", EXAMPLE["scenes"])
+    assert "visual_style is night_signal" in ns.check_scene_use("motion_graphics", EXAMPLE["scenes"])
     two = EXAMPLE["scenes"] + [{"type": "generated", "source": "installed", "src": "KenBurnsImage"}]
     assert "exactly one scene" in ns.check_scene_use("night_signal", two)
 

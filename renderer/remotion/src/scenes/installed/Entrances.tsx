@@ -1,7 +1,7 @@
 import React from "react";
 import { AbsoluteFill, Easing, interpolate, useCurrentFrame } from "remotion";
 
-// Entrance primitives for the Stick Explainer register (TMDEV-101).
+// Entrance primitives for the stick register (TMDEV-101).
 //
 // A module of helpers, NOT a scene — there is no default export and nothing
 // here can be referenced from scene-config.json. Import them into a scene you

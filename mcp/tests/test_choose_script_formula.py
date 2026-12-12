@@ -43,7 +43,7 @@ def db(tmp_path, monkeypatch):
     return tmp_path / "test.db"
 
 
-def _video(vid="vid_1", status="TOPIC_APPROVED", style="stick", style_pick="",
+def _video(vid="vid_1", status="TOPIC_APPROVED", style="motion_graphics", style_pick="",
            choice="", pick="", formula_id="", hook_type="", project="dom",
            created="2026-06-01T00:00:00Z"):
     with server._conn() as con:

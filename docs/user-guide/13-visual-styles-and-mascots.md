@@ -32,7 +32,6 @@ the sounds are chosen.
 |---|---|---|
 | **Auto** | The agent picks the style that makes the best video of the topic before it writes the script, or mixes treatments when none does. See [How Auto picks](#how-auto-picks) | Nothing |
 | **Photo Explainer** | A dark canvas. Full-frame generated pictures of the real things the video is about, with slow camera moves. No drawn figures | Nothing |
-| **Stick Explainer** | A white canvas. Black hand-drawn line art, with stick figures for roles such as "the user" or "an attacker" | Nothing |
 | **Illustrated** | Generated cartoon or rendered characters that stay the same from scene to scene | An OpenAI key |
 | **Bean Explainer (experimental)** | A bald cartoon character with a thick outline reacts pose by pose to the narration on a bright colour field, while props and short handwritten labels build up beside it. No images | Nothing |
 | **Storybook Atlas (experimental)** | A vintage picture book told in chapters, each opened by a plaque over a hand-drawn room or landscape. A small mouse guide walks beside the story while its people, named by printed tags, and hatched objects arrive on the narrator's words. No images | Nothing |
@@ -53,9 +52,7 @@ the sounds are chosen.
 | **Night Signal (experimental)** | A calm warning told in glowing white pictograms on black, with the one danger in red: a stranger at the door, a doorbell camera, a phone screen, RULE cards and a card of steps. Scenes change through short glitches. No images | Nothing |
 | **Code Walkthrough (experimental)** | Code read on screen, card by card. The lines being read light up, a bug gets a red squiggle, the code changes into its fix and a small pane shows what it prints. It cuts to a new card when the subject changes. No images | Nothing |
 
-Photo Explainer, Stick Explainer and Illustrated set the canvas and how people are drawn. They do not limit what a scene can show. A Stick
-Explainer video still draws a process as a diagram, and still shows a generated image for a real
-place or person, inside a panel on the white canvas.
+Photo Explainer and Illustrated set the canvas and how people are drawn. They do not limit what a scene can show.
 
 The canvas is the same for the whole video. A video that switched between a dark and a white
 background would flash, and a viewer reads that as a broken render.
@@ -66,9 +63,6 @@ background would flash, and a viewer reads that as a broken render.
 - Choose **Photo Explainer** for real, specific things the viewer came to see: products, buildings,
   artworks, machines, named people and places, or a real event and the machine or company it
   happened to.
-- Choose **Stick Explainer** for a process acted out by generic people in roles: what a user clicks,
-  what an attacker tries, how a kitchen team gets an order out, what a rescuer does in CPR. It also
-  suits how a system works, such as a request crossing a network, with its parts acting as roles.
 - Choose **Illustrated** when the video follows the same characters through several scenes. Each new
   pose is one more OpenAI image call, so this style costs more per video than the two above.
 - Choose **Bean Explainer** for relatable, conversational topics: habits, health, money mistakes,
@@ -138,15 +132,13 @@ background would flash, and a viewer reads that as a broken render.
   arms race where each side answers the other's move, or a short punchy story with an invented hero
   and villain. The script sets the scene in a line, gives each round one move and one answer, and
   writes a few short lines for the characters to say, which the video shows as balloons and the
-  narrator never reads out. A process with no fight in it suits Process Cast better, and a process
-  acted out by people in roles suits Stick Explainer. The characters are invented and never look
+  narrator never reads out. A process with no fight in it suits Process Cast better. The characters are invented and never look
   like a real person. It is experimental.
 - Choose **Process Cast** for an invisible process whose actors are things: bits adding up to a
   byte, cells and organs at work, the layers of a system met one by one, a build passing through
   named stages. The script names each part once and keeps calling it by that name, because each part
   becomes a character with that name on its tag, and it moves the story from one place to the next.
-  A process acted out by people in roles, such as a user and an attacker, suits Stick Explainer
-  better. The characters are the style's own cast and have nothing to do with mascots. It is
+  The characters are the style's own cast and have nothing to do with mascots. It is
   experimental.
 - Choose **Cartoon 3D** for a story told by characters on a 3D set. It is experimental.
 - Choose **Low-Poly Skit** for a what-if told to "you" as a chain of consequences that grows with each step, such as
@@ -178,7 +170,7 @@ sentence.
 
 | Kind | What it means | Styles |
 |---|---|---|
-| Free scenes | The agent writes every scene for the video | Photo Explainer, Stick Explainer, Illustrated, and Auto's mixed scenes |
+| Free scenes | The agent writes every scene for the video | Photo Explainer, Illustrated, and Auto's mixed scenes |
 | Template | One built-in scene, filled with the video's content. A few short custom scenes may sit inside it ([below](#custom-scenes)) | Every other style except the two 3D worlds |
 | 3D world | The agent builds a 3D world for the video | Cartoon 3D, Low-Poly Skit |
 
@@ -186,7 +178,7 @@ sentence.
 |---|---|---|
 | One format | Works only for topics that fit its format | Case File Story, Storybook Reveal, Mid-century How-To, Code Walkthrough |
 | A family of topics | Suits one family of topics | Every style not listed in the other two rows |
-| Most topics | Suits most topics | Bean Explainer, Stick Explainer, and Auto's mixed scenes |
+| Most topics | Suits most topics | Bean Explainer and Auto's mixed scenes |
 
 A style package you install from the gallery shows as a template that suits a family of topics.
 Auto uses the scope only to break a tie.

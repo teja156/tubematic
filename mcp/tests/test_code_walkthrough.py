@@ -223,8 +223,8 @@ def test_a_config_costs_at_most_six_runs_and_the_last_card_is_run_first():
 
 def test_only_a_code_walkthrough_video_uses_the_one_scene():
     assert cw.check_scene_use("code_walkthrough", EXAMPLE["scenes"]) == ""
-    assert cw.check_scene_use("stick", EXAMPLE["scenes"]) == ""      # code_scenes.check_scene_use refuses it there
-    assert "CodeScenes is never one of this video's scenes" in cs.check_scene_use(EXAMPLE["scenes"], "stick")
+    assert cw.check_scene_use("motion_graphics", EXAMPLE["scenes"]) == ""      # code_scenes.check_scene_use refuses it there
+    assert "CodeScenes is never one of this video's scenes" in cs.check_scene_use(EXAMPLE["scenes"], "motion_graphics")
     assert cs.check_scene_use(EXAMPLE["scenes"], "code_walkthrough") == ""
     assert "exactly one scene" in cw.check_scene_use("code_walkthrough", [])
     assert "exactly one scene" in cw.check_scene_use("code_walkthrough", [{"src": "Other"}])

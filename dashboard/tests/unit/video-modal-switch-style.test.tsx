@@ -24,7 +24,7 @@ function makeVideo(status: VideoStatus, extra: Partial<Video> = {}): Video {
     scene_config_path: null, video_path: null, archived_at: null, video_version: 1,
     gemini_feedback: null, youtube_url: null, voice_id: "", created_at: "2026-01-01T00:00:00Z",
     updated_at: "2026-01-01T00:00:00Z", comments: [],
-    visual_style: "bean_explainer", style_pick: "bean_explainer", style_runner_up: "stick",
+    visual_style: "bean_explainer", style_pick: "bean_explainer", style_runner_up: "motion_graphics",
     style_reason: "A packet's path through a network.",
     ...extra,
   };
@@ -79,7 +79,7 @@ describe("VideoModal — Auto's style pick", () => {
 
   it("shows the server's refusal", async () => {
     vi.spyOn(window, "confirm").mockReturnValue(true);
-    renderModal(makeVideo("SCRIPT_READY"), { ok: false, body: { error: "Stick Explainer is not available" } });
+    renderModal(makeVideo("SCRIPT_READY"), { ok: false, body: { error: "Photo Explainer is not available" } });
     fireEvent.click((await screen.findByTestId("switch-style")).querySelector("button")!);
     expect(await screen.findByTestId("switch-style-error")).toHaveTextContent("not available");
   });

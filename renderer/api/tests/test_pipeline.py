@@ -3252,7 +3252,7 @@ def test_a_model_write_racing_an_agent_change_is_refused(client, db_path, monkey
 @pytest.mark.parametrize("seeded,moved_to,body", [
     ("SCRIPT_READY", "VOICING", {"agent_id": "codex"}),
     ("SCRIPT_READY", "VOICING", {"agent_effort": "max"}),
-    ("TOPIC_PROPOSED", "TOPIC_APPROVED", {"visual_style": "stick"}),
+    ("TOPIC_PROPOSED", "TOPIC_APPROVED", {"visual_style": "bean_explainer"}),
 ])
 def test_a_frozen_field_is_refused_if_the_video_moves_on_mid_request(client, db_path, monkeypatch,
                                                                      seeded, moved_to, body):
@@ -3695,7 +3695,7 @@ def test_profile_and_model_can_be_set_in_the_approving_patch(client, db_path):
 @pytest.mark.parametrize("status", ["TOPIC_APPROVED", "SCRIPT_READY", "VOICE_READY",
                                     "VIDEO_READY", "REVISION_REQUESTED"])
 @pytest.mark.parametrize("field,value", [("script_profile_id", "prof-1"),
-                                         ("visual_style", "stick")])
+                                         ("visual_style", "bean_explainer")])
 def test_the_topic_choices_cannot_be_changed_after_the_topic_checkpoint(client, db_path, status,
                                                                         field, value):
     _seed_video(db_path, status)
@@ -3710,7 +3710,7 @@ def test_a_topic_choice_still_fails_when_sent_alongside_an_agent_pick(client, db
     request carrying both is refused whole, not half-applied."""
     _seed_video(db_path, "SCRIPT_READY")
     _seed_agent(db_path)
-    r = client.patch("/videos/vid-1", json={"visual_style": "stick", "agent_effort": "max"})
+    r = client.patch("/videos/vid-1", json={"visual_style": "bean_explainer", "agent_effort": "max"})
     assert r.status_code == 409
     assert "TOPIC_PROPOSED" in json.loads(r.data)["error"]
     assert json.loads(client.get("/videos/vid-1").data)["agent_effort"] == ""

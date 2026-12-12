@@ -70,7 +70,7 @@ def test_a_style_the_video_did_not_choose_is_refused():
 
 
 def test_a_main_style_is_not_an_insert():
-    errors = _errors(_segs("", "stick", ""), allowed=("stick",))
+    errors = _errors(_segs("", "bean_explainer", ""), allowed=("bean_explainer",))
     assert any("is not an insert style" in e for e in errors)
 
 

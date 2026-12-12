@@ -31,7 +31,7 @@ where a crowd is on screen but the topic is a mechanism explained.
 
 Night Signal, Flat Vector Science and Isometric Infographic each take at least three topics, with
 pair probes against the styles they could be confused with (Case File Story and Bean Explainer for
-Night Signal, Photo Explainer, Bean Explainer and Stick Explainer for Flat Vector Science, Under the
+Night Signal, Photo Explainer and Bean Explainer for Flat Vector Science, Under the
 Hood for Isometric Infographic).
 
 Code Walkthrough takes topics where code is read on screen the whole way through (a mutable default argument,
@@ -51,7 +51,7 @@ around a number reads as a number story, so these topics check that the routing 
 question and each pack's `cannot_show` keep a text or diagram style from taking the story of a real
 rocket or company. Two negative controls keep the rule from reaching too far: the same number with no
 event in it expects a main style, and a flaw in a piece of software with
-nothing to see beyond its code expects Stick Explainer with a Code Scenes insert for the faulty line.
+nothing to see beyond its code expects a main style with a Code Scenes insert for the faulty line.
 
 The insert probes check the insert step. Topics that read a few lines of code (a mutable default
 argument, an off-by-one, `==` against `is`) expect a Code Scenes insert; topics about a command typed

@@ -131,11 +131,11 @@ def test_optional_picks_are_stored(client, db_path):
     client.post("/settings", json={
         "elevenlabs_voices": [{"name": "Narrator", "voice_id": "abc123", "model_id": "eleven_multilingual_v2"}]})
     v = json.loads(_submit(client, agent_id="claude", agent_model="opus", agent_effort="max",
-                           script_profile_id="prof-1", visual_style="stick",
+                           script_profile_id="prof-1", visual_style="bean_explainer",
                            voice_id="abc123").data)
     assert (v["agent_id"], v["agent_model"], v["agent_effort"]) == ("claude", "opus", "max")
     assert v["script_profile_id"] == "prof-1"
-    assert v["visual_style"] == "stick"
+    assert v["visual_style"] == "bean_explainer"
     assert v["voice_id"] == "abc123"
 
 

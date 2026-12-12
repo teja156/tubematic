@@ -494,7 +494,7 @@ test.describe("Pipeline board", () => {
   });
   test.describe("visual style picker", () => {
     test("selecting a register and approving persists it, and it is then frozen", async ({ page }) => {
-      const video = await createVideo({ topic: `[${uid}] Stick register pick` });
+      const video = await createVideo({ topic: `[${uid}] Photo Explainer register pick` });
 
       await page.goto("/");
       const actionCard = page.getByTestId(`action-card-${video.id}`);
@@ -503,8 +503,8 @@ test.describe("Pipeline board", () => {
       const stylePicker = actionCard.getByTestId(`style-select-${video.id}`);
       await expect(stylePicker).toHaveAttribute("data-value", "auto");
       await stylePicker.click();
-      await page.getByTestId(`style-select-${video.id}-option-stick`).click();
-      await expect(stylePicker).toHaveAttribute("data-value", "stick");
+      await page.getByTestId(`style-select-${video.id}-option-motion_graphics`).click();
+      await expect(stylePicker).toHaveAttribute("data-value", "motion_graphics");
 
       await actionCard.getByRole("button", { name: "Approve" }).click();
       await expect(actionCard).not.toBeVisible({ timeout: 5_000 });
@@ -513,16 +513,16 @@ test.describe("Pipeline board", () => {
       // travelled in the same atomic request as the status change.
       const updated = await getVideo(video.id);
       expect(updated.status).toBe("TOPIC_APPROVED");
-      expect(updated.visual_style).toBe("stick");
+      expect(updated.visual_style).toBe("motion_graphics");
 
       // And is refused afterwards, by the server rather than by the UI.
       const res = await fetch(`${BASE}/videos/${video.id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json", ...API_AUTH },
-        body: JSON.stringify({ visual_style: "motion_graphics" }),
+        body: JSON.stringify({ visual_style: "bean_explainer" }),
       });
       expect(res.status).toBe(409);
-      expect((await getVideo(video.id)).visual_style).toBe("stick");
+      expect((await getVideo(video.id)).visual_style).toBe("motion_graphics");
     });
 
     test("the picker offers the styles the API serves, the insert styles apart and not choosable, and approving with a main style persists", async ({ page }) => {
@@ -610,7 +610,7 @@ test.describe("Pipeline board", () => {
       await actionCard.getByTestId(id).click();
       await expect(page.getByTestId(`${id}-group-3d`)).toContainText("Cartoon 3D");
       await expect(page.getByTestId(`${id}-option-cartoon_3d`)).toContainText("GPU");
-      await expect(page.getByTestId(`${id}-option-stick`)).not.toContainText("GPU");
+      await expect(page.getByTestId(`${id}-option-motion_graphics`)).not.toContainText("GPU");
 
       await page.getByTestId(`${id}-preview-bean_explainer`).click();
       const preview = page.getByTestId("style-preview");
@@ -630,7 +630,7 @@ test.describe("Pipeline board", () => {
     test("the frozen register is shown read-only once the picker is gone", async ({ page }) => {
       const video = await createVideo({
         topic: `[${uid}] Frozen register`,
-        visual_style: "stick",
+        visual_style: "motion_graphics",
       });
       // SCRIPT_READY, not TOPIC_APPROVED: the action pane only lists videos at
       // a human checkpoint, so at TOPIC_APPROVED no card renders at all and an
@@ -642,12 +642,12 @@ test.describe("Pipeline board", () => {
       await expect(actionCard).toBeVisible({ timeout: 10_000 });
 
       await expect(actionCard.getByTestId(`style-select-${video.id}`)).toHaveCount(0);
-      await expect(page.getByTestId(`choices-${video.id}`)).toContainText("Stick Explainer");
+      await expect(page.getByTestId(`choices-${video.id}`)).toContainText("Photo Explainer");
     });
 
     test("Auto does not imply a register before one has been chosen", async ({ page }) => {
       // resolved_visual_style is written only by the agent, so the far side of
-      // this — "Stick Explainer (auto)" — is covered by the unit tests. What
+      // this — "Photo Explainer (auto)" — is covered by the unit tests. What
       // matters here is that the board says nothing misleading in the gap.
       const video = await createVideo({ topic: `[${uid}] Auto register` });
       await patchVideo(video.id, { status: "SCRIPT_READY", script: "# Test" });

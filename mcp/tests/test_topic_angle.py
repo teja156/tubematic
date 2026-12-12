@@ -304,13 +304,13 @@ def test_an_angle_rides_with_the_other_bound_fields(db, monkeypatch):
                     "VALUES ('p1', 'P', 'READY', '2026-01-01T00:00:00Z', '2026-01-01T00:00:00Z')")
     _video()
     result = server.update_video("vid_1", angle=SENTENCE, angle_kind="paradox", angle_score=6,
-                                 script_profile_id="p1", visual_style="stick",
+                                 script_profile_id="p1", visual_style="bean_explainer",
                                  agent_effort="high")
     assert "error" not in result, result
     assert _angle() == (SENTENCE, "paradox", 6)
     with server._conn() as con:
         row = con.execute("SELECT script_profile_id, visual_style, agent_effort FROM videos").fetchone()
-    assert tuple(row) == ("p1", "stick", "high")
+    assert tuple(row) == ("p1", "bean_explainer", "high")
 
 
 def test_an_angle_write_does_not_need_a_weak_angle_to_pass_a_floor(db):

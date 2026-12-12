@@ -232,8 +232,8 @@ renders. Reference the result the same way as a freshly-authored scene (`source`
 
 ## Visual Registers
 
-`visual_style` on the video is `auto` or the id of a style. For the three scene styles
-(`motion_graphics`, `stick`, `illustrated`) it is a **permission set**, not a look. It says which
+`visual_style` on the video is `auto` or the id of a style. For the two scene styles
+(`motion_graphics`, `illustrated`) it is a **permission set**, not a look. It says which
 vocabularies you may draw from, and which canvas the video is painted on. It does *not* decide any
 beat's treatment — that still follows the beat's subject, exactly as it always has.
 
@@ -261,7 +261,6 @@ Read `visual_style` from `get_video`:
 | `visual_style` | Canvas | You may use |
 |---|---|---|
 | `motion_graphics` | Dark | Photo Explainer: full-bleed generated imagery of the real things the video is about, with slow camera moves. **No figures in the scenes' own content** (a mascot, when the video has one, is a separate overlay layer, see *Mascot*). **No diagram scenes of your own:** see the rule below the table. |
-| `stick` | Light | **Hand-drawn** `StickFigure` line art, line-art diagrams, generated imagery **in panels**. |
 | `illustrated` | **You choose** | Characters are **generated illustrated assets** (`generate_character`) rather than line art. You pick the drawing style *and* the canvas from the topic. |
 | `cartoon_3d` | Dark (never visible) | Nothing here: one 3D world as code, by the tubematic-cartoon3d skill. Needs a working GPU; the API refuses it otherwise. |
 | `low_poly_skit` | Dark (never visible) | Nothing here: one 3D world as code, by the tubematic-lowpoly-skit skill. Needs no GPU. |
@@ -279,7 +278,7 @@ Read `visual_style` from `get_video`:
 | `code_walkthrough` | Dark | Nothing here: the whole video is the one `CodeScenes` scene (as a run of cards), written as data by the tubematic-code-walkthrough skill. |
 | `auto` | **You choose** | Any of them — line art, generated characters, vector animation, imagery. This is the **mixed scene system**: the style-routing skill picked it before the script because no single style fit. |
 
-The three named scene styles are restrictions; `cartoon_3d`, `bean_explainer`,
+The two named scene styles are restrictions; `cartoon_3d`, `bean_explainer`,
 `storybook_atlas`, `under_the_hood`, `case_file_story`, `puppet_history`, `midcentury_howto`, `comic_panels`, `process_cast`, `night_signal`, `flat_vector_science`, `isometric_infographic` and `code_walkthrough` are systems of their own. `auto` reaches you only when the style-routing skill found that no style fit this topic better
 than the mixed scene system (a style it picked is the video's `visual_style` by now), or when the
 video was scripted before Auto picked styles. It is the absence of a restriction: **you pick the
@@ -395,7 +394,7 @@ built:
 | **PHOTO / HYBRID** — a specific, named person, creature or place | `generate_image`, then `ImageFX` or `KenBurnsImage`, **full-bleed** | `generate_image`, then `PanelImage` — framed on the canvas, never full-bleed |
 | **DIAGRAM** — a relation with no appearance | Vector scene, dark palette; `StepFlowDiagram` default | Vector scene, black line on white; `StepFlowDiagram theme="light"` |
 
-**STICK is available under `auto` and `stick`, never under a forced `motion_graphics`** — excluding
+**STICK is available under `auto` only, never under a forced `motion_graphics`** — excluding
 figures is that option's entire purpose. There, a role beat is a PHOTO of the real thing the role
 acts on, or a HYBRID.
 
@@ -527,8 +526,7 @@ The alpha is real and soft-edged, so it composites cleanly on either canvas with
 
 **Never mix generated characters with hand-drawn `StickFigure` line art in one video.** A line
 drawing standing next to a rendered figure reads as an asset that failed to load, not as a style.
-The tool enforces the obvious half — `generate_character` refuses under a forced `stick` — but
-under `auto` it is yours to hold.
+Under `auto` no tool refuses the mix: it is yours to hold.
 
 ### Authoring on either canvas
 
@@ -883,8 +881,7 @@ export default function MyScene() {
 Rules:
 - `totalFrames` = `timeline.totalFrames` — never guess, copy exactly
 - `fps` = 30 always
-- `canvas` = `"dark"` under `motion_graphics`, `"light"` under `stick`, your recorded choice under
-  `auto`. One value for the whole video — there is no per-scene canvas, because scenes that
+- `canvas` = `"dark"` under `motion_graphics`, your recorded choice under `auto`. One value for the whole video — there is no per-scene canvas, because scenes that
   disagree flash. A value contradicting the canvas the video has already settled on is rejected;
   omitting it is filled in for you, but write it anyway so the file says what the video is
 - `subtitles` is optional and **on when omitted** — see **Subtitles** below
@@ -1047,7 +1044,7 @@ above and should only be used because no better information exists for that vide
 
 **Read *Visual Registers* first.** The subject test below is unchanged — it still decides which
 beats get a generated image — but a fourth treatment (STICK) is available for generic roles under
-`auto` and `stick`, and on a light canvas an image beat is framed in a `PanelImage` rather than
+`auto`, and on a light canvas an image beat is framed in a `PanelImage` rather than
 going full-bleed. The silhouette rule below applies on either canvas, word for word.
 
 Some beats want a photograph or illustration, not a diagram. Decide from the beat's **subject**, not
@@ -1224,7 +1221,7 @@ Every generated `.tsx` file must:
 1. Accept `durationInFrames: number` and `words?: TimelineWord[]` as props
 2. Use `const frame = useCurrentFrame()` as the sole source of animation state
 3. Set `backgroundColor` on its root `AbsoluteFill` (full-screen — no transparent backgrounds).
-   **The one exception is the `stick` register**, where the renderer paints the white canvas for
+   **The one exception is a video on the `light` canvas**, where the renderer paints the white canvas for
    the whole video and your scene must leave its background alone; see **Visual Registers**
 4. Contain at least **two independently animated elements using spring or Easing**
 5. Keep all content inside the YouTube Shorts safe zone: x 60–1020, y 150–1750 (canvas 1080×1920).
@@ -1236,7 +1233,7 @@ Every generated `.tsx` file must:
    spans collide once both have finished animating in
 7. Never hold a static frame for more than ~10 frames — there must be visible motion at all times
    (a continuous `ImageFX` pan/zoom satisfies this on its own — it moves every frame).
-   **Motion-graphics register only**: the `stick` register holds deliberately and changes state in
+   **Motion-graphics register only**: a scene of stick figures holds deliberately and changes state in
    single frames, 2–5 times per 10 seconds of audio
 8. Import `ImageFX` **without** the `.tsx` extension — a suffixed import fails `tsc --noEmit`,
    which fails `validate_job`
@@ -1272,7 +1269,7 @@ Before handing back to the operator:
 - [ ] Canvas settled and reported: `visual_style` read from `get_video`, and under `auto` a
       `resolved_visual_style` (`"dark"` or `"light"`) written with `update_video` **before** any
       scene was authored
-- [ ] `canvas` in the config matches it — `"light"` for `stick`, `"dark"` for `motion_graphics`,
+- [ ] `canvas` in the config matches it — `"dark"` for `motion_graphics`,
       your recorded choice under `auto`
 - [ ] Every `StickFigure` / `StickScene` passes the `theme` matching the canvas. A black figure on
       a dark canvas is a silhouette of nothing, and it typechecks

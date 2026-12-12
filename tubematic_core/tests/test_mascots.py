@@ -89,7 +89,7 @@ def test_cartoon_mascot_clash_sql_names_only_the_pair_the_renderer_refuses():
 def test_no_mascot_error_names_each_style_that_takes_none():
     assert mascots.no_mascot_error("cartoon_3d") == mascots.MASCOT_NOT_ON_CARTOON_3D
     assert "presenter" in mascots.no_mascot_error("under_the_hood")
-    assert mascots.no_mascot_error("stick") == mascots.no_mascot_error("") == mascots.no_mascot_error("auto") == ""
+    assert mascots.no_mascot_error("bean_explainer") == mascots.no_mascot_error("") == mascots.no_mascot_error("auto") == ""
 
 
 def test_resolve_default_none_empty_and_unpickable():

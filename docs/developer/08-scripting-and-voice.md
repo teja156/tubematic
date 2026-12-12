@@ -25,7 +25,7 @@ A script is an ordered list of segments:
 - `voice_id` is optional. It names a roster voice that speaks this segment in place of the video's
   voice (see [A voice per segment](#a-voice-per-segment)).
 - `visual` is a brief for the scene author. Its kind depends on the video's
-  [visual style](10-scene-authoring.md#visual-styles): under `stick`, a beat about a generic
+  [visual style](10-scene-authoring.md#visual-styles): under `illustrated` and `auto`, a beat about a generic
   role gets a pose brief ("scientist at a console, shocked, red alert pops in"), and otherwise a
   photographic or diagrammatic one. The visual style is frozen at the topic checkpoint for this
   reason. It must be known before the first brief is written, and changing it afterwards means a

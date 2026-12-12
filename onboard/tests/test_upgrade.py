@@ -659,6 +659,43 @@ def test_the_retired_styles_migration_constant_names_the_real_migration(upgrade)
     assert names[upgrade.RETIRED_STYLES_MIGRATION] == "retired_styles"
 
 
+# ── Stick Explainer is removed (TMDEV-264) ─────────────────────────────────
+
+def _before_stick_removal(upgrade, env, *videos):
+    con = sqlite3.connect(env.db_path)
+    con.execute("DELETE FROM schema_migrations WHERE version >= ?", (upgrade.STICK_REMOVAL_MIGRATION,))
+    for vid, status in videos:
+        con.execute("INSERT INTO videos (id, topic, status, visual_style, voice_file_path, created_at, "
+                    "updated_at) VALUES (?, ?, ?, 'stick', '/jobs/a.mp3', ?, ?)",
+                    (vid, f"topic {vid}", status, NOW, NOW))
+    con.commit()
+    con.close()
+
+
+def test_no_stop_is_refused_while_the_stick_removal_is_pending(upgrade, env):
+    _before_stick_removal(upgrade, env)
+    code, order, rep = _run(upgrade, env, no_stop=True)
+    assert code == 1
+    assert order == []
+    assert "--no-stop" in rep.text() and "Stick Explainer" in rep.text()
+
+
+def test_a_voiced_stick_video_does_not_refuse_the_upgrade(upgrade, env):
+    """Migration 0034 keeps its voice and render (it becomes a mixed-scenes
+    video), so nothing is charged again and there is nothing to ask."""
+    _before_stick_removal(upgrade, env, ("ready", "VIDEO_READY"), ("voiced", "VOICE_READY"))
+    code, order, rep = _run(upgrade, env)
+    assert code == 0
+    assert "--force" not in rep.text()
+    assert _index(order, "docker compose stop") < _index(order, "docker compose up -d")
+
+
+def test_the_stick_removal_constant_names_the_real_migration(upgrade):
+    from tubematic_core import db as tdb_real
+    names = {m.version: m.name for m in tdb_real.discover()}
+    assert names[upgrade.STICK_REMOVAL_MIGRATION] == "remove_stick"
+
+
 def test_the_upgrade_creates_missing_tokens_before_up(upgrade, env):
     """Compose refuses to start a service whose token file is missing."""
     from tubematic_core import auth

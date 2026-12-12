@@ -66,9 +66,9 @@ def test_an_unchanged_over_cap_description_is_not_refused(db):
     """The negative control: re-sending what is stored must never be refused."""
     _upsert(description="short")
     _plant("y" * 3000)
-    out = _upsert(description="y" * 3000, default_visual_style="stick")
+    out = _upsert(description="y" * 3000, default_visual_style="bean_explainer")
     assert "error" not in out
-    assert out["default_visual_style"] == "stick"
+    assert out["default_visual_style"] == "bean_explainer"
     assert _stored() == "y" * 3000
 
 

@@ -26,8 +26,7 @@ your own judgment.
     use** — `auto` (after approval, before the script, you pick the style that fits the topic
     with the tubematic-style-routing skill, as the operator skill does at `TOPIC_APPROVED`; when
     no style clearly fits, it stays mixed scenes: you pick the canvas later and use whichever
-    vocabularies the beats actually require), `motion_graphics` (dark canvas, no figures at all), `stick` (white canvas,
-    hand-drawn line figures), `illustrated` (generated character artwork, you choose the canvas
+    vocabularies the beats actually require), `motion_graphics` (dark canvas, no figures at all), `illustrated` (generated character artwork, you choose the canvas
     and whether the art is playful or serious), `bean_explainer` (a cartoon bean reacting among props, written as
     data), `storybook_atlas` (a picture book told in chapters, written as data), `under_the_hood` (close-up photographs
     of one object with labels pinned to its parts, written as data; it needs an OpenAI key),

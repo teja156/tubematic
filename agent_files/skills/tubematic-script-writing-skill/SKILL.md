@@ -598,14 +598,14 @@ overrides the table below wherever the two differ. Narrative styles depend on it
 a shape (a story, a list, a chain of steps) the style is built to show.
 
 It is a permission set, not a look, and there are two branches, not three — plus one style that
-is a different renderer. **Figures are permitted** under `"stick"`, `"illustrated"`, `"cartoon_3d"`
+is a different renderer. **Figures are permitted** under `"illustrated"`, `"cartoon_3d"`
 and `"auto"`; under `"motion_graphics"` they are not — excluding them is that option's entire
 purpose:
 
 | `visual_style` | A beat about a generic **role** gets |
 |---|---|
 | `motion_graphics` | a diagrammatic brief, or a photographic one if the beat genuinely needs a person shown |
-| `stick`, `illustrated`, `auto` | a **pose** brief — what the figure is doing and feeling |
+| `illustrated`, `auto` | a **pose** brief — what the figure is doing and feeling |
 | `cartoon_3d` | a **scene** brief — where this happens, who is there and what they do, what thing is on screen. The video is one 3D world with people walking through it, so every beat's brief names a place and an action, never a diagram |
 | any style with `style.script` | what `style.script` says (Flat Vector Science's, for example, asks for a **shot** brief: the one subject on screen and the number it shows) |
 
@@ -620,7 +620,7 @@ A pose brief names the action and the emotion, not the photography:
 will be built as one.
 
 Everything else in this step is identical in both registers. In particular a **specific, named**
-person, creature or place is a photographic brief under every scene register — the stick branch is
+person, creature or place is a photographic brief under every scene register — the pose branch is
 for generic roles only. `bean_explainer` is an exception: it has no photographs, so a named thing
 there is a prop with its name on it (a `sign`, a `note`, an address in a `browser` bar). `storybook_atlas` has
 none either: a named person there is a picture-book figure with a name tag, and a named object is a
