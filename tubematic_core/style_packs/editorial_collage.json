@@ -11,6 +11,7 @@
   "dimension": "2d",
   "preview": "editorial_collage",
   "tagline": "A news story pinned to a paper desk: clippings, halftone prints, cut-out stickers and red pen, the camera gliding between them.",
+  "scope": "medium",
   "renderer": "dom",
   "canvas": "light",
   "authoring_skill": "tubematic-editorial-collage",
@@ -46,6 +47,17 @@
     "payoff": "The payoff station: its headline names the answer, and a stamp, a circle or a highlight lands on the payoff word.",
     "ending": "Hold on the payoff station to the last frame. No closing card, logo, recap or sign-off after it."
   },
+  "custom_scene": {
+    "background": "#E4DCCF",
+    "ink": "#171716",
+    "accents": [
+      "#B65255",
+      "#93403C",
+      "#DACF08"
+    ],
+    "font": "'Source Serif 4', Georgia, serif",
+    "look": "Torn paper pieces on a warm paper desk with faint fibres: newspaper clippings, black label bars with white capitals, grey 45-degree halftone prints with white borders and tape, die-cut stickers with a white edge and hard shadow. Accents are red pen and yellow highlighter strokes; no gradients, no faces, no smooth vector clean-up."
+  },
   "routing": {
     "best_for": [
       "a policy, economics or finance story told through its papers: a report, a spreadsheet, a memo, quotes and the numbers that changed",
@@ -54,13 +66,13 @@
       "a market event or rule told through its figures, timestamps and the findings of the inquiry afterwards"
     ],
     "avoid_for": [
-      "a real failure, crash or accident whose cause lives in a real machine, rocket, device, place or company the viewer should see (Photo Explainer fits it)",
-      "a crisis explained through real pictures in some beats and people acting out the mechanism in others (mixed scenes fit it)",
-      "a real product, place, artwork or machine the viewer came to see whole (Photo Explainer fits it)",
-      "an invented second-person scheme ending on a choice (Case File Story fits it)",
-      "a mechanism walked through step by step (Stick Explainer fits it)",
-      "a list of tips (Bean Explainer fits it)",
-      "a playful tone or a children's subject (Paper Diorama fits it)"
+      "a real failure, crash or accident whose cause lives in a real machine, rocket, device, place or company the viewer should see",
+      "a crisis explained through real pictures in some beats and people acting out the mechanism in others",
+      "a real product, place, artwork or machine the viewer came to see whole",
+      "an invented second-person scheme ending on a choice",
+      "a mechanism walked through step by step",
+      "a list of tips",
+      "a playful tone or a children's subject"
     ],
     "cannot_show": "a real machine, rocket, place, product, logo or a person's face as a full picture: its pictures are small grey prints and its people are named in text",
     "signals": [

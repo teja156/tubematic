@@ -11,6 +11,7 @@
   "dimension": "2d",
   "preview": "night_signal",
   "tagline": "A warning told in glowing pictograms on black, with the threat in red.",
+  "scope": "medium",
   "renderer": "dom",
   "canvas": "dark",
   "authoring_skill": "tubematic-night-signal",
@@ -45,6 +46,18 @@
     "payoff": "The RULE card that names what to do or not do, or the scene where the one red threat is plainest.",
     "ending": "Hold on the last scene, usually the final RULE or the steps card, to the last frame. No closing card, logo, recap or sign-off after it."
   },
+  "custom_scene": {
+    "background": "#111316",
+    "ink": "#E9E8D0",
+    "accents": [
+      "#D0303A",
+      "#62C96F",
+      "#101235",
+      "#858990"
+    ],
+    "font": "Montserrat, 'Helvetica Neue', Arial, sans-serif",
+    "look": "Near-black field with lots of empty black; flat warm-white pictograms (round faceless heads) with a soft glow on one thin ground line; exactly one red thing per scene; spaced white capitals; faint scanlines, grain and vignette. Never colour beyond the one red (plus navy cards), photos or faces."
+  },
   "routing": {
     "best_for": [
       "a security, privacy or scam warning told as rules: if a stranger does X, don't do Y",
@@ -53,11 +66,11 @@
       "a device, a camera, a stranger or an intruder at the centre of a short warning"
     ],
     "avoid_for": [
-      "a fraud or a scheme told as a story with you inside it that ends on a choice (Case File Story fits it)",
-      "a scam message or thread read line by line with its tells marked (Stick Explainer, with a Format Packs insert showing the message itself)",
-      "how an attack or a protocol works, walked through with generic roles or systems (Stick Explainer acts it out)",
-      "a list of unrelated tips, habits or scams with no single threat (Bean Explainer fits it)",
-      "household safety, first aid or accidents with no one behind them, told as steps (a pan fire, a cut, a fall: Mid-century How-To fits them)",
+      "a fraud or a scheme told as a story with you inside it that ends on a choice",
+      "a scam message or thread read line by line with its tells marked",
+      "how an attack or a protocol works, walked through with generic roles or systems",
+      "a list of unrelated tips, habits or scams with no single threat",
+      "household safety, first aid or accidents with no one behind them, told as steps",
       "warm, optimistic or nature topics",
       "dense technical explanation, numbers worked out, or history",
       "a real, named case, company or person"

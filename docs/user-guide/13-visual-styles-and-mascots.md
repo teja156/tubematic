@@ -30,7 +30,7 @@ the sounds are chosen.
 
 | Style | What you get | Needs |
 |---|---|---|
-| **Auto** | The agent picks the style that suits the topic before it writes the script, or mixes treatments when no style fits. See [What Auto does](#what-auto-does) | Nothing |
+| **Auto** | The agent picks the style that makes the best video of the topic before it writes the script, or mixes treatments when none does. See [How Auto picks](#how-auto-picks) | Nothing |
 | **Photo Explainer** | A dark canvas. Full-frame generated pictures of the real things the video is about, with slow camera moves. No drawn figures | Nothing |
 | **Stick Explainer** | A white canvas. Black hand-drawn line art, with stick figures for roles such as "the user" or "an attacker" | Nothing |
 | **Illustrated** | Generated cartoon or rendered characters that stay the same from scene to scene | An OpenAI key |
@@ -171,22 +171,51 @@ background would flash, and a viewer reads that as a broken render.
   code and its output. It suits topics where the code is the subject. A topic that shows only a line or
   two takes an insert in another style. It is experimental.
 
-### What Auto does
+### What kind of style it is
+
+Every whole-video style has a kind and a scope. The style's preview window shows both, each with a
+sentence.
+
+| Kind | What it means | Styles |
+|---|---|---|
+| Free scenes | The agent writes every scene for the video | Photo Explainer, Stick Explainer, Illustrated, and Auto's mixed scenes |
+| Template | One built-in scene, filled with the video's content. A few short custom scenes may sit inside it ([below](#custom-scenes)) | Every other style except the two 3D worlds |
+| 3D world | The agent builds a 3D world for the video | Cartoon 3D, Low-Poly Skit |
+
+| Scope | What it means | Styles |
+|---|---|---|
+| One format | Works only for topics that fit its format | Case File Story, Storybook Reveal, Mid-century How-To, Code Walkthrough |
+| A family of topics | Suits one family of topics | Every style not listed in the other two rows |
+| Most topics | Suits most topics | Bean Explainer, Stick Explainer, and Auto's mixed scenes |
+
+A style package you install from the gallery shows as a template that suits a family of topics.
+Auto uses the scope only to break a tie.
+
+### How Auto picks
 
 When you approve a topic left on Auto, the agent picks a style before it writes the script, because
 the script is written for the style: a Night Signal script is a calm list of rules,
-for example. It reads what each style is made for and avoids, compares that with the topic, and
-picks the style that clearly fits. It considers every style this install can make: Illustrated only
+for example. It does not look for the style that fits the topic best. It looks for the style that
+makes the best video of it. It removes the styles that cannot make the video at all: one this
+install cannot make, one that cannot show what the video must show (a style that draws only text
+cannot show a real rocket), one whose format the script cannot meet (a story that must end on a
+choice), and one the domain's description rules out. A style that is a poor fit for the topic stays
+in the comparison and counts against it. The agent keeps three or four styles, writes what the
+opening, the payoff and the weakest beat would be in each, and picks the best video. The comparison is
+saved as a comment on the video, so you can read what it weighed. The agent has to write
+it before it can record the pick, so no pick skips the comparison. On a tie the style that yields
+ties loses (Photo Explainer), then your hint in the domain's description wins, then the narrower
+style, then the one whose mood matches the topic. It considers every style this install can make: Illustrated only
 while an OpenAI key is stored, Under the Hood, Case File Story, Editorial Collage, Archive and
 Engraving and Storybook Reveal only while an OpenAI key is stored and the video has no mascot, Paper
 Diorama, Puppet History, Mid-century How-To, Comic Panels and Process Cast only while the video has no
 mascot, Cartoon 3D only while a GPU is working and the video has no mascot, Low-Poly Skit only while the video has no mascot.
-It may pick a style that generates images, which costs more per video. It does not pick a style for
-variety: the same kind of topic gets the same style every time.
+It may pick a style that generates images, which costs more per video, because the cost is not part
+of the comparison. It does not pick a style for variety.
 
 The agent keeps **mixed scenes** when the topic needs two things no single style has, such as
-full-frame pictures of a real bank next to stick figures acting out the run on it, or when no style
-clearly fits.
+full-frame pictures of a real bank next to stick figures acting out the run on it, or when mixed
+scenes make the best video.
 A real event told through its pictures goes to Photo Explainer. So does a real
 failure with a technical cause, such as a rocket lost to a software bug: the agent rules out any
 style that cannot show the real rocket, however much of the topic is about a number or a line of
@@ -252,6 +281,36 @@ picks its body, colour and name, sets up the stations, and times every entrance,
 reaction, and every camera move, to the narration. Faces show feelings and never move to the words.
 When the library has no prop the video needs, the agent draws one in the same style and checks the
 drawing before the video renders.
+
+### Custom scenes
+
+A template style draws one built-in scene, so a beat it has no part for would have no good picture.
+For that beat the agent may write a custom scene: one short picture made for this video alone, drawn
+in the style's colours and lettering. A video has at most two, each about 4 to 8 seconds, never the
+first or the last scene, and never two in a row. The captions stay on screen. Videos in a Free
+scenes or 3D world style have none, because their scenes are already written for the video. The
+**Inserts** setting set to **None** turns custom scenes off as well.
+
+When a video can have custom scenes, the agent names the beat the style shows worst before it writes
+the script and says what will show it: a part of the style, an insert or a custom scene. You can read that in the video's comments, on
+the line that starts with "Weakest beat".
+
+### Frame judges
+
+The agent looks at its own video before it submits it, but an author passes its own work. So every
+video is also judged by others: fresh helper agents that see only a handful of still frames (the
+opening, one in each sentence, the middle of every insert and custom scene, and the last frame) and
+the words spoken at that moment. For each frame they answer two questions: does the picture show
+what is being said, and is the frame free of defects such as overlap, cut-off text, an empty frame,
+a broken image or the look of another style. Two judges must agree on a frame, and a third breaks a
+split. The agent fixes what they find and has the video judged again.
+
+If the video still fails after three rounds, Tubematic renders it anyway so you can see it, because
+a video the agent cannot fix would otherwise stall. The **Frame judges** row in the video's window
+then reads "Did not pass after 3 rounds. Rendered for you to check: the open findings are in the comments." Watch such a
+video before you approve it. [Auto Pilot](14-auto-pilot.md) does not approve it for you. A video
+that passed shows "Passed", and a video queued before this check existed shows no row. Cartoon 3D
+and Low-Poly Skit keep their own check, which looks at every beat. They are not judged again, and their row reads "Passed" once that check has passed.
 
 ### Insert scenes
 

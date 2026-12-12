@@ -51,8 +51,11 @@ def through_mcp(caplog, monkeypatch):
 def looked(monkeypatch):
     """The video was looked at with preview_frames, so submit_render's check for a
     look (TMDEV-241) passes: for tests that are about something else in the submit."""
+    import frame_judge
     import frame_preview
     monkeypatch.setattr(frame_preview, "look_recorded", lambda jobs_dir, video_id: True)
+    # ...and the frame judges passed it (TMDEV-263)
+    monkeypatch.setattr(frame_judge, "gate", lambda jobs_dir, video_id, scenes_dir: ("passed", []))
 
 
 @pytest.fixture(autouse=True)

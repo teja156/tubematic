@@ -141,6 +141,31 @@ describe("StylePicker", () => {
   });
 });
 
+describe("what a style is (TMDEV-263)", () => {
+  // as GET /visual-styles serves a narrow template style
+  const STYLES: VisualStyleInfo[] = WITH_INSERTS.map((s) => s.id === "case_file_story"
+    ? { ...s, kind: "template", kind_label: "Template", kind_note: "One built-in scene, filled with the video's content.",
+        scope: "narrow", scope_label: "One format", scope_note: "Works only for topics that fit its format." }
+    : s);
+
+  it("says in the preview how the style is authored and how many topics it suits", () => {
+    render(<Harness styles={STYLES} />);
+    openStyleList("sp");
+    fireEvent.click(screen.getByTestId("sp-preview-case_file_story"));
+    const what = screen.getByTestId("style-preview-what").textContent ?? "";
+    expect(what).toContain("Template");
+    expect(what).toContain("One format");
+    expect(what).toContain("Works only for topics that fit its format.");
+  });
+
+  it("shows nothing for a style an older API sends without them", () => {
+    render(<Harness styles={STYLES} />);
+    openStyleList("sp");
+    fireEvent.click(screen.getByTestId("sp-preview-stick"));
+    expect(screen.queryByTestId("style-preview-what")).toBeNull();
+  });
+});
+
 describe("external styles (TMDEV-252)", () => {
   const EXTERNAL: VisualStyleInfo = {
     id: "ext_paper", label: "Paper Cut", experimental: true, canvas: "light",

@@ -573,12 +573,14 @@ def _insert_review_block(scene_config: dict) -> str:
     lead = tinserts.TRANSITION_FRAMES.get(scene_config.get("insertTransition") or "cut", 0)
     entries = []
     for e in scene_config.get("inserts") or []:
-        p = pipeline.tvs.pack(e.get("style", "")) if isinstance(e, dict) else None
-        if not p or p.get("role") != "insert":
+        custom = isinstance(e, dict) and e.get("style") == tinserts.CUSTOM
+        p = pipeline.tvs.pack(e.get("style", "")) if isinstance(e, dict) and not custom else None
+        if not custom and (not p or p.get("role") != "insert"):
             continue
         try:
             start, dur = int(e["startFrame"]), int(e["durationInFrames"])
         except (KeyError, TypeError, ValueError):
             continue
-        entries.append((max(0, start - lead) / fps, (start + dur + lead) / fps, p["insert"]["review"]))
+        entries.append((max(0, start - lead) / fps, (start + dur + lead) / fps,
+                        tinserts.CUSTOM_REVIEW if custom else p["insert"]["review"]))
     return ai_review.insert_review_block(entries)

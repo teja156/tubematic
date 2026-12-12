@@ -43,6 +43,11 @@ class PreviewError(Exception):
     """A refusal with a reason the agent can act on."""
 
 
+class PreviewUnavailable(PreviewError):
+    """The tool itself could not draw the frames (no renderer, a failed render):
+    nothing the caller asked for was wrong."""
+
+
 def _total_frames(timeline_path: Path) -> int:
     try:
         total = json.loads(timeline_path.read_text(encoding="utf-8")).get("totalFrames")
@@ -53,10 +58,10 @@ def _total_frames(timeline_path: Path) -> int:
     return total
 
 
-def _check_frames(frames, total: int) -> list[int]:
-    if (not isinstance(frames, list) or not 1 <= len(frames) <= MAX_FRAMES_PER_CALL
+def _check_frames(frames, total: int, most: int = MAX_FRAMES_PER_CALL) -> list[int]:
+    if (not isinstance(frames, list) or not 1 <= len(frames) <= most
             or any(isinstance(f, bool) or not isinstance(f, int) or f < 0 for f in frames)):
-        raise PreviewError(f"frames must list 1 to {MAX_FRAMES_PER_CALL} whole frame numbers, none negative")
+        raise PreviewError(f"frames must list 1 to {most} whole frame numbers, none negative")
     if any(f >= total for f in frames):
         raise PreviewError(f"the video has {total} frames (0 to {total - 1}); frames must lie inside it")
     return list(frames)
@@ -160,15 +165,21 @@ def _clear(folder: Path) -> None:
 
 
 def preview(jobs_dir, video_id: str, remotion_dir: Path, frames, *, watermark: bool,
-            mascot_code: str | None) -> list[Path]:
+            mascot_code: str | None, subdir: str = "", most: int = MAX_FRAMES_PER_CALL) -> list[Path]:
     """Draw `frames`, returning the PNG paths in the order asked. `mascot_code`
     is the pinned version's drawing code of the video's mascot (None for a video
-    without one). Raises PreviewError."""
+    without one). Raises PreviewError.
+
+    subdir: a folder inside preview/ to draw into instead (the frame judge's
+    stills, kept apart from the author's looks). Such a call records no look:
+    the caller keeps its own record, and a PreviewUnavailable tells it the tool
+    could not draw."""
     try:
         config_path, timeline_path, _audio = cartoon._job_files(jobs_dir, video_id)
-        folder = cartoon._below(jobs_dir, video_id, PREVIEW_DIR)
+        folder = cartoon._below(jobs_dir, video_id, PREVIEW_DIR, *([subdir] if subdir else []))
     except (cartoon.CartoonError, tjobs.UnsafePath) as e:
         raise PreviewError(str(e))
+    rel = f"{PREVIEW_DIR}/{subdir}" if subdir else PREVIEW_DIR
     try:
         config = json.loads(config_path.read_text(encoding="utf-8"))
     except ValueError as e:
@@ -176,13 +187,18 @@ def preview(jobs_dir, video_id: str, remotion_dir: Path, frames, *, watermark: b
     if cartoon.is_cartoon(config):
         raise PreviewError("this is a Cartoon 3D video: look at it with cartoon_still (and cartoon_read_still), "
                            "which render its world from its own source")
-    clean = _check_frames(frames, _total_frames(timeline_path))
+    clean = _check_frames(frames, _total_frames(timeline_path), most)
 
     lock = cartoon._lock_for(video_id)
     if not lock.acquire(blocking=False):
         raise PreviewError(f"another preview or Cartoon 3D tool is still running for {video_id}; wait for it")
     try:
         sha = _content_hash(config_path, timeline_path)
+        if subdir:
+            try:
+                os.close(_open_folder(cartoon._below(jobs_dir, video_id, PREVIEW_DIR)))
+            except OSError as e:
+                raise PreviewError(f"{PREVIEW_DIR}/ cannot be made: {e.strerror or e}")
         _clear(folder)
         props = cartoon._props(video_id)
         props["watermark"] = bool(watermark)
@@ -200,7 +216,7 @@ def preview(jobs_dir, video_id: str, remotion_dir: Path, frames, *, watermark: b
                     fh.write(mascot_code)
             except OSError as e:
                 raise PreviewError(f"the mascot's code could not be staged in {PREVIEW_DIR}/: {e.strerror or e}")
-            props["mascotPath"] = f"/public/{video_id}/{PREVIEW_DIR}/{MASCOT_FILE}"
+            props["mascotPath"] = f"/public/{video_id}/{rel}/{MASCOT_FILE}"
         why = ""
         try:
             try:
@@ -226,10 +242,13 @@ def preview(jobs_dir, video_id: str, remotion_dir: Path, frames, *, watermark: b
             except (cartoon.CartoonError, AttributeError) as e:
                 why = str(e) or "the renderer's answer was not understood"
                 raise PreviewError(why)
-        except PreviewError:
+        except PreviewError as e:
+            if subdir:
+                raise PreviewUnavailable(str(e))
             _write_record(folder, sha, "unavailable", clean, why)
             raise
-        _write_record(folder, sha, "ok", clean)
+        if not subdir:
+            _write_record(folder, sha, "ok", clean)
         return drawn
     finally:
         lock.release()

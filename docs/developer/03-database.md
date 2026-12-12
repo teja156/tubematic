@@ -143,6 +143,7 @@ One row per video, from proposed topic to published file.
 | `scheduled_timezone` | TEXT NOT NULL | `''` | The IANA zone the schedule was picked in, kept so the time is shown back in that zone |
 | `auto_pilot_hold` | INTEGER NOT NULL | `0` | `1` once a human has cancelled the video's scheduled post, so Auto Pilot does not schedule it again. Nothing clears it. See [Stopping one video](14-publishing.md#stopping-one-video) |
 | `auto_pilot_blocked` | TEXT NOT NULL | `''` | `<status>@<updated_at>` for the arrival Auto Pilot last commented it could not approve. It keeps that comment to one per arrival |
+| `judge_verdict` | TEXT NOT NULL | `''` | What the [frame judges](06-mcp-server.md#judge_frames) decided when `submit_render` queued the video: `passed`, `handed_over` or `''` (queued before the check existed). See [below](#judge-verdict) |
 | `archived_at` | TEXT | `NULL` | When the video's files were deleted and the row archived. `NULL` means live |
 | `created_at`, `updated_at` | TEXT NOT NULL | | ISO-8601 UTC |
 
@@ -203,6 +204,10 @@ nothing when `insert_mode` is `none` or the main style takes no inserts. Every n
 decision and a return to `TOPIC_PROPOSED` clear `insert_styles` and `insert_reason`
 (`visual_styles.py::NEW_STYLE_CLEARS_SET`, `AUTO_PICK_RESET_SET`), because whether an insert helps
 depends on the main style.
+
+### Judge verdict
+
+`judge_verdict` is written by `submit_render`. `passed` also covers a 3D world video whose beat gate passed and a video whose stills could not be drawn. `handed_over` means the judges failed the video three times and it was queued for a person to see, so Auto Pilot does not approve it ([The frame judge](11-rendering-and-review.md#the-frame-judge)).
 
 ### Mascot columns
 
@@ -777,6 +782,7 @@ only in the pre-migration backup.
 | `0030_voice_speed.sql` | Adds `videos.voice_speed` and `videos.voiced_speed`, `NULL` on every existing video | No |
 | `0031_external_styles_fence.py` | Changes no data. Raises the schema version above what 2.3.x knows. Details below | Yes |
 | `0032_retired_styles.py` | Moves every unfinished video and domain default off `whiteboard`, `system_flow` and `terminal_doc`, the styles this version removes. Details below | Yes |
+| `0033_frame_judge.sql` | Adds `videos.judge_verdict`, `''` on every existing video | No |
 
 `0001_baseline.py` is Python because SQLite has no `ADD COLUMN IF NOT EXISTS`, and a `.sql` file
 cannot express an `ALTER TABLE` guarded by a pragma check. Every statement in it is idempotent, so

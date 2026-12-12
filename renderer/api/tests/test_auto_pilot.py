@@ -262,6 +262,31 @@ def test_each_checkpoint_is_approved(env, status, approved):
     assert any("Auto Pilot" in c for c in _comments(env, "v"))
 
 
+def test_a_video_the_frame_judges_handed_to_a_person_is_not_approved(env):
+    """Three failed judge rounds queue a video for a person to see (TMDEV-263). Approving it here
+    would publish what nobody passed, so it waits, with one comment saying why."""
+    _auto_pilot(env, {"auto": []})
+    _video(env, "handed", "VIDEO_READY", judge_verdict="handed_over")
+    _video(env, "passed", "VIDEO_READY", judge_verdict="passed")
+    _video(env, "old", "VIDEO_READY")           # queued before the judges existed
+    worker._sweep_auto_pilot()
+    worker._sweep_auto_pilot()
+    assert _row(env, "handed")["status"] == "VIDEO_READY"
+    held = [c for c in _comments(env, "handed") if "Auto Pilot did not approve" in c]
+    assert len(held) == 1 and "frame judges did not pass it" in held[0]
+    assert _row(env, "passed")["status"] == "VIDEO_APPROVED"
+    assert _row(env, "old")["status"] == "VIDEO_APPROVED"
+
+
+def test_a_handed_over_script_or_topic_is_none_of_the_judges_business(env):
+    """The verdict is about a rendered video. A revision sends the video back through the script
+    checkpoint with the old verdict still on the row, and that approval must not wait on it."""
+    _auto_pilot(env, {"auto": []})
+    _video(env, "v", "SCRIPT_READY", judge_verdict="handed_over", script="One. Two.")
+    worker._sweep_auto_pilot()
+    assert not any("frame judges" in c for c in _comments(env, "v"))
+
+
 def test_an_approval_clears_a_stuck_flag_like_a_human_one(env):
     _auto_pilot(env, {"auto": []})
     _video(env, "v", "TOPIC_PROPOSED", agent_no_progress_count=3, agent_stuck_at=_at())

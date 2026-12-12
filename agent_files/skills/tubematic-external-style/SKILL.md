@@ -66,11 +66,18 @@ scene props, and a guide written by its author. This skill is the workflow; the 
    read, is anything empty that should not be. Fix the config, write it again, and look again. A config written
    after the look needs a new look: `submit_render` refuses with `preview_not_taken` until the current config
    has been looked at.
-5. `submit_render(video_id)`. It refuses with `style_unavailable` when the package is broken or was changed on
+5. **Have it judged.** Call `judge_frames(video_id)`. It draws stills across the video and returns `judge_prompt`.
+   Start a fresh subagent whose whole prompt is that text, verbatim: it reads the stills and records its own answers.
+   Call `judge_frames` again and do the same for the next judge, until the status is PASS or FAIL. Two judges must
+   agree, and you never answer the prompt or record a judge's answers yourself (the tool's `how` says what to do when
+   your agent has no subagents). On FAIL, fix each finding, look again, and judge again. `submit_render` refuses
+   with `judge_not_passed` until the judges pass the video as it is now. After three failed rounds it queues the
+   video for a person to see.
+6. `submit_render(video_id)`. It refuses with `style_unavailable` when the package is broken or was changed on
    disk: say so in a comment and stop, since only a person can fix the package. Do not poll after it queues.
    It also mixes the sound effects (the package's `sound` block plus scene changes and the ending); its
    `sound` answer says whether they were mixed. Nothing for you to write.
-6. `add_comment` with the scene table (sentence → what is on screen) and what you fixed after looking.
+7. `add_comment` with the scene table (sentence → what is on screen) and what you fixed after looking.
 
 ## Step 2: a 3D world style (`renderer` is `cartoon_3d`)
 

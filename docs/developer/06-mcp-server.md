@@ -88,7 +88,7 @@ restart.
 
 ---
 
-## The 63 tools
+## The 66 tools
 
 A tool that refuses a call returns `{"error": …}`. Four tools call a paid provider: `generate_voice`
 (ElevenLabs), `generate_image` and `generate_character` (OpenAI) and `mine_youtube_topics`
@@ -103,7 +103,7 @@ A tool that refuses a call returns `{"error": …}`. Four tools call a paid prov
 | [`create_video`](#create_video) | File a topic at `TOPIC_PROPOSED` |
 | [`set_video_status`](#set_video_status) | Guarded status write |
 | [`update_video`](#update_video) | Partial update: script, publish text, voice, agent, style |
-| [`choose_visual_style`](#choose_visual_style) | Record the style `auto` picks, before the script |
+| [`choose_visual_style`](#choose_visual_style) | Record the style `auto` picks and the treatments it compared, before the script |
 | [`choose_inserts`](#choose_inserts) | Record which insert styles the script may use, after the main style |
 | [`choose_script_formula`](#choose_script_formula) | Record the script formula, after the style and before the script |
 | [`add_comment`](#add_comment) | Add an agent comment |
@@ -159,6 +159,9 @@ A tool that refuses a call returns `{"error": …}`. Four tools call a paid prov
 | [`render_style_parts`](#render_style_parts) | Render a Night Signal, Flat Vector Science or Isometric Infographic video's own parts as a picture |
 | [`write_scene_config`](#write_scene_config) | Validate and write `scene-config.json` |
 | [`preview_frames`](#preview_frames) | Render chosen frames of the composed scene as pictures |
+| [`judge_frames`](#judge_frames) | Draw stills across the video and write the prompt for the frame judges |
+| [`judge_read_frame`](#judge_read_frame) | Return one still the frame judge drew |
+| [`judge_frames_record`](#judge_frames_record) | Record one judge's answers |
 | [`get_scene_config`](#get_scene_config) | Read `scene-config.json` |
 | [`get_timeline`](#get_timeline) | Read `timeline.json` |
 | [`get_style_guide`](#get_style_guide) | The guide of the installed external style a video is drawn in |
@@ -213,8 +216,9 @@ The calls one video takes when it has no mascot and is not Cartoon 3D:
 
 1. `get_video(video_id)` returns the status, the comments, the `pronunciation_mode` to write for
    and the `script_profile_id`.
-2. `choose_visual_style(video_id, style, reason, runner_up)` records the style `auto` picks, when
-   `style_routing.decided` is `false`. The script is then written for that style.
+2. `choose_visual_style(video_id, style, reason, runner_up, treatments)` records the style `auto`
+   picks and what it compared, when `style_routing.decided` is `false`. The script is then written
+   for that style.
 3. `choose_inserts(video_id, inserts, reason)` records which insert styles the script may mark
    segments with, when `insert_routing.decided` is `false`; `[]` is a common answer.
 4. `choose_script_formula(video_id, formula, reason, runner_up)` records the script formula,
@@ -239,7 +243,8 @@ The calls one video takes when it has no mascot and is not Cartoon 3D:
 15. `write_scene_config(video_id, config)` writes `scene-config.json`.
 16. `validate_job(video_id)` returns `errors` to fix and `warnings` to judge.
 17. `preview_frames(video_id, frames)` shows the finished scene as the render draws it. The style's skill names the frames, and the agent fixes what it sees.
-18. `submit_render(video_id)` moves the video to `RENDER_QUEUED`. The renderer takes it from there.
+18. `judge_frames(video_id)` draws stills across the video and returns the prompt for the frame judges, fresh subagents that read the stills with `judge_read_frame` and record their answers with `judge_frames_record`. The agent fixes what they find and calls `judge_frames` again until it reports a pass.
+19. `submit_render(video_id)` moves the video to `RENDER_QUEUED`. The renderer takes it from there.
 
 ---
 
@@ -278,7 +283,10 @@ videos.
 #### The `style` field
 
 `style` is `{id, label, renderer, canvas, authoring_skill, allows, script, picture, role, inserts,
-external}`, plus `props_key` for an [external style](10-scene-authoring.md#external-styles). An
+external, kind, scope, custom_scene}`, plus `props_key` for an [external style](10-scene-authoring.md#external-styles).
+`kind` and `scope` say [what the style is](10-scene-authoring.md#what-a-style-is), and `custom_scene`
+is the pack's [custom scene](10-scene-authoring.md#custom-scenes) block or `null`. For a style that
+takes custom scenes, `script` ends with the paragraph that tells the script to brief them. An
 external style whose package is broken or gone keeps `external` and its authoring skill, and adds
 `unavailable_reason`. Under
 `auto`, `renderer` and `canvas` are `null`, `authoring_skill` is `tubematic-scene-config`, `script`
@@ -300,7 +308,8 @@ mixed scene system) and whenever a person chose the style. `candidates` is
 `tubematic_core/visual_styles.py::routing_candidates`: every style pack in pack order, the
 external styles a person opted into Auto (settings key `external_styles_in_auto`), then
 `scenes`, each with its `routing` block, its generated-image count and whether this install and
-this video can have it (`available`, `unavailable_reason`). `domain` is the `{name, description}`
+this video can have it (`available`, `unavailable_reason`). Each also carries its `kind`, its
+`scope` and `custom_scenes` (whether it takes custom scenes). `domain` is the `{name, description}`
 of the video's domain.
 
 `formula_routing.decided` is `true` once a formula is picked. `pick` is the formula the script is
@@ -497,7 +506,7 @@ call that passes one as an unexpected argument, so nothing is applied (see
 
 ### `choose_visual_style`
 
-`choose_visual_style(video_id, style, reason, runner_up="")` records the style `auto` picks for a
+`choose_visual_style(video_id, style, reason, runner_up="", treatments=None)` records the style `auto` picks for a
 video, once, at `TOPIC_APPROVED`, before the script is written. The
 [tubematic-style-routing skill](10-scene-authoring.md#how-auto-picks-a-style) calls it. It is the
 only write of the style after the topic checkpoint.
@@ -506,8 +515,15 @@ only write of the style after the topic checkpoint.
   `visual_style`, so the script, the gates, the AI review prompt and the authoring skill all read the
   picked style. `scenes` leaves `visual_style` at `auto`. The same `UPDATE` clears
   `resolved_renderer` and `resolved_visual_style`, which belong to scenes the new script replaces.
-- `reason` is one sentence of at most 300 characters (`STYLE_REASON_MAX_CHARS`). The dashboard
-  shows it beside the choice.
+- `reason` is one sentence of at most 300 characters (`STYLE_REASON_MAX_CHARS`) saying what makes
+  this style's video of the topic the best one. The dashboard shows it beside the choice.
+- `treatments` is what the agent compared: two to four entries `{style, opening, payoff, weakest}`
+  (what frame 0 shows, the strongest picture, and the beat the style shows worst with what covers
+  it, one sentence each). The picked style and the runner-up must be among them, and every entry
+  must be an available candidate (`visual_styles.treatment_errors`). The tool refuses a pick
+  without them, because the routing skill asks for the comparison and a pick the agent could make
+  without writing it down would skip it. It writes them as one agent comment on the video
+  (`visual_styles.treatments_comment`), so a person reads what Auto weighed.
 - `runner_up` is another candidate, or `""`. The dashboard offers it as a switch at `SCRIPT_READY`
   ([`POST /videos/<id>/switch-style`](05-http-api.md#post-videosvideo_idswitch-style)).
 
@@ -861,7 +877,8 @@ keeps them under `<video_id>/preview/` until the next call. It reads the scene s
 disk, takes no scene-work claim and calls no paid API. The skills ask the agent to look at the
 opening, the way in and out of each insert, and the turn and payoff frames after
 `write_scene_config`, fix what looks wrong and look again. `submit_render` asks for it
-([below](#submit_render)): `validate_job` does not, so it can run before the look.
+([below](#submit_render)): `validate_job` does not, so it can run before the look. The look is the
+author's own. The [frame judges](#judge_frames) look as well, and the author does not grade itself.
 
 `mcp/frame_preview.py` builds the props the render gets (`render_agent.py::render_props`): the three
 job-file paths, the watermark from the `watermark_enabled` setting, and, for a video with a mascot,
@@ -1212,6 +1229,51 @@ this tool.
 `verdict` is `no_concerns`, `concerns` or `refuse`. The install screen shows it beside the scan. No MCP
 tool confirms or removes an install: the person does both on the dashboard.
 
+### `judge_frames`
+
+`judge_frames(video_id)` is the frame judge: a check that every frame shows what the narrator is
+saying and is free of defects, made by someone other than the author. It draws up to 12 stills into
+`<video_id>/preview/judge/` as the render will draw them, and returns the prompt for the judges.
+`mcp/frame_judge.py::pick_frames` chooses the frames: the opening frame, one frame late in every
+segment, the middle of every insert and custom scene, and the last frame. Each still is paired with
+the words the narrator says at that moment.
+
+A judge is a fresh subagent with no other context, given `judge_prompt` verbatim as its whole
+prompt. It reads the stills with [`judge_read_frame`](#judge_read_frame) and records its answers
+with [`judge_frames_record`](#judge_frames_record). Each frame is judged on `shows` (the picture
+shows what is being said) and `clean` (no overlap, clipping, empty frame, broken image or another
+style's look). The style's `review` text and the review text of every insert in the config tell the
+judges what is intended. Two judges must agree on every frame, a frame they split on goes to a
+third (`frame_judge.verdict`), and the agent calls `judge_frames` again after each judge to read
+the status: `need` says which judge is still owed, and the verdict follows. An agent with no
+subagents records one answer with `self_judged`, and the verdict is read from that one answer.
+
+The verdict is keyed to the scene-config, the timeline and the video's own scene source
+(`frame_judge.content_key`), so anything that changes the picture needs new stills and new
+judges. When the stills cannot be drawn, the tool records `unavailable` and the check passes, so a
+renderer that cannot draw never stops the pipeline. On a failure the result lists `findings` for the
+agent to fix. After `MAX_ROUNDS` (3) failed rounds `submit_render` queues the video anyway
+([`submit_render`](#submit_render)). The tool calls no paid API, and each still costs CPU.
+
+The 3D world styles keep the [beat gate](#cartoon_beat_gate), which knows their beats, and are not
+asked for frame judges. The check lives in `mcp/server.py::_judge_block`, which `submit_render`
+calls.
+
+### `judge_read_frame`
+
+`judge_read_frame(video_id, frame)` returns one still the frame judge drew, by frame number, as a
+text block and a picture. It reads only the frames the judge prompt lists.
+
+### `judge_frames_record`
+
+`judge_frames_record(video_id, answers)` records one judge's answers: `{frames: [{frame, seen,
+shows, clean, why, fix?}, …]}`, one entry per frame in the prompt's order. Identical answers are
+refused, because the next judge must be a different, fresh one. It is refused when the video changed
+after the stills were drawn, and until every frame has been opened with `judge_read_frame` since the
+last judge recorded, so answers cannot be recorded for stills nobody looked at. The tool cannot tell
+who looked: that each judge is a fresh subagent is the skills' rule. It returns the status after the
+record.
+
 ---
 
 ## Validation and dispatch
@@ -1293,6 +1355,9 @@ by skipping `validate_job`:
   fingerprint, so an updated package needs a new look. A config rewritten after the look, such as in a revision,
   needs a new look. A record of `unavailable` passes, so a renderer that cannot draw never stops the
   pipeline. A Cartoon 3D video is not asked: its beat gate is its look.
+- A video the [frame judges](#judge_frames) have not passed as it is now returns `judge_not_passed`.
+  A 3D world video (Cartoon 3D, Low-Poly Skit) is not asked: its beat gate is its judge. After
+  three failed rounds the video is queued all the same (see below).
 
 When it queues a Cartoon 3D video it records the source's fingerprint in
 `<jobs>/<video_id>/cartoon/source.json`. The renderer renders that tree or fails the render back to
@@ -1306,6 +1371,13 @@ Once the checks pass it mixes the video's [sound effects](10-scene-authoring.md#
 `sound` is `{"ok": true, "cues": <count>}`, or `{"ok": false, "reason": …}` when the setting
 `sound_effects_enabled` is off, the style is Cartoon 3D or Low-Poly Skit, or the mix could not be
 built. Sound never refuses a submit: without a mix the video renders with the voice alone.
+
+The answer also carries `judge`: `passed`, `handed_over` (the judges failed the video three times,
+so it is queued for a person to see) or `""` (a video with no scene-config to judge). The tool
+writes it to `videos.judge_verdict` while the video is still at `VOICE_READY`. For `handed_over`
+it also adds a comment that lists the open findings. A video the judges cannot fix would otherwise
+loop with the agent for ever, so after `frame_judge.MAX_ROUNDS` (3) failed rounds it reaches a
+person, and [Auto Pilot](14-publishing.md#auto-pilot) does not approve it.
 
 The readiness check, the record and the status change run under one per-video lock.
 `write_scene_file`, `delete_scene_file`, `write_scene_config` and `cartoon_soundtrack` take the same

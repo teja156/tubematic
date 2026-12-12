@@ -36,6 +36,14 @@ def db(tmp_path, monkeypatch):
     return tmp_path / "test.db"
 
 
+@pytest.fixture(autouse=True)
+def treatments_given(monkeypatch):
+    """These tests are about the pick itself. The treatments choose_visual_style also asks for
+    (TMDEV-263) have their own tests in test_style_treatments.py."""
+    monkeypatch.setattr(tvs, "treatment_errors", lambda treatments, style, runner_up, available: "")
+    monkeypatch.setattr(tvs, "treatments_comment", lambda treatments, style: "Auto compared styles.")
+
+
 def _gpu(ok=True):
     store_builtin_probe({"configured": True, "ok": ok})
 

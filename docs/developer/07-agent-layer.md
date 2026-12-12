@@ -35,8 +35,8 @@ These skills ship in `agent_files/skills/`.
 |---|---|---|
 | `tubematic-operator` | Any pipeline session | Checks the setup, routes each workable video by status and stops at human checkpoints |
 | `tubematic-topic-research` | A scheduled research run | Proposes topics for the three research modes, each with its [angle](02-pipeline.md#topic-angle) and two scores, and ends with a summary of what it dropped |
-| `tubematic-style-routing` | `TOPIC_APPROVED` on a video left on `auto`, before the script | Picks the video's style from the style packs' routing data and records it with `choose_visual_style` ([How Auto picks a style](10-scene-authoring.md#how-auto-picks-a-style)) |
-| `tubematic-insert-routing` | `TOPIC_APPROVED`, once the main style is decided and before the formula, while `insert_routing.decided` is `false` | Decides which insert styles, if any, the script may use, from the candidates in `get_video`, and records it with `choose_inserts` ([Main styles and inserts](10-scene-authoring.md#main-styles-and-inserts)) |
+| `tubematic-style-routing` | `TOPIC_APPROVED` on a video left on `auto`, before the script | Describes the topic, sketches the video each of the strongest few styles would make, picks the best one and records it with its treatments through `choose_visual_style` ([How Auto picks a style](10-scene-authoring.md#how-auto-picks-a-style)) |
+| `tubematic-insert-routing` | `TOPIC_APPROVED`, once the main style is decided and before the formula, while `insert_routing.decided` is `false` | Decides which insert styles the script may use and what shows the beat the main style shows worst (a [custom scene](10-scene-authoring.md#custom-scenes) is one answer), and records it with `choose_inserts` ([Main styles and inserts](10-scene-authoring.md#main-styles-and-inserts)) |
 | `tubematic-formula-routing` | `TOPIC_APPROVED`, once the style is decided and before the script. Also a script revision whose comment asks for another structure | Picks the script's [formula](08-scripting-and-voice.md#formulas) from the candidates in `get_video` and records it with `choose_script_formula` ([How a formula is picked](08-scripting-and-voice.md#how-a-formula-is-picked)) |
 | `tubematic-script-writing-skill` | `TOPIC_APPROVED`, or a script revision | The scripting contract: writing in the picked [formula](08-scripting-and-voice.md#formulas), the grammar rules, segments, length, pronunciation, pause markup, each beat's visual brief and the segments marked `insert` |
 | `tubematic-create-script-writing-skill` | A script profile is queued at `PENDING` | Extracts a creator's style from transcripts into profile markdown |
@@ -471,9 +471,10 @@ no prompt block:
 The operator skill states the rule once for every stage: apply the parts that fit the stage, as with
 user preferences. The research, script-writing, style-routing and formula-routing skills say what
 it changes in their own steps. Style and formula routing rule out a look or a structure it
-excludes, and pick a candidate it asks for when that candidate is a clear fit, over a higher score
-and over the formula rotation. A requested candidate that is not a clear fit is not picked, because
-a style or structure forced onto the wrong topic makes a worse video. The domain's
+excludes. Style routing picks a style it asks for when that style's treatment is sound, over a
+stronger treatment elsewhere. Formula routing picks a formula it asks for when that formula is a
+clear fit, over a higher score and over the formula rotation. A requested candidate that does not
+fit is not picked, because a style or structure forced onto the wrong topic makes a worse video. The domain's
 `default_formula_id` pins a formula on every new video, and its `default_visual_style` pins a style
 on curriculum videos. A formula picked this way may be a recent one, so its `repeat_reason`
 names the description, which `choose_script_formula` accepts.

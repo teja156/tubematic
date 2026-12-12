@@ -11,6 +11,7 @@
   "dimension": "2d",
   "preview": "motion_graphics",
   "tagline": "Real, specific things shown as full-frame pictures: products, screens, named people and places.",
+  "scope": "medium",
   "renderer": "dom",
   "canvas": "dark",
   "authoring_skill": "tubematic-scene-config",

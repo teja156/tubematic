@@ -374,6 +374,8 @@ Covers the per-video Inserts setting and the HTTP side of insert scenes
   topic gives an insert style a person chose back to Auto (a person's main style is kept).
 - The review prompt names each insert's times, its transition frames included, with its style's
   insert review text, never a main style's; with no inserts it adds nothing.
+- A custom scene is named with its times and told to be intended, so the reviewer reports only
+  what breaks the main style's look.
 - `GET /visual-styles` marks insert styles and which styles host inserts.
 - A single video reports `insert_summary` (count, seconds, styles) from its scene config, and `null`
   before one is written.
@@ -696,6 +698,7 @@ checkpoint for the domains it covers.
 - The routes: a malformed document writes nothing, and an account outside the Socials allowlist is
   refused. An account already stored for a domain does not block a save after it leaves the
   allowlist, so Auto Pilot can always be switched off.
+- A `VIDEO_READY` video whose `judge_verdict` is `handed_over` is not approved and gets one comment saying why, while `passed` and unjudged videos are approved. A handed-over verdict on a script or topic checkpoint does not hold it.
 - [Approval](../14-publishing.md#approval): each checkpoint moves on with a comment. An unselected
   domain, a paused pipeline and an archived video are left alone. An approval the dashboard would
   refuse is not made, is commented on once, and is made once the cause is fixed.

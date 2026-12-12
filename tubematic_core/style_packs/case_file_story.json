@@ -11,6 +11,7 @@
   "dimension": "2d",
   "preview": "case_file_story",
   "tagline": "You are the lead in a money scheme or dilemma, and the video ends on a choice.",
+  "scope": "narrow",
   "renderer": "dom",
   "canvas": "dark",
   "authoring_skill": "tubematic-case-file-story",
@@ -45,6 +46,18 @@
     "payoff": "The consequence: the term card's stamp, or the shot where it lands.",
     "ending": "This style ends on the choice card after the consequence: that card is its ending, and nothing follows it."
   },
+  "custom_scene": {
+    "background": "#16130F",
+    "ink": "#FFFFFF",
+    "accents": [
+      "#E8327A",
+      "#F2A33A",
+      "#2FB5A6",
+      "#E5484D"
+    ],
+    "font": "'Instrument Sans', 'Helvetica Neue', Arial, sans-serif",
+    "look": "Full-frame painted pictures with dark UI over them: near-black (#16130F) cells and panels, cream (#F0EADE) cards, thin uppercase monospace labels (IBM Plex Mono) and bold sans values, one accent colour per card; rounded corners (about 14-24 px). No photos, no faces on the lead (smooth ivory cube head with glasses), no gradients in the UI. On a cream card (#F0EADE) the text is #16130F."
+  },
   "routing": {
     "best_for": [
       "how a fraud, a scam, a con or money laundering works, told as a story with the viewer inside it",
@@ -52,12 +65,17 @@
       "a money dilemma that ends on a choice: found money, an offer that is too good, a favour that is a crime",
       "a financial or legal rule shown through someone about to break it (a reporting limit, insider trading, a tax trick)"
     ],
+    "requires": [
+      "the viewer can be put inside the story as \"you\", in an invented situation with no real person or company",
+      "the story can end on a choice between two options",
+      "a real legal or financial term names what is happening"
+    ],
     "avoid_for": [
       "a real, named case, person or company (this style's people are invented)",
-      "a list of scams, tricks, mistakes or tips, one idea each (Bean Explainer fits it)",
-      "an attack or a trick walked through as a mechanism with generic roles or systems (Stick Explainer fits it)",
-      "the history of an invention, a discovery or a person (Storybook Atlas fits it)",
-      "an invented hero in an everyday or light-hearted story with no crime and no money at stake (Illustrated fits it)",
+      "a list of scams, tricks, mistakes or tips, one idea each",
+      "an attack or a trick walked through as a mechanism with generic roles or systems",
+      "the history of an invention, a discovery or a person",
+      "an invented hero in an everyday or light-hearted story with no crime and no money at stake",
       "money arithmetic worked out step by step",
       "violent crime, or a topic with no person in it"
     ],

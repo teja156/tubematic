@@ -38,8 +38,39 @@ To move an install to a newer version, follow [Upgrading](user-guide/07-upgradin
    it with `--force` instead, those videos go back to **Topic Approved** for a new script, and
    voicing it is charged by ElevenLabs again.
    [When it stops](https://docs.tubematic.ai/user-guide/upgrading#when-it-stops) lists this case.
+5. Every video is now checked by frame judges before it renders, and a video that was waiting to be
+   rendered when you upgraded is judged first. The judges are extra runs of your agent, so each
+   video uses more of your agent's usage than before. There is nothing to set up.
+6. Auto chooses styles differently, so a kind of topic that always got one style may now get
+   another. To keep a style for a domain, set it as the domain's default style with **Edit domain**
+   on the **Topics** page.
 
 ### Added
+
+- Frame judges. Before a video is rendered, your agent draws up to 12 still frames of it and hands
+  them to two fresh judges that know nothing else about the video. For each frame they say whether
+  the picture shows what the narration is saying at that moment, and whether the frame is free of
+  defects such as overlapping text, something cut off, an empty frame or a broken image. Both must
+  agree, and a third settles a frame they disagree on. The agent fixes what they find and has the
+  video judged again. After three failed rounds the video is rendered for you to check: its window
+  shows **Frame judges: Did not pass**, the open findings are in its comments, and Auto Pilot does
+  not approve it. Cartoon 3D and Low-Poly Skit keep the judges they already had.
+  [Frame judges](https://docs.tubematic.ai/user-guide/visual-styles-and-mascots#frame-judges)
+  describes them.
+- Custom scenes. A style that fills one built-in scene, such as Case File Story or Night Signal,
+  could only show what its own parts draw. The agent can now write up to two short scenes of its own
+  inside such a video, in the style's colours and lettering, for a moment the style cannot draw. The
+  style still opens and ends the video and shows its main point, and custom scenes follow the
+  limits of insert scenes. Before the script of a video that can have them, the agent names the
+  moment the style shows worst and what will show it, in a comment that starts with "Weakest beat".
+  Setting a video's **Inserts** to **None** turns them off for that video.
+  [Custom scenes](https://docs.tubematic.ai/user-guide/visual-styles-and-mascots#custom-scenes)
+  describes them.
+- The style preview now says what each style is: whether the agent writes every scene, fills one
+  built-in scene or builds a 3D world, and whether the style suits most topics, a family of topics
+  or one format only.
+  [The styles](https://docs.tubematic.ai/user-guide/visual-styles-and-mascots#the-styles) lists
+  both for every style.
 
 - External visual styles. You can now install visual styles made outside Tubematic's releases: from
   the Tubematic gallery, from a zip file, or from a git repository at a commit or tag. Open
@@ -85,6 +116,15 @@ To move an install to a newer version, follow [Upgrading](user-guide/07-upgradin
 
 ### Changed
 
+- Auto picks the style that makes the best video of a topic. Before, it matched the topic to a list
+  of categories, added up points and fell back to mixed scenes when no style scored enough, with ties
+  going to the style that used fewer images, and most topics ended up in the plainer general styles.
+  The agent now leaves out only the styles that cannot make the video, sketches the opening, the
+  strongest picture and the weakest moment of the video in each of the three or four most promising
+  styles, and picks the best one. The cost in images is not counted. What it compared is written
+  to the video's comments.
+  [How Auto picks](https://docs.tubematic.ai/user-guide/visual-styles-and-mascots#how-auto-picks)
+  describes it.
 - You can now edit a domain's description after you create it. Press **Edit domain** on the
   domain's row on the **Topics** page (the button was called **Edit defaults**); the description
   box sits at the top and saves when you click away from it.

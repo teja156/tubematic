@@ -117,7 +117,7 @@ def test_submit_render_returns_the_sound_answer_and_queues(job, looked):
     with server._conn() as con:
         con.execute("UPDATE videos SET scene_config_path = ? WHERE id = ?", (str(d / "scene-config.json"), VID))
     got = server.submit_render(VID)
-    assert got == {"status": "queued", "video_id": VID, "sound": {"ok": True, "cues": 2}}
+    assert got == {"status": "queued", "video_id": VID, "judge": "passed", "sound": {"ok": True, "cues": 2}}
 
 
 def test_a_submit_that_waited_behind_one_that_queued_leaves_the_mix_alone(job, looked, monkeypatch):

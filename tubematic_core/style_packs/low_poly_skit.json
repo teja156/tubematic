@@ -10,6 +10,7 @@
   "dimension": "3d",
   "preview": "low_poly_skit",
   "tagline": "Faceted toy people act out a fast story in small 3D dioramas, a new shot every second.",
+  "scope": "medium",
   "renderer": "cartoon_3d",
   "canvas": "dark",
   "authoring_skill": "tubematic-lowpoly-skit",
@@ -57,7 +58,7 @@
     "avoid_for": [
       "a real, named person, brand or product that must look like itself",
       "abstract or text-heavy topics, numbers worked out, or a diagram of a mechanism",
-      "a calm, atmospheric or sombre story where the place matters more than the action (Cartoon 3D fits it)",
+      "a calm, atmospheric or sombre story where the place matters more than the action",
       "sensitive or tragic subjects",
       "a video with a mascot"
     ],

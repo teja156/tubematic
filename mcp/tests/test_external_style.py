@@ -32,6 +32,7 @@ def _package(root, sid, ok=True):
     (d / "guide").mkdir(parents=True)
     (d / "components").mkdir()
     p = json.loads((tvs.PACKS_DIR / "night_signal.json").read_text())
+    p.pop("custom_scene", None)   # custom scenes ride the insert layer, which an external style does not host
     p.pop("extra", None)
     p.pop("sound", None)  # its event paths start at nightSignal, not this package's props key
     p.update(id=sid, label=f"Test {sid}", order=9000, inserts={"host": False},
@@ -169,15 +170,17 @@ def test_the_style_guide_is_refused_for_a_built_in_style(env):
 
 def test_submit_records_the_package_fingerprint(env, monkeypatch):
     monkeypatch.setattr(server, "_preview_block", lambda video_id: None)
+    monkeypatch.setattr(server, "_judge_block", lambda video_id: (None, "passed", []))
     vid = env["video"]("vid_submit")
     assert server.write_scene_config(vid, _config()).get("error") is None
-    assert server.submit_render(vid) == {"status": "queued", "video_id": vid, "sound": {"ok": False, "reason": "not mixed in tests"}}
+    assert server.submit_render(vid) == {"status": "queued", "video_id": vid, "judge": "passed", "sound": {"ok": False, "reason": "not mixed in tests"}}
     record = json.loads((server.JOBS_DIR / vid / "style-source.json").read_text())
     assert record["style"] == "ext_dom" and record["fingerprint"] == ext.fingerprint("ext_dom")
 
 
 def test_submit_refuses_a_broken_package(env, monkeypatch):
     monkeypatch.setattr(server, "_preview_block", lambda video_id: None)
+    monkeypatch.setattr(server, "_judge_block", lambda video_id: (None, "passed", []))
     vid = env["video"]("vid_submit_broken")
     assert server.write_scene_config(vid, _config()).get("error") is None
     (env["styles"] / "ext_dom" / "guide" / "guide.md").write_text("changed")
@@ -308,6 +311,7 @@ def test_a_video_no_longer_in_an_external_style_drops_the_old_record(env, monkey
     """A topic revision can move a video back to a built-in style; the record of
     its old package must not make the renderer check a package it does not use."""
     monkeypatch.setattr(server, "_preview_block", lambda video_id: None)
+    monkeypatch.setattr(server, "_judge_block", lambda video_id: (None, "passed", []))
     vid = env["video"]("vid_switch")
     assert server.write_scene_config(vid, _config()).get("error") is None
     assert server.submit_render(vid)["status"] == "queued"

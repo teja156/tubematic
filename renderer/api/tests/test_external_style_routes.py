@@ -22,6 +22,7 @@ def _package(root, sid, ok=True):
     (d / "guide").mkdir(parents=True)
     (d / "components").mkdir()
     p = json.loads((tvs.PACKS_DIR / "night_signal.json").read_text())
+    p.pop("custom_scene", None)   # custom scenes ride the insert layer, which an external style does not host
     p.pop("extra", None)
     p.pop("sound", None)  # its event paths start at nightSignal, not this package's props key
     p.update(id=sid, label=f"Test {sid}", order=9000, inserts={"host": False},

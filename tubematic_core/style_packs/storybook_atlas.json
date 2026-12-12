@@ -11,6 +11,7 @@
   "dimension": "2d",
   "preview": "storybook_atlas",
   "tagline": "The history of an invention or idea, told across places on a hand-drawn map.",
+  "scope": "medium",
   "renderer": "dom",
   "canvas": "light",
   "authoring_skill": "tubematic-storybook-atlas",
@@ -39,6 +40,18 @@
     "payoff": "The plate or prop that is the answer, in the centre of the stage, with the guide reacting to it.",
     "ending": "Hold on the payoff picture to the last frame. No closing card, logo, recap or sign-off after it."
   },
+  "custom_scene": {
+    "background": "#EBE5D2",
+    "ink": "#2A2F33",
+    "accents": [
+      "#852B25",
+      "#B39151",
+      "#262D3B",
+      "#3A5878"
+    ],
+    "font": "'EB Garamond', Garamond, 'Times New Roman', serif",
+    "look": "Vintage picture book on ivory paper with fine diagonal hatching inside a dark double-rule frame; flat stiff figures with thin dark outlines (#2F2218) and hatched flat props, small italic name tags, brass and navy plates. No gradients, photos or likenesses."
+  },
   "routing": {
     "best_for": [
       "the history of an invention, a discovery or an idea, told as a story",
@@ -47,14 +60,14 @@
       "the origin story of an everyday thing (a keyboard layout, the paper clip, time zones)"
     ],
     "avoid_for": [
-      "a mechanism explained part by part with no story in it (Stick fits it)",
-      "components passing requests, packets or data between them (Stick Explainer acts it out)",
+      "a mechanism explained part by part with no story in it",
+      "components passing requests, packets or data between them",
       "how a cipher, a code or text is transformed letter by letter, even inside a history (the mechanism is the subject)",
-      "an invented protagonist the viewer follows from scene to scene (Illustrated fits it)",
-      "a walk through one place in one continuous world (Cartoon 3D fits it)",
-      "a list of named items, tips or mistakes (Bean Explainer fits it)",
+      "an invented protagonist the viewer follows from scene to scene",
+      "a walk through one place in one continuous world",
+      "a list of named items, tips or mistakes",
       "a crime, a scam, a mystery or an investigation told from its evidence",
-      "real products, buildings or places the viewer came to see as pictures (Photo Explainer fits them)",
+      "real products, buildings or places the viewer came to see as pictures",
       "fast news, hype or data-heavy charts"
     ],
     "cannot_show": "photographs or real likenesses: people are flat figures and things are hatched drawings",

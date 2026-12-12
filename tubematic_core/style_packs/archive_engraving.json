@@ -11,6 +11,7 @@
   "dimension": "2d",
   "preview": "archive_engraving",
   "tagline": "A grave history told as a museum page: engraved plates, name cards and dated titles on parchment.",
+  "scope": "medium",
   "renderer": "dom",
   "canvas": "light",
   "authoring_skill": "tubematic-archive-engraving",
@@ -46,6 +47,17 @@
     "payoff": "The payoff beat: its title names the answer with the answer in red, and a stamp, an underline or a magnify lands on the payoff word.",
     "ending": "Hold on the payoff beat to the last frame. No closing card, logo, recap or sign-off after it."
   },
+  "custom_scene": {
+    "background": "#EAE2D5",
+    "ink": "#181411",
+    "accents": [
+      "#A83A3A",
+      "#5A5148",
+      "#8C8172"
+    ],
+    "font": "'Cormorant Upright', 'Cormorant Garamond', Georgia, serif",
+    "look": "Fine black-and-cream engraving: crosshatched line work with no colour, thin double ruled borders, small-caps Bodoni headers, red used only for dots, dashes, stamps and underlines. Never faces or portraits (people are emblem roundels), no gradients, no photos; flat parchment with a soft dark vignette."
+  },
   "routing": {
     "best_for": [
       "the history of an idea, or a belief that was overturned, told in order with dates",
@@ -55,14 +67,14 @@
       "the day something happened, told gravely and in order"
     ],
     "avoid_for": [
-      "a playful origin story of an invention with a guide character (Storybook Atlas fits it)",
-      "a real product, place or machine the viewer came to see whole and in colour (Photo Explainer fits it)",
-      "how something works part by part (Stick Explainer or Under the Hood fits it)",
-      "comedy or a light tone (Paper Diorama or Bean Explainer fits it)",
+      "a playful origin story of an invention with a guide character",
+      "a real product, place or machine the viewer came to see whole and in colour",
+      "how something works part by part",
+      "comedy or a light tone",
       "modern software, apps and user interfaces",
-      "how a machine, code or cipher worked or was cracked, step by step, even inside a history (mixed scenes or Stick Explainer fits it)",
-      "a list of separate inventions, people or facts, one each (Bean Explainer fits it)",
-      "a walk through one real room, mission or day as it happened (Cartoon 3D or Photo Explainer fits it)"
+      "how a machine, code or cipher worked or was cracked, step by step, even inside a history",
+      "a list of separate inventions, people or facts, one each",
+      "a walk through one real room, mission or day as it happened"
     ],
     "cannot_show": "a real person's face, a machine at work, or anything in colour: its pictures are still engravings and its people are name cards",
     "signals": [

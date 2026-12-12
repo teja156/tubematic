@@ -59,6 +59,26 @@ FIRST_FRAMES_MAX = 24
 # Most insert styles one video may use.
 MAX_STYLES_PER_VIDEO = 2
 
+# A custom scene (TMDEV-263): an insert whose scene is written for this one
+# video (write_scene_file) and drawn in the main style's colours, for a beat a
+# template style's own parts cannot draw. It is an insert in every other way:
+# the same length, share and placement limits, the main style's transition.
+# Not an insert style: no pack, never chosen with choose_inserts, never marked
+# in the script. A main pack with a custom_scene block takes them.
+CUSTOM = "custom"
+CUSTOM_LABEL = "custom scene"
+CUSTOM_MAX_PER_VIDEO = 2
+# Frames a custom scene's first element may take to settle; the renderer holds
+# that frame through the way in, so the scene never opens empty.
+CUSTOM_FIRST_FRAMES = 12
+CUSTOM_REVIEW = (
+    "- This is a custom scene: one full-frame picture drawn for this video alone, in the main style's colours "
+    "and lettering, shown for a few seconds where the narration says something the style's own parts cannot "
+    "draw. Its different layout is intended. Do report: colours, lettering or drawing that plainly belong to "
+    "another style, text under the captions or cut off at an edge, and a picture that does not show what the "
+    "narration says at that moment.\n"
+)
+
 REASON_MAX_CHARS = 300
 
 

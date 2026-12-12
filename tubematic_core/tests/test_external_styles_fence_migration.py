@@ -61,7 +61,13 @@ def test_the_fence_sits_above_the_newest_migration_2_3_ships():
 def test_an_upgrade_from_2_3_takes_a_backup_and_changes_no_data(tmp_path):
     db = _db_at_2_3(tmp_path)
     before = _dump(db)
-    result = tdb.migrate(db)
+    # up to the fence only: a later migration may add a column, which is that migration's own change
+    fenced = tmp_path / "migrations_fence"
+    fenced.mkdir()
+    for mig in tdb.discover():
+        if mig.version <= FENCE:
+            shutil.copy(mig.path, fenced / mig.path.name)
+    result = tdb.migrate(db, migrations_dir=fenced)
     assert FENCE in result.applied
     assert result.backup_path is not None and pathlib.Path(result.backup_path).is_file()
     assert _dump(db) == before

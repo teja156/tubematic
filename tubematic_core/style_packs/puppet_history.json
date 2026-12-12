@@ -11,6 +11,7 @@
   "dimension": "2d",
   "preview": "puppet_history",
   "tagline": "Round-headed cut-out puppets act out 'you are now a...' history on flat illustrated sets, cards and maps.",
+  "scope": "medium",
   "renderer": "dom",
   "canvas": "light",
   "authoring_skill": "tubematic-puppet-history",
@@ -44,6 +45,18 @@
     "payoff": "The reversal: a costume swapped on a hard cut, a number struck out with the new one scrawled, or a stamp landing, with the strongest face.",
     "ending": "Hold the last beat to the last frame. No sign-off card after it."
   },
+  "custom_scene": {
+    "background": "#F3EADF",
+    "ink": "#3B2A20",
+    "accents": [
+      "#E53935",
+      "#4A7BB7",
+      "#6E9A4F",
+      "#E8B93C"
+    ],
+    "font": "Fredoka, 'Arial Rounded MT Bold', sans-serif",
+    "look": "Cut-out puppets with white round heads and dark brown ink outlines (#3B2A20) on flat warm illustrated sets; flat fills, no gradients, hard cuts; typed document cards (IBM Plex Mono) with red stamps and Kalam hand-lettering. No likenesses or faces of real people, no photos."
+  },
   "routing": {
     "best_for": [
       "'you are now a...' history told to the viewer in the second person: a job, a rank or a rule in a past era",
@@ -52,11 +65,11 @@
       "who moved where on a map: an army's march, a trade route, a migration, shown on today's countries"
     ],
     "avoid_for": [
-      "the history of an invention, a discovery or one real person's life told calmly through time (Storybook Atlas fits it)",
-      "a fraud, a scam or a money dilemma with the viewer inside it (Case File Story fits it)",
-      "a real event told through pictures of the real ship, building or people (Photo Explainer fits it)",
-      "a single place in the past walked through as a scene, with no rule, contract or reversal to tell (Cartoon 3D fits it)",
-      "an invented hero with recurring scenes and no history (Illustrated fits it)",
+      "the history of an invention, a discovery or one real person's life told calmly through time",
+      "a fraud, a scam or a money dilemma with the viewer inside it",
+      "a real event told through pictures of the real ship, building or people",
+      "a single place in the past walked through as a scene, with no rule, contract or reversal to tell",
+      "an invented hero with recurring scenes and no history",
       "a living person, a living leader or a regime still in power",
       "a topic whose subject is a war atrocity, a genocide, a disaster, a famine or another tragedy: this style plays history for a smile, and a tragedy is never played for laughs"
     ],

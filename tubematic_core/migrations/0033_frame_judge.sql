@@ -1,0 +1,15 @@
+-- 0033 — the frame judge's verdict on a video (TMDEV-263).
+--
+-- Every video is judged before it is queued: fresh judges look at stills of
+-- the composed video and say whether each shows what is being said and is free
+-- of defects. submit_render writes what they decided for the video it queues:
+--
+--   ''             not judged: queued before this migration, or by a server
+--                  older than it
+--   'passed'       the judges passed it (or the stills could not be drawn, or
+--                  it is a 3D world video, whose beat gate passed)
+--   'handed_over'  the judges failed it three times and it was queued for a
+--                  person to see; Auto Pilot does not approve such a video
+--
+-- No backfill: an existing video keeps '' and nothing about it changes.
+ALTER TABLE videos ADD COLUMN judge_verdict TEXT NOT NULL DEFAULT '';

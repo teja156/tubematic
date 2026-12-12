@@ -79,5 +79,51 @@ def test_a_style_that_yields_loses_a_tie_first():
     rule is a pack field, read as the first tie-break, so no style is named."""
     text = _text()
     step5 = text.split("## Step 5")[1].split("## Step 6")[0]
-    assert step5.index("yields_ties") < step5.index("Specificity")
+    assert step5.index("yields_ties") < step5.index("Scope")
     assert any(p["routing"].get("yields_ties") for p in tvs.MAIN_PACKS.values())
+
+
+# ── Auto picks the best video, never the safest category (TMDEV-263) ─────────
+
+def test_the_skill_reads_what_each_style_is():
+    text = _text()
+    candidate = tvs.routing_candidates(True, "working", False)[0]
+    for field in ("kind", "scope", "custom_scenes"):
+        assert field in candidate and f"`{field}`" in text, field
+    assert "`routing.requires`" in text
+    for word in tvs.KINDS + tvs.SCOPES:
+        assert f"`{word}`" in text, word
+
+
+def test_only_what_makes_the_video_impossible_removes_a_candidate():
+    """avoid_for used to remove a candidate on one plain match. The rich styles carry five to nine
+    such lines and the plain ones one to three, so the plain styles survived far more often."""
+    step2 = _text().split("## Step 2")[1].split("## Step 3")[0]
+    for ground in ("`available` is `false`", "`cannot_show`", "`routing.requires`", "domain's description rules it out"):
+        assert ground in step2, ground
+    assert "An `avoid_for` entry does not remove a candidate" in step2
+
+
+def test_the_pick_is_made_by_comparing_sketches_of_the_video():
+    text = _text()
+    step4 = text.split("## Step 4")[1].split("## Step 5")[0]
+    for line in ("**Opening:**", "**Payoff:**", "**Weakest beat:**"):
+        assert line in step4, line
+    assert "pick the candidate whose video is the best one" in step4
+    assert "Cost, the number of images, the order of the list and how new a style is never count" in step4
+    assert "Never pick for variety" in step4
+    # nothing is scored, and no threshold sends a topic to the mixed scene system
+    assert "points" not in text and "clear fit" not in text
+
+
+def test_no_tie_is_broken_by_cost_or_by_list_order():
+    step5 = _text().split("## Step 5")[1].split("## Step 6")[0]
+    assert "Cost" not in step5 and "Order" not in step5
+    assert "`narrow` beats `medium` beats `broad`" in step5
+
+
+def test_the_skill_hands_its_sketches_to_the_tool():
+    text = _text()
+    assert 'treatments=[{"style": <id>, "opening": "...", "payoff": "...", "weakest": "..."}, ...]' in text
+    assert "two to four entries" in text
+    assert (tvs.TREATMENTS_MIN, tvs.TREATMENTS_MAX) == (2, 4)

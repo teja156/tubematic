@@ -11,6 +11,7 @@
   "dimension": "2d",
   "preview": "midcentury_howto",
   "tagline": "A 1950s classroom-film presenter walks you through a task, one numbered step at a time.",
+  "scope": "narrow",
   "renderer": "dom",
   "canvas": "light",
   "authoring_skill": "tubematic-midcentury-howto",
@@ -43,6 +44,19 @@
     "payoff": "The step's result: the press that finishes the task, the screen turning teal, the check medallion.",
     "ending": "Hold on the last step's result, or on the summary card when the narration recounts the steps, to the last frame. No sign-off card after it."
   },
+  "custom_scene": {
+    "background": "#F4EAD5",
+    "ink": "#2B2420",
+    "accents": [
+      "#E4613F",
+      "#E8B43A",
+      "#3FA7A0",
+      "#7F9CC0",
+      "#A7AE5B"
+    ],
+    "font": "'Alfa Slab One', Rockwell, Georgia, serif",
+    "look": "Flat 1950s instructional cartoon: flat colour with no texture, one flat ground colour per step with a darker floor band and sunburst rays, every fill printed a few pixels off its broken ink line, hard offset text shadows (4 px, coral or cream). Never gradients, photos, texture or smooth outlines. The ground may be one flat step colour (mustard #E8B43A, blue #7F9CC0, olive #A7AE5B, rose #D9937E, sea #7DB8A8) with the paper #F4EAD5 for cards."
+  },
   "routing": {
     "best_for": [
       "how to set up, turn on or secure something in a few numbered steps",
@@ -50,9 +64,12 @@
       "a product, app or device setting walked through from start to done",
       "a small everyday procedure a viewer can copy (back up a phone, check a link, reset a router)"
     ],
+    "requires": [
+      "the topic breaks into 2 to 6 steps a person does in order"
+    ],
     "avoid_for": [
-      "a list of named items, one idea each with no order to follow (Bean Explainer fits it)",
-      "how a mechanism works inside (Stick Explainer or Under the Hood fits it)",
+      "a list of named items, one idea each with no order to follow",
+      "how a mechanism works inside",
       "money or quantities worked out on a board",
       "history, drama or tragedy",
       "a story with characters"

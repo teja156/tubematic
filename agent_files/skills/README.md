@@ -17,8 +17,8 @@ Run it from the repository root. When each skill runs and how the agent layer wo
 |---|---|
 | `tubematic-operator/` | Runs the pipeline: moves each video to its next status with the MCP tools and stops at the human checkpoints |
 | `tubematic-topic-research/` | Researches and proposes topics in the curriculum, trending and mining research modes, each with the angle its video will open on |
-| `tubematic-style-routing/` | Picks a video's visual style before its script is written, when the person left it on Auto: describes the topic, scores the candidate styles from their style packs and records the choice |
-| `tubematic-insert-routing/` | Decides, once the main style is picked and before the script, whether a video will use short insert scenes (a Code Scenes code card, a Format Packs message thread) and which insert styles, and records the choice |
+| `tubematic-style-routing/` | Picks a video's visual style on Auto before its script: drops the styles that cannot make it, sketches the strongest few and records the best with its treatments |
+| `tubematic-insert-routing/` | Decides, before the script, which short insert scenes a video uses and what shows the beat its main style shows worst (a style part, an insert or a custom scene) |
 | `tubematic-formula-routing/` | Picks a video's script formula before its script is written, once its visual style is decided: describes the topic's shape, scores the candidate formulas from the formula files, rotates away from the domain's recent formulas and records the choice |
 | `tubematic-script-writing-skill/` | Writes a video's script as an ordered list of segments, in the formula picked for the video and in the voice of the video's script profile |
 | `tubematic-create-script-writing-skill/` | Builds a script profile: extracts a creator's style from YouTube transcripts and stores it as profile Markdown |

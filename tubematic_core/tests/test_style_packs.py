@@ -146,8 +146,8 @@ def test_paper_diorama():
     assert p["routing"]["images"] == 0 and "pictures" not in p
     assert "paper_diorama" in tvs.NO_MASCOT_STYLES and "critter" in p["messages"]["mascot"]
     assert p["captions"]["look"] == "tags" and p["captions"]["maxWords"] == 3
-    assert "Bean Explainer" in " ".join(p["routing"]["avoid_for"])
-    assert "Stick Explainer" in " ".join(p["routing"]["avoid_for"])
+    assert "a list of separate tips" in " ".join(p["routing"]["avoid_for"])
+    assert "acted out by generic roles" in " ".join(p["routing"]["avoid_for"])
     for phrase in ("room", "banner", "stressed word", "brand"):
         assert phrase in p["script"], phrase
 
@@ -173,8 +173,6 @@ def test_archive_engraving():
     assert p["captions"]["look"] == "fill" and p["captions"]["background"] == "chip"
     assert p["captions"]["position"] == 0.73 and p["captions"]["maxWords"] == 5
     assert "face" in p["routing"]["cannot_show"]
-    for name in ("Storybook Atlas", "Photo Explainer", "Paper Diorama"):
-        assert name in " ".join(p["routing"]["avoid_for"]), name
     for phrase in ("name card", "dates", "red", "brands"):
         assert phrase in p["script"], phrase
 
@@ -201,8 +199,6 @@ def test_editorial_collage():
     assert caps["look"] == "highlight" and caps["position"] == 0.73 and caps["maxWords"] == 4
     assert "Source Serif 4" in caps["fontFamily"]
     assert "face" in p["routing"]["cannot_show"] and "logo" in p["routing"]["cannot_show"]
-    for name in ("Photo Explainer", "Case File Story", "Stick Explainer", "Bean Explainer", "Paper Diorama"):
-        assert name in " ".join(p["routing"]["avoid_for"]), name
     for phrase in ("station", "dates", "numbers", "never describe a face", "newspaper"):
         assert phrase in p["script"], phrase
 
@@ -229,8 +225,6 @@ def test_storybook_reveal():
     assert p["captions"]["look"] == "fill" and p["captions"]["background"] == "none"
     assert p["captions"]["position"] == 0.72 and p["captions"]["maxWords"] == 5
     assert "real people" in p["routing"]["cannot_show"]
-    for name in ("Storybook Atlas", "Archive and Engraving", "Illustrated", "Stick Explainer", "Bean Explainer"):
-        assert name in " ".join(p["routing"]["avoid_for"]), name
     for phrase in ("one protagonist", "moral", "brand"):
         assert phrase in p["script"], phrase
 
@@ -730,7 +724,7 @@ def test_process_cast():
     # told apart from the mascot feature: its label, tagline and routing never say "mascot" (user, 2026-11-12)
     assert "mascot" not in (p["label"] + p["tagline"] + json.dumps(p["routing"])).lower()
     # Stick Explainer keeps processes acted out by people and requests walked through a system (user, 2026-11-12)
-    assert any("Stick Explainer fits it" in a and "people or roles" in a for a in p["routing"]["avoid_for"])
+    assert any("people or roles" in a for a in p["routing"]["avoid_for"])
 
 
 
@@ -746,10 +740,6 @@ def test_comic_panels():
     assert p["routing"]["images"] == 0 and p["captions"]["background"] == "label"
     # its own comic cast; a mascot would be one character too many (user, 2026-11-12)
     assert p["mascot"] is False and "cast" in p["messages"]["mascot"]
-    # the routing hands non-fights to Process Cast, roles to Stick, scams to Case File, calm stories to Illustrated
-    avoid = " ".join(p["routing"]["avoid_for"])
-    for neighbour in ("Process Cast", "Stick Explainer", "Case File Story", "Illustrated", "Bean Explainer"):
-        assert f"({neighbour} fits it)" in avoid, neighbour
     # a balloon is a character's line, never the narration read twice
     assert "never reads a balloon aloud" in p["script"]
 
@@ -770,7 +760,5 @@ def test_puppet_history():
     avoid = " ".join(p["routing"]["avoid_for"])
     assert "living person" in avoid and "tragedy" in avoid
     assert "never a living person" in p["script"] and "Never play a tragedy for laughs" in p["script"]
-    for neighbour in ("Storybook Atlas", "Case File Story", "Photo Explainer", "Illustrated"):
-        assert f"({neighbour} fits it)" in avoid, neighbour
     # maps show today's countries, and the agent names a historical region by them
     assert "today's countries" in p["routing"]["cannot_show"] and "today's countries" in p["script"]

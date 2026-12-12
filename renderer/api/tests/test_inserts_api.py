@@ -144,6 +144,14 @@ def test_the_review_prompt_names_each_insert_and_its_look():
     assert render_results._insert_review_block({"fps": 30}) == ""
 
 
+def test_the_review_prompt_says_a_custom_scene_is_meant_to_look_different():
+    """A custom scene is drawn for one video in the main style's colours. Without this note the
+    reviewer reports its layout as a break in the style, and the video comes back for revision."""
+    cfg = {"fps": 30, "inserts": [{"style": "custom", "scene": "two-keys", "startFrame": 300, "durationInFrames": 150}]}
+    block = render_results._insert_review_block(cfg)
+    assert "From 0:10.0 to 0:15.0:" in block and "This is a custom scene" in block
+
+
 def test_the_review_prompt_carries_the_block():
     assert ai_review.insert_review_block([]) == ""
     assert "From 1:05.5 to 1:12.0:" in ai_review.insert_review_block([(65.5, 72.0, "- note\n")])

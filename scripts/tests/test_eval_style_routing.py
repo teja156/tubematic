@@ -30,6 +30,10 @@ def test_the_answer_is_the_last_json_object_with_a_style():
     text = 'Thinking {"not": "it"} ... {"style": "stick", "runner_up": "scenes", "reason": "r"}'
     assert ev.parse_answer(text)["style"] == "stick"
     assert ev.parse_answer("no json here") is None
+    # the treatments inside an answer each hold a style too: the answer is the object with the reason
+    nested = ('{"style": "night_signal", "reason": "r", "treatments": [{"style": "night_signal", "opening": "a"}, '
+              '{"style": "stick", "opening": "b"}]}')
+    assert ev.parse_answer(nested)["style"] == "night_signal"
 
 
 def test_verdicts():

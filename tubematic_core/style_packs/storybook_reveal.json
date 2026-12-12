@@ -11,6 +11,7 @@
   "dimension": "2d",
   "preview": "storybook_reveal",
   "tagline": "A warm tale told page by page: each picture drawn in pencil first, then flooded with colour.",
+  "scope": "narrow",
   "renderer": "dom",
   "canvas": "light",
   "authoring_skill": "tubematic-storybook-reveal",
@@ -45,6 +46,17 @@
     "payoff": "The page of the lesson: its title names the lesson and its colour floods in on the payoff word.",
     "ending": "Hold on the lesson's page to the last frame. No closing card, logo, recap or sign-off after it."
   },
+  "custom_scene": {
+    "background": "#F4F5EE",
+    "ink": "#38382F",
+    "accents": [
+      "#A09969",
+      "#7D6247",
+      "#E9DDC3"
+    ],
+    "font": "'Storybook Lora', Lora, Georgia, serif",
+    "look": "Cream picture-book page with faint paper grain, a rounded softly vignetted panel holding a coloured-pencil and watercolour illustration; hand-lettered capitals (Patrick Hand) with a pencil swash. Watercolour edges are soft and ragged; no hard vector outlines, photos or gradient UI."
+  },
   "routing": {
     "best_for": [
       "a fable, myth or folk tale retold as a lesson for today",
@@ -52,11 +64,14 @@
       "a habit or a piece of psychology told through one character's small story",
       "a calm, warm bedtime-style story"
     ],
+    "requires": [
+      "every beat can be one painted picture with a title of one to three words"
+    ],
     "avoid_for": [
-      "real history, inventions and named people (Storybook Atlas or Archive and Engraving fits it)",
-      "an invented hero's everyday adventure with no lesson at its end, or recurring characters in a modern story told in scenes (Illustrated fits it)",
-      "a mechanism, data or a step-by-step process (Stick Explainer fits it)",
-      "a list of tips, one idea each (Bean Explainer fits it)",
+      "real history, inventions and named people",
+      "an invented hero's everyday adventure with no lesson at its end, or recurring characters in a modern story told in scenes",
+      "a mechanism, data or a step-by-step process",
+      "a list of tips, one idea each",
       "a punchy tech hook"
     ],
     "cannot_show": "real people, diagrams or numbers: each page is one painted storybook picture",

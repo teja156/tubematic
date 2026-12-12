@@ -594,6 +594,8 @@ def insert_open_passes(scene_config: dict) -> list[dict]:
     for k, e in enumerate(scene_config.get("inserts") or []):
         if not isinstance(e, dict) or not isinstance(e.get("startFrame"), int):
             continue
+        if e.get("style") == tinserts.CUSTOM:
+            continue   # a custom scene may be a picture with no text of its own: the frame judge looks at it
         lead = tinserts.TRANSITION_FRAMES.get(scene_config.get("insertTransition") or "cut", 0)
         start = e["startFrame"]
         first = start - 1 if lead > 0 and start > 0 else start

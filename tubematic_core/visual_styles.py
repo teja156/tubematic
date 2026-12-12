@@ -87,8 +87,7 @@ SCENES_ROUTING = {
     ],
     "avoid_for": [
         "a topic one style carries from start to finish: that style is the better video",
-        "real people, places or events told only through their pictures and diagrams (Motion "
-        "Graphics fits them)",
+        "real people, places or events told only through their pictures and diagrams",
     ],
     "cannot_show": "one continuous 3D world the viewer moves through: every beat is a flat scene of its own",
     "signals": [
@@ -123,6 +122,46 @@ SCENES_PICTURE = {
 # The picker's groups (TMDEV-226). A style is 3D when its world is a 3D scene.
 DIMENSIONS = ("2d", "3d")
 PREVIEW_STEM_RE = re.compile(r"[a-z0-9_]+")
+
+# What a style is (TMDEV-263), so a person and Auto can tell one from another.
+# kind is how a video of it is authored, read from the pack (style_kind):
+# "free" has every scene written for the video, "template" fills one built-in
+# scene with the video's content, "world" builds a 3D world for the video.
+# scope is how many kinds of topic the style was built for, a pack key:
+# "narrow" is one format (its validator or its pages hold the video to it),
+# "medium" a family of topics, "broad" most topics. Auto reads scope as a
+# tie-break only: between two equally good videos the narrower style wins.
+KINDS = ("free", "template", "world")
+SCOPES = ("narrow", "medium", "broad")
+DEFAULT_SCOPE = "medium"
+KIND_LABELS = {"free": "Free scenes", "template": "Template", "world": "3D world"}
+KIND_NOTES = {
+    "free": "The agent writes every scene for the video.",
+    "template": "One built-in scene, filled with the video's content. A few short custom scenes may sit inside it.",
+    "world": "The agent builds a 3D world for the video.",
+}
+SCOPE_LABELS = {"narrow": "One format", "medium": "A family of topics", "broad": "Most topics"}
+SCOPE_NOTES = {
+    "narrow": "Works only for topics that fit its format.",
+    "medium": "Suits one family of topics.",
+    "broad": "Suits most topics.",
+}
+
+
+def what_it_is(p: dict | None) -> dict:
+    """The picker's account of a style: its kind and scope, each with the label
+    and the sentence shown beside it. One copy, so the dashboard writes none."""
+    kind, scope = style_kind(p), style_scope(p)
+    return {"kind": kind, "kind_label": KIND_LABELS[kind], "kind_note": KIND_NOTES[kind],
+            "scope": scope, "scope_label": SCOPE_LABELS[scope], "scope_note": SCOPE_NOTES[scope]}
+FREE_SKILL = "tubematic-scene-config"
+
+# A custom scene (TMDEV-263): a short scene written for one video, shown inside
+# a template style's video through the insert layer. A pack that has a
+# custom_scene block takes them; the block is what the scene must be drawn
+# with to look like part of the style.
+CUSTOM_SCENE_KEYS = ("background", "ink", "accents", "font", "look")
+_HEX_RE = re.compile(r"#[0-9A-Fa-f]{6}")
 
 
 class PackError(ValueError):
@@ -250,10 +289,17 @@ def _check_pack(path: pathlib.Path, data) -> dict:
         if not isinstance(val, list) or not all(isinstance(s, str) and s.strip() for s in val):
             fail(f"routing.{key} must be a list of non-empty strings")
     # Optional, so a pack written before TMDEV-203 still loads. Auto reads
-    # images as a cost tie-break and moods as a tie-break only.
+    # moods as a tie-break only; images tells a person what a video costs and
+    # never decides the style (TMDEV-263).
     if "moods" in routing and not (isinstance(routing["moods"], list)
                                    and all(isinstance(m, str) and m.strip() for m in routing["moods"])):
         fail("routing.moods, when present, must be a list of non-empty strings")
+    # Optional (TMDEV-263): what the script must be able to do for the style to
+    # make the video at all (a story that ends on a choice, steps in order).
+    # Auto removes the style when the topic cannot meet one of them.
+    if "requires" in routing and not (isinstance(routing["requires"], list)
+                                      and all(isinstance(m, str) and m.strip() for m in routing["requires"])):
+        fail("routing.requires, when present, must be a list of non-empty strings")
     # What the style cannot put on screen (TMDEV-222). Auto rules a candidate
     # out when this covers something the topic must show, which is what keeps
     # a real event out of a style that draws only text or boxes.
@@ -280,6 +326,25 @@ def _check_pack(path: pathlib.Path, data) -> dict:
         if data.get("renderer") == "cartoon_3d":
             fail("sound is for scene styles: a 3D world style writes its whole soundtrack with cartoon_soundtrack")
         tsound.check_sound(data["sound"], fail)
+    # Optional (TMDEV-263), so a pack written before it still loads; a test
+    # holds every built-in main pack to stating it.
+    if "scope" in data and data["scope"] not in SCOPES:
+        fail(f"scope, when present, must be one of {SCOPES}")
+    if "custom_scene" in data:
+        block = data["custom_scene"]
+        if data["role"] != "main" or not data["inserts"]["host"]:
+            fail("custom_scene is for a main style that hosts inserts: a custom scene is drawn through the insert layer")
+        if data["authoring_skill"] == FREE_SKILL or data["renderer"] != "dom":
+            fail("custom_scene is for a template style: a free or 3D-world style's scenes are already written for the video")
+        if not isinstance(block, dict) or set(block) != set(CUSTOM_SCENE_KEYS):
+            fail(f"custom_scene must have exactly the keys {CUSTOM_SCENE_KEYS}")
+        if not all(isinstance(block[k], str) and _HEX_RE.fullmatch(block[k]) for k in ("background", "ink")):
+            fail("custom_scene.background and custom_scene.ink must be #RRGGBB colours")
+        if not (isinstance(block["accents"], list) and 1 <= len(block["accents"]) <= 5
+                and all(isinstance(c, str) and _HEX_RE.fullmatch(c) for c in block["accents"])):
+            fail("custom_scene.accents must list one to five #RRGGBB colours")
+        if not all(isinstance(block[k], str) and block[k].strip() for k in ("font", "look")):
+            fail("custom_scene.font and custom_scene.look must be non-empty strings")
     if "mascot" in data and not isinstance(data["mascot"], bool):
         fail("mascot, when present, must be true or false")
     if data.get("mascot") is False and not (isinstance(messages.get("mascot"), str) and messages["mascot"].strip()):
@@ -464,6 +529,49 @@ def is_world_style(visual_style: str) -> bool:
     return bool(p and p["renderer"] == "cartoon_3d")
 
 
+def style_kind(p: dict | None) -> str:
+    """How a video of this pack is authored: "world", "free" or "template".
+    No pack (Auto's mixed scenes) is "free"."""
+    if not p:
+        return "free"
+    if p["renderer"] == "cartoon_3d":
+        return "world"
+    return "free" if p["authoring_skill"] == FREE_SKILL else "template"
+
+
+def style_scope(p: dict | None) -> str:
+    """The pack's scope; mixed scenes (no pack) suits most topics."""
+    if not p:
+        return "broad"
+    return p.get("scope", DEFAULT_SCOPE)
+
+
+def custom_scene(visual_style: str) -> dict | None:
+    """What a custom scene in a video of this style is drawn with (the pack's
+    custom_scene block), or None when the style takes none."""
+    p = pack(visual_style)
+    block = p.get("custom_scene") if p else None
+    return dict(block, accents=list(block["accents"])) if block else None
+
+
+# Appended to a template style's script guidance (agent_view), so the script
+# may brief a beat the style's own parts cannot draw.
+CUSTOM_SCENE_SCRIPT = (
+    "\n\nA custom scene (skip this paragraph when the video's `insert_routing.mode` is `none`: that Inserts "
+    "setting turns custom scenes off, and the scene check refuses one): when a middle segment says something "
+    "this style's parts would show poorly, its `visual` "
+    "brief may start with `custom scene:` and describe one picture made for this video alone, in the style's "
+    "colours (\"custom scene: two keys sliding together until their teeth lock\"). At most two segments, never "
+    "the first, the last or the one that opens the payoff, never two in a row, each about 4 to 8 seconds of "
+    "narration. Use one only where it shows the sentence clearly better than the style's own parts would. "
+    "The insert-routing step names the beat this style shows worst and what covers it, on a comment line that "
+    "starts `Weakest beat:`. When that line says a custom scene, the segment that carries the beat gets this "
+    "brief. When no comment on the video has such a line (the inserts were chosen before that step existed, or "
+    "a session ended early), name the beat yourself before you write, decide the same way (an insert, a custom "
+    "scene, or a part of the style you can name), and put the `Weakest beat:` line in your script comment."
+)
+
+
 def fixed_canvas(visual_style: str) -> str | None:
     """The canvas a style fixes, or None when it leaves the canvas to the agent."""
     sid = (visual_style or "").strip()
@@ -591,7 +699,7 @@ def _unavailable_reason(p: dict, openai_key_set: bool, gpu_status: str) -> str:
     return ""
 
 
-AUTO_TAGLINE = "The agent reads the topic and picks the style that fits it best."
+AUTO_TAGLINE = "The agent reads the topic and picks the style that makes the best video of it."
 
 
 def public_list(openai_key_set: bool, gpu_status: str) -> list[dict]:
@@ -605,7 +713,8 @@ def public_list(openai_key_set: bool, gpu_status: str) -> list[dict]:
     out = [{"id": AUTO, "label": "Auto", "experimental": False, "canvas": None,
             "needs": {k: False for k in _NEEDS}, "mascot": True, "role": "main",
             "inserts": dict(SCENES_INSERTS), "available": True, "unavailable_reason": "",
-            "dimension": None, "preview": None, "tagline": AUTO_TAGLINE}]
+            "dimension": None, "preview": None, "tagline": AUTO_TAGLINE,
+            "kind": None, "scope": None}]
     for sid, p in PACKS.items():
         reason = _unavailable_reason(p, openai_key_set, gpu_status)
         out.append({"id": sid, "label": p["label"], "experimental": p["experimental"],
@@ -613,6 +722,7 @@ def public_list(openai_key_set: bool, gpu_status: str) -> list[dict]:
                     "role": p["role"], "inserts": dict(p.get("inserts") or {"host": False}),
                     "available": not reason, "unavailable_reason": reason,
                     "dimension": p["dimension"], "preview": p["preview"], "tagline": p["tagline"],
+                    **(what_it_is(p) if p["role"] == "main" else {"kind": None, "scope": None}),
                     "external": False})
     return out + _external_public_rows(openai_key_set, gpu_status)
 
@@ -630,7 +740,8 @@ def _external_public_rows(openai_key_set: bool, gpu_status: str) -> list[dict]:
                          "needs": {k: False for k in _NEEDS}, "mascot": False, "role": "main",
                          "inserts": {"host": False}, "available": False,
                          "unavailable_reason": f"the style package has a problem: {found.reason}",
-                         "dimension": None, "preview": None, "tagline": "", "external": True})
+                         "dimension": None, "preview": None, "tagline": "", "kind": None, "scope": None,
+                         "external": True})
             continue
         reason = _unavailable_reason(p, openai_key_set, gpu_status)
         rows.append({"id": sid, "label": p["label"], "experimental": p["experimental"],
@@ -639,6 +750,7 @@ def _external_public_rows(openai_key_set: bool, gpu_status: str) -> list[dict]:
                      "available": not reason, "unavailable_reason": reason,
                      # the dashboard asks the API for a package's previews by the style id
                      "dimension": p["dimension"], "preview": sid, "tagline": p["tagline"],
+                     **what_it_is(p),
                      "external": True})
     return sorted(rows, key=lambda r: r["label"].lower())
 
@@ -660,6 +772,7 @@ def agent_view(visual_style: str) -> dict:
                 "authoring_skill": external_styles.AUTHORING_SKILL,
                 "allows": {k: False for k in _ALLOWS}, "script": "", "picture": dict(SCENES_PICTURE),
                 "role": "main", "inserts": {"host": False}, "external": True,
+                "kind": "template", "scope": DEFAULT_SCOPE, "custom_scene": None,
                 "unavailable_reason": found.reason if found else "the style's package is not installed"}
     if not p:
         chosen = (visual_style or "").strip() or AUTO
@@ -668,11 +781,15 @@ def agent_view(visual_style: str) -> dict:
                 "authoring_skill": "tubematic-scene-config",
                 "allows": {k: True for k in _ALLOWS}, "script": "",
                 "picture": dict(SCENES_PICTURE), "role": "main",
-                "inserts": dict(SCENES_INSERTS), "external": False}
+                "inserts": dict(SCENES_INSERTS), "external": False,
+                "kind": "free", "scope": "broad", "custom_scene": None}
+    tokens = custom_scene(p["id"])
     view = {"id": p["id"], "label": p["label"], "renderer": p["renderer"], "canvas": p["canvas"],
             "authoring_skill": p["authoring_skill"], "allows": dict(p["allows"]),
-            "script": p.get("script", ""), "picture": dict(p["picture"]),
-            "role": p["role"], "inserts": hosts_inserts(p["id"]), "external": "external" in p}
+            "script": p.get("script", "") + (CUSTOM_SCENE_SCRIPT if tokens else ""),
+            "picture": dict(p["picture"]),
+            "role": p["role"], "inserts": hosts_inserts(p["id"]), "external": "external" in p,
+            "kind": style_kind(p), "scope": style_scope(p), "custom_scene": tokens}
     if "external" in p:
         view["props_key"] = p["external"]["props_key"]
     return view
@@ -732,11 +849,14 @@ def routing_candidates(openai_key_set: bool, gpu_status: str, has_mascot: bool,
         routing.setdefault("moods", [])
         routing.setdefault("images", 0)
         out.append({"id": sid, "label": p["label"], "experimental": p["experimental"],
-                    "authoring_skill": p["authoring_skill"], "routing": routing,
+                    "authoring_skill": p["authoring_skill"],
+                    "kind": style_kind(p), "scope": style_scope(p), "custom_scenes": "custom_scene" in p,
+                    "routing": routing,
                     "images": routing["images"], "available": not reason,
                     "unavailable_reason": reason})
     out.append({"id": SCENES, "label": SCENES_LABEL, "experimental": False,
                 "authoring_skill": "tubematic-scene-config",
+                "kind": "free", "scope": "broad", "custom_scenes": False,
                 "routing": {k: (list(v) if isinstance(v, list) else v)
                             for k, v in SCENES_ROUTING.items()},
                 "images": SCENES_ROUTING["images"], "available": True,
@@ -777,6 +897,57 @@ def insert_candidates(openai_key_set: bool, gpu_status: str, main_style: str = "
 
 
 STYLE_REASON_MAX_CHARS = 300
+
+# Auto's sketches (TMDEV-263): before it picks, the agent writes what the
+# opening, the payoff and the weakest beat would be in each of the few styles
+# most likely to make a strong video, and picks the best video. The tool
+# refuses a pick without them, so the comparison is made every time and a
+# person can read it in the video's comments.
+TREATMENT_KEYS = ("style", "opening", "payoff", "weakest")
+TREATMENTS_MIN, TREATMENTS_MAX = 2, 4
+TREATMENT_LINE_MAX_CHARS = 240
+
+
+def treatment_errors(treatments, style: str, runner_up: str, available: set) -> str:
+    """Why choose_visual_style refuses these treatments, or "". `available`
+    is the ids of the candidates this video can have now."""
+    need = min(TREATMENTS_MIN, len(available))
+    shape = ('treatments must be a list of {"style", "opening", "payoff", "weakest"}, one for each style you '
+             f"compared ({TREATMENTS_MIN} to {TREATMENTS_MAX}): what frame 0 shows, the strongest picture of the "
+             "video, and the beat the style shows worst with what covers it. See the tubematic-style-routing skill.")
+    if not isinstance(treatments, list) or not need <= len(treatments) <= TREATMENTS_MAX:
+        return shape
+    seen = []
+    for i, t in enumerate(treatments):
+        if not isinstance(t, dict) or set(t) != set(TREATMENT_KEYS) \
+                or not all(isinstance(t[k], str) and t[k].strip() for k in TREATMENT_KEYS):
+            return f"treatments[{i}] must have exactly the keys {list(TREATMENT_KEYS)}, each a non-empty string. " + shape
+        sid = t["style"].strip()
+        if sid not in available:
+            return (f"treatments[{i}].style {sid!r} is not a candidate this video can have now. Compare "
+                    "available candidates only.")
+        if sid in seen:
+            return f"treatments lists {sid!r} twice: one treatment for each style."
+        seen.append(sid)
+        for k in TREATMENT_KEYS[1:]:
+            if len(" ".join(t[k].split())) > TREATMENT_LINE_MAX_CHARS:
+                return f"treatments[{i}].{k} is longer than {TREATMENT_LINE_MAX_CHARS} characters: one sentence."
+    if style not in seen:
+        return f"treatments has no entry for the style you picked ({style!r})."
+    if runner_up and runner_up not in seen:
+        return f"treatments has no entry for the runner-up ({runner_up!r})."
+    return ""
+
+
+def treatments_comment(treatments: list, style: str) -> str:
+    """The comment choose_visual_style leaves: what Auto compared, picked first."""
+    order = sorted(treatments, key=lambda t: t["style"].strip() != style)
+    lines = [f"Auto picked {route_label(style)} after comparing {len(order)} styles for this topic."]
+    for t in order:
+        one = {k: " ".join(t[k].split()) for k in TREATMENT_KEYS}
+        lines.append(f"- {route_label(one['style'])}. Opening: {one['opening']} Payoff: {one['payoff']} "
+                     f"Weakest beat: {one['weakest']}")
+    return "\n".join(lines)
 
 # SET fragments shared by the MCP server and the API, so the two processes
 # cannot drift. SQLite evaluates every SET expression against the row as it

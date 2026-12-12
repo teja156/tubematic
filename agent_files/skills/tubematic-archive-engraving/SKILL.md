@@ -191,7 +191,14 @@ or signature. The card always carries the footnote "Recreation".
    Then read back the config once against the narration: each beat's title and card fit what is said,
    each event lands on the word it shows, each date and name matches the narration, and no card
    pictures a person.
-4. `submit_render(video_id)`.
+4. **Have it judged.** Call `judge_frames(video_id)`. It draws stills across the video and returns `judge_prompt`.
+   Start a fresh subagent whose whole prompt is that text, verbatim: it reads the stills and records its own answers.
+   Call `judge_frames` again and do the same for the next judge, until the status is PASS or FAIL. Two judges must
+   agree, and you never answer the prompt or record a judge's answers yourself (the tool's `how` says what to do when
+   your agent has no subagents). On FAIL, fix each finding, look again, and judge again. `submit_render` refuses
+   with `judge_not_passed` until the judges pass the video as it is now. After three failed rounds it queues the
+   video for a person to see.
+5. `submit_render(video_id)`.
 
 ## The opening and the beats
 
@@ -220,6 +227,11 @@ starts and no event, person or line lands; `write_scene_config` refuses one that
 events before and after the window, and bring the page back on the next word after it. The captions
 stay on screen through the insert. Write any `inserts` in the same `write_scene_config` call as the
 scene.
+
+**A custom scene.** When a segment's `visual` brief starts with `custom scene:`, or a middle beat says something
+this style's parts cannot draw, write that picture as a scene of your own and place it like an insert: the
+**tubematic-inserts** skill, section *A custom scene*. It is drawn in `get_video`'s `style.custom_scene` colours
+and lettering, a video takes at most two, and what this section says about the time under an insert holds for it.
 
 ## Revising
 

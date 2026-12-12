@@ -11,6 +11,7 @@
   "dimension": "2d",
   "preview": "process_cast",
   "tagline": "A cast of little drawn parts with faces acts out an invisible process, station by station.",
+  "scope": "medium",
   "renderer": "dom",
   "canvas": "light",
   "authoring_skill": "tubematic-process-cast",
@@ -43,6 +44,19 @@
     "payoff": "The process finishing: the card arriving where it was going, the clones merging back, the cubes joining, with the strongest reaction.",
     "ending": "Hold on the payoff station to the last frame. No sign-off card after it."
   },
+  "custom_scene": {
+    "background": "#E9E6DF",
+    "ink": "#2B2521",
+    "accents": [
+      "#2F8D89",
+      "#A6B23B",
+      "#CC5040",
+      "#6E9CC8",
+      "#D9A93A"
+    ],
+    "font": "Nunito, 'Trebuchet MS', sans-serif",
+    "look": "Warm grey paper with a wobbly thick ink outline on everything and coloured-pencil hatching inside flat fills; dark monospace (JetBrains Mono) name tags and cream station signs; dot eyes, brows and blush on characters. No gradients, photos or smooth vector lines."
+  },
   "routing": {
     "best_for": [
       "bits, bytes or packets as countable blocks that join and add up (eight bits making a byte, a file split into packets)",
@@ -51,10 +65,10 @@
       "a pipeline of named stages each part passes through (a compiler, a CI build, a build system, digestion)"
     ],
     "avoid_for": [
-      "a process acted out by people or roles: a user, an attacker, an admin, a customer (Stick Explainer fits it)",
-      "a request or message walked through a system's components as roles (Stick Explainer fits it)",
+      "a process acted out by people or roles: a user, an attacker, an admin, a customer",
+      "a request or message walked through a system's components as roles",
       "a number, a limit or an encoding worked out step by step: binary maths, base64, a counter's maximum",
-      "one everyman reacting to everyday life or a list of named items (Bean Explainer fits it)",
+      "one everyman reacting to everyday life or a list of named items",
       "a real, named person, product or place the viewer must recognise",
       "serious, sombre or tragic topics"
     ],

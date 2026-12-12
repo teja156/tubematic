@@ -74,6 +74,9 @@ export interface StyleRow {
   preview: string | null;
   dimension: "2d" | "3d" | null;
   tagline: string;
+  /** What the style is, for the preview window: its kind and its scope, each a label and a
+   *  sentence. Empty for Auto, an insert style and an API that does not send them. */
+  what?: { label: string; note: string }[];
   insert: boolean;
   /** An installed external style: its preview is served from its package. */
   external?: boolean;
@@ -104,6 +107,9 @@ function rowOf(s: VisualStyleInfo, canUseOpenAI: boolean, gpu: Pick<GpuStatus, "
     value: s.id, label: s.label, experimental: s.experimental, gpu: s.needs.gpu, why,
     choosable: !insert && why === "", preview: s.preview ?? null,
     dimension: s.dimension ?? null, tagline: s.tagline ?? "", insert, external: s.external === true,
+    what: [[s.kind_label, s.kind_note], [s.scope_label, s.scope_note]]
+      .filter((pair): pair is [string, string] => !!pair[0] && !!pair[1])
+      .map(([label, note]) => ({ label, note })),
   };
 }
 

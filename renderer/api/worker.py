@@ -608,6 +608,11 @@ def _auto_pilot_block_reason(con, video: dict, settings: dict) -> str:
         if err:
             return (f"its script cannot be voiced as it stands: {err} Pick another voice "
                     "for that segment and approve the script yourself, or request a revision.")
+    # The frame judges failed it three times and it was queued for a person to
+    # see (TMDEV-263): approving it here would publish what nobody passed.
+    if video["status"] == "VIDEO_READY" and video.get("judge_verdict") == "handed_over":
+        return ("the frame judges did not pass it, and it was rendered for a person to see. Watch it, then "
+                "approve it or request a revision yourself. The open findings are in its comments.")
     return ""
 
 
@@ -627,7 +632,7 @@ def _auto_pilot_approve(settings: dict, config: dict, room=None) -> None:
         rows = [dict(r) for r in con.execute(
             "SELECT id, status, updated_at, voice_id, visual_style, resolved_renderer, mascot_id,"
             " script, script_segments,"
-            " voice_file_path, auto_pilot_blocked FROM videos"
+            " voice_file_path, auto_pilot_blocked, judge_verdict FROM videos"
             " WHERE archived_at IS NULL AND status IN (%s) AND project_id IN (%s)"
             " ORDER BY updated_at ASC"
             % (",".join("?" * len(statuses)), ",".join("?" * len(projects))),

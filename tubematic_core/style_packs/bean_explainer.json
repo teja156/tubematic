@@ -11,6 +11,7 @@
   "dimension": "2d",
   "preview": "bean_explainer",
   "tagline": "A friendly bean character acts out an everyday idea with simple props.",
+  "scope": "broad",
   "renderer": "dom",
   "canvas": "light",
   "authoring_skill": "tubematic-bean-explainer",
@@ -39,6 +40,19 @@
     "payoff": "The shot with the answer: the biggest prop and the bean's strongest reaction, with an impact.",
     "ending": "Hold on the payoff picture to the last frame. No closing card, logo, recap or sign-off after it."
   },
+  "custom_scene": {
+    "background": "#F9D648",
+    "ink": "#1E1C1A",
+    "accents": [
+      "#D0201C",
+      "#E2302B",
+      "#3B7DD8",
+      "#2FA866",
+      "#F08A24"
+    ],
+    "font": "Fredoka, 'Arial Rounded MT Bold', system-ui, sans-serif",
+    "look": "One flat saturated colour field (yellow, mint, sky, peach or lilac) with a light grey floor strip #E8E8E8, no texture. Everything is drawn in a thick (8 px) black rounded outline with flat fills and no shading; handwritten labels use 'Patrick Hand'; never photos, gradients, texture or smooth realistic drawing. The ground may be any one of the style's fields: yellow #F9D648, mint #A8E2C4, sky #9FD3F2, peach #FFC4A3 or lilac #CDB8EE."
+  },
   "routing": {
     "best_for": [
       "psychology and behaviour",
@@ -49,11 +63,11 @@
       "relatable situations one person reacts to"
     ],
     "avoid_for": [
-      "data-heavy diagrams and architectures (Stick Explainer acts them out)",
-      "a mechanism walked through with generic roles (Stick Explainer fits it)",
-      "recurring characters who must look like specific people or creatures (Illustrated fits them)",
-      "a place and people moving through it (Cartoon 3D fits it)",
-      "real products, places or spectacle the viewer came to see (Photo Explainer fits them)",
+      "data-heavy diagrams and architectures",
+      "a mechanism walked through with generic roles",
+      "recurring characters who must look like specific people or creatures",
+      "a place and people moving through it",
+      "real products, places or spectacle the viewer came to see",
       "sombre history or tragedy"
     ],
     "cannot_show": "photographs, or real, named people, places and products: every picture is a flat drawn bean or prop",

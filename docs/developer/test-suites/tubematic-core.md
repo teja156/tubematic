@@ -304,7 +304,8 @@ send the script writer to a reference file that is not there, so the test reads 
 
 Covers migration `0031`, the rollback fence for external styles. The migration sits above `0030`, the
 newest one 2.3.x ships. Applying it to a 2.3.x database takes a backup and leaves every row as it was,
-and a second run changes nothing.
+and a second run changes nothing. The test runs the migrations up to the fence only, so a later
+migration's own change is not read as the fence's.
 
 Trap: 2.3.x renders a video in an external style blank. The fence is what makes its `upgrade.py`
 refuse the newer database until the backup is restored, so the test fails if the migration is removed
@@ -447,6 +448,21 @@ packs.
 
 Trap: the levels belong to the roles, never to a style. A pack may nudge a role by 3 dB at most, so an
 external package cannot set its own loudness.
+
+### `test_style_kind_and_scope.py`
+
+Covers the pack keys that say what a style is ([What a style is](../10-scene-authoring.md#what-a-style-is)).
+
+- Every built-in main pack states its `scope`, and `style_kind` reads `free`, `template` or `world`
+  from how the style is authored.
+- A style its validator holds to one format is `narrow` and says what it `requires`.
+- Every template style has `custom_scene` tokens, and the picker rows carry the labels and sentences.
+- A bad `scope` or `custom_scene` block is refused, and `custom_scene` is only for a template style
+  that hosts inserts. `requires` must be a list of sentences. A pack written without these keys still
+  loads.
+
+Trap: the picker shows these fields and Auto reads them, so a pack that leaves one out or states it
+wrongly misleads both.
 
 ### `test_style_routing.py`
 
@@ -796,6 +812,15 @@ Covers `0026`: `videos.angle`, `angle_kind` and `angle_score`.
 
 Trap: `''` means no angle, which is true of every topic filed before the upgrade. Such a topic
 stays usable, so the migration has no backfill.
+
+### `test_frame_judge_migration.py`
+
+Covers `0033`, `videos.judge_verdict`.
+
+- Every existing video is `''` (not judged) and otherwise untouched, a new video starts `''`, and a
+  second run changes nothing.
+
+Trap: Auto Pilot holds back a `handed_over` video, so no existing video may read as one.
 
 ### `test_inserts_migration.py`
 

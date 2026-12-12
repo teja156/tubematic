@@ -61,7 +61,8 @@ You have no tools in this run. Do every step of the skill in your head, then, in
 calling choose_visual_style and add_comment, answer with ONLY one JSON object and nothing else:
 
 {"style": "<candidate id>", "runner_up": "<candidate id or empty>", "reason": "<one sentence>",
- "description": "<your Step 1 description, one line>", "scores": {"<candidate id>": <points>, ...}}
+ "description": "<your Step 1 description, one line>",
+ "treatments": [{"style": "<candidate id>", "opening": "...", "payoff": "...", "weakest": "..."}, ...]}
 
 The skill:
 
@@ -142,7 +143,9 @@ def build_prompt(case: dict, candidates: list[dict]) -> str:
 
 
 def parse_answer(text: str, key: str = "style") -> dict | None:
-    """The last JSON object in the model's answer that holds `key`, or None."""
+    """The last JSON object in the model's answer that holds `key`, or None.
+    A treatment inside a style answer holds a style of its own (and an
+    opening), so it is never taken for the answer."""
     decoder = json.JSONDecoder()
     found = None
     for m in re.finditer(r"\{", text):
@@ -150,7 +153,7 @@ def parse_answer(text: str, key: str = "style") -> dict | None:
             out, _ = decoder.raw_decode(text, m.start())
         except ValueError:
             continue
-        if isinstance(out, dict) and key in out:
+        if isinstance(out, dict) and key in out and (key != "style" or "opening" not in out):
             found = out
     return found
 
@@ -242,6 +245,18 @@ def render_report(rows: list[dict], model: str, started: str, cost: float = 0.0)
         f"- Errors: {failed}",
         *([f"- Cost: ${cost:.4f}"] if cost else []),
     ]
+    refused = sum(bool(r.get("treatment_error")) for r in rows)
+    lines.append(f"- Treatments the tool would refuse: {refused}")
+    picks: dict = {}
+    for r in rows:
+        if r.get("style"):
+            picks[r["style"]] = picks.get(r["style"], 0) + 1
+    kinds = {sid: tvs.style_kind(tvs.pack(sid)) for sid in picks}
+    lines.append("- Picks by style: " + ", ".join(f"{sid} {n}" for sid, n in sorted(picks.items(), key=lambda kv: -kv[1])))
+    by_kind: dict = {}
+    for sid, n in picks.items():
+        by_kind[kinds[sid]] = by_kind.get(kinds[sid], 0) + n
+    lines.append("- Picks by kind: " + ", ".join(f"{k} {n}" for k, n in sorted(by_kind.items(), key=lambda kv: -kv[1])))
     scored = [r for r in rows if r.get("insert_verdict") in ("right", "wrong")]
     if scored:
         right = sum(r["insert_verdict"] == "right" for r in scored)
@@ -268,7 +283,14 @@ def render_report(rows: list[dict], model: str, started: str, cost: float = 0.0)
             lines += [f"### {r['case']['title']}", "",
                       f"- Expected {r['case']['expect'][0]}, picked {r['style']}",
                       f"- Description: {r.get('description', '')}",
-                      f"- Scores: {json.dumps(r.get('scores', {}))}", ""]
+                      f"- Reason: {r.get('reason', '')}"]
+            for t in r.get("treatments") or []:
+                if isinstance(t, dict):
+                    lines.append(f"- {t.get('style')}. Opening: {t.get('opening')} Payoff: {t.get('payoff')} "
+                                 f"Weakest: {t.get('weakest')}")
+            if r.get("treatment_error"):
+                lines.append(f"- The tool would refuse these treatments: {r['treatment_error']}")
+            lines.append("")
     wrong_inserts = [r for r in rows if r.get("insert_verdict") == "wrong"]
     if wrong_inserts:
         lines += ["", "## Wrong inserts", ""]
@@ -330,8 +352,11 @@ def main(argv=None) -> int:
         style = str(answer.get("style", "")).strip()
         row = {"case": case, "style": style, "runner_up": str(answer.get("runner_up", "")),
                "reason": str(answer.get("reason", "")), "description": str(answer.get("description", "")),
-               "scores": answer.get("scores", {}), "cost": cost}
+               "treatments": answer.get("treatments", []), "cost": cost}
         row["verdict"] = verdict(case, style) if style in tvs.ROUTE_CHOICES else "wrong"
+        # what choose_visual_style would say to these treatments (every style is available here)
+        row["treatment_error"] = tvs.treatment_errors(row["treatments"], style, row["runner_up"],
+                                                      set(tvs.ROUTE_CHOICES)) if style in tvs.ROUTE_CHOICES else ""
         if not args.no_inserts and style in tvs.ROUTE_CHOICES:
             row.update(route_inserts(case, style))
             cost += row.pop("insert_cost", 0.0)
