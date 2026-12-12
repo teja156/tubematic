@@ -58,9 +58,12 @@ describe("the stage", () => {
     expect(cut.props).toHaveLength(0);
   });
 
-  it("has a prop or label placed at frame 0 in place on the first frame, and starts every later entrance on its own frame", () => {
-    expect(enterClock(0, 0)).toBe(TIMING.propIn);
-    expect(enterClock(0, 12)).toBe(TIMING.propIn + 12);
+  it("has a prop or label placed at frame 0 at rest on the first frame, and starts every later entrance on its own frame", () => {
+    expect(enterClock(0, 0)).toBe(TIMING.settle);
+    expect(enterClock(0, 12)).toBe(TIMING.settle + 12);
+    // at rest means past the pop's settle and past the drop's landing squash (7 frames after propIn)
+    expect(settled(0.5, enterClock(0, 0))).toBe(1);
+    expect(TIMING.settle).toBeGreaterThanOrEqual(TIMING.propIn + 7);
     expect(enterClock(40, 40)).toBe(0);
     expect(enterClock(40, 45)).toBe(5);
   });

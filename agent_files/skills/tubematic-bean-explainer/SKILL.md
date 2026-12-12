@@ -179,7 +179,7 @@ characters reacting at once is busy.
 
 `get_timeline` gives each segment a `beat` and a `role`, and the result a `first_frame` (the formula's line on what the first frame shows, `""` when the video has no formula). The first segment's role is `opening`. A `turn` or `reopen` segment needs a visible change on its first word, the `payoff` segment the video's strongest picture, and a segment with role `""` only its own brief. `get_video`'s `style.picture` says how this style does each; in short:
 
-- Opening: the bean is posed and the first sentence's subject is a `prop` from frame 0. An event at frame 0 may come before the first word. A prop or label at frame 0 is already in place on the first frame, with its entrance played; one placed even a few frames later enters on its own frame and leaves the first frame without it, which the frame judges fail. Never an empty field or the title alone.
+- Opening: the bean is posed and the first sentence's subject is a `prop` from frame 0. An event at frame 0 may come before the first word. A prop or label at frame 0 is already in place and at rest on the first frame, with no entrance; one placed even a few frames later enters on its own frame and leaves the first frame without it, which the frame judges fail. Never an empty field or the title alone.
 - Turn or re-opening: a new shot on its first word, or a pose, prop, act, impact or strike on that word.
 - Payoff: the shot with the answer, the biggest prop and the bean's strongest reaction with an `impact`. Nothing after it but that shot.
 
