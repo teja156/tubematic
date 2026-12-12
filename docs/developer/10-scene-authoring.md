@@ -1464,6 +1464,9 @@ catalogue, and whose `reference/example-config.json` is the worked example.
 - A section has a header, a colour and a badge prop. With `list` on, a strip of badges slides to the
   next section at each section change (the badge carousel).
 - A shot is a cut. Inside a shot every event stays on stage until the next cut (an additive build).
+- A prop or label enters on its event's frame. One at frame 0 has already entered on the first frame
+  (`stage.ts::enterClock`), because an entrance that started there would leave the opening frame
+  without it.
 - The cast is one house bean, the narrator, and at most one other. The agent picks each one's
   accessory and tint; the drawing is fixed.
 

@@ -228,7 +228,8 @@ Covers `contract.ts`, `stage.ts`, the rig in `bean.tsx` and the prop library
   back at rest when its play time ends.
 - Inside a shot the stage only grows, and a cut empties it. The badge carousel plays at a list
   section change and holds that section's content until it ends. A pose swaps in two frames. A
-  bean's marks clear at its next pose.
+  bean's marks clear at its next pose. A prop or label at frame 0 has finished its entrance on the
+  first frame, and a later one starts its entrance on its own frame.
 - The arm never reaches past its length, nothing squashes after the snap, a settled spring is
   1 with no remainder, and blinks are brief and rare.
 - The prop kit serves a video's own prop (drawing, box, acts) like a library prop, and a library prop

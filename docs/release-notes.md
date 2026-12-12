@@ -139,6 +139,12 @@ To move an install to a newer version, follow [Upgrading](user-guide/07-upgradin
   effects well under the voice and the music lower, and fixes a soundtrack whose effects or music
   come out too loud before it submits the video.
 
+### Fixed
+
+- A Bean Explainer video could open on the character alone. A prop or label placed at the start of
+  the video was still entering on the first frame, so the first frame did not show it. It is now in
+  place from the first frame.
+
 ### Removed
 
 - The Whiteboard style, and the System Flow and Terminal Doc insert scenes. Code Scenes and Format

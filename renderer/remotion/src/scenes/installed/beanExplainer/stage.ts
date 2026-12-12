@@ -74,6 +74,13 @@ function castOf(data: BeanExplainerData, id: CastId): BECast {
   return data.cast.find((c) => c.id === id) ?? { id };
 }
 
+/**
+ * How far a prop or label is into its entrance. One placed at frame 0 opens the
+ * video, so its entrance has already played: an entrance that started there
+ * would leave the first frame without it.
+ */
+export const enterClock = (since: number, frame: number) => frame - (since === 0 ? -TIMING.propIn : since);
+
 export function stageAt(data: BeanExplainerData, total: number, frame: number): StageState | null {
   const windows = shotWindows(data, total);
   const shot = indexAt(windows.map((w) => w.start), frame);

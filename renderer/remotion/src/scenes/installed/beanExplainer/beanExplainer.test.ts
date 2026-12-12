@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import { POSES as POSE_TABLE, blendedPose, blinkAt, headPlace, ik, squashAt } from "./bean";
 import { POSES, PROPS, TIMING, beanBox, labelBox, propBox, wrapLabel, type BeanExplainerData, type PropId } from "./contract";
 import { DRAWINGS, WHOLE_PROP_ACTS, wholePropMotion } from "./props";
-import { settled, stageAt, sectionContentStart } from "./stage";
+import { enterClock, settled, stageAt, sectionContentStart } from "./stage";
 import { LIBRARY_KIT, makeKit } from "./kit";
 
 const ROOT = path.resolve(__dirname, "../../../../../..");
@@ -56,6 +56,13 @@ describe("the stage", () => {
     expect(late.labels).toHaveLength(1);
     const cut = stageAt(DATA, TOTAL, 330)!;
     expect(cut.props).toHaveLength(0);
+  });
+
+  it("has a prop or label placed at frame 0 in place on the first frame, and starts every later entrance on its own frame", () => {
+    expect(enterClock(0, 0)).toBe(TIMING.propIn);
+    expect(enterClock(0, 12)).toBe(TIMING.propIn + 12);
+    expect(enterClock(40, 40)).toBe(0);
+    expect(enterClock(40, 45)).toBe(5);
   });
 
   it("plays the carousel at a list section change, and holds content until it ends", () => {
