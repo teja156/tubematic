@@ -61,7 +61,7 @@ describe("Projects page forwards the modal's frozen-at-approval picks", () => {
     fetchSpy.mockClear();
     captured!("vid-1", "approve-topic", VIDEO, {
       script_profile_id: "prof-1", agent_model: "opus", agent_effort: "max",
-      visual_style: "stick", voice_id: "v3voice",
+      visual_style: "motion_graphics", voice_id: "v3voice",
     });
 
     await waitFor(() => {
@@ -73,7 +73,7 @@ describe("Projects page forwards the modal's frozen-at-approval picks", () => {
       // these fields is refused once the video leaves TOPIC_PROPOSED, so a
       // pick that does not ride along can never be applied afterwards.
       expect(body.status).toBe("TOPIC_APPROVED");
-      expect(body.visual_style).toBe("stick");
+      expect(body.visual_style).toBe("motion_graphics");
       expect(body.script_profile_id).toBe("prof-1");
       expect(body.agent_model).toBe("opus");
       expect(body.agent_effort).toBe("max");

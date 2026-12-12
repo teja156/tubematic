@@ -792,7 +792,7 @@ def test_the_prompt_carves_out_text_that_carries_its_own_information():
 #
 # They were one block, sent whenever a video could contain figures at all.
 # That told an "illustrated" video — generated character artwork, line art
-# explicitly excluded — that simple line-art stick figures were intended.
+# explicitly excluded — that simple line-art figures were intended.
 
 def test_an_illustrated_video_is_not_told_line_art_is_intended():
     block = ai_review._register_block("dark", figures=True, line_art=False)
@@ -810,7 +810,7 @@ def test_an_illustrated_video_still_gets_the_held_pose_licence():
     assert "jerky" in block
 
 
-def test_a_stick_video_gets_both_clauses():
+def test_a_line_art_video_gets_both_clauses():
     block = ai_review._register_block("light", figures=True, line_art=True)
     assert "A held pose is correct" in block
     assert "line-art" in block

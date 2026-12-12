@@ -279,8 +279,8 @@ def test_the_scene_use_rule():
     assert cfs.check_scene_use("case_file_story", [scene]) == ""
     assert "exactly one scene" in cfs.check_scene_use("case_file_story", [scene, scene])
     assert "exactly one scene" in cfs.check_scene_use("case_file_story", [{"type": "generated", "src": "intro"}])
-    assert "visual_style is case_file_story" in cfs.check_scene_use("stick", [scene])
-    assert cfs.check_scene_use("stick", [{"type": "generated", "src": "intro"}]) == ""
+    assert "visual_style is case_file_story" in cfs.check_scene_use("motion_graphics", [scene])
+    assert cfs.check_scene_use("motion_graphics", [{"type": "generated", "src": "intro"}]) == ""
 
 
 @pytest.mark.parametrize("mutate", [

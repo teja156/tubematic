@@ -355,7 +355,7 @@ def test_an_installed_style_takes_no_mascot(installed):
     cond = mascots.cartoon_mascot_clash_sql("?", "?", "?")
     assert con.execute(f"SELECT {cond}", ("ext_dom", "", "m1")).fetchone()[0] == 1
     assert con.execute(f"SELECT {cond}", ("night_signal", "", "m1")).fetchone()[0] == 1
-    assert con.execute(f"SELECT {cond}", ("stick", "", "m1")).fetchone()[0] == 0
+    assert con.execute(f"SELECT {cond}", ("bean_explainer", "", "m1")).fetchone()[0] == 0
 
 
 @pytest.mark.parametrize("config, style", [

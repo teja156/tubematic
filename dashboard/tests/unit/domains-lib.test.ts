@@ -22,7 +22,7 @@ function agent(over: Partial<Agent>): Agent {
 const AGENTS = [agent({}), agent({ id: "old", name: "Old Agent", archived_at: "2026-01-02T00:00:00Z" })];
 
 const LISTS: DomainLists = {
-  styles: [{ id: "stick", label: "Stick Explainer", experimental: false, needs: {} }] as DomainLists["styles"],
+  styles: [{ id: "motion_graphics", label: "Photo Explainer", experimental: false, needs: {} }] as DomainLists["styles"],
   voices: [{ name: "Adam", voice_id: "a1", model_id: "eleven_v3" }],
   profiles: [
     { id: "p1", name: "Fireship", status: "READY" },
@@ -58,17 +58,17 @@ describe("domainChips", () => {
 
   it("names each default the domain sets", () => {
     expect(chips({
-      default_visual_style: "stick", default_voice_id: "a1", default_script_profile_id: "p1",
+      default_visual_style: "motion_graphics", default_voice_id: "a1", default_script_profile_id: "p1",
       default_mascot_id: "tubi", default_agent_id: "claude", default_agent_model: "sonnet",
       default_agent_effort: "max", default_formula_id: "scene-story",
-    })).toEqual(["Style: Stick Explainer", "Voice: Adam", "Profile: Fireship", "Formula: Scene Story",
+    })).toEqual(["Style: Photo Explainer", "Voice: Adam", "Profile: Fireship", "Formula: Scene Story",
                  "Mascot: Tubi", "Agent: Claude Code · sonnet · max"]);
   });
 
   it("has an Inserts chip only when the domain turns inserts off", () => {
     expect(chips({ default_insert_mode: "auto" })).toEqual([]);
-    expect(chips({ default_visual_style: "stick", default_insert_mode: "none" }))
-      .toEqual(["Style: Stick Explainer", "Inserts: None"]);
+    expect(chips({ default_visual_style: "motion_graphics", default_insert_mode: "none" }))
+      .toEqual(["Style: Photo Explainer", "Inserts: None"]);
   });
 
   it("leaves a blank model and effort out of the agent chip", () => {

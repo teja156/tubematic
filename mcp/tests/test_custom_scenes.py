@@ -147,8 +147,8 @@ def test_the_style_view_carries_the_tokens_and_the_script_note():
     view = tvs.agent_view("case_file_story")
     assert set(view["custom_scene"]) == set(tvs.CUSTOM_SCENE_KEYS)
     assert "custom scene:" in view["script"]
-    assert tvs.agent_view("stick")["custom_scene"] is None
-    assert "custom scene:" not in tvs.agent_view("stick")["script"]
+    assert tvs.agent_view("motion_graphics")["custom_scene"] is None
+    assert "custom scene:" not in tvs.agent_view("motion_graphics")["script"]
 
 
 # ── write_scene_config and validate_job ──────────────────────────────────────
@@ -194,7 +194,7 @@ def test_the_server_asks_for_a_scene_of_this_video(video):
 
 
 def test_a_free_scene_style_is_told_to_write_an_ordinary_scene(video):
-    vid = video("vid_stick", "stick")
+    vid = video("vid_free", "motion_graphics")
     server.write_scene_file(vid, "two-keys", "export default () => null;\n")
     errors = server._insert_errors(vid, _row(vid), _config(_custom()))
     assert errors and "ordinary scene" in errors[0]

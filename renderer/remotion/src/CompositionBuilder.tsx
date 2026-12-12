@@ -114,8 +114,8 @@ export interface InsertPlacement {
 /**
  * The ground painted under every scene (TMDEV-101). A whole-video property,
  * never a per-scene one: alternating white and dark scenes flashes. Omitted
- * means "dark", which is what every video produced before the Stick Explainer
- * register used. Keep in sync: mcp/server.py's VALID_CANVASES /
+ * means "dark", which is what every video produced before the light canvas
+ * existed used. Keep in sync: mcp/server.py's VALID_CANVASES /
  * CANVAS_BY_STYLE.
  */
 type Canvas = "dark" | "light";

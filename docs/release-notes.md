@@ -38,10 +38,17 @@ To move an install to a newer version, follow [Upgrading](user-guide/07-upgradin
    it with `--force` instead, those videos go back to **Topic Approved** for a new script, and
    voicing it is charged by ElevenLabs again.
    [When it stops](https://docs.tubematic.ai/user-guide/upgrading#when-it-stops) lists this case.
-5. Every video is now checked by frame judges before it renders, and a video that was waiting to be
+5. Stick Explainer is removed. When you upgrade:
+   - a domain that used it as its default style now uses Auto
+   - a video not yet voiced in it goes back to Auto, and its agent writes a new script for the
+     style Auto picks
+   - a video already voiced or rendered in it keeps its script, voice and scenes and is finished
+     as a mixed-scenes video. Nothing is voiced again, and the upgrade does not stop for it
+   - published videos are not changed
+6. Every video is now checked by frame judges before it renders, and a video that was waiting to be
    rendered when you upgraded is judged first. The judges are extra runs of your agent, so each
    video uses more of your agent's usage than before. There is nothing to set up.
-6. Auto chooses styles differently, so a kind of topic that always got one style may now get
+7. Auto chooses styles differently, so a kind of topic that always got one style may now get
    another. To keep a style for a domain, set it as the domain's default style with **Edit domain**
    on the **Topics** page.
 
@@ -148,9 +155,10 @@ To move an install to a newer version, follow [Upgrading](user-guide/07-upgradin
 ### Removed
 
 - The Whiteboard style, and the System Flow and Terminal Doc insert scenes. Code Scenes and Format
-  Packs are the insert scenes left. Topics they suited are routed to the other styles: Stick
-  Explainer for components passing messages, Flat Vector Science and Under the Hood for how something
-  works.
+  Packs are the insert scenes left. Topics they suited are routed to the other styles, such as
+  Flat Vector Science and Under the Hood for how something works.
+- The Stick Explainer style. Auto sends the topics it suited to the other styles. A mixed-scenes
+  video can still draw a stick figure for a generic role such as "the user".
 - The agent tools `preview_doodles` and `preview_terminal_moves`, which only those styles used.
 - The `log` caption look, a terminal strip only Terminal Doc used.
 

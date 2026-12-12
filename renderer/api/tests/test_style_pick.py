@@ -45,7 +45,7 @@ def client(db_path):
 
 
 def _video(db_path, vid="vid_1", status="SCRIPT_READY", style="bean_explainer",
-           pick="bean_explainer", runner_up="stick", mascot=""):
+           pick="bean_explainer", runner_up="motion_graphics", mascot=""):
     con = sqlite3.connect(db_path)
     con.execute(
         "INSERT INTO videos (id, topic, status, visual_style, style_pick, style_runner_up, "
@@ -80,12 +80,12 @@ def test_the_switch_sends_the_video_back_to_scripting_in_the_runner_up(client, d
     _video(db_path)
     r = client.post("/videos/vid_1/switch-style")
     assert r.status_code == 200, r.get_json()
-    assert _row(db_path) == {"status": "TOPIC_APPROVED", "visual_style": "stick",
-                             "style_pick": "stick", "style_runner_up": "bean_explainer",
-                             "style_reason": "Switched by a person from Bean Explainer to Stick Explainer."}
+    assert _row(db_path) == {"status": "TOPIC_APPROVED", "visual_style": "motion_graphics",
+                             "style_pick": "motion_graphics", "style_runner_up": "bean_explainer",
+                             "style_reason": "Switched by a person from Bean Explainer to Photo Explainer."}
     (author, content), = _comments(db_path)
-    assert author == "human" and "Rewrite the script for Stick Explainer" in content
-    assert r.get_json()["style_pick"] == "stick"
+    assert author == "human" and "Rewrite the script for Photo Explainer" in content
+    assert r.get_json()["style_pick"] == "motion_graphics"
 
 
 def test_switching_twice_goes_back(client, db_path):
@@ -109,7 +109,7 @@ def test_a_switch_to_mixed_scenes_leaves_auto(client, db_path):
 @pytest.mark.parametrize("kw, code, fragment", [
     ({"status": "TOPIC_APPROVED"}, 409, "Script Ready"),
     ({"status": "VOICING"}, 409, "Script Ready"),
-    ({"pick": "", "style": "stick"}, 409, "Auto picked"),
+    ({"pick": "", "style": "motion_graphics"}, 409, "Auto picked"),
     ({"runner_up": ""}, 409, "Auto picked"),
     ({"runner_up": "gone_style"}, 409, "no longer a style"),
     ({"runner_up": "illustrated"}, 409, "needs an OpenAI key"),
@@ -168,8 +168,8 @@ def test_a_changed_style_clears_the_pick_and_the_same_one_keeps_it(client, db_pa
     _video(db_path, status="TOPIC_PROPOSED")
     assert client.patch("/videos/vid_1", json={"visual_style": "bean_explainer"}).status_code == 200
     assert _row(db_path)["style_pick"] == "bean_explainer"
-    assert client.patch("/videos/vid_1", json={"visual_style": "stick"}).status_code == 200
-    assert _row(db_path) == {"status": "TOPIC_PROPOSED", "visual_style": "stick", "style_pick": "",
+    assert client.patch("/videos/vid_1", json={"visual_style": "motion_graphics"}).status_code == 200
+    assert _row(db_path) == {"status": "TOPIC_PROPOSED", "visual_style": "motion_graphics", "style_pick": "",
                              "style_runner_up": "", "style_reason": ""}
 
 
@@ -182,9 +182,9 @@ def test_a_move_back_to_the_topic_gives_the_pick_back_to_auto(client, db_path):
 
 
 def test_a_person_chosen_style_survives_a_move_back_to_the_topic(client, db_path):
-    _video(db_path, status="REVISION_REQUESTED", style="stick", pick="", runner_up="")
+    _video(db_path, status="REVISION_REQUESTED", style="motion_graphics", pick="", runner_up="")
     client.patch("/videos/vid_1", json={"status": "TOPIC_PROPOSED"})
-    assert _row(db_path)["visual_style"] == "stick"
+    assert _row(db_path)["visual_style"] == "motion_graphics"
 
 
 def test_the_approval_keeps_the_pick(client, db_path):
@@ -199,7 +199,7 @@ def test_get_returns_the_pick_columns(client, db_path):
     _video(db_path)
     body = client.get("/videos/vid_1").get_json()
     assert (body["style_pick"], body["style_runner_up"], body["style_reason"]) == (
-        "bean_explainer", "stick", "why")
+        "bean_explainer", "motion_graphics", "why")
 
 
 def test_both_processes_use_the_shared_reset_sql():
@@ -243,13 +243,13 @@ def test_a_person_changing_the_style_clears_the_old_scene_choices(client, db_pat
 
     assert client.patch("/videos/vid_1", json={"visual_style": "auto"}).status_code == 200
     assert resolved() == ("cartoon_3d", "dark")
-    assert client.patch("/videos/vid_1", json={"visual_style": "stick"}).status_code == 200
+    assert client.patch("/videos/vid_1", json={"visual_style": "motion_graphics"}).status_code == 200
     assert resolved() == ("", "")
 
 
 def test_an_approval_that_changes_the_style_is_not_refused_for_the_old_3d_renderer(client, db_path):
     """A video whose old Auto recorded the Cartoon 3D renderer, back at its
-    topic: approving it as Stick with a mascot must pass, because the same
+    topic: approving it as Photo Explainer with a mascot must pass, because the same
     UPDATE clears that renderer."""
     _video(db_path, status="TOPIC_PROPOSED", style="auto", pick="", runner_up="")
     con = sqlite3.connect(db_path)
@@ -263,7 +263,7 @@ def test_an_approval_that_changes_the_style_is_not_refused_for_the_old_3d_render
     con.commit()
     con.close()
     r = client.patch("/videos/vid_1", json={"status": "TOPIC_APPROVED", "onlyIfCurrentStatus": "TOPIC_PROPOSED",
-                                            "visual_style": "stick", "mascot_id": "moss"})
+                                            "visual_style": "motion_graphics", "mascot_id": "moss"})
     assert r.status_code == 200, r.get_json()
     got = _row(db_path)
-    assert (got["status"], got["visual_style"]) == ("TOPIC_APPROVED", "stick")
+    assert (got["status"], got["visual_style"]) == ("TOPIC_APPROVED", "motion_graphics")

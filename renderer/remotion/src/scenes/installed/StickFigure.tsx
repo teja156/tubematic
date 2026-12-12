@@ -1,4 +1,4 @@
-// Stick figure for the Stick Explainer register (TMDEV-101) — a white canvas,
+// Stick figure for the stick register of mixed scenes (TMDEV-101) — a white canvas,
 // black line art, discrete-pose visual style. A component, not a scene: it has
 // no AbsoluteFill and paints no background, so place it inside a scene you
 // author (usually on top of StickScene).

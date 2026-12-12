@@ -252,7 +252,7 @@ _CANVAS_BLOCKS = {
 # REVISION_REQUESTED — so dropping it for a register wedges that register.
 #
 # The line-art clause is narrower: it licenses *simple line art* as intended
-# rather than placeholder. That is true of the stick register, and false of the
+# rather than placeholder. That is true of mixed scenes' stick figures, and false of the
 # illustrated one, which uses generated character artwork and excludes
 # hand-authored line art. Sending it to an illustrated video would license the
 # exact mistake the register forbids.

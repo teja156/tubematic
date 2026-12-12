@@ -109,13 +109,25 @@ def _migration():
     return mod
 
 
+def _through_0032(tmp_path) -> pathlib.Path:
+    """0032 and everything before it: a later migration (0034 removes Stick, the
+    surviving style these rows use) must not change what this file checks."""
+    upto = tmp_path / "migrations_to_0032"
+    if not upto.exists():
+        upto.mkdir()
+        for mig in tdb.discover():
+            if mig.version <= 32:
+                shutil.copy(mig.path, upto / mig.path.name)
+    return upto
+
+
 @pytest.fixture
 def migrated(tmp_path):
     db = _db_at_0031(tmp_path)
     con = sqlite3.connect(db)
     before = _migration().voiced_videos(con)
     con.close()
-    tdb.migrate(db)
+    tdb.migrate(db, migrations_dir=_through_0032(tmp_path))
     return db, before
 
 

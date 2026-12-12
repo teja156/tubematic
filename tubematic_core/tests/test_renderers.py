@@ -131,7 +131,7 @@ def test_a_3d_style_with_no_gpu_need_renders_anywhere():
     assert R.requires_gpu(video("a", style="auto", renderer_kind="cartoon_3d")) is True
     assert R.requires_gpu(video("a", style="auto", scene_cartoon=True)) is True
     # a mascot is still GPU only
-    assert R.requires_gpu(video("a", style="stick", mascot="tubi")) is True
+    assert R.requires_gpu(video("a", style="bean_explainer", mascot="tubi")) is True
 
 
 def test_video_kind_reads_sqlite_rows(con):

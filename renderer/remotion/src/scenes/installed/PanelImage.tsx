@@ -3,7 +3,7 @@ import ImageFX from "./ImageFX";
 
 // A generated image contained in a comic panel (TMDEV-101).
 //
-// This is the Stick Explainer register's answer to a beat whose subject is a
+// This is the stick register's answer to a beat whose subject is a
 // real, specific person, creature or place. Such a beat still gets a real
 // generated image — forcing the stick register does not ban photographs — but
 // full-bleed it would replace the white ground and the video would cut between

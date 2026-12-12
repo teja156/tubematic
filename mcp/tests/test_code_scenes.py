@@ -270,7 +270,7 @@ def test_write_scene_config_writes_a_code_scenes_insert(video):  # noqa: F811
     assert "error" not in result, result
     written = json.loads(pathlib.Path(result["path"]).read_text())
     assert written["inserts"][0]["src"] == "CodeScenes"
-    assert written["inserts"][0]["palette"] == "light"
+    assert written["inserts"][0]["palette"] == "dark"
     assert written["inserts"][0]["shift"] == 0
 
 

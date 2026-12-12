@@ -65,7 +65,7 @@ def _fp_insert(start=600, dur=240):
 
 
 def _config(*entries, scenes=None):
-    return {"totalFrames": TOTAL, "fps": FPS, "canvas": "light",
+    return {"totalFrames": TOTAL, "fps": FPS, "canvas": "dark",
             "scenes": scenes or [{"type": "generated", "src": "vid/Main", "startFrame": 0,
                                   "durationInFrames": TOTAL}],
             "inserts": list(entries)}
@@ -106,7 +106,7 @@ def test_no_inserts_and_no_marks_pass():
     (_cs_insert(dur=300), "at most 9 s"),
     (_cs_insert(dur=45), "at least 2 s"),
     (_cs_insert(start=605), "not on a word"),
-    ({**_cs_insert(), "style": "stick"}, "not an insert style"),
+    ({**_cs_insert(), "style": "bean_explainer"}, "not an insert style"),
     ({**_cs_insert(), "extra": 1}, "unknown keys"),
     (_cs_insert(start=1450, dur=60), "video (0-1500)"),
 ])
@@ -248,7 +248,7 @@ def video(tmp_path, monkeypatch):
     monkeypatch.setattr(server, "_scene_claims", {})
     server._init_db()
 
-    def make(vid="vid_ins", style="stick", marks=None, mode="auto", allowed='["code_scenes"]',
+    def make(vid="vid_ins", style="motion_graphics", marks=None, mode="auto", allowed='["code_scenes"]',
              status="VOICE_READY"):
         marks = {"s3": "code_scenes"} if marks is None else marks
         segs = [{"id": s["id"], "voice": " ".join(f"w{k}" for k in range(i * 30, i * 30 + 30)),
@@ -274,9 +274,9 @@ def test_write_scene_config_fills_the_insert_and_writes_it(video):
     assert "error" not in result, result
     assert result["insert_count"] == 1
     written = json.loads(pathlib.Path(result["path"]).read_text())
-    assert written["insertTransition"] == tvs.pack("stick")["inserts"]["transition"]
+    assert written["insertTransition"] == tvs.pack("motion_graphics")["inserts"]["transition"]
     assert written["inserts"][0]["src"] == "CodeScenes"
-    assert written["inserts"][0]["palette"] == "light"  # Stick's canvas
+    assert written["inserts"][0]["palette"] == "dark"  # Photo Explainer's canvas
 
 
 def test_write_scene_config_refuses_bad_inserts_with_their_reasons(video):
@@ -311,7 +311,7 @@ def test_a_video_holding_an_insert_style_as_its_own_style_takes_no_inserts(video
 # ── choose_inserts and get_video ─────────────────────────────────────────────
 
 def test_choose_inserts_records_the_styles_once(video):
-    vid = video(status="TOPIC_APPROVED", style="stick", marks={}, allowed="")
+    vid = video(status="TOPIC_APPROVED", style="motion_graphics", marks={}, allowed="")
     assert server.get_video(vid)["insert_routing"]["decided"] is False
     out = server.choose_inserts(vid, ["code_scenes"], "The bug is code a viewer reads.")
     assert out["insert_styles"] == ["code_scenes"]
@@ -322,7 +322,7 @@ def test_choose_inserts_records_the_styles_once(video):
 
 
 def test_choose_inserts_accepts_none(video):
-    vid = video(status="TOPIC_APPROVED", style="stick", marks={}, allowed="")
+    vid = video(status="TOPIC_APPROVED", style="motion_graphics", marks={}, allowed="")
     assert server.choose_inserts(vid, [], "Nothing in this topic is code or a message.")["insert_styles"] == []
 
 
@@ -333,16 +333,16 @@ def test_choose_inserts_accepts_none(video):
     (dict(status="SCRIPT_READY"), "at TOPIC_APPROVED"),
 ])
 def test_choose_inserts_refuses_when_there_is_nothing_to_choose(video, kw, fragment):
-    vid = video(**{"status": "TOPIC_APPROVED", "style": "stick", "marks": {}, "allowed": "", **kw})
+    vid = video(**{"status": "TOPIC_APPROVED", "style": "motion_graphics", "marks": {}, "allowed": "", **kw})
     assert fragment in server.choose_inserts(vid, [], "reason")["error"]
 
 
 @pytest.mark.parametrize("styles, fragment", [
-    (["stick"], "not an insert style"),
+    (["bean_explainer"], "not an insert style"),
     (["code_scenes", "format_packs", "x"], "not an insert style"),
 ])
 def test_choose_inserts_refuses_unknown_styles(video, styles, fragment):
-    vid = video(status="TOPIC_APPROVED", style="stick", marks={}, allowed="")
+    vid = video(status="TOPIC_APPROVED", style="motion_graphics", marks={}, allowed="")
     assert fragment in server.choose_inserts(vid, styles, "reason")["error"]
 
 
@@ -367,7 +367,7 @@ def test_a_config_cannot_carry_an_insert_its_main_style_excludes():
 
 
 def test_routing_is_decided_when_there_is_nothing_to_decide(video):
-    vid = video(status="TOPIC_APPROVED", style="stick", marks={}, allowed="", mode="none")
+    vid = video(status="TOPIC_APPROVED", style="motion_graphics", marks={}, allowed="", mode="none")
     assert server.get_video(vid)["insert_routing"]["decided"] is True
     vid2 = video("vid_c3", status="TOPIC_APPROVED", style="cartoon_3d", marks={}, allowed="")
     routing = server.get_video(vid2)["insert_routing"]
@@ -375,10 +375,10 @@ def test_routing_is_decided_when_there_is_nothing_to_decide(video):
 
 
 def test_insert_routing_lists_every_insert_style(video):
-    vid = video(status="TOPIC_APPROVED", style="stick", marks={}, allowed="")
+    vid = video(status="TOPIC_APPROVED", style="motion_graphics", marks={}, allowed="")
     routing = server.get_video(vid)["insert_routing"]
     assert [c["id"] for c in routing["candidates"]] == list(tvs.INSERT_STYLES)
-    assert routing["transition"] == tvs.pack("stick")["inserts"]["transition"] and routing["limits"]["max_seconds"] == tinserts.MAX_SECONDS
+    assert routing["transition"] == tvs.pack("motion_graphics")["inserts"]["transition"] and routing["limits"]["max_seconds"] == tinserts.MAX_SECONDS
 
 
 # ── update_video: marks, styles, the domain default ──────────────────────────
@@ -389,21 +389,21 @@ def _segs(*marks):
 
 
 def test_update_video_refuses_marks_the_limits_forbid(video):
-    vid = video(status="TOPIC_APPROVED", style="stick", marks={})
+    vid = video(status="TOPIC_APPROVED", style="motion_graphics", marks={})
     out = server.update_video(vid, script_segments=_segs("code_scenes", "", ""),
                               publish_title="t", publish_description="d")
     assert "first segment" in out["error"]
 
 
 def test_update_video_refuses_marks_when_inserts_are_none(video):
-    vid = video(status="TOPIC_APPROVED", style="stick", marks={}, mode="none", allowed="[]")
+    vid = video(status="TOPIC_APPROVED", style="motion_graphics", marks={}, mode="none", allowed="[]")
     out = server.update_video(vid, script_segments=_segs("", "code_scenes", ""),
                               publish_title="t", publish_description="d")
     assert "None" in out["error"]
 
 
 def test_update_video_warns_about_a_long_insert_segment(video):
-    vid = video(status="TOPIC_APPROVED", style="stick", marks={})
+    vid = video(status="TOPIC_APPROVED", style="motion_graphics", marks={})
     segs = _segs("", "code_scenes", "")
     segs[1]["voice"] = " ".join(["word"] * 40) + "."
     out = server.update_video(vid, script_segments=segs, publish_title="t", publish_description="d")
@@ -511,7 +511,7 @@ def test_an_inserts_length_is_held_to_its_packs_limit(monkeypatch):
 
 
 def test_a_mascot_cue_in_an_inserts_transition_frames_is_refused(video):
-    vid = video(style="stick")
+    vid = video(style="motion_graphics")
     with server._conn() as con:
         con.execute("INSERT INTO mascots (id, name, status, approved_version, archived, created_at, updated_at) "
                     "VALUES ('moss', 'Moss', 'READY', 1, 0, ?, ?)", (_now(), _now()))

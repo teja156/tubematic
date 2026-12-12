@@ -453,13 +453,13 @@ def test_a_pre_built_card_says_what_the_style_needs_and_how_it_is_used(tmp_path)
         start = panel.index(f'<article class="style" id="{sid}"')
         return panel[start:panel.index("</article>", start)]
     assert "<dt>Renders on</dt><dd>GPU</dd>" in card("cartoon_3d")
-    assert "<dt>Renders on</dt><dd>CPU</dd>" in card("stick")
-    assert "<dt>Used as</dt><dd>Whole video</dd>" in card("stick")
+    assert "<dt>Renders on</dt><dd>CPU</dd>" in card("motion_graphics")
+    assert "<dt>Used as</dt><dd>Whole video</dd>" in card("motion_graphics")
     assert "<dt>Used as</dt><dd>Scenes inside another style</dd>" in card("code_scenes")
     assert "<dt>Needs</dt><dd>OpenAI key</dd>" in card("illustrated")
-    assert "<dt>Needs</dt>" not in card("stick")
+    assert "<dt>Needs</dt>" not in card("motion_graphics")
     assert '<span class="ver">experimental</span>' in card("cartoon_3d")
-    assert '<span class="ver">' not in card("stick")
+    assert '<span class="ver">' not in card("motion_graphics")
 
 
 def test_the_preview_modal_tells_each_kind_how_to_use_it(tmp_path):
@@ -476,7 +476,7 @@ def test_an_empty_gallery_still_shows_the_pre_built_styles(tmp_path):
     styles.mkdir()
     assert gallery.main(["build", str(styles), str(tmp_path / "site"), "--base-url", BASE]) == 0
     page = (tmp_path / "site" / "index.html").read_text()
-    assert "No styles yet" in _panel(page, "external") and 'id="stick"' in _panel(page, "builtin")
+    assert "No styles yet" in _panel(page, "external") and 'id="motion_graphics"' in _panel(page, "builtin")
 
 
 def test_build_fails_when_a_pre_built_style_has_no_preview(tmp_path, monkeypatch, capsys):

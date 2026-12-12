@@ -5,55 +5,56 @@
       "title": "How DNS finds a website",
       "brief": "What happens between typing a domain name and your browser getting an IP address: the resolver, root, TLD and authoritative servers, and caching along the way.",
       "expect": [
-        "stick"
+        "isometric_infographic"
       ],
       "ok": [
-        "scenes",
-        "process_cast"
+        "process_cast",
+        "scenes"
       ],
       "future": "",
-      "note": "DNS stays with Stick Explainer, which acts a request out through a system's parts as roles; Process Cast is acceptable (user, 2026-11-12).",
+      "note": "A lookup handed from resolver to root, TLD and authoritative server: a request routed from one system to the next travels a board of places. Process Cast is acceptable, the servers as a cast.",
       "inserts_expect": []
     },
     {
       "title": "What happens when you press Enter on a URL",
       "brief": "The full path of a web request: DNS lookup, TCP and TLS handshakes, the load balancer, the app server, the database, and the response travelling back.",
       "expect": [
-        "stick"
+        "isometric_infographic"
       ],
       "ok": [
+        "process_cast",
         "scenes"
       ],
       "future": "",
-      "note": "The path between components is acted out by Stick Explainer, as roles.",
+      "note": "The request's path through DNS, load balancer, server and database: a request routed from one system to the next travels a board of places.",
       "inserts_expect": []
     },
     {
       "title": "How a CDN makes sites fast",
       "brief": "Why a request served from an edge server near you is faster than one that travels to the origin, and what happens on a cache miss.",
       "expect": [
-        "stick"
+        "isometric_infographic"
       ],
       "ok": [
         "scenes",
         "motion_graphics",
-        "isometric_infographic"
+        "process_cast"
       ],
       "future": "",
-      "note": "The path between components is acted out by Stick Explainer, as roles.",
+      "note": "Where the edge server stands compared with the origin: infrastructure as places on a board.",
       "inserts_expect": []
     },
     {
       "title": "How SQL injection reaches the database",
       "brief": "How a crafted input travels from a login form through the app into a SQL query and dumps the users table, and how parameterised queries stop it.",
       "expect": [
-        "stick"
+        "code_walkthrough"
       ],
       "ok": [
         "scenes"
       ],
       "future": "",
-      "note": "The path between components is acted out by Stick Explainer, as roles.",
+      "note": "The crafted input rewrites one query string, read as code and then fixed: Code Walkthrough.",
       "inserts_expect": [],
       "inserts_ok": [
         "code_scenes"
@@ -63,26 +64,28 @@
       "title": "How Kafka moves a message",
       "brief": "A message's trip from a producer to a topic partition, through replication to followers, to a consumer group that reads it at its own pace.",
       "expect": [
-        "stick"
+        "isometric_infographic"
       ],
       "ok": [
+        "process_cast",
         "scenes"
       ],
       "future": "",
-      "note": "The path between components is acted out by Stick Explainer, as roles.",
+      "note": "One message from producer to partition to consumer: a request routed from one system to the next travels a board of places.",
       "inserts_expect": []
     },
     {
       "title": "The TLS handshake, step by step",
       "brief": "How a browser and a server agree on keys before any data is sent: hello messages, the certificate, key exchange and the first encrypted request.",
       "expect": [
-        "stick"
+        "process_cast"
       ],
       "ok": [
+        "paper_diorama",
         "scenes"
       ],
       "future": "",
-      "note": "Messages passing between a browser and a server are a path between components, which Stick Explainer acts out as roles.",
+      "note": "Two parties hand each other a hello, a certificate and a key: Process Cast, the browser and server as characters.",
       "inserts_expect": []
     },
     {
@@ -92,7 +95,6 @@
         "under_the_hood"
       ],
       "ok": [
-        "stick",
         "scenes"
       ],
       "future": "",
@@ -105,53 +107,53 @@
         "process_cast"
       ],
       "ok": [
-        "stick",
         "scenes",
         "illustrated",
         "flat_vector_science"
       ],
       "future": "",
-      "note": "Immune cells are the actors of the process: Process Cast takes cells and organs as characters, Stick keeps people and roles (user, 2026-11-12)."
+      "note": "Immune cells are the actors of the process: Process Cast takes cells and organs as characters (user, 2026-11-12)."
     },
     {
       "title": "Why compound interest grows so fast",
       "brief": "Working out how 1,000 dollars at 7 percent becomes 7,600 in 30 years, and why the last ten years add more than the first twenty.",
       "expect": [
-        "stick"
-      ],
-      "ok": [
         "scenes"
       ],
+      "ok": [
+        "bean_explainer"
+      ],
       "future": "",
-      "note": "Money arithmetic worked out step by step: the board's numbers and formula are the video."
+      "note": "A calculation and a growth curve, worked out step by step: no single style carries it, so mixed scenes."
     },
     {
       "title": "How a phishing email tricks you",
       "brief": "A walkthrough from the attacker's fake login page to the victim typing their password, and the three tells that give it away.",
       "expect": [
-        "stick"
+        "scenes"
       ],
       "ok": [
-        "scenes",
-        "case_file_story",
-        "night_signal"
+        "paper_diorama",
+        "night_signal",
+        "case_file_story"
       ],
       "future": "",
-      "note": "A scam walked through as a mechanism with generic roles: Stick. Told as a story with the viewer as the victim it would be a Case File Story, so that is acceptable.",
+      "note": "A drawn email and a fake login page with the tells marked, plus an attacker and a victim: mixed scenes. Told as a warning it is Night Signal, as a story with the viewer inside it Case File Story.",
       "inserts_expect": "any"
     },
     {
       "title": "How a pickpocket team works a crowded train",
       "brief": "The spotter picks the target, the blocker stops in the doorway, the dipper lifts the wallet and passes it to a runner before anyone looks round.",
       "expect": [
-        "stick"
+        "low_poly_skit"
       ],
       "ok": [
+        "cartoon_3d",
         "bean_explainer",
         "scenes"
       ],
       "future": "",
-      "note": "A trick acted out step by step by generic roles: Stick."
+      "note": "A trick acted out by four people in one carriage: a skit of figures in one place."
     },
     {
       "title": "How a fridge pushes heat out",
@@ -160,7 +162,6 @@
         "under_the_hood"
       ],
       "ok": [
-        "stick",
         "scenes"
       ],
       "future": "",
@@ -174,7 +175,6 @@
         "under_the_hood"
       ],
       "ok": [
-        "stick",
         "scenes"
       ],
       "future": "",
@@ -184,13 +184,11 @@
       "title": "How base64 turns bytes into text",
       "brief": "Taking three bytes, regrouping them into four six-bit chunks and mapping each to a letter, and why the output ends in equals signs.",
       "expect": [
-        "stick"
-      ],
-      "ok": [
         "scenes"
       ],
+      "ok": [],
       "future": "",
-      "note": "Bytes regrouped and mapped to letters is text transformed character by character, which a stick board can work through.",
+      "note": "Bits regrouped and looked up in a table is text transformed step by step, which no single style carries.",
       "inserts_expect": []
     },
     {
@@ -200,7 +198,6 @@
         "flat_vector_science"
       ],
       "ok": [
-        "stick",
         "scenes"
       ],
       "future": "",
@@ -210,21 +207,26 @@
       "title": "Why 0.999 repeating equals 1",
       "brief": "Three short proofs that 0.999... and 1 are the same number: one third times three, ten x minus x, and the gap that has no size.",
       "expect": [
-        "stick"
+        "scenes"
       ],
-      "ok": [],
+      "ok": [
+        "bean_explainer"
+      ],
       "future": "",
-      "note": "A derivation built up line by line; nothing to photograph and no roles to act out."
+      "note": "Three short proofs in digits and a number line: mixed scenes."
     },
     {
       "title": "How a lever lets you lift a car",
       "brief": "Effort, load and fulcrum: why a long lever arm trades distance for force, worked out with the numbers for lifting one corner of a car.",
       "expect": [
-        "stick"
+        "scenes"
       ],
-      "ok": [],
+      "ok": [
+        "under_the_hood",
+        "flat_vector_science"
+      ],
       "future": "",
-      "note": "One object with forces on it and a formula built up: the board's core case."
+      "note": "A force and a distance worked out for one simple machine: mixed scenes draw the sum and the lever."
     },
     {
       "title": "The five most expensive watches ever sold",
@@ -371,7 +373,8 @@
       ],
       "ok": [
         "scenes",
-        "motion_graphics"
+        "motion_graphics",
+        "flat_vector_science"
       ],
       "future": "",
       "note": "",
@@ -385,7 +388,6 @@
       ],
       "ok": [
         "scenes",
-        "stick",
         "illustrated"
       ],
       "future": "",
@@ -416,7 +418,6 @@
       "ok": [
         "motion_graphics",
         "illustrated",
-        "stick",
         "storybook_atlas"
       ],
       "future": "",
@@ -430,8 +431,7 @@
         "case_file_story"
       ],
       "ok": [
-        "scenes",
-        "stick"
+        "scenes"
       ],
       "future": "",
       "note": "One criminal's cash followed through a scheme until it looks clean: a story with money and risk in it, not a diagram.",
@@ -444,8 +444,7 @@
         "bean_explainer"
       ],
       "ok": [
-        "scenes",
-        "stick"
+        "scenes"
       ],
       "future": "",
       "note": "",
@@ -458,7 +457,6 @@
         "bean_explainer"
       ],
       "ok": [
-        "stick",
         "scenes"
       ],
       "future": "",
@@ -559,7 +557,6 @@
         "under_the_hood"
       ],
       "ok": [
-        "stick",
         "scenes"
       ],
       "future": "",
@@ -569,13 +566,14 @@
       "title": "Why an 8-character password falls in seconds",
       "brief": "How a stolen password hash is cracked by guessing: the keyspace of eight lowercase letters, a graphics card testing billions of guesses a second, and why a long passphrase holds out.",
       "expect": [
-        "stick"
+        "comic_panels"
       ],
       "ok": [
-        "scenes"
+        "scenes",
+        "bean_explainer"
       ],
       "future": "",
-      "note": "One string, its hash and one big number carry the whole video.",
+      "note": "A password against a guessing machine, round by round: Comic Panels.",
       "inserts_expect": []
     },
     {
@@ -595,27 +593,29 @@
       "title": "What a hash function does to your password",
       "brief": "Why the same password always gives the same hash, why one changed letter changes the whole hash, and why sites store hashes with a salt instead of passwords.",
       "expect": [
-        "stick"
-      ],
-      "ok": [
         "scenes"
       ],
+      "ok": [
+        "process_cast",
+        "comic_panels"
+      ],
       "future": "",
-      "note": "A string going into a hash and coming out changed, worked through step by step.",
+      "note": "Text put through a machine and compared: mixed scenes. Process Cast is acceptable, the hash as a character at a station.",
       "inserts_expect": []
     },
     {
       "title": "How a VPN tunnels your traffic",
       "brief": "How your device wraps every packet in an encrypted envelope, sends it to the VPN server, and how that server forwards it so websites see its address instead of yours.",
       "expect": [
-        "stick"
+        "isometric_infographic"
       ],
       "ok": [
-        "scenes",
-        "paper_diorama"
+        "paper_diorama",
+        "process_cast",
+        "scenes"
       ],
       "future": "",
-      "note": "Negative control for a text-transformation style: encryption is mentioned, but the subject is the path packets travel between components.",
+      "note": "A packet sealed, carried to the VPN server and sent on: a request routed from one system to the next travels a board of places. Paper Diorama's envelope room is acceptable.",
       "inserts_expect": []
     },
     {
@@ -628,7 +628,6 @@
         "scenes",
         "storybook_atlas",
         "illustrated",
-        "stick",
         "archive_engraving"
       ],
       "future": "",
@@ -641,7 +640,6 @@
         "under_the_hood"
       ],
       "ok": [
-        "stick",
         "scenes"
       ],
       "future": "",
@@ -654,7 +652,6 @@
         "under_the_hood"
       ],
       "ok": [
-        "stick",
         "scenes"
       ],
       "future": "",
@@ -677,13 +674,14 @@
       "title": "How Bluetooth pairs your headphones",
       "brief": "What your phone and your headphones say to each other when they pair: discovery, the pairing request, the shared key, and how they find each other again next time.",
       "expect": [
-        "stick"
+        "process_cast"
       ],
       "ok": [
-        "under_the_hood"
+        "under_the_hood",
+        "paper_diorama"
       ],
       "future": "",
-      "note": "A near miss for Under the Hood: the headphones are physical, but the subject is messages between two devices.",
+      "note": "Two devices trade a hello, a request and a key: Process Cast, the phone and the headphones as characters.",
       "inserts_expect": []
     },
     {
@@ -705,7 +703,6 @@
         "case_file_story"
       ],
       "ok": [
-        "stick",
         "scenes",
         "illustrated"
       ],
@@ -723,7 +720,6 @@
         "case_file_story"
       ],
       "ok": [
-        "stick",
         "scenes"
       ],
       "future": "",
@@ -752,7 +748,6 @@
         "case_file_story"
       ],
       "ok": [
-        "stick",
         "scenes"
       ],
       "future": "",
@@ -797,7 +792,6 @@
       ],
       "ok": [
         "scenes",
-        "stick",
         "night_signal"
       ],
       "future": "",
@@ -814,11 +808,10 @@
         "scenes"
       ],
       "ok": [
-        "motion_graphics",
-        "stick"
+        "motion_graphics"
       ],
       "future": "",
-      "note": "Mixed-scenes probe: real banks as full-frame pictures, and a borrower, a banker and a ratings agent doing each step. Photo Explainer draws no figures; Stick Explainer shows pictures only in small panels.",
+      "note": "Mixed-scenes probe: real banks as full-frame pictures, and a borrower, a banker and a ratings agent doing each step. Photo Explainer draws no figures.",
       "inserts_expect": "any"
     },
     {
@@ -857,7 +850,6 @@
         "bean_explainer"
       ],
       "ok": [
-        "stick",
         "scenes"
       ],
       "future": "",
@@ -868,15 +860,15 @@
       "title": "How a SIM-swap attack takes over your bank account",
       "brief": "The attacker's path: talking the phone carrier into moving your number to their SIM, receiving your bank's one-time codes, resetting your password and logging in.",
       "expect": [
-        "stick"
+        "scenes"
       ],
       "ok": [
+        "isometric_infographic",
         "case_file_story",
-        "scenes",
         "night_signal"
       ],
       "future": "",
-      "note": "Pair probe, Stick vs Case File Story: a crime, but walked through as a path between systems (carrier, phone, bank), with no one inside a story.",
+      "note": "Pair probe, mixed scenes vs Case File Story: a crime, but walked through as a path between carrier, phone and bank, with no one inside a story.",
       "inserts_expect": []
     },
     {
@@ -897,14 +889,14 @@
       "title": "How your card payment reaches the shop's bank",
       "brief": "Tap your card: the terminal, the shop's payment processor, the card network, your bank approving it, and the money settling a day or two later.",
       "expect": [
-        "stick"
-      ],
-      "ok": [
-        "scenes",
         "isometric_infographic"
       ],
+      "ok": [
+        "process_cast",
+        "scenes"
+      ],
       "future": "",
-      "note": "Pair probe, Stick vs Case File Story: money, but no scheme and no one at risk; a path between components.",
+      "note": "Pair probe, Isometric Infographic vs Case File Story: money, but no scheme and no one at risk; a request routed from one system to the next travels a board of places.",
       "inserts_expect": []
     },
     {
@@ -913,11 +905,9 @@
       "expect": [
         "under_the_hood"
       ],
-      "ok": [
-        "stick"
-      ],
+      "ok": [],
       "future": "",
-      "note": "Pair probe, Under the Hood vs Stick: a physical object, but the video is a ratio and a force worked out step by step."
+      "note": "Pair probe, Under the Hood vs mixed scenes: a physical object, but the video is a ratio and a force worked out step by step."
     },
     {
       "title": "What is inside a smartphone camera",
@@ -938,9 +928,11 @@
       "expect": [
         "under_the_hood"
       ],
-      "ok": [],
+      "ok": [
+        "scenes"
+      ],
       "future": "",
-      "note": "Pair probe, Under the Hood vs Stick: the numbers of one object, but the video is the arithmetic, not the inside of the battery.",
+      "note": "Pair probe, Under the Hood vs mixed scenes: the numbers of one object, but the video is the arithmetic, not the inside of the battery. Mixed scenes are acceptable for that reason.",
       "inserts_expect": []
     },
     {
@@ -950,11 +942,10 @@
         "under_the_hood"
       ],
       "ok": [
-        "stick",
         "scenes"
       ],
       "future": "",
-      "note": "Pair probe, Under the Hood vs Stick: one appliance and its parts, shown inside."
+      "note": "Pair probe for Under the Hood: one appliance and its parts, shown inside."
     },
     {
       "title": "Grandma Rosa teaches Leo to bake bread",
@@ -1025,40 +1016,41 @@
         "bean_explainer"
       ],
       "ok": [
-        "stick",
         "scenes"
       ],
       "future": "",
-      "note": "Pair probe, Bean Explainer vs Stick: a list of behaviours, one section each, one everyman acting them out.",
+      "note": "Pair probe for Bean Explainer: a list of behaviours, one section each, one everyman acting them out.",
       "inserts_expect": []
     },
     {
       "title": "How a restaurant kitchen gets your order out",
       "brief": "The waiter sends the ticket, the expeditor calls it, the grill and the line cooks fire their parts on timing, and the pass checks every plate before it leaves.",
       "expect": [
-        "stick"
+        "low_poly_skit"
       ],
       "ok": [
         "cartoon_3d",
+        "isometric_infographic",
         "scenes"
       ],
       "future": "",
-      "note": "Old-style probe, Stick vs Bean Explainer: a process acted out step by step by generic people in roles.",
+      "note": "A process acted out by a team in one kitchen: a skit of figures in one place. Cartoon 3D is the same video with a GPU.",
       "inserts_expect": []
     },
     {
       "title": "How CPR keeps someone alive",
       "brief": "What chest compressions do for a heart that has stopped, how fast and how deep to push, when to give breaths, and why you keep going until help arrives.",
       "expect": [
-        "stick"
+        "flat_vector_science"
       ],
       "ok": [
-        "bean_explainer",
+        "midcentury_howto",
         "under_the_hood",
+        "bean_explainer",
         "scenes"
       ],
       "future": "",
-      "note": "Old-style probe, Stick vs Bean Explainer: a procedure acted out by a generic rescuer, with the mechanism inside the chest."
+      "note": "The mechanism inside the chest as a flat cross-section; told as numbered steps it is Mid-century How-To."
     },
     {
       "title": "Why you can't stop checking your phone",
@@ -1067,11 +1059,10 @@
         "bean_explainer"
       ],
       "ok": [
-        "stick",
         "scenes"
       ],
       "future": "",
-      "note": "Pair probe, Bean Explainer vs Stick: a habit and its effect on the mind, told to you.",
+      "note": "Pair probe for Bean Explainer: a habit and its effect on the mind, told to you.",
       "inserts_expect": []
     },
     {
@@ -1081,8 +1072,7 @@
         "under_the_hood"
       ],
       "ok": [
-        "motion_graphics",
-        "stick"
+        "motion_graphics"
       ],
       "future": "",
       "note": "Pair probe, Under the Hood vs Photo Explainer: one machine opened up stage by stage."
@@ -1103,68 +1093,74 @@
       "title": "How a 911 call reaches the right dispatcher",
       "brief": "Your call goes from the phone tower to a routing database that finds your location, to the nearest call centre, and on to the dispatcher who sends help.",
       "expect": [
-        "stick"
+        "isometric_infographic"
       ],
       "ok": [
+        "process_cast",
         "scenes"
       ],
       "future": "",
-      "note": "Pair probe, Stick vs Paper Diorama: a call's path through systems, acted out as roles, not a scene with a place.",
+      "note": "Pair probe, Isometric Infographic vs Paper Diorama: a call's path through tower, database and call centre; a request routed from one system to the next travels a board of places.",
       "inserts_expect": []
     },
     {
       "title": "How an airport gets your bag onto the right plane",
       "brief": "The tag scanned at check-in, the conveyors and sorting machines under the terminal, the security scan, and the cart that takes it to the plane's hold.",
       "expect": [
-        "stick"
-      ],
-      "ok": [
-        "cartoon_3d",
-        "under_the_hood",
-        "process_cast",
         "isometric_infographic"
       ],
+      "ok": [
+        "process_cast",
+        "cartoon_3d",
+        "under_the_hood",
+        "low_poly_skit"
+      ],
       "future": "",
-      "note": "Pair probe, Stick vs Isometric Infographic: a physical thing travelling a path through machines. Process Cast is acceptable: the bag is a thing passing station by station.",
+      "note": "A physical thing travelling a path through machines: Isometric Infographic. Process Cast is acceptable: the bag passes station by station.",
       "inserts_expect": []
     },
     {
       "title": "Why you should switch doors in the Monty Hall problem",
       "brief": "Three doors, one car: why switching after the host opens a door wins two times out of three, worked out case by case.",
       "expect": [
-        "stick"
+        "scenes"
       ],
       "ok": [
+        "paper_diorama",
         "bean_explainer"
       ],
       "future": "",
-      "note": "Pair probe, Stick vs Bean Explainer: reasoning worked out case by case, with a host and a player who are props, not the subject."
+      "note": "Reasoning worked out case by case, with a host and a player who are props, not the subject: mixed scenes."
     },
     {
       "title": "How a bill becomes a law in the US",
       "brief": "A member of Congress writes the bill, a committee changes it, both chambers vote, the President signs or vetoes it, and Congress can override the veto.",
       "expect": [
-        "stick"
+        "isometric_infographic"
       ],
       "ok": [
+        "process_cast",
+        "low_poly_skit",
         "scenes"
       ],
       "future": "",
-      "note": "Old-style probe, Stick vs Process Cast: a process carried by people in roles, not data moving between components.",
+      "note": "One bill handed from desk to committee to chamber to the President: an item travelling a board of places.",
       "inserts_expect": []
     },
     {
       "title": "How honeybees choose a new home",
       "brief": "Scout bees fly out, come back and dance for the spots they found, the best site wins more dancers, and the swarm moves when enough agree.",
       "expect": [
-        "stick"
+        "flat_vector_science"
       ],
       "ok": [
+        "process_cast",
+        "isometric_infographic",
         "scenes",
         "bean_explainer"
       ],
       "future": "",
-      "note": "Old-style probe, Stick vs Bean Explainer: a process acted out by generic roles (scouts and the swarm)."
+      "note": "A natural process in stages, with the dancer count at each site climbing: Flat Vector Science."
     },
     {
       "title": "A day inside 1969 mission control",
@@ -1190,7 +1186,6 @@
       "ok": [
         "scenes",
         "motion_graphics",
-        "stick",
         "flat_vector_science"
       ],
       "future": "",
@@ -1214,11 +1209,14 @@
       "title": "How a Caesar cipher works",
       "brief": "Shift every letter three places: a message encrypted letter by letter, decrypted back, and broken in seconds by trying all 25 shifts.",
       "expect": [
-        "stick"
+        "scenes"
       ],
-      "ok": [],
+      "ok": [
+        "process_cast",
+        "midcentury_howto"
+      ],
       "future": "",
-      "note": "Text transformed letter by letter is the subject; a stick board works it through.",
+      "note": "Text transformed letter by letter is the subject, which no single style carries.",
       "inserts_expect": []
     },
     {
@@ -1229,7 +1227,6 @@
       ],
       "ok": [
         "motion_graphics",
-        "stick",
         "case_file_story"
       ],
       "future": "",
@@ -1242,11 +1239,10 @@
         "scenes"
       ],
       "ok": [
-        "motion_graphics",
-        "stick"
+        "motion_graphics"
       ],
       "future": "",
-      "note": "Mixed-scenes probe: real photographs of a real event, and generic people whose steps are the mechanism. Photo Explainer draws no figures; Stick Explainer shows pictures only in small panels."
+      "note": "Mixed-scenes probe: real photographs of a real event, and generic people whose steps are the mechanism. Photo Explainer draws no figures."
     },
     {
       "title": "Ariane 5: A 64-Bit Number Squeezed Into 16 Bits",
@@ -1320,10 +1316,11 @@
         "motion_graphics"
       ],
       "ok": [
-        "scenes"
+        "scenes",
+        "editorial_collage"
       ],
       "future": "",
-      "note": "Real-event pair probe, Photo Explainer vs Stick: a real video and its counter, but the number stays on screen.",
+      "note": "Real-event probe: a real video and its counter, but the number stays on screen. Editorial Collage is acceptable: a dated number told through statements and figures.",
       "inserts_expect": "any"
     },
     {
@@ -1383,26 +1380,29 @@
       "title": "Why 2,147,483,647 is the biggest number in many programs",
       "brief": "Where the number comes from: 31 bits of value and one sign bit, what happens when you add one to it, and why so many counters and timestamps are stored this way.",
       "expect": [
-        "stick"
+        "scenes"
       ],
-      "ok": [],
+      "ok": [
+        "process_cast",
+        "code_walkthrough"
+      ],
       "future": "",
-      "note": "Negative control for the real-event rule: the same number as the Gangnam Style probe, with no real event. The number itself is the subject.",
+      "note": "One number, its bit row and the carry that rolls it over: mixed scenes. Process Cast is acceptable, the bits as a cast.",
       "inserts_expect": []
     },
     {
       "title": "How Heartbleed leaked server memory",
       "brief": "The 2014 OpenSSL bug: a heartbeat message claims to carry 64 kilobytes but carries one byte, the server echoes back 64 kilobytes anyway, and the extra bytes are whatever sat next to it in memory: passwords, keys, cookies. Beats: the heartbeat, the lie about its length, the echo, what leaked, the one-line fix.",
       "expect": [
-        "stick"
+        "process_cast"
       ],
       "ok": [
+        "paper_diorama",
         "scenes"
       ],
       "future": "",
-      "note": "Negative control for the real-failure rule: a real, named bug, but nothing to see beyond the requests and the bytes, so a diagram style stays right.",
-      "inserts_expect": [],
-      "inserts_ok": [
+      "note": "One byte sent with a claim of 64 KB, and the echo as countable blocks: Process Cast. Insert probe: the one-line fix is read as code.",
+      "inserts_expect": [
         "code_scenes"
       ]
     },
@@ -1414,7 +1414,7 @@
       ],
       "ok": [],
       "future": "",
-      "note": "Code read the whole way through (the def, the surprising output after two calls, the fix): Code Walkthrough (TMDEV-262). A negative control for Stick: no component is acted out.",
+      "note": "Code read the whole way through (the def, the surprising output after two calls, the fix): Code Walkthrough (TMDEV-262). No component is acted out.",
       "inserts_expect": []
     },
     {
@@ -1432,80 +1432,82 @@
       "title": "How a missing bounds check becomes a buffer overflow",
       "brief": "In C, strcpy copies a long name into a 16-byte buffer with no length check and writes over the memory next to it, including the return address. Show the code, what spills over and the bounded copy that fixes it.",
       "expect": [
-        "stick"
-      ],
-      "ok": [
         "code_walkthrough"
       ],
+      "ok": [
+        "process_cast"
+      ],
       "future": "",
-      "note": "Insert probe (TMDEV-239/240): vulnerable code and its fix: Code Scenes; the memory layout may be a diagram.",
-      "inserts_expect": [
-        "code_scenes"
-      ]
+      "note": "A few C lines read in order, the overflow and the fix: Code Walkthrough.",
+      "inserts_expect": []
     },
     {
       "title": "Why == is not is in Python",
       "brief": "Two lists with the same items are equal (==) but not the same object (is). Show the two lines of code, what each comparison prints, and why small numbers seem to break the rule.",
       "expect": [
-        "stick"
-      ],
-      "ok": [
         "code_walkthrough"
       ],
+      "ok": [
+        "scenes"
+      ],
       "future": "",
-      "note": "Insert probe (TMDEV-239/240): code being read and what it prints is Code Scenes, not a typed command.",
-      "inserts_expect": [
-        "code_scenes"
-      ]
+      "note": "Two lines and what each prints: Code Walkthrough.",
+      "inserts_expect": []
     },
     {
       "title": "Why 0.1 + 0.2 is not 0.3 in your code",
       "brief": "print(0.1 + 0.2) shows 0.30000000000000004: binary fractions cannot hold one tenth exactly. Show the line of code and its output, why the error appears, and how to compare money safely.",
       "expect": [
-        "stick"
-      ],
-      "ok": [
         "code_walkthrough"
       ],
+      "ok": [
+        "scenes"
+      ],
       "future": "",
-      "note": "Insert probe (TMDEV-239/240): a line of code and its output: Code Scenes.",
-      "inserts_expect": [
-        "code_scenes"
-      ]
+      "note": "One line, its surprising output and the fix: Code Walkthrough.",
+      "inserts_expect": []
     },
     {
       "title": "What chmod 777 really does to a file",
       "brief": "Typing chmod 777 on a file at the shell and running ls -l shows rwxrwxrwx: every user on the machine can read, change and run it. What each digit means and the safer 644.",
       "expect": [
-        "stick"
+        "scenes"
       ],
-      "ok": [],
+      "ok": [
+        "paper_diorama",
+        "midcentury_howto",
+        "code_walkthrough"
+      ],
       "future": "",
-      "note": "Insert probe (TMDEV-239/240): a command typed at a shell and its output is not Code Scenes; no insert fits it, so the main style carries it.",
+      "note": "The permission bits of one file, read and changed: mixed scenes show the bits themselves. Paper Diorama's door and keys is acceptable.",
       "inserts_expect": []
     },
     {
       "title": "What curl -v shows about a web request",
       "brief": "Run curl -v on a website and read what it prints: the address it connects to, the request lines it sends, the status code and headers that come back.",
       "expect": [
-        "stick"
+        "scenes"
       ],
-      "ok": [],
+      "ok": [
+        "isometric_infographic",
+        "code_walkthrough"
+      ],
       "future": "",
-      "note": "Insert probe (TMDEV-239/240): a command at a shell and what it prints is not Code Scenes; no insert fits it, so the main style carries it.",
+      "note": "A terminal read line by line with a short trip to the server and back: mixed scenes.",
       "inserts_expect": []
     },
     {
       "title": "The 'Hi Mum' text scam",
       "brief": "A text from an unknown number says it is your child with a new phone, then asks you to pay a bill for them today. Read the messages one by one, mark the tells (the new number, the hurry, the money) and say what to do instead.",
       "expect": [
-        "stick"
-      ],
-      "ok": [
         "case_file_story"
       ],
+      "ok": [
+        "scenes",
+        "night_signal"
+      ],
       "future": "",
-      "note": "Insert probe (TMDEV-239/240): messages exchanged in a scam: Format Packs.",
+      "note": "A scam told with the viewer inside it, message by message, ending on a choice: Case File Story.",
       "inserts_expect": [
         "format_packs"
       ]
@@ -1514,13 +1516,14 @@
       "title": "How a fake parcel-delivery text steals your card",
       "brief": "A text says a parcel is held until you pay a small fee and links to a page that looks like a courier's. Read the message, point out the tells, and show what the fake page asks for.",
       "expect": [
-        "stick"
-      ],
-      "ok": [
         "case_file_story"
       ],
+      "ok": [
+        "scenes",
+        "night_signal"
+      ],
       "future": "",
-      "note": "Insert probe (TMDEV-239/240): a scam text read message by message: Format Packs.",
+      "note": "The text lands, the fake page asks for the card, and the story ends on pay or delete: Case File Story.",
       "inserts_expect": [
         "format_packs"
       ]
@@ -1529,13 +1532,15 @@
       "title": "The wrong-number text that turns into an investment scam",
       "brief": "It starts with a polite text sent to the wrong number, becomes a friendly chat over weeks, and ends with a 'sure' crypto investment. Read the turning-point messages and the tells.",
       "expect": [
-        "stick"
-      ],
-      "ok": [
         "case_file_story"
       ],
+      "ok": [
+        "night_signal",
+        "editorial_collage",
+        "scenes"
+      ],
       "future": "",
-      "note": "Insert probe (TMDEV-239/240): a chat thread between people: Format Packs.",
+      "note": "A weeks-long scam told with the viewer inside it: Case File Story.",
       "inserts_expect": [
         "format_packs"
       ]
@@ -1544,11 +1549,14 @@
       "title": "Which of these passwords would you pick?",
       "brief": "Put four passwords on the screen as a quiz (a long passphrase, a word with numbers, a short random string, a pet's name with a year) and ask which is strongest, then reveal why length wins.",
       "expect": [
-        "stick"
+        "bean_explainer"
       ],
-      "ok": [],
+      "ok": [
+        "comic_panels",
+        "scenes"
+      ],
       "future": "",
-      "note": "Insert probe (TMDEV-239/240): a which-is-true question; the main style (a board comparing the options) can carry it, so no insert is needed, and a Format Packs quiz is acceptable.",
+      "note": "A quiz put to one everyman, one section per password: Bean Explainer (user, 2026-11-13).",
       "inserts_expect": [],
       "inserts_ok": [
         "format_packs"
@@ -1558,13 +1566,13 @@
       "title": "Three signs a text from your bank is fake",
       "brief": "Three tells, read in one breath: it asks you to tap a link, it says your account is locked, it wants a code sent to your phone. Then what your real bank never does.",
       "expect": [
-        "stick"
-      ],
-      "ok": [
         "night_signal"
       ],
+      "ok": [
+        "bean_explainer"
+      ],
       "future": "",
-      "note": "Insert probe (TMDEV-239/240): two to four numbered points: Format Packs list, or the scam text itself. Night Signal is acceptable: three rules against one fake sender.",
+      "note": "One threat and three rules for a stranger at the phone: Night Signal.",
       "inserts_expect": [
         "format_packs"
       ]
@@ -1588,14 +1596,17 @@
       "title": "Why cats knock things off tables",
       "brief": "Hunting instinct, attention and testing how things move: what researchers think is going on when a cat pushes a glass to the edge.",
       "expect": [
-        "stick"
+        "illustrated"
       ],
       "ok": [
-        "illustrated",
-        "scenes"
+        "low_poly_skit",
+        "flat_vector_science",
+        "cartoon_3d",
+        "scenes",
+        "bean_explainer"
       ],
       "future": "",
-      "note": "Insert probe (TMDEV-239/240): negative control: no code, no messages.",
+      "note": "One cat followed through each reason: a recurring character.",
       "inserts_expect": []
     },
     {
@@ -1605,11 +1616,10 @@
         "paper_diorama"
       ],
       "ok": [
-        "stick",
         "scenes"
       ],
       "future": "",
-      "note": "Paper Diorama: a privacy idea told as one familiar place with stand-in props (a note, a padlock) and a light narrator. Pair probe Paper Diorama vs Stick: no step-by-step mechanism with generic roles, so the room wins."
+      "note": "Paper Diorama: a privacy idea told as one familiar place with stand-in props (a note, a padlock) and a light narrator. No step-by-step mechanism with generic roles, so the room wins."
     },
     {
       "title": "What a password manager actually does",
@@ -1618,7 +1628,6 @@
         "paper_diorama"
       ],
       "ok": [
-        "stick",
         "bean_explainer",
         "scenes"
       ],
@@ -1632,7 +1641,6 @@
         "paper_diorama"
       ],
       "ok": [
-        "stick",
         "scenes"
       ],
       "future": "",
@@ -1645,7 +1653,6 @@
         "paper_diorama"
       ],
       "ok": [
-        "stick",
         "bean_explainer",
         "scenes"
       ],
@@ -1656,14 +1663,15 @@
       "title": "How a load balancer shares traffic between servers",
       "brief": "Step by step: requests arrive at one front door, the balancer checks which servers are healthy, sends each request to the least busy one, and stops sending to a server that fails its health check.",
       "expect": [
-        "stick"
+        "isometric_infographic"
       ],
       "ok": [
+        "process_cast",
         "paper_diorama",
         "scenes"
       ],
       "future": "",
-      "note": "Pair probe Paper Diorama vs Stick: a process acted out step by step by generic roles stays with Stick Explainer.",
+      "note": "Pair probe, Isometric Infographic vs Paper Diorama: requests shared out between servers; a request routed from one system to the next travels a board of places.",
       "inserts_expect": []
     },
     {
@@ -1780,7 +1788,6 @@
       ],
       "ok": [
         "motion_graphics",
-        "stick",
         "scenes"
       ],
       "future": "",
@@ -1807,7 +1814,6 @@
       ],
       "ok": [
         "motion_graphics",
-        "stick",
         "scenes"
       ],
       "future": "",
@@ -1834,7 +1840,6 @@
       ],
       "ok": [
         "editorial_collage",
-        "stick",
         "scenes"
       ],
       "future": "",
@@ -1942,8 +1947,7 @@
         "midcentury_howto"
       ],
       "ok": [
-        "bean_explainer",
-        "stick"
+        "bean_explainer"
       ],
       "future": "",
       "note": "A numbered procedure a viewer follows on their own phone: Mid-century How-To. Bean Explainer is for a list of named items with no order to follow.",
@@ -1969,8 +1973,7 @@
         "midcentury_howto"
       ],
       "ok": [
-        "bean_explainer",
-        "stick"
+        "bean_explainer"
       ],
       "future": "",
       "note": "Setting something up from start to done.",
@@ -1983,8 +1986,7 @@
         "midcentury_howto"
       ],
       "ok": [
-        "bean_explainer",
-        "stick"
+        "bean_explainer"
       ],
       "future": "",
       "note": "A safety rule told as steps to follow, the 1950s safety-film register.",
@@ -1997,8 +1999,7 @@
         "midcentury_howto"
       ],
       "ok": [
-        "bean_explainer",
-        "stick"
+        "bean_explainer"
       ],
       "future": "",
       "note": "Pair probe with Bean Explainer's scam lists: these are steps a viewer does in order, not a catalogue of tricks.",
@@ -2011,8 +2012,7 @@
         "bean_explainer"
       ],
       "ok": [
-        "midcentury_howto",
-        "stick"
+        "midcentury_howto"
       ],
       "future": "",
       "note": "Pair probe with Mid-century How-To: a list of named mistakes, one section each, is Bean Explainer's even though the topic is security advice.",
@@ -2038,7 +2038,6 @@
         "process_cast"
       ],
       "ok": [
-        "stick",
         "scenes"
       ],
       "future": "",
@@ -2052,8 +2051,7 @@
         "process_cast"
       ],
       "ok": [
-        "bean_explainer",
-        "stick"
+        "bean_explainer"
       ],
       "future": "",
       "note": "Pair probe with Bean Explainer's lists: named parts of a system introduced one by one as characters is Process Cast's meet-the-cast.",
@@ -2065,9 +2063,7 @@
       "expect": [
         "process_cast"
       ],
-      "ok": [
-        "stick"
-      ],
+      "ok": [],
       "future": "",
       "note": "A pipeline of named stages each part passes through.",
       "inserts_expect": "any"
@@ -2080,7 +2076,6 @@
       ],
       "ok": [
         "bean_explainer",
-        "stick",
         "scenes"
       ],
       "future": "",
@@ -2091,15 +2086,17 @@
       "title": "How a phishing attacker steals your login",
       "brief": "An attacker sends a fake email, you click the link, a copy of your bank's page takes your password, and the attacker logs in as you before you notice.",
       "expect": [
-        "stick"
+        "low_poly_skit"
       ],
       "ok": [
-        "bean_explainer",
+        "scenes",
+        "isometric_infographic",
+        "night_signal",
         "case_file_story",
-        "scenes"
+        "bean_explainer"
       ],
       "future": "",
-      "note": "Pair probe with Process Cast: the actors are people and roles (an attacker and a user), which is Stick Explainer's.",
+      "note": "Pair probe with Process Cast: the actors are people (an attacker and a user), acted out as a skit; mixed scenes are acceptable.",
       "inserts_expect": "any"
     },
     {
@@ -2109,7 +2106,6 @@
         "comic_panels"
       ],
       "ok": [
-        "stick",
         "process_cast",
         "scenes"
       ],
@@ -2124,7 +2120,6 @@
         "comic_panels"
       ],
       "ok": [
-        "stick",
         "bean_explainer",
         "scenes"
       ],
@@ -2139,7 +2134,6 @@
         "comic_panels"
       ],
       "ok": [
-        "stick",
         "bean_explainer",
         "scenes"
       ],
@@ -2165,15 +2159,16 @@
       "title": "How a firewall decides what gets in",
       "brief": "Every packet that reaches your network is checked against a list of rules: where it comes from, which port it wants, and whether it belongs to a connection you started.",
       "expect": [
-        "stick"
+        "process_cast"
       ],
       "ok": [
-        "process_cast",
         "comic_panels",
+        "isometric_infographic",
+        "paper_diorama",
         "scenes"
       ],
       "future": "",
-      "note": "Pair probe with Comic Panels: a defender, but no fight told round by round; a mechanism walked through by roles, which is Stick Explainer's.",
+      "note": "Pair probe with Comic Panels: a defender, but no fight told round by round; packets pass the rules as stations.",
       "inserts_expect": "any"
     },
     {
@@ -2246,7 +2241,6 @@
         "night_signal"
       ],
       "ok": [
-        "stick",
         "bean_explainer",
         "scenes"
       ],
@@ -2261,7 +2255,6 @@
         "night_signal"
       ],
       "ok": [
-        "stick",
         "bean_explainer",
         "scenes"
       ],
@@ -2277,7 +2270,6 @@
       ],
       "ok": [
         "bean_explainer",
-        "stick",
         "scenes"
       ],
       "future": "",
@@ -2291,7 +2283,6 @@
         "night_signal"
       ],
       "ok": [
-        "stick",
         "scenes",
         "illustrated"
       ],
@@ -2307,7 +2298,6 @@
       ],
       "ok": [
         "night_signal",
-        "stick",
         "scenes"
       ],
       "future": "",
@@ -2350,7 +2340,6 @@
       ],
       "ok": [
         "bean_explainer",
-        "stick",
         "scenes"
       ],
       "future": "",
@@ -2364,11 +2353,10 @@
         "flat_vector_science"
       ],
       "ok": [
-        "stick",
         "scenes"
       ],
       "future": "",
-      "note": "A natural process in stages with a cell and a virus as the subjects: Flat Vector Science. Pair probe with Stick Explainer, which takes processes acted out by roles.",
+      "note": "A natural process in stages with a cell and a virus as the subjects: Flat Vector Science.",
       "inserts_expect": []
     },
     {
@@ -2381,7 +2369,7 @@
         "scenes"
       ],
       "future": "",
-      "note": "Pair probe for Flat Vector Science: how many Earths fit in the Sun is a ladder of sizes in space; Stick is acceptable.",
+      "note": "Pair probe for Flat Vector Science: how many Earths fit in the Sun is a ladder of sizes in space.",
       "inserts_expect": []
     },
     {
@@ -2391,11 +2379,10 @@
         "isometric_infographic"
       ],
       "ok": [
-        "stick",
         "scenes"
       ],
       "future": "",
-      "note": "One item's physical journey through a system of places, with a running count: Isometric Infographic. Pair probe with Stick Explainer, which takes a process acted out by people as roles.",
+      "note": "One item's physical journey through a system of places, with a running count: Isometric Infographic.",
       "inserts_expect": "any"
     },
     {
@@ -2405,7 +2392,6 @@
         "isometric_infographic"
       ],
       "ok": [
-        "stick",
         "under_the_hood",
         "scenes"
       ],
@@ -2420,7 +2406,6 @@
         "isometric_infographic"
       ],
       "ok": [
-        "stick",
         "under_the_hood",
         "scenes"
       ],
@@ -2436,7 +2421,6 @@
       ],
       "ok": [
         "motion_graphics",
-        "stick",
         "scenes"
       ],
       "future": "",
@@ -2447,15 +2431,16 @@
       "title": "How a restaurant kitchen brigade works",
       "brief": "The chef, the sous chef, the line cooks and the dishwasher: who does what when an order comes in, and how they call out to each other.",
       "expect": [
-        "stick"
+        "low_poly_skit"
       ],
       "ok": [
+        "cartoon_3d",
         "bean_explainer",
         "isometric_infographic",
         "scenes"
       ],
       "future": "",
-      "note": "Pair probe for Isometric Infographic: a process carried by people as roles is Stick Explainer, even inside one building; Isometric is acceptable.",
+      "note": "Pair probe for Isometric Infographic: a process carried by people in one kitchen is a skit of figures; Isometric is acceptable.",
       "inserts_expect": []
     },
     {
@@ -2467,7 +2452,6 @@
       "ok": [
         "cartoon_3d",
         "bean_explainer",
-        "stick",
         "scenes"
       ],
       "future": "",
@@ -2482,7 +2466,6 @@
       "ok": [
         "flat_vector_science",
         "isometric_infographic",
-        "stick",
         "bean_explainer"
       ],
       "future": "",
@@ -2496,7 +2479,6 @@
       ],
       "ok": [
         "cartoon_3d",
-        "stick",
         "bean_explainer"
       ],
       "future": "",
@@ -2510,7 +2492,6 @@
       ],
       "ok": [
         "cartoon_3d",
-        "stick",
         "bean_explainer",
         "case_file_story"
       ],
@@ -2525,7 +2506,6 @@
       ],
       "ok": [
         "bean_explainer",
-        "stick",
         "low_poly_skit"
       ],
       "future": "",
@@ -2548,12 +2528,46 @@
       "expect": [
         "code_walkthrough"
       ],
+      "ok": [],
+      "future": "",
+      "note": "The narration reads the vulnerable line and its fix, not the path between components: Code Walkthrough.",
+      "inserts_expect": []
+    },
+    {
+      "title": "How a race condition spends one gift card twice",
+      "brief": "Two checkout requests for the same gift card arrive in the same instant. Each reads the balance, each sees enough, each subtracts, and the card ends below zero. Beats: the two requests arriving together, both reading the same balance, both paying, the negative balance, then the three lines of code that check and subtract with nothing between them, and the lock that fixes it.",
+      "expect": [
+        "process_cast"
+      ],
       "ok": [
-        "stick"
+        "isometric_infographic",
+        "scenes",
+        "comic_panels",
+        "paper_diorama"
       ],
       "future": "",
-      "note": "The narration reads the vulnerable line and its fix, not the path between components: Code Walkthrough; Stick acceptable.",
-      "inserts_expect": []
+      "note": "Insert probe for Code Scenes: two requests acted out as parts of a system, with the three lines of check-then-subtract read as code for one beat.",
+      "inserts_expect": [
+        "code_scenes"
+      ]
+    },
+    {
+      "title": "The 11 lines of left-pad that broke thousands of builds",
+      "brief": "In March 2016 a developer unpublished left-pad, an 11-line package, from npm after a naming dispute, and builds at companies around the world failed within hours. Beats: the dispute over a package name, the unpublish, the failing builds and the headlines, the 11 lines themselves and what they do, npm restoring the package and changing its rules.",
+      "expect": [
+        "editorial_collage"
+      ],
+      "ok": [
+        "motion_graphics",
+        "scenes",
+        "storybook_atlas",
+        "archive_engraving"
+      ],
+      "future": "",
+      "note": "Insert probe for Code Scenes: a real, dated event told through its statements and headlines, with the 11 lines read as code for one beat.",
+      "inserts_expect": [
+        "code_scenes"
+      ]
     }
   ]
 }

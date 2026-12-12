@@ -23,10 +23,10 @@ interface Props {
    *
    * "dark" is the original palette and stays the default, so every existing
    * scene-config entry renders exactly as before. "light" is black line art on
-   * the white ground the Stick Explainer register paints — needed because
-   * forcing that register does NOT ban diagrams, and a diagram that paints its
-   * own near-black slab on a white canvas is the mixed-canvas failure the
-   * register exists to prevent.
+   * the white ground of a light-canvas video — needed because
+   * a light canvas does NOT ban diagrams, and a diagram that paints its
+   * own near-black slab on a white canvas is the mixed-canvas failure one
+   * canvas per video exists to prevent.
    */
   theme?: "dark" | "light";
 }

@@ -163,8 +163,8 @@ def test_the_worked_example_shows_every_hero_kind_but_the_stack_and_every_headli
 
 
 def test_the_scene_is_this_styles_alone():
-    assert "used only when" in ec.check_scene_use("stick", EXAMPLE["scenes"])
-    assert ec.check_scene_use("stick", [{"src": "Other"}]) == ""
+    assert "used only when" in ec.check_scene_use("motion_graphics", EXAMPLE["scenes"])
+    assert ec.check_scene_use("motion_graphics", [{"src": "Other"}]) == ""
     two = EXAMPLE["scenes"] + [{"type": "generated", "src": "x"}]
     assert "one scene" in ec.check_scene_use("editorial_collage", two)
 
@@ -409,7 +409,7 @@ def test_a_broken_config_writes_nothing(make_video, tmp_path):
 
 
 def test_the_scene_on_another_style_is_refused(make_video):
-    vid = make_video(style="stick")
+    vid = make_video(style="illustrated")
     assert "used only when" in server.write_scene_config(vid, copy.deepcopy(EXAMPLE))["error"]
 
 

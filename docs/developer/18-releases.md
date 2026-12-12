@@ -624,6 +624,7 @@ for a moment against the new schema. Use it only for an upgrade whose migrations
 | The schema is below `RENDER_GATEWAY_MIGRATION` | An old renderer would keep claiming from the database beside the render gateway |
 | The schema is below `INSERTS_MIGRATION` | The migration sends videos not yet voiced in System Flow or Terminal Doc back to Auto, and an old MCP server could let an agent pick those insert styles for them again |
 | The schema is below `RETIRED_STYLES_MIGRATION` | The migration removes System Flow, Terminal Doc and Whiteboard, and an old MCP server could let an agent pick them again, or an old renderer could draw their scenes blank |
+| The schema is below `STICK_REMOVAL_MIGRATION` | The migration removes Stick Explainer, and an old MCP server or API could let it be chosen again for a video the new code has no pack for |
 
 `_worker_split_pending` decides from the command the running renderer was created with. A
 leftover `tubematic-worker` container says nothing about which code the renderer runs. A renderer

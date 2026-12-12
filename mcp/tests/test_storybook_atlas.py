@@ -321,10 +321,10 @@ def test_a_person_walking_past_the_guide_is_fine():
 
 
 def test_the_scene_use_rule():
-    assert sa.check_scene_use("stick", EXAMPLE["scenes"]).startswith("The StorybookAtlas scene draws")
+    assert sa.check_scene_use("motion_graphics", EXAMPLE["scenes"]).startswith("The StorybookAtlas scene draws")
     assert sa.check_scene_use("storybook_atlas", EXAMPLE["scenes"]) == ""
     assert "exactly one scene" in sa.check_scene_use("storybook_atlas", EXAMPLE["scenes"] * 2)
-    assert sa.check_scene_use("stick", [{"type": "generated", "src": "Other"}]) == ""
+    assert sa.check_scene_use("motion_graphics", [{"type": "generated", "src": "Other"}]) == ""
 
 
 def test_chapter_windows_cut_at_each_event_and_skip_the_transitions():
@@ -500,7 +500,7 @@ def test_a_broken_config_is_refused_before_anything_is_written(make_video):
 
 
 def test_another_style_cannot_use_the_storybook_scene(make_video):
-    vid = make_video("vid_sa4", style="stick")
+    vid = make_video("vid_sa4", style="illustrated")
     assert "visual_style is storybook_atlas" in server.write_scene_config(vid, _for(vid))["error"]
 
 
@@ -509,7 +509,7 @@ def test_the_label_caption_background_is_accepted_on_any_style(make_video):
     cfg = _for(vid)
     cfg["subtitles"] = {"background": "label"}
     assert "error" not in server.write_scene_config(vid, cfg)
-    other = make_video("vid_sa5s", style="motion_graphics")
+    other = make_video("vid_sa5s", style="illustrated")
     plain = {"totalFrames": EXAMPLE["totalFrames"], "fps": 30, "subtitles": {"background": "label"},
              "scenes": [{"type": "generated", "source": "installed", "src": "KenBurnsImage", "startFrame": 0,
                          "durationInFrames": EXAMPLE["totalFrames"], "props": {}}]}
@@ -528,7 +528,7 @@ def test_validate_job_rechecks_a_redrawn_prop(make_video, tmp_path):
 
 
 def test_render_storybook_props_refuses_what_it_cannot_preview(make_video):
-    assert "for Storybook Atlas videos" in server.render_storybook_props(make_video("vid_rp1", style="stick"))["error"]
+    assert "for Storybook Atlas videos" in server.render_storybook_props(make_video("vid_rp1", style="illustrated"))["error"]
     vid = make_video("vid_rp2")
     assert "no Storybook Atlas scene-config yet" in server.render_storybook_props(vid)["error"]
     cfg = _for(vid)

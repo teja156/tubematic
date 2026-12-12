@@ -169,8 +169,8 @@ def test_a_value_of_the_wrong_type_is_a_sentence_not_a_crash():
 
 
 def test_scene_use_rules():
-    assert "used only when the video's visual_style is midcentury_howto" in mc.check_scene_use("stick", EXAMPLE["scenes"])
-    assert mc.check_scene_use("stick", []) == ""
+    assert "used only when the video's visual_style is midcentury_howto" in mc.check_scene_use("motion_graphics", EXAMPLE["scenes"])
+    assert mc.check_scene_use("motion_graphics", []) == ""
     two = EXAMPLE["scenes"] + [{"type": "generated", "source": "generated", "src": "vid/x", "startFrame": 0, "durationInFrames": 10}]
     assert "exactly one scene" in mc.check_scene_use("midcentury_howto", two)
 
@@ -260,7 +260,7 @@ def test_a_broken_config_is_refused_by_name(make_video):
 
 
 def test_another_style_may_not_use_the_scene(make_video):
-    vid = make_video("vid_mc2", style="stick")
+    vid = make_video("vid_mc2", style="illustrated")
     assert "used only when the video's visual_style is midcentury_howto" in server.write_scene_config(vid, copy.deepcopy(EXAMPLE))["error"]
 
 
@@ -279,7 +279,7 @@ def test_write_scene_config_and_validate_job_read_the_prop_files(make_video, tmp
 
 
 def test_render_style_props_refuses_what_it_cannot_preview(make_video):
-    assert "is for Mid-century How-To" in server.render_style_props(make_video("vid_rp1", style="stick"))["error"]
+    assert "is for Mid-century How-To" in server.render_style_props(make_video("vid_rp1", style="illustrated"))["error"]
     vid = make_video("vid_rp2")
     assert "no Mid-century How-To scene-config yet" in server.render_style_props(vid)["error"]
     assert "error" not in server.write_scene_config(vid, copy.deepcopy(EXAMPLE))

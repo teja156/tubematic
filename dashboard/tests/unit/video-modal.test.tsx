@@ -1911,13 +1911,13 @@ describe("VideoModal — Inserts (TMDEV-224)", () => {
     expect(select.disabled).toBe(true);
     expect(select.value).toBe("none");
     expect(select.title).toBe("Cartoon 3D takes no inserts.");
-    pickStyle("video-modal-style-select", "stick");
+    pickStyle("video-modal-style-select", "motion_graphics");
     expect(select.disabled).toBe(false);
     expect(select.value).toBe("auto");
   });
 
   it("shows the agent's decision and its reason after the topic", async () => {
-    const video = { ...makeVideo("VOICE_READY"), visual_style: "stick",
+    const video = { ...makeVideo("VOICE_READY"), visual_style: "motion_graphics",
                     insert_styles: '["code_scenes"]', insert_reason: "The request path is a diagram.",
                     insert_summary: { count: 2, seconds: 13, styles: ["code_scenes"] } };
     mockFetchFor(video);

@@ -65,7 +65,6 @@ scenes inside another style's video and are never a video's style
 |---|---|---|---|---|
 | `auto` (the default) | The agent chooses | Yes | Yes | Yes |
 | `motion_graphics` | `dark` | No | No | No |
-| `stick` | `light` | Yes | Yes | No |
 | `illustrated` | The agent chooses | Yes | No | Yes |
 | `bean_explainer` | `light`, painted over by its own colour field | Its own cast | No | No |
 | `storybook_atlas` | `light`, painted over by its own paper | Its own cast | No | No |
@@ -195,7 +194,7 @@ choosing a style and the agent routing a video can tell styles apart.
 
 | Kind | How a video of it is authored | Read from |
 |---|---|---|
-| `free` | Every scene is written for the video, with the `tubematic-scene-config` skill | `authoring_skill` is `tubematic-scene-config` (Photo Explainer, Stick Explainer, Illustrated, and Auto's mixed scenes) |
+| `free` | Every scene is written for the video, with the `tubematic-scene-config` skill | `authoring_skill` is `tubematic-scene-config` (Photo Explainer, Illustrated, and Auto's mixed scenes) |
 | `template` | One built-in scene filled with the video's content, with the style's own skill. A few [custom scenes](#custom-scenes) may sit inside it | Any other pack on the `dom` renderer, and an installed external style |
 | `world` | A 3D world built for the video | `renderer` is `cartoon_3d` (Cartoon 3D, Low-Poly Skit) |
 
@@ -314,7 +313,7 @@ video back to `TOPIC_APPROVED` for a new script. A video moved back to `TOPIC_PR
 chooses at `VOICE_READY`. It is a candidate like a pack, with a `routing` block
 (`visual_styles.py::SCENES_ROUTING`), `kind` `free` and `scope` `broad`. It is the best answer when
 full-frame pictures of real things carry some beats and roles acted out by figures carry others
-(Photo Explainer draws no figures, Stick Explainer shows pictures only in panels), and when no style
+(Photo Explainer draws no figures), and when no style
 makes a strong video of the topic. Its renderer is always `dom`, recorded in
 `videos.resolved_renderer`. The
 agent chooses the canvas once, `update_video(resolved_visual_style="dark" | "light")`: `dark` when
@@ -347,8 +346,8 @@ through `ImageFX` or `KenBurnsImage`, which fill the frame.
   prompt. Every later pose passes `reference=` naming that sheet, because chaining pose to pose
   compounds drift.
 - The agent opens every asset with `read_image` and checks that it is still the same character.
-- Generated characters and `StickFigure` line art are not mixed in one video. The tool enforces this
-  under `stick`, and the skill under `auto`.
+- Generated characters and `StickFigure` line art are not mixed in one video. The scene-config skill
+  holds this rule under `auto`.
 
 Under a forced `illustrated` the agent does not check for a key and does not fall back to line art.
 If `generate_character` refuses, the agent comments on the video and ends the session.
@@ -909,7 +908,7 @@ The skill forbids reducing a named character, creature or real place to an icon,
 marker. A battle, a siege or an ambush has stages and also has subjects the viewer came to see, so it
 is PHOTO, or HYBRID where the beat turns on where or in what order.
 
-STICK is available under `stick` and `auto`, for generic roles only. When the subject has a name, the
+STICK is available under `auto`, for generic roles only. When the subject has a name, the
 beat is PHOTO. Under `motion_graphics` a role beat is a DIAGRAM, or a PHOTO if the beat needs a
 person shown. Under `illustrated` a role is a generated character.
 
@@ -2169,8 +2168,8 @@ is blank paper, because drawing a pencil sketch of every panel to come cost more
 Its `routing` gives Auto a fight or a showdown told round by round (a defender against an invader, an
 arms race, a rivalry), and a short punchy story of an invented hero and villain carried by dialogue
 and sound effects. A process with no fight in it, its parts passing work along, stays with Process
-Cast. A process or an attack walked through by people or roles stays with Stick Explainer, a scam or a
-money dilemma with Case File Story, a calm story about an invented hero with Illustrated and a list of
+Cast. A scam or a
+money dilemma stays with Case File Story, a calm story about an invented hero with Illustrated and a list of
 named items with Bean Explainer. The `incident-file` and `normal-world-exploit` formulas list the
 style.
 
@@ -2286,8 +2285,7 @@ at the first station, and everything happens at the station it shows. Slots are 
 overlap (`process_cast.py::crowding`), so a wide `units` body needs the slot beside it free.
 
 Its `routing` gives Auto processes whose actors are things: units that add up, cells and organs, the
-parts of a system met one by one, a pipeline of named stages. A process acted out by people or
-roles, and a request walked through a system's parts as roles, stay with Stick Explainer. The
+parts of a system met one by one, a pipeline of named stages, a message handed from part to part. The
 `follow-the-flow` and `escalating-ladder` formulas list the style.
 
 The library holds 22 props (`contract.ts::PROPS`, each with its box and text limit) and 7 kinds of

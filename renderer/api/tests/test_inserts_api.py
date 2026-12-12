@@ -123,7 +123,7 @@ def test_a_switch_to_the_runner_up_decides_the_inserts_again(client, db_path):
     con.execute(
         "INSERT INTO videos (id, topic, status, visual_style, style_pick, style_runner_up, style_reason, "
         "insert_styles, insert_reason, created_at, updated_at) VALUES ('v1', 't', 'SCRIPT_READY', "
-        "'bean_explainer', 'bean_explainer', 'stick', 'why', '[\"code_scenes\"]', 'a bug', "
+        "'bean_explainer', 'bean_explainer', 'motion_graphics', 'why', '[\"code_scenes\"]', 'a bug', "
         "'2026-01-01T00:00:00Z', '2026-01-01T00:00:00Z')")
     con.commit()
     con.close()
@@ -136,7 +136,7 @@ def test_a_switch_to_the_runner_up_decides_the_inserts_again(client, db_path):
 
 def test_the_review_prompt_names_each_insert_and_its_look():
     cfg = {"fps": 30, "inserts": [{"style": "code_scenes", "startFrame": 600, "durationInFrames": 240},
-                                  {"style": "stick", "startFrame": 900, "durationInFrames": 60}]}
+                                  {"style": "bean_explainer", "startFrame": 900, "durationInFrames": 60}]}
     block = render_results._insert_review_block(cfg)
     assert "INSERT SCENES" in block and "From 0:20.0 to 0:28.0:" in block
     assert "Code Scenes insert" in block

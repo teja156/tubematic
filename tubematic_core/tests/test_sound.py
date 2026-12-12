@@ -151,9 +151,9 @@ def test_a_malformed_sound_block_is_refused_with_a_reason(block, needle):
 
 
 def test_a_pack_with_a_bad_sound_block_is_refused_by_the_shared_pack_checker():
-    pack = dict(tvs.pack("stick"), sound={"palette": {"pop_in": {"id": "nope/nope"}}})
+    pack = dict(tvs.pack("motion_graphics"), sound={"palette": {"pop_in": {"id": "nope/nope"}}})
     with pytest.raises(tvs.PackError, match="not a bank sound"):
-        tvs._check_pack(pathlib.Path("stick.json"), pack)
+        tvs._check_pack(pathlib.Path("motion_graphics.json"), pack)
 
 
 def _config(scenes, inserts=(), transition="wipe", total=600):

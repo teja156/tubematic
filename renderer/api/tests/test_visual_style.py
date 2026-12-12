@@ -87,7 +87,7 @@ def test_the_mcp_server_imports_the_same_style_rules():
 
 def test_the_resolved_column_holds_a_canvas():
     """The resolved column holds a CANVAS, not a register name. If this ever
-    drifts back to ("motion_graphics", "stick") the value stops describing what
+    drifts back to ("motion_graphics", "illustrated") the value stops describing what
     it stores, and auto-on-dark-with-figures becomes unrepresentable."""
     assert pipeline.RESOLVED_VISUAL_STYLES == ("dark", "light")
     assert "cartoon_3d" in pipeline.VISUAL_STYLES and pipeline.CANVAS_BY_STYLE["cartoon_3d"] == "dark"
@@ -100,8 +100,7 @@ def test_line_art_is_narrower_than_figures():
     forbids."""
     assert pipeline.figures_allowed("illustrated") is True
     assert pipeline.line_art_allowed("illustrated") is False
-    # Where line art IS the register, or where anything is permitted.
-    assert pipeline.line_art_allowed("stick") is True
+    # Where anything is permitted.
     assert pipeline.line_art_allowed("auto") is True
     # No figures at all, so no line art either.
     assert pipeline.line_art_allowed("motion_graphics") is False
@@ -127,9 +126,9 @@ def _video(client, status="TOPIC_PROPOSED", **extra):
 
 def test_visual_style_is_settable_at_the_topic_checkpoint(client):
     vid = _video(client)
-    resp = client.patch(f"/videos/{vid}", json={"visual_style": "stick"})
+    resp = client.patch(f"/videos/{vid}", json={"visual_style": "bean_explainer"})
     assert resp.status_code == 200
-    assert json.loads(client.get(f"/videos/{vid}").data)["visual_style"] == "stick"
+    assert json.loads(client.get(f"/videos/{vid}").data)["visual_style"] == "bean_explainer"
 
 
 def test_the_approving_patch_carries_the_choice(client):
@@ -138,18 +137,18 @@ def test_the_approving_patch_carries_the_choice(client):
     a human gets to choose."""
     vid = _video(client)
     resp = client.patch(f"/videos/{vid}", json={
-        "visual_style": "stick", "status": "TOPIC_APPROVED",
+        "visual_style": "bean_explainer", "status": "TOPIC_APPROVED",
         "onlyIfCurrentStatus": "TOPIC_PROPOSED",
     })
     assert resp.status_code == 200
     body = json.loads(client.get(f"/videos/{vid}").data)
-    assert body["visual_style"] == "stick"
+    assert body["visual_style"] == "bean_explainer"
     assert body["status"] == "TOPIC_APPROVED"
 
 
 def test_visual_style_is_frozen_after_the_topic_checkpoint(client):
     vid = _video(client, status="SCRIPT_READY")
-    resp = client.patch(f"/videos/{vid}", json={"visual_style": "stick"})
+    resp = client.patch(f"/videos/{vid}", json={"visual_style": "bean_explainer"})
     assert resp.status_code == 409
     assert "TOPIC_PROPOSED" in json.loads(resp.data)["error"]
 
@@ -166,7 +165,7 @@ def test_resolved_visual_style_is_not_writable_over_http(client):
     has no business overwriting that. Unlisted keys are silently dropped, so
     this asserts the value, not the status code."""
     vid = _video(client)
-    client.patch(f"/videos/{vid}", json={"resolved_visual_style": "stick"})
+    client.patch(f"/videos/{vid}", json={"resolved_visual_style": "light"})
     assert json.loads(client.get(f"/videos/{vid}").data)["resolved_visual_style"] == ""
 
 
@@ -179,9 +178,9 @@ def test_a_new_video_starts_on_auto(client):
 
 def test_a_project_stores_a_default_style(client):
     resp = client.post("/projects", json={
-        "id": "dom1", "name": "Domain", "default_visual_style": "stick"})
+        "id": "dom1", "name": "Domain", "default_visual_style": "bean_explainer"})
     assert resp.status_code == 201
-    assert json.loads(resp.data)["default_visual_style"] == "stick"
+    assert json.loads(resp.data)["default_visual_style"] == "bean_explainer"
 
 
 def test_an_unknown_project_default_is_rejected(client):
@@ -192,21 +191,21 @@ def test_an_unknown_project_default_is_rejected(client):
 
 def test_a_curriculum_video_inherits_the_domain_default(client):
     client.post("/projects", json={
-        "id": "dom3", "name": "Domain", "default_visual_style": "stick"})
+        "id": "dom3", "name": "Domain", "default_visual_style": "bean_explainer"})
     vid = _video(client, project_id="dom3", strategy="curriculum")
-    assert json.loads(client.get(f"/videos/{vid}").data)["visual_style"] == "stick"
+    assert json.loads(client.get(f"/videos/{vid}").data)["visual_style"] == "bean_explainer"
 
 
 def test_a_mining_video_in_the_same_domain_does_not_inherit(client):
     client.post("/projects", json={
-        "id": "dom4", "name": "Domain", "default_visual_style": "stick"})
+        "id": "dom4", "name": "Domain", "default_visual_style": "bean_explainer"})
     vid = _video(client, project_id="dom4", strategy="mining")
     assert json.loads(client.get(f"/videos/{vid}").data)["visual_style"] == "auto"
 
 
 def test_an_explicit_style_beats_the_domain_default(client):
     client.post("/projects", json={
-        "id": "dom5", "name": "Domain", "default_visual_style": "stick"})
+        "id": "dom5", "name": "Domain", "default_visual_style": "bean_explainer"})
     vid = _video(client, project_id="dom5", strategy="curriculum",
                  visual_style="motion_graphics")
     assert json.loads(client.get(f"/videos/{vid}").data)["visual_style"] == "motion_graphics"
@@ -261,7 +260,7 @@ def test_illustrated_is_refused_as_a_project_default_without_a_key(client):
 
 def test_the_other_styles_need_no_key(client):
     vid = _video(client)
-    for style in ("auto", "motion_graphics", "stick"):
+    for style in ("auto", "motion_graphics", "bean_explainer"):
         assert client.patch(f"/videos/{vid}", json={"visual_style": style}).status_code == 200
 
 
@@ -360,7 +359,7 @@ def test_an_unresolved_canvas_states_no_contract():
     still on auto that never settled has no canvas to declare."""
     assert ai_review._register_block("") == ""
     assert ai_review._register_block("", figures=True) == ""
-    assert ai_review._register_block("stick") == ""
+    assert ai_review._register_block("bean_explainer") == ""
     assert ai_review._register_block(None) == ""
 
 
@@ -393,13 +392,13 @@ def test_the_gpu_gate():
               '{"configured": true, "ok": true}', '[]']
     assert [pipeline.gpu_probe_status(r) for r in probes] == [
         "unknown", "unknown", "unknown", "not_configured", "not_usable", "working", "unknown"]
-    for style in ("auto", "stick", "illustrated", "code_scenes", "bean_explainer", ""):
+    for style in ("auto", "bean_explainer", "illustrated", "code_scenes", "bean_explainer", ""):
         for status in ("unknown", "not_configured", "not_usable", "working"):
             assert pipeline.cartoon_3d_gpu_error(style, status) == "", (style, status)
     assert pipeline.cartoon_3d_gpu_error("cartoon_3d", "working") == ""
     assert pipeline.cartoon_3d_gpu_error("cartoon_3d", "unknown") == pipeline.CARTOON3D_GPU_UNKNOWN
     assert pipeline.cartoon_3d_gpu_error("cartoon_3d", "not_usable") == pipeline.CARTOON3D_NEEDS_GPU
-    assert pipeline.cartoon_3d_gpu_error("stick", "unknown") == ""
+    assert pipeline.cartoon_3d_gpu_error("bean_explainer", "unknown") == ""
 
 
 # ── GET /visual-styles (style packs, TMDEV-196) ──────────────────────────────
@@ -433,7 +432,7 @@ def test_an_insert_style_is_refused_as_a_videos_style(client):
         assert r.status_code == 400 and "insert style" in r.get_json()["error"]
     assert client.get(f"/videos/{vid}").get_json()["visual_style"] != "code_scenes"
     by_id = {r["id"]: r for r in client.get("/visual-styles").get_json()["styles"]}
-    assert by_id["code_scenes"]["role"] == "insert" and by_id["stick"]["role"] == "main"
+    assert by_id["code_scenes"]["role"] == "insert" and by_id["bean_explainer"]["role"] == "main"
 
 
 def test_bean_explainer_needs_nothing_to_be_chosen(client):

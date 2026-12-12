@@ -23,7 +23,6 @@ from tubematic_core import visual_styles as tvs  # noqa: E402
 BEFORE_PACKS = {
     "auto": (True, True, True, None, False, False),
     "motion_graphics": (False, False, False, "dark", False, False),
-    "stick": (True, True, False, "light", False, False),
     "illustrated": (True, False, True, None, True, False),
     "cartoon_3d": (True, False, False, "dark", False, True),
     "": (True, False, False, None, False, False),
@@ -44,13 +43,13 @@ def test_the_existing_styles_answer_as_they_did_before_packs(style):
 
 def test_surrounding_whitespace_is_ignored():
     assert tvs.figures_allowed("  motion_graphics ") is False
-    assert tvs.line_art_allowed(" stick ") is True
+    assert tvs.line_art_allowed(" auto ") is True
 
 
 def test_the_list_starts_with_auto_and_holds_every_pack():
     assert tvs.VISUAL_STYLES[0] == "auto"
     assert set(tvs.VISUAL_STYLES[1:]) == {p.stem for p in tvs.PACKS_DIR.glob("*.json")}
-    assert {"motion_graphics", "stick", "illustrated", "cartoon_3d",
+    assert {"motion_graphics", "illustrated", "cartoon_3d",
             "bean_explainer", "storybook_atlas",
             "under_the_hood", "case_file_story"} <= set(tvs.VISUAL_STYLES)
     # the retired styles are no longer packs, so they are not styles
@@ -58,7 +57,7 @@ def test_the_list_starts_with_auto_and_holds_every_pack():
 
 
 def test_effective_canvas():
-    assert tvs.effective_canvas("stick", "dark") == "light"  # a forced canvas wins
+    assert tvs.effective_canvas("bean_explainer", "dark") == "light"  # a forced canvas wins
     assert tvs.effective_canvas("auto", "") == ""
     assert tvs.effective_canvas("auto", " light ") == "light"
     assert tvs.effective_canvas("illustrated", "dark") == "dark"  # illustrated leaves it to the agent
@@ -67,13 +66,13 @@ def test_effective_canvas():
 
 def test_the_refusals_come_from_the_packs():
     assert tvs.openai_key_error("illustrated") == tvs.ILLUSTRATED_NEEDS_OPENAI_KEY
-    assert tvs.openai_key_error("stick") == ""
+    assert tvs.openai_key_error("bean_explainer") == ""
     assert "onboard.py --step gpu" in tvs.CARTOON3D_NEEDS_GPU
     assert "Test GPU" in tvs.CARTOON3D_GPU_UNKNOWN
     assert tvs.cartoon_3d_gpu_error("cartoon_3d", "unknown") == tvs.CARTOON3D_GPU_UNKNOWN
     assert tvs.cartoon_3d_gpu_error("cartoon_3d", "not_usable") == tvs.CARTOON3D_NEEDS_GPU
     assert tvs.cartoon_3d_gpu_error("cartoon_3d", "working") == ""
-    assert tvs.cartoon_3d_gpu_error("stick", "unknown") == ""
+    assert tvs.cartoon_3d_gpu_error("bean_explainer", "unknown") == ""
 
 
 
@@ -132,7 +131,7 @@ def test_under_the_hood():
                                          "code_walkthrough"}
     rows = {r["id"]: r for r in tvs.public_list(openai_key_set=True, gpu_status="working")}
     assert rows["under_the_hood"]["mascot"] is False and rows["cartoon_3d"]["mascot"] is False
-    assert rows["auto"]["mascot"] is True and rows["stick"]["mascot"] is True
+    assert rows["auto"]["mascot"] is True and rows["bean_explainer"]["mascot"] is True
 
 
 def test_paper_diorama():
@@ -298,7 +297,7 @@ def test_code_walkthrough():
     # it hosts Format Packs but not Code Scenes: its cards already look the same
     assert p["inserts"] == {"host": True, "transition": "dip", "exclude": ["code_scenes"]}
     assert tvs.hosted_insert_styles("code_walkthrough") == ("format_packs",)
-    assert tvs.hosted_insert_styles("stick") == tvs.INSERT_STYLES
+    assert tvs.hosted_insert_styles("bean_explainer") == tvs.INSERT_STYLES
     assert tvs.hosted_insert_styles("auto") == tvs.INSERT_STYLES
     # it draws the card the Code Scenes insert draws, with its captions
     assert p["captions"] == tvs.pack("code_scenes")["captions"]
@@ -312,7 +311,7 @@ def test_the_insert_candidates_leave_out_what_the_main_style_excludes():
     every = [r["id"] for r in tvs.insert_candidates(True, "working")]
     assert every == list(tvs.INSERT_PACKS)
     assert [r["id"] for r in tvs.insert_candidates(True, "working", "auto")] == every
-    assert [r["id"] for r in tvs.insert_candidates(True, "working", "stick")] == every
+    assert [r["id"] for r in tvs.insert_candidates(True, "working", "bean_explainer")] == every
     assert [r["id"] for r in tvs.insert_candidates(True, "working", "code_walkthrough")] == ["format_packs"]
 
 
@@ -381,13 +380,13 @@ def test_case_file_story():
 
 
 def test_a_pack_that_takes_no_mascot_must_say_why():
-    data = json.loads((tvs.PACKS_DIR / "stick.json").read_text())
+    data = json.loads((tvs.PACKS_DIR / "motion_graphics.json").read_text())
     data["mascot"] = False
     with pytest.raises(tvs.PackError, match="messages.mascot"):
-        tvs._check_pack(pathlib.Path("stick.json"), data)
+        tvs._check_pack(pathlib.Path("motion_graphics.json"), data)
     data["mascot"] = "no"
     with pytest.raises(tvs.PackError, match="mascot, when present"):
-        tvs._check_pack(pathlib.Path("stick.json"), data)
+        tvs._check_pack(pathlib.Path("motion_graphics.json"), data)
 
 
 def test_the_public_list_says_why_a_style_is_unavailable():
@@ -396,7 +395,7 @@ def test_the_public_list_says_why_a_style_is_unavailable():
     assert rows["illustrated"]["unavailable_reason"] == "needs an OpenAI key"
     assert rows["under_the_hood"]["unavailable_reason"] == "needs an OpenAI key"
     assert rows["cartoon_3d"]["unavailable_reason"] == "GPU not tested yet"
-    assert rows["stick"]["available"] and rows["code_scenes"]["available"]
+    assert rows["bean_explainer"]["available"] and rows["code_scenes"]["available"]
     rows = {r["id"]: r for r in tvs.public_list(openai_key_set=True, gpu_status="not_usable")}
     assert rows["illustrated"]["available"]
     assert rows["cartoon_3d"]["unavailable_reason"] == "needs a working GPU"
@@ -408,7 +407,7 @@ def test_the_agent_view_names_the_authoring_skill():
     assert tvs.agent_view("code_scenes")["authoring_skill"] == "tubematic-code-scenes"
     assert tvs.agent_view("bean_explainer")["authoring_skill"] == "tubematic-bean-explainer"
     assert tvs.agent_view("cartoon_3d")["authoring_skill"] == "tubematic-cartoon3d"
-    assert tvs.agent_view("stick")["authoring_skill"] == "tubematic-scene-config"
+    assert tvs.agent_view("motion_graphics")["authoring_skill"] == "tubematic-scene-config"
     assert tvs.agent_view("auto")["authoring_skill"] == "tubematic-scene-config"
     assert tvs.agent_view("")["id"] == "auto"
 
@@ -416,7 +415,7 @@ def test_the_agent_view_names_the_authoring_skill():
 # ── the schema check ─────────────────────────────────────────────────────────
 
 def _valid(**over):
-    data = json.loads((tvs.PACKS_DIR / "stick.json").read_text())
+    data = json.loads((tvs.PACKS_DIR / "motion_graphics.json").read_text())
     data.update(over)
     return data
 
@@ -440,13 +439,13 @@ def _valid(**over):
     ({"dimension": "2.5d"}, "dimension"),
     ({"dimension": None}, "dimension"),
     ({"preview": ""}, "preview"),
-    ({"preview": "../stick"}, "preview"),
-    ({"preview": "Stick.mp4"}, "preview"),
+    ({"preview": "../motion_graphics"}, "preview"),
+    ({"preview": "Motion_Graphics.mp4"}, "preview"),
     ({"tagline": " "}, "tagline"),
 ])
 def test_a_malformed_pack_is_refused(over, fragment):
     with pytest.raises(tvs.PackError, match=fragment.replace(".", r"\.")):
-        tvs._check_pack(pathlib.Path("stick.json"), _valid(**over))
+        tvs._check_pack(pathlib.Path("motion_graphics.json"), _valid(**over))
 
 
 def _pictured(**pics):
@@ -504,14 +503,14 @@ def test_the_optional_routing_fields_are_checked_when_present(routing_over, frag
     data = _valid()
     data["routing"] = {**data["routing"], **routing_over}
     with pytest.raises(tvs.PackError, match=fragment.replace(".", r"\.")):
-        tvs._check_pack(pathlib.Path("stick.json"), data)
+        tvs._check_pack(pathlib.Path("motion_graphics.json"), data)
 
 
 def test_a_pack_written_before_the_optional_fields_still_loads():
     data = _valid()
     data["routing"] = {k: data["routing"][k] for k in ("best_for", "avoid_for", "signals", "cannot_show")}
     data.pop("script", None)
-    tvs._check_pack(pathlib.Path("stick.json"), data)
+    tvs._check_pack(pathlib.Path("motion_graphics.json"), data)
 
 
 def test_every_style_says_how_it_shows_the_opening_the_turn_and_the_payoff():
@@ -535,7 +534,7 @@ def test_a_style_with_its_own_ending_says_so():
 
 def test_the_agent_view_carries_the_style_script_guidance():
     assert "code" in tvs.agent_view("code_scenes")["script"]
-    assert tvs.agent_view("stick")["script"] == ""
+    assert tvs.agent_view("motion_graphics")["script"] == ""
     assert tvs.agent_view("auto")["script"] == ""
 
 
@@ -563,14 +562,14 @@ def test_every_main_style_hosts_inserts_except_the_3d_worlds():
 def test_an_insert_style_is_refused_as_a_video_style_with_a_reason():
     assert "insert style" in tvs.insert_style_error("code_scenes")
     assert "Format Packs" in tvs.insert_style_error(" format_packs ")
-    assert tvs.insert_style_error("stick") == ""
+    assert tvs.insert_style_error("bean_explainer") == ""
     assert tvs.insert_style_error("auto") == ""
 
 
 def test_the_public_list_and_the_agent_view_carry_the_role():
     rows = {r["id"]: r for r in tvs.public_list(True, "working")}
     assert rows["code_scenes"]["role"] == "insert"
-    assert rows["stick"]["role"] == "main" and rows["stick"]["inserts"]["host"] is True
+    assert rows["bean_explainer"]["role"] == "main" and rows["bean_explainer"]["inserts"]["host"] is True
     assert rows["cartoon_3d"]["inserts"] == {"host": False}
     assert rows["auto"]["role"] == "main"
     view = tvs.agent_view("bean_explainer")
@@ -597,7 +596,7 @@ def _insert_pack(**over):
     (lambda: _valid(inserts={"host": True, "transition": "cut", "exclude": ["code_scenes", "code_scenes"]}),
      "inserts.exclude"),
     (lambda: _valid(inserts={"host": True, "transition": "cut", "exclude": [""]}), "inserts.exclude"),
-    (lambda: _valid(id="stick", inserts={"host": True, "transition": "cut", "exclude": ["stick"]}),
+    (lambda: _valid(id="motion_graphics", inserts={"host": True, "transition": "cut", "exclude": ["motion_graphics"]}),
      "inserts.exclude"),
     (lambda: _valid(insert={"max_seconds": 8}), 'no "insert" block'),
     (lambda: _insert_pack(inserts={"host": True, "transition": "cut"}), 'no "inserts" block'),
@@ -621,7 +620,7 @@ def _insert_pack(**over):
 ])
 def test_a_malformed_role_block_is_refused(make, fragment):
     data = make()
-    name = "code_scenes.json" if data.get("id") == "code_scenes" else "stick.json"
+    name = "code_scenes.json" if data.get("id") == "code_scenes" else "motion_graphics.json"
     with pytest.raises(tvs.PackError, match=fragment.replace(".", r"\.")):
         tvs._check_pack(pathlib.Path(name), data)
 
@@ -685,7 +684,7 @@ def test_yields_ties_is_checked_when_present():
     data = _valid()
     data["routing"] = {**data["routing"], "yields_ties": "yes"}
     with pytest.raises(tvs.PackError, match=r"routing\.yields_ties"):
-        tvs._check_pack(pathlib.Path("stick.json"), data)
+        tvs._check_pack(pathlib.Path("motion_graphics.json"), data)
 
 
 def test_midcentury_howto():
@@ -723,7 +722,7 @@ def test_process_cast():
     assert p["mascot"] is False and "cast" in p["messages"]["mascot"]
     # told apart from the mascot feature: its label, tagline and routing never say "mascot" (user, 2026-11-12)
     assert "mascot" not in (p["label"] + p["tagline"] + json.dumps(p["routing"])).lower()
-    # Stick Explainer keeps processes acted out by people and requests walked through a system (user, 2026-11-12)
+    # it hands processes acted out by generic people or roles to the styles built for them (user, 2026-11-12)
     assert any("people or roles" in a for a in p["routing"]["avoid_for"])
 
 

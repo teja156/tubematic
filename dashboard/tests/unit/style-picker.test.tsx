@@ -43,7 +43,7 @@ describe("StylePicker", () => {
     expect(within(list).getByTestId("sp-group-3d").textContent).toContain("Cartoon 3D");
     expect(within(list).getByTestId("sp-group-insert").textContent).toContain("Code Scenes");
     expect(styleOption("sp", "cartoon_3d").textContent).toContain("GPU");
-    expect(styleOption("sp", "stick").textContent).not.toContain("GPU");
+    expect(styleOption("sp", "motion_graphics").textContent).not.toContain("GPU");
   });
 
   it("picks a row on click and closes", () => {
@@ -68,7 +68,7 @@ describe("StylePicker", () => {
 
   it("offers an empty choice when asked, picked like any row", () => {
     const onChange = vi.fn();
-    render(<Harness initial="stick" noneLabel="No style" onChange={onChange} />);
+    render(<Harness initial="motion_graphics" noneLabel="No style" onChange={onChange} />);
     expect(styleOption("sp", "").textContent).toContain("No style");
     pickStyle("sp", "");
     expect(onChange).toHaveBeenCalledWith("");
@@ -161,7 +161,7 @@ describe("what a style is (TMDEV-263)", () => {
   it("shows nothing for a style an older API sends without them", () => {
     render(<Harness styles={STYLES} />);
     openStyleList("sp");
-    fireEvent.click(screen.getByTestId("sp-preview-stick"));
+    fireEvent.click(screen.getByTestId("sp-preview-motion_graphics"));
     expect(screen.queryByTestId("style-preview-what")).toBeNull();
   });
 });

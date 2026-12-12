@@ -245,7 +245,7 @@ def test_write_scene_config_writes_a_format_packs_insert(video):  # noqa: F811
     assert "error" not in result, result
     written = json.loads(pathlib.Path(result["path"]).read_text())
     assert written["inserts"][0]["src"] == "FormatPacks"
-    assert written["inserts"][0]["palette"] == "light"
+    assert written["inserts"][0]["palette"] == "dark"
 
 
 def test_write_scene_config_names_the_format_packs_problem(video):  # noqa: F811

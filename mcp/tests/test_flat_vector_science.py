@@ -166,7 +166,7 @@ def test_nothing_arrives_inside_an_insert_and_no_transition_runs_into_one():
 
 def test_the_scene_use_rule():
     assert fv.check_scene_use("flat_vector_science", EXAMPLE["scenes"]) == ""
-    assert "visual_style is flat_vector_science" in fv.check_scene_use("stick", EXAMPLE["scenes"])
+    assert "visual_style is flat_vector_science" in fv.check_scene_use("motion_graphics", EXAMPLE["scenes"])
 
 
 def test_the_text_audit_samples_every_shot():
@@ -286,7 +286,7 @@ def test_validate_job_rechecks_a_redrawn_prop(make_video, tmp_path):
 
 
 def test_render_style_parts_refuses_what_it_cannot_preview(make_video):
-    vid = make_video("vid_fv5", style="stick")
+    vid = make_video("vid_fv5", style="motion_graphics")
     assert "is for Night Signal, Flat Vector Science and Isometric Infographic videos" in server.render_style_parts(vid)["error"]
     vid2 = make_video("vid_fv6")
     assert "no Flat Vector Science scene-config yet" in server.render_style_parts(vid2)["error"]

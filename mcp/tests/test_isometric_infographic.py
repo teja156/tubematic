@@ -178,7 +178,7 @@ def test_the_last_change_on_a_board_and_the_last_readout_step_are_left_on_screen
 
 def test_the_scene_use_rule_and_the_audit_windows():
     assert iso.check_scene_use("isometric_infographic", EXAMPLE["scenes"]) == ""
-    assert "visual_style is isometric_infographic" in iso.check_scene_use("stick", EXAMPLE["scenes"])
+    assert "visual_style is isometric_infographic" in iso.check_scene_use("motion_graphics", EXAMPLE["scenes"])
     windows = iso.board_windows(EXAMPLE)
     assert len(windows) == len(_data(EXAMPLE)["boards"])
     passes, _ = text_audit.plan_passes(EXAMPLE)
@@ -219,7 +219,7 @@ def test_a_sound_config_is_written_with_the_card_captions(make_video):
 
 
 def test_another_style_cannot_use_the_isometric_scene(make_video):
-    vid = make_video("vid_iso2", style="stick")
+    vid = make_video("vid_iso2", style="illustrated")
     assert "visual_style is isometric_infographic" in server.write_scene_config(vid, copy.deepcopy(EXAMPLE))["error"]
 
 

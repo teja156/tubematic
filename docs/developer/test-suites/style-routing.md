@@ -31,7 +31,7 @@ where a crowd is on screen but the topic is a mechanism explained.
 
 Night Signal, Flat Vector Science and Isometric Infographic each take at least three topics, with
 pair probes against the styles they could be confused with (Case File Story and Bean Explainer for
-Night Signal, Photo Explainer, Bean Explainer and Stick Explainer for Flat Vector Science, Under the
+Night Signal, Photo Explainer and Bean Explainer for Flat Vector Science, Under the
 Hood for Isometric Infographic).
 
 Code Walkthrough takes topics where code is read on screen the whole way through (a mutable default argument,
@@ -50,11 +50,13 @@ beat list. They expect Photo Explainer and accept mixed scenes and Storybook Atl
 around a number reads as a number story, so these topics check that the routing skill's real-failure
 question and each pack's `cannot_show` keep a text or diagram style from taking the story of a real
 rocket or company. Two negative controls keep the rule from reaching too far: the same number with no
-event in it expects a main style, and a flaw in a piece of software with
-nothing to see beyond its code expects Stick Explainer with a Code Scenes insert for the faulty line.
+event in it expects mixed scenes, and a flaw in a piece of software with
+nothing to see beyond its code expects Process Cast with a Code Scenes insert for the faulty line.
 
-The insert probes check the insert step. Topics that read a few lines of code (a mutable default
-argument, an off-by-one, `==` against `is`) expect a Code Scenes insert; topics about a command typed
+The insert probes check the insert step. Topics where a few lines of code are one beat of a larger
+explanation (a race condition, the left-pad package, the Heartbleed fix) expect a Code Scenes insert.
+Topics that are code the whole way through (`==` against `is`, a missing bounds check) expect Code
+Walkthrough, which hosts no Code Scenes insert. Topics about a command typed
 at a shell and what it prints (`chmod 777`, `curl -v`) expect no insert, since they show no source
 code. Scam texts read message by message expect a Format Packs insert.
 A topic with no code and no messages (a city fire, a cat's habit) expects none.

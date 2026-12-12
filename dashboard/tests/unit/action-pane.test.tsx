@@ -732,26 +732,26 @@ describe("ActionPane — visual style picker", () => {
     const onAction = vi.fn();
     const video = makeVideo("TOPIC_PROPOSED");
     render(<ActionPane videos={[video]} onAction={onAction} onOpenModal={() => {}} {...NO_VOICES} />);
-    pickStyle(`style-select-${video.id}`, "stick");
+    pickStyle(`style-select-${video.id}`, "motion_graphics");
     fireEvent.click(screen.getByText("Approve"));
     await act(async () => { vi.advanceTimersByTime(600); });
     expect(onAction).toHaveBeenCalledWith(video.id, "approve-topic", video,
-      { script_profile_id: "", agent_model: "", agent_effort: "", visual_style: "stick" });
+      { script_profile_id: "", agent_model: "", agent_effort: "", visual_style: "motion_graphics" });
     vi.useRealTimers();
   });
 
   it("pre-selects the register the video already carries", () => {
-    const video = { ...makeVideo("TOPIC_PROPOSED"), visual_style: "stick" as const };
+    const video = { ...makeVideo("TOPIC_PROPOSED"), visual_style: "motion_graphics" as const };
     render(<ActionPane videos={[video]} onAction={() => {}} onOpenModal={() => {}} {...NO_VOICES} />);
-    expect(styleValue(`style-select-${video.id}`)).toBe("stick");
+    expect(styleValue(`style-select-${video.id}`)).toBe("motion_graphics");
   });
 
   it("goes read-only once the choice is frozen", () => {
-    const video = { ...makeVideo("SCRIPT_READY"), visual_style: "stick" as const };
+    const video = { ...makeVideo("SCRIPT_READY"), visual_style: "motion_graphics" as const };
     render(<ActionPane videos={[video]} onAction={() => {}} onOpenModal={() => {}} {...NO_VOICES} />);
     expect(screen.queryByTestId(`style-select-${video.id}`)).toBeNull();
     expect(screen.getByTestId(`choices-${video.id}`).textContent ?? "")
-      .toContain("Stick Explainer");
+      .toContain("Photo Explainer");
   });
 
   it("says which canvas auto actually chose, and marks it automatic", () => {

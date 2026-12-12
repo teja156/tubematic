@@ -89,16 +89,16 @@ def _config(total_frames=300, **extra):
 
 def test_visual_style_is_settable_at_the_topic_checkpoint(db):
     _video("vid_a", status="TOPIC_PROPOSED")
-    result = server.update_video("vid_a", visual_style="stick")
+    result = server.update_video("vid_a", visual_style="bean_explainer")
     assert "error" not in result
-    assert _read("vid_a", "visual_style") == "stick"
+    assert _read("vid_a", "visual_style") == "bean_explainer"
 
 
 def test_visual_style_is_frozen_after_the_topic_checkpoint(db):
     """The scripting skill reads it before writing any visual brief, so a
     later change would invalidate every brief the video already carries."""
     _video("vid_b", status="SCRIPT_READY", style="motion_graphics")
-    result = server.update_video("vid_b", visual_style="stick")
+    result = server.update_video("vid_b", visual_style="bean_explainer")
     assert "TOPIC_PROPOSED" in result["error"]
     assert _read("vid_b", "visual_style") == "motion_graphics"
 
@@ -135,7 +135,7 @@ def test_a_key_from_the_environment_counts(db, monkeypatch):
 
 def test_the_other_styles_need_no_key(db):
     _video("vid_n")
-    for style in ("auto", "motion_graphics", "stick"):
+    for style in ("auto", "motion_graphics", "bean_explainer"):
         assert "error" not in server.update_video("vid_n", visual_style=style), style
 
 
@@ -155,9 +155,9 @@ def test_illustrated_does_not_fix_a_canvas(db):
 
 
 def test_a_canvas_fixing_style_has_nothing_to_resolve(db):
-    """The mirror of the test above: the two styles that DO fix a canvas must
+    """The mirror of the test above: styles that DO fix a canvas must
     still refuse a resolution, or a forced choice could be overwritten."""
-    _video("vid_d2", status="VOICE_READY", style="stick")
+    _video("vid_d2", status="VOICE_READY", style="motion_graphics")
     assert "nothing to resolve" in server.update_video(
         "vid_d2", resolved_visual_style="dark")["error"]
 
@@ -169,12 +169,13 @@ def test_illustrated_may_record_its_canvas(db):
 
 
 def test_only_auto_and_illustrated_may_generate_characters(db):
-    """The narrower of the two permissions. Plain "stick" means hand-drawn line
-    art — that IS the difference between it and the illustrated option, so
-    letting it reach for generated art would erase the human's choice."""
+    """The narrower of the two permissions. A style such as Bean Explainer draws
+    its own figures — that IS the difference between it and the illustrated
+    option, so letting it reach for generated art would erase the human's
+    choice."""
     assert server.characters_allowed("auto") is True
     assert server.characters_allowed("illustrated") is True
-    assert server.characters_allowed("stick") is False
+    assert server.characters_allowed("bean_explainer") is False
     assert server.characters_allowed("motion_graphics") is False
 
 
@@ -219,7 +220,7 @@ def test_rewriting_the_same_resolution_is_allowed(db):
 
 
 def test_a_forced_style_has_nothing_to_resolve(db):
-    _video("vid_j", status="VOICE_READY", style="stick")
+    _video("vid_j", status="VOICE_READY", style="motion_graphics")
     result = server.update_video("vid_j", resolved_visual_style="dark")
     assert "nothing to resolve" in result["error"]
 
@@ -236,12 +237,12 @@ def test_auto_is_not_a_resolution(db):
     # the canvas, because that is the one thing "auto" must fix for the life
     # of the video.
     assert "Invalid resolved_visual_style" in server.update_video(
-        "vid_k", resolved_visual_style="stick")["error"]
+        "vid_k", resolved_visual_style="bean_explainer")["error"]
 
 
 def test_effective_canvas_prefers_the_forced_choice(db):
     """A video switched off auto is not held to an older automatic decision."""
-    assert server.effective_canvas("stick", "dark") == "light"
+    assert server.effective_canvas("bean_explainer", "dark") == "light"
     assert server.effective_canvas("motion_graphics", "light") == "dark"
     assert server.effective_canvas("auto", "light") == "light"
     assert server.effective_canvas("auto", "") == ""
@@ -251,24 +252,24 @@ def test_only_a_forced_motion_graphics_excludes_figures(db):
     """auto permits everything — that is the whole point of it. A dark canvas
     reached via auto may still carry figures, drawn as white line art."""
     assert server.figures_allowed("auto") is True
-    assert server.figures_allowed("stick") is True
+    assert server.figures_allowed("bean_explainer") is True
     assert server.figures_allowed("motion_graphics") is False
 
 
 # ── the project default ──────────────────────────────────────────────────────
 
 def test_a_curriculum_video_inherits_its_domains_default(db):
-    _project("proj_seed", default_style="stick")
+    _project("proj_seed", default_style="bean_explainer")
     result = server.create_video("proj_seed", "A topic", "curriculum", 7, **ANGLE)
-    assert result["visual_style"] == "stick"
-    assert _read(result["video_id"], "visual_style") == "stick"
+    assert result["visual_style"] == "bean_explainer"
+    assert _read(result["video_id"], "visual_style") == "bean_explainer"
 
 
 def test_a_trending_video_in_the_same_domain_does_not_inherit(db):
     """The register reads as a series identity, and curriculum is the one
     strategy that produces a series. A one-off filed into the same domain
     starts at auto like any other."""
-    _project("proj_seed2", default_style="stick")
+    _project("proj_seed2", default_style="bean_explainer")
     result = server.create_video("proj_seed2", "A topic", "trending", 7, **ANGLE)
     assert result["visual_style"] == "auto"
 
@@ -306,9 +307,9 @@ def test_upsert_project_refuses_an_unknown_default(db):
 # visual register could be reset by an unrelated command.
 
 def test_omitting_the_style_keeps_the_stored_one(db):
-    server.upsert_project("proj_keep", "Domain", default_visual_style="stick")
+    server.upsert_project("proj_keep", "Domain", default_visual_style="bean_explainer")
     row = server.upsert_project("proj_keep", "Domain", is_curriculum_seed=True)
-    assert row["default_visual_style"] == "stick"
+    assert row["default_visual_style"] == "bean_explainer"
     assert row["is_curriculum_seed"] == 1
 
 
@@ -324,7 +325,7 @@ def test_omitting_the_description_and_seed_keeps_them(db):
 
 def test_an_empty_string_still_clears_a_default(db):
     """Preserving on omission must not remove the ability to clear a value."""
-    server.upsert_project("proj_c", "Domain", default_visual_style="stick")
+    server.upsert_project("proj_c", "Domain", default_visual_style="bean_explainer")
     row = server.upsert_project("proj_c", "Domain", default_visual_style="")
     assert row["default_visual_style"] == ""
 
@@ -341,7 +342,7 @@ def test_a_new_project_still_gets_the_creation_defaults(db):
 
 def test_a_supplied_value_still_overwrites(db):
     server._set_setting("openai_api_key", "sk-test")
-    server.upsert_project("proj_o", "Domain", default_visual_style="stick",
+    server.upsert_project("proj_o", "Domain", default_visual_style="bean_explainer",
                           is_curriculum_seed=True, status="paused")
     row = server.upsert_project("proj_o", "Renamed", default_visual_style="illustrated",
                                 status="active")
@@ -373,8 +374,8 @@ def test_resending_a_kept_illustrated_default_is_not_refused(db):
 def test_a_canvas_contradicting_the_style_is_refused(db):
     """One video, one canvas. Alternating white and dark scenes flashes, so
     this is rejected rather than reconciled."""
-    _video("vid_l", status="VOICE_READY", style="stick")
-    result = server.write_scene_config("vid_l", _config(canvas="dark"))
+    _video("vid_l", status="VOICE_READY", style="motion_graphics")
+    result = server.write_scene_config("vid_l", _config(canvas="light"))
     assert "cannot mix canvases" in result["error"]
     assert not (server.JOBS_DIR / "vid_l" / "scene-config.json").exists()
 
@@ -393,17 +394,17 @@ def test_an_absent_canvas_is_filled_in_from_the_style(db):
     the backend is rebuilt ahead of the skill push — the whole pipeline failing
     validation at once, rather than one video looking wrong.
     """
-    _video("vid_n", status="VOICE_READY", style="stick")
+    _video("vid_n", status="VOICE_READY", style="motion_graphics")
     result = server.write_scene_config("vid_n", _config())
-    assert result["canvas"] == "light"
+    assert result["canvas"] == "dark"
     import json
     written = json.loads((server.JOBS_DIR / "vid_n" / "scene-config.json").read_text())
-    assert written["canvas"] == "light"
+    assert written["canvas"] == "dark"
 
 
 def test_a_matching_canvas_is_accepted(db):
-    _video("vid_o", status="VOICE_READY", style="stick")
-    assert server.write_scene_config("vid_o", _config(canvas="light"))["canvas"] == "light"
+    _video("vid_o", status="VOICE_READY", style="motion_graphics")
+    assert server.write_scene_config("vid_o", _config(canvas="dark"))["canvas"] == "dark"
 
 
 def test_the_canvas_records_what_auto_resolved_to(db):
@@ -707,7 +708,7 @@ def test_resolved_renderer_is_written_once_under_auto(db):
 def test_resolved_renderer_needs_the_gpu_too_and_only_auto_resolves(db):
     _video("vid_r2")
     assert server.update_video("vid_r2", resolved_renderer="cartoon_3d") == {"error": server.CARTOON3D_GPU_UNKNOWN}
-    _video("vid_r3", style="stick")
+    _video("vid_r3", style="motion_graphics")
     assert "nothing to resolve" in server.update_video("vid_r3", resolved_renderer="dom")["error"]
     _video("vid_r4")
     assert "error" not in server.update_video("vid_r4", resolved_renderer="dom")

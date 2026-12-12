@@ -133,8 +133,8 @@ def test_the_skills_worked_example_passes():
 
 
 def test_the_scene_is_this_styles_alone():
-    assert "used only when" in ae.check_scene_use("stick", EXAMPLE["scenes"])
-    assert ae.check_scene_use("stick", [{"src": "Other"}]) == ""
+    assert "used only when" in ae.check_scene_use("motion_graphics", EXAMPLE["scenes"])
+    assert ae.check_scene_use("motion_graphics", [{"src": "Other"}]) == ""
     two = EXAMPLE["scenes"] + [{"type": "generated", "src": "x"}]
     assert "one scene" in ae.check_scene_use("archive_engraving", two)
 
@@ -351,7 +351,7 @@ def test_a_broken_config_writes_nothing(make_video, tmp_path):
 
 
 def test_the_scene_on_another_style_is_refused(make_video):
-    vid = make_video(style="stick")
+    vid = make_video(style="illustrated")
     assert "used only when" in server.write_scene_config(vid, copy.deepcopy(EXAMPLE))["error"]
 
 

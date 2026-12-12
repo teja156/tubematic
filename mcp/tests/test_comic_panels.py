@@ -187,7 +187,7 @@ def test_a_value_of_the_wrong_type_is_a_sentence_not_a_crash():
 
 
 def test_scene_use_rules():
-    assert "used only when the video's visual_style is comic_panels" in cp.check_scene_use("stick", EXAMPLE["scenes"])
+    assert "used only when the video's visual_style is comic_panels" in cp.check_scene_use("motion_graphics", EXAMPLE["scenes"])
     two = EXAMPLE["scenes"] + [{"type": "generated", "source": "generated", "src": "vid/x", "startFrame": 0, "durationInFrames": 10}]
     assert "exactly one scene" in cp.check_scene_use("comic_panels", two)
 

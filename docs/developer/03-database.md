@@ -160,7 +160,7 @@ first. Any write to the column changes render order.
 
 ### Visual style columns
 
-`motion_graphics`, `stick` and `illustrated` are permission sets: each names which scene
+`motion_graphics` and `illustrated` are permission sets: each names which scene
 vocabularies the video may draw from. `bean_explainer` makes the whole video one cartoon-bean scene
 written as data, `storybook_atlas` one picture-book scene in chapters written as data,
 `under_the_hood` one scene of annotated
@@ -783,6 +783,7 @@ only in the pre-migration backup.
 | `0031_external_styles_fence.py` | Changes no data. Raises the schema version above what 2.3.x knows. Details below | Yes |
 | `0032_retired_styles.py` | Moves every unfinished video and domain default off `whiteboard`, `system_flow` and `terminal_doc`, the styles this version removes. Details below | Yes |
 | `0033_frame_judge.sql` | Adds `videos.judge_verdict`, `''` on every existing video | No |
+| `0034_remove_stick.py` | Moves every unfinished video and domain default off `stick`, the style this version removes. Details below | Yes |
 
 `0001_baseline.py` is Python because SQLite has no `ADD COLUMN IF NOT EXISTS`, and a `.sql` file
 cannot express an `ALTER TABLE` guarded by a pragma check. Every statement in it is idempotent, so
@@ -852,7 +853,24 @@ The migration's `voiced_videos()` lists the voiced ones without changing anythin
 calls it before the stop and refuses while the list is not empty, unless you pass `--force`
 (`upgrade.py::_check_retired_styles`), because voicing the new script is charged again.
 
-While `0016`, `0019`, `0029` or `0032` is pending, `upgrade.py` refuses `--no-stop`, because containers
+`0034_remove_stick.py` leaves archived videos and `PUBLISHED`, `PARTIALLY_PUBLISHED` and
+`TOPIC_REJECTED` ones as they are, and it:
+
+- sets a domain's `default_visual_style` of `stick` to `auto`, and clears a `style_runner_up` of
+  `stick`
+- sends a video not yet voiced (`TOPIC_PROPOSED`, `TOPIC_APPROVED`, `SCRIPT_READY`, or
+  `REVISION_REQUESTED` with no voice file) whose `visual_style` or `style_pick` is `stick` back to
+  `auto` the way `0032` does, and returns one that has a script to `TOPIC_APPROVED`
+- keeps the script, voice, scenes and render of every other `stick` video and records it as a
+  mixed-scenes video: `visual_style` `auto`, `style_pick` `scenes`, `resolved_visual_style` `light`.
+  A Stick video was written with the scene system mixed scenes use, so its scenes stay valid, and
+  the upgrade has nothing to refuse. `SCHEDULED`, `PUBLISHING` and `FAILED` videos are included,
+  because a cancelled schedule or a retried publish puts them back in progress
+- leaves `updated_at` alone on the videos it only records differently. The worker keys its
+  notifications on the status and `updated_at`, so a new value would announce a ready video twice
+- adds a `human` comment to each video it changes
+
+While `0016`, `0019`, `0029`, `0032` or `0034` is pending, `upgrade.py` refuses `--no-stop`, because containers
 recreated one at a time would leave old code running against the new database. A row that was `RENDERING`
 when `0019` was applied keeps `renderer_id = ''`. The worker's lease sweep re-queues it, counts a
 retry and comments "Render interrupted by the upgrade".

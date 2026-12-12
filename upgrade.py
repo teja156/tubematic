@@ -717,6 +717,11 @@ INSERTS_MIGRATION = 29
 # recreated last would let an agent pick a removed style again, and an old
 # renderer would draw a removed scene — see the --no-stop refusal in run_upgrade.
 RETIRED_STYLES_MIGRATION = 32
+# The migration that removes Stick Explainer (TMDEV-264). It discards nothing
+# paid for, so the upgrade has nothing to refuse, but an old MCP server or API
+# recreated last would let Stick be chosen again for a video the new code has
+# no pack for — see the --no-stop refusal in run_upgrade.
+STICK_REMOVAL_MIGRATION = 34
 
 
 def _worker_split_pending() -> bool:
@@ -966,6 +971,11 @@ def run_upgrade(*, dry_run: bool, force: bool, no_stop: bool, install_mode: str 
         rep.warn("--no-stop is refused for this upgrade: it removes the System Flow, Terminal Doc "
                  "and Whiteboard styles, and old containers recreated one at a time could pick "
                  "them again or render their scenes blank. Re-run without --no-stop.")
+        return 1
+    if no_stop and applied < STICK_REMOVAL_MIGRATION:
+        rep.warn("--no-stop is refused for this upgrade: it removes the Stick Explainer style, and "
+                 "old containers recreated one at a time could choose it again. Re-run without "
+                 "--no-stop.")
         return 1
 
     errors = [i for i in checks.check_prerequisites(mode=mode)

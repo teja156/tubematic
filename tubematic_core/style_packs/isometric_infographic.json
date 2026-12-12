@@ -60,6 +60,7 @@
     "best_for": [
       "one physical thing's journey through a system of places: a parcel from warehouse to door, a bag through an airport, water from reservoir to tap, power from plant to socket, a container through a port",
       "supply chains and logistics, told as stations along a route",
+      "a request, a call, a payment or a message routed from one system to the next, drawn as one item travelling a board of places (a DNS lookup, a web request, a card payment, an emergency call)",
       "infrastructure as the places themselves: data centres, cell towers, undersea cables, a CDN drawn as servers in towns, when the video is about where they stand and what they hold",
       "things accumulating or counted along the way (deliveries, hours, kilometres)"
     ],
@@ -67,7 +68,6 @@
       "a process acted out by people as roles",
       "how one device you can hold works inside",
       "an abstract exchange between software components with no places",
-      "a call, message or request routed between systems or offices, even when they sit in different buildings",
       "real, named places, buildings or people the viewer came to see",
       "emotion, stories with characters, history or psychology",
       "a quantity worked out step by step on paper"

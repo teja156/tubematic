@@ -302,10 +302,10 @@ def test_too_many_elements_on_one_plate_are_refused():
 def test_the_scene_use_rule():
     scenes = copy.deepcopy(EXAMPLE["scenes"])
     assert uth.check_scene_use("under_the_hood", scenes) == ""
-    assert "visual_style is under_the_hood" in uth.check_scene_use("stick", scenes)
+    assert "visual_style is under_the_hood" in uth.check_scene_use("motion_graphics", scenes)
     scenes[0]["type"] = "TextReveal"
     assert "exactly one scene" in uth.check_scene_use("under_the_hood", scenes)
-    assert uth.check_scene_use("stick", [{"src": "intro", "type": "generated"}]) == ""
+    assert uth.check_scene_use("motion_graphics", [{"src": "intro", "type": "generated"}]) == ""
 
 
 def test_plate_windows_and_images():
