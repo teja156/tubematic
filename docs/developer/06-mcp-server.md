@@ -1235,8 +1235,10 @@ tool confirms or removes an install: the person does both on the dashboard.
 saying and is free of defects, made by someone other than the author. It draws up to 12 stills into
 `<video_id>/preview/judge/` as the render will draw them, and returns the prompt for the judges.
 `mcp/frame_judge.py::pick_frames` chooses the frames: the opening frame, one frame late in every
-segment, the middle of every insert and custom scene, and the last frame. Each still is paired with
-the words the narrator says at that moment.
+segment, the middle of every insert and custom scene, and the last frame. A segment's or an insert's
+frame that falls within `CAPTION_SETTLE` frames after a word starts is moved past them, because a
+caption starts on a word and fades in, and a judge shown a half-faded caption calls it unreadable. Each
+still is paired with the words the narrator says at that moment.
 
 A judge is a fresh subagent with no other context, given `judge_prompt` verbatim as its whole
 prompt. It reads the stills with [`judge_read_frame`](#judge_read_frame) and records its answers

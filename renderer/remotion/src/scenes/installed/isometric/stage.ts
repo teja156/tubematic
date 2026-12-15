@@ -19,6 +19,12 @@ export const easeOutBack = (t: number) => {
   return 1 + c3 * (x - 1) ** 3 + c1 * (x - 1) ** 2;
 };
 export const ramp = (frame: number, at: number, frames: number) => (frames <= 0 ? (frame >= at ? 1 : 0) : clamp01((frame - at) / frames));
+/**
+ * The frame a pin, a lift, a cutaway, an explode or a route starts changing from. One given frame 0 has
+ * finished on the first frame, so the opening frame shows it; mcp/isometric_infographic.py::settle_frames
+ * mirrors this.
+ */
+export const startOf = (at: number, frames: number) => (at === 0 ? -frames : at);
 
 export function boardIndexAt(data: IsometricData, frame: number): number {
   let idx = 0;
@@ -80,7 +86,7 @@ export function dropAt(p: PropItem, frame: number): { lift: number; squash: numb
 export function effectAt(list: { prop: string; at: number }[] | undefined, id: string, frame: number, frames: number): number {
   // the latest one that has started, whatever order the config lists them in
   const e = (list ?? []).filter((x) => x.prop === id && x.at <= frame).reduce<{ at: number } | undefined>((a, x) => (!a || x.at >= a.at ? x : a), undefined);
-  return e ? easeInOut(ramp(frame, e.at, frames)) : 0;
+  return e ? easeInOut(ramp(frame, startOf(e.at, frames), frames)) : 0;
 }
 
 /** How far the stepping back of every other prop has gone: the strongest running lift. */
@@ -88,7 +94,7 @@ export function dimAt(b: Board, frame: number): { prop: string | null; amount: n
   // the latest lift that has started, whatever order the config lists them in
   const last = (b.lifts ?? []).filter((l) => l.at <= frame).reduce<{ prop: string; at: number } | undefined>(
     (a, l) => (!a || l.at >= a.at ? l : a), undefined);
-  return last ? { prop: last.prop, amount: easeInOut(ramp(frame, last.at, TIMING.lift)) } : { prop: null, amount: 0 };
+  return last ? { prop: last.prop, amount: easeInOut(ramp(frame, startOf(last.at, TIMING.lift), TIMING.lift)) } : { prop: null, amount: 0 };
 }
 
 /** A polyline's cumulative lengths. */

@@ -26,7 +26,7 @@ import { colorOf, drawBoard, makeBoardCache, paintPaper, pinAnchor } from "./iso
 import { PIN, pinLayout, type PinSlot } from "./isometric/pins";
 import { JOST, useIsometricFonts } from "./isometric/fonts";
 import { INK, PALETTE, miniCube } from "./isometric/kit";
-import { boardIndexAt, easeInOut, easeOutBack, ramp, readoutAt } from "./isometric/stage";
+import { boardIndexAt, easeInOut, easeOutBack, ramp, readoutAt, startOf } from "./isometric/stage";
 
 const G = GEOMETRY;
 
@@ -34,7 +34,7 @@ const PinView: React.FC<{ data: IsometricData; boardIndex: number; pin: Pin; slo
   const b = data.boards[boardIndex];
   const prop = b.props.find((p) => p.id === pin.on);
   if (!prop || frame < pin.at) return null;
-  const p = ramp(frame, pin.at, TIMING.pin);
+  const p = ramp(frame, startOf(pin.at, TIMING.pin), TIMING.pin);
   const [ax, ay] = pinAnchor(data, b, prop, frame);
   // a pin whose thing the camera has moved out of the band is not shown
   if (ay < G.bandTop || ay > G.bandBottom || ax < G.safeLeft || ax > G.safeRight) return null;

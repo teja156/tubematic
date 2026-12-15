@@ -136,15 +136,19 @@ def event_frames(b: dict) -> list[int]:
 
 _LASTS = {"routes": "draw", "movers": "move", "pins": "pin", "camera": "glide", "lifts": "lift",
           "cutaways": "cut", "explodes": "cut"}
+# What still takes its time when it is given frame 0: a mover travels, the camera glides.
+_MOVES_FROM_ZERO = {"movers", "camera"}
 
 
 def settle_frames(b: dict) -> list[int]:
     """The frame each of a board's changes has finished: a landing, a route drawn, a mover arrived, a pin
-    built, a glide, a lift, a cutaway or an explode done."""
+    built, a glide, a lift, a cutaway or an explode done. A route, a pin, a lift, a cutaway or an explode
+    given frame 0 is drawn finished on the first frame (stage.ts::startOf)."""
     out = [b["start"]]
     out += [p["enter"] for p in _seq(b.get("props")) if isinstance(p, dict) and _int(p.get("enter"))]
     for key, t in _LASTS.items():
-        out += [x["at"] + TIMING[t] for x in _seq(b.get(key)) if isinstance(x, dict) and _int(x.get("at"))]
+        out += [x["at"] + (TIMING[t] if x["at"] or key in _MOVES_FROM_ZERO else 0)
+                for x in _seq(b.get(key)) if isinstance(x, dict) and _int(x.get("at"))]
     return out
 
 
@@ -317,7 +321,8 @@ def _check_unguarded(config: dict, fps: int, word_starts: list[int], extra: dict
         if not _int(v) or not lo <= v < hi:
             err(f"{where}: {key} must be a frame from {lo} to {hi - 1} ({what}).")
             return False
-        if not on_word(v):
+        # frame 0 is the opening frame, whenever the first word starts
+        if v and not on_word(v):
             err(f"{where}: {key} {v} is not on a word; put it within {TIMING['snap']} frames of a word's start.")
             return False
         return True
@@ -330,6 +335,10 @@ def _check_unguarded(config: dict, fps: int, word_starts: list[int], extra: dict
     starts = [b["start"] for b in boards]
     if starts[0] != 0:
         err("The first board must start at frame 0.")
+    if not any(isinstance(p, dict) and _int(p.get("at")) and p["at"] == 0 for p in _seq(boards[0].get("pins"))):
+        err("Board 1: no pin at frame 0, so the opening frame names nothing. Give the place the first sentence is "
+            "about (a prop with no enter) a pin with \"at\": 0. A pin, a lift, a cutaway, an explode and a route given frame 0 "
+            "are drawn finished on the first frame.")
     if any(b <= a for a, b in zip(starts, starts[1:])) or starts[-1] >= total:
         return errors + ["Board starts must increase and stay inside the video."]
     ends = starts[1:] + [total]

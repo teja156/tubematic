@@ -95,7 +95,31 @@ def test_an_insert_and_a_custom_scene_are_seen_at_their_middle():
     cfg = dict(CONFIG, inserts=[{"style": "code_scenes", "startFrame": 100, "durationInFrames": 60},
                                 {"style": "custom", "startFrame": 200, "durationInFrames": 80}])
     what = {f["frame"]: f["what"] for f in fj.pick_frames(cfg, TIMELINE)}
-    assert what[130] == "an insert scene" and what[240] == "a custom scene"
+    # both middles fall on a word's first frame, where its caption is still fading in
+    assert what[130 + fj.CAPTION_SETTLE] == "an insert scene" and what[240 + fj.CAPTION_SETTLE] == "a custom scene"
+
+
+def test_a_frame_is_never_taken_while_a_caption_fades_in():
+    """A caption starts on a word and fades in over its first frames. A judge
+    shown that frame calls the caption unreadable, and the video fails on the
+    luck of where 65% of a sentence fell."""
+    seg = [{"id": "s0", "startFrame": 0, "endFrame": 100}]
+
+    def late(words):
+        tl = {"totalFrames": 100, "segments": seg, "words": [{"word": "w", "startFrame": w} for w in words]}
+        return fj.pick_frames({}, tl)[1]["frame"]
+
+    assert late([]) == 65 and late([40, 90]) == 65
+    # on the word, and one frame before the fade ends
+    assert late([65]) == 65 + fj.CAPTION_SETTLE and late([62]) == 62 + fj.CAPTION_SETTLE
+    assert late([65 - fj.CAPTION_SETTLE]) == 65
+    # words packed tighter than a fade: past the last of the run
+    assert late([64, 67, 70]) == 70 + fj.CAPTION_SETTLE
+    # nowhere to go before the next sentence starts: the frame stays where it was
+    tl = {"totalFrames": 200, "segments": [{"id": "a", "startFrame": 0, "endFrame": 100}, {"id": "b", "startFrame": 67, "endFrame": 200}],
+          "words": [{"word": "w", "startFrame": 65}]}
+    assert fj.pick_frames({}, tl)[1]["frame"] == 65
+    assert "caught fading in" in fj.judge_prompt("v", [{"frame": 0, "what": "the opening frame", "says": "x"}], "")
 
 
 def test_a_long_video_is_thinned_to_twelve_frames_keeping_both_ends():

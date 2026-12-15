@@ -163,7 +163,12 @@
         {
          "on": "warehouse",
          "label": "Warehouse",
-         "at": 79
+         "at": 0
+        },
+        {
+         "on": "home",
+         "label": "Your door",
+         "at": 107
         },
         {
          "on": "depot",

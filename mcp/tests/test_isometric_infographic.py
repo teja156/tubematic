@@ -271,6 +271,28 @@ def test_a_pin_waits_for_its_prop_to_land():
     assert any("before " + prop["id"] + " lands" in p for p in problems), problems
 
 
+def test_the_opening_frame_names_a_place():
+    """Frame 0 is judged against the first sentence. A pin that starts building there has drawn nothing yet,
+    so one given frame 0 is drawn finished (stage.ts::startOf) and the first board must have one."""
+    assert _b(_data(EXAMPLE))["pins"][0]["at"] == 0
+    late = _with(lambda d: _b(d)["pins"][0].update(at=79))
+    assert any("no pin at frame 0" in p for p in _check(late))
+    # `false` is not frame 0
+    wrong = _with(lambda d: _b(d)["pins"][0].update(at=False))
+    assert any("no pin at frame 0" in p for p in _check(wrong))
+    # frame 0 is a time of its own: it needs no word, so narration that starts late still gets its pin
+    assert not iso.check(EXAMPLE, 30, [w for w in WORD_STARTS if w > 20], EXTRA, "vid_example")
+
+
+def test_what_is_given_frame_0_has_settled_on_it():
+    b = {"start": 0, "pins": [{"at": 0}], "routes": [{"at": 0}], "lifts": [{"at": 0}], "cutaways": [{"at": 0}], "explodes": [{"at": 0}]}
+    assert max(iso.settle_frames(b)) == 0
+    # a mover still travels and the camera still glides from frame 0
+    assert max(iso.settle_frames({"start": 0, "movers": [{"at": 0}]})) == iso.TIMING["move"]
+    assert max(iso.settle_frames({"start": 0, "camera": [{"at": 0}]})) == iso.TIMING["glide"]
+    assert max(iso.settle_frames({"start": 0, "pins": [{"at": 30}]})) == 30 + iso.TIMING["pin"]
+
+
 def test_a_move_still_running_at_the_board_end_is_refused():
     cfg = copy.deepcopy(EXAMPLE)
     d = _data(cfg)

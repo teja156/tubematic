@@ -2845,7 +2845,11 @@ Flow's example.
 - The title is not 1 to 22 characters, the video has no board or more than 3, the first board does not
   start at frame 0, a later board does not start within 2 frames of a word, or a board lasts under 2
   seconds.
-- A frame the config gives is outside its board or off a word.
+- A frame the config gives is outside its board or off a word. Frame 0 needs no word.
+- The first board has no pin at frame 0. The frame judge reads frame 0 beside the first sentence, so
+  the opening frame has to name a place. `stage.ts::startOf` draws a pin, a lift, a cutaway, an explode
+  and a route given frame 0 finished on the first frame, because one that starts building there has
+  drawn nothing yet. `settle_frames` mirrors it.
 - A board has more areas, props, routes, route points, movers, pins, camera moves, lifts, cutaways or
   explodes than its limit, a prop stands off the board (0.4 to 9.6), its footprint at its scale (from the
   pack's `extra.footprints`, written from `kit.ts::footprint`) hangs off the board or stands on another
