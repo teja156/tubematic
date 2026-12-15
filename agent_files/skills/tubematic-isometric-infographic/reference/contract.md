@@ -21,7 +21,7 @@ x down to the right, y down to the left, (0, 0) at the top corner.
 | `props` | 1 to 14 `{"id", "what", "at": [x, y], "color"?, "scale"?: 0.6-1.6, "enter"?: frame}` |
 | `routes` | Up to 3 `{"id", "points": [[x, y], ...] (2-8), "color", "at"}` |
 | `movers` | Up to 4 `{"route", "what", "color"?, "at", "back"?: true}` |
-| `pins` | Up to 4 `{"on": prop id, "label", "value"?: 1-8 characters, "unit"?: up to 4, "at", "side"?: "left" or "right"}` |
+| `pins` | Up to 4 `{"on": prop id, "label", "value"?: 1-8 characters, "unit"?: up to 4, "at", "side"?: "left" or "right"}`. Board 1 needs one with `at` 0 |
 | `camera` | Up to 8 `{"at", "focus"?: prop id, "zoom"?: 1-2}`, in order |
 | `lifts` | Up to 3 `{"prop", "at"}` |
 | `cutaways` | Up to 3 `{"prop", "at", "inside": [1-3 props]}`, on `house`, `office`, `factory`, `warehouse`, `data_centre`, `shop`, `bank`, `hospital`, `school`, `power_plant` |

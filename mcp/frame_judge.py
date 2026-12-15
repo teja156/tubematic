@@ -46,6 +46,9 @@ MAX_ROUNDS = 3
 # Where in a segment its frame is taken: late enough that what the sentence
 # builds is on screen, before the cut to the next.
 SEGMENT_POINT = 0.65
+# A caption fades in over its first frames (Subtitles.tsx), and every caption starts on a word. A frame
+# taken this soon after a word starts is moved past it, so the judges never see a caption half faded in.
+CAPTION_SETTLE = 4
 ANSWER_KEYS = {"frame", "seen", "shows", "clean", "why", "fix"}
 TEXT_MAX_CHARS = 400
 
@@ -127,8 +130,9 @@ def pick_frames(config: dict, timeline: dict) -> list[dict]:
     """The frames the judges see, in time order: [{frame, what, says}]. The
     opening frame, one frame late in every narrated segment, the middle of
     every insert, and the last frame; at most MAX_FRAMES, thinning the segment
-    frames evenly when there are more. `says` is the narration of the segment
-    the frame falls in."""
+    frames evenly when there are more. A segment's or an insert's frame that
+    falls on a caption fading in is moved just past it. `says` is the
+    narration of the segment the frame falls in."""
     total = timeline.get("totalFrames")
     if isinstance(total, bool) or not isinstance(total, int) or total < 1:
         raise JudgeError("timeline.json has no totalFrames")
@@ -147,11 +151,25 @@ def pick_frames(config: dict, timeline: dict) -> list[dict]:
                 return _says(words, a, b)
         return _says(words, *bounds[0]) if frame < bounds[0][0] else _says(words, *bounds[-1])
 
+    starts = sorted({w["startFrame"] for w in words if isinstance(w, dict) and isinstance(w.get("startFrame"), int)})
+
+    def settled(frame: int, hi: int) -> int:
+        """`frame`, or the first frame after it (below `hi`) that no caption is fading in on."""
+        f = frame
+        while True:
+            near = [w for w in starts if w <= f < w + CAPTION_SETTLE]
+            if not near:
+                return f
+            f = near[-1] + CAPTION_SETTLE
+            if f >= hi:
+                return frame
+
     ends = {0: "the opening frame", total - 1: "the last frame"}
     mids: dict[int, str] = {}
     for e in config.get("inserts") or []:
         if isinstance(e, dict) and isinstance(e.get("startFrame"), int) and isinstance(e.get("durationInFrames"), int):
             mid = max(0, min(total - 1, e["startFrame"] + e["durationInFrames"] // 2))
+            mid = settled(mid, min(total - 1, e["startFrame"] + e["durationInFrames"]))
             if mid not in ends:
                 mids.setdefault(mid, "a custom scene" if e.get("style") == tinserts.CUSTOM else "an insert scene")
     # Both ends are always seen. More inserts than there is room for are thinned evenly, like the sentences.
@@ -163,6 +181,7 @@ def pick_frames(config: dict, timeline: dict) -> list[dict]:
     late: dict[int, int] = {}
     for i, s in enumerate(segments):
         f = min(total - 1, s["startFrame"] + int((s["endFrame"] - s["startFrame"]) * SEGMENT_POINT))
+        f = settled(f, min(total - 1, bounds[i][1]))
         if f not in fixed:
             late.setdefault(f, i)
     room = max(0, MAX_FRAMES - len(fixed))
@@ -326,7 +345,7 @@ def judge_prompt(video_id: str, frames: list[dict], look: str) -> str:
         "never what was probably intended, and do not be generous.",
         "",
         "Captions (the narration's words, burned in) and a small watermark in a top corner are part of every "
-        "frame and are not defects.",
+        "frame and are not defects. Neither is a caption caught fading in or changing to its next words.",
         "",
         "The video's intended look. None of this is a defect:",
         look.rstrip() or GENERIC_LOOK.rstrip(),

@@ -40,7 +40,10 @@ board and which field:
 
 - A title of 1 to 22 characters. 1 to 3 boards; the first starts at frame 0, every other on a word, each
   lasting at least 2 s (a new board is a hard cut: use it only when the place changes).
-- Every frame you give is inside its board and within 2 frames of a word's start.
+- Every frame you give is inside its board and within 2 frames of a word's start. Frame 0 needs no word.
+- Board 1 has a pin with `at` 0, on a prop with no `enter`: the opening frame names the place the first
+  sentence is about. A pin, a lift, a cutaway, an explode and a route given frame 0 are drawn finished on
+  the first frame (anything later builds from nothing on its word).
 - A board holds up to 8 areas, 1 to 14 props, up to 3 routes of 2 to 8 points, up to 4 movers, up to 4
   pins, up to 8 camera moves and up to 3 lifts, cutaways and explodes each.
 - Props stand on the board (`at` from 0.4 to 9.6) with all of their footprint at their `scale` on it, and
@@ -116,7 +119,9 @@ line on what the first frame shows, `""` when the video has no formula). The fir
 the video's strongest picture, and a segment with role `""` only its own brief. `get_video`'s
 `style.picture` says how this style does each; in short:
 
-- Opening: the board is on screen from frame 0 with the first sentence's place standing on it.
+- Opening: the board is on screen from frame 0 with the first sentence's place standing on it, named by a
+  pin with `at` 0. The frame judges see frame 0 beside the first sentence, so a route or a lift that only
+  starts there is not enough: give it `at` 0 too when the first words need it.
 - Turn or re-opening: a camera glide, a building dropping in, a cutaway or a route drawing on its first word.
 - Payoff: the stage the answer lives in lifted, with its pin and the readout.
 - Ending: the camera back on the whole board and the legend rising in.

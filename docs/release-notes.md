@@ -151,6 +151,12 @@ To move an install to a newer version, follow [Upgrading](user-guide/07-upgradin
 - A Bean Explainer video could open on the character alone. A prop or label placed at the start of
   the video was still entering on the first frame, so the first frame did not show it. It is now in
   place from the first frame.
+- An Isometric Infographic video could open on a board that named nothing, because its first label
+  appeared seconds later, and the frame judges then held the video. The place the first sentence is
+  about now carries its label from the first frame, and a route or a highlight placed at the start of
+  the video is already drawn there.
+- The frame judges could fail a sound video because the frame they were shown caught a caption while
+  it faded in. Frames are now taken after the caption has appeared.
 
 ### Removed
 

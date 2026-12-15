@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import { AREA_KINDS, COLOR_NAMES, GEOMETRY, LIMITS, PROP_NAMES, ROOMS, STACKS, TIMING, eventFrames, grouped, type IsometricData } from "./contract";
 import { PROPS, drawSolid, footprint, project, tones } from "./kit";
 import { pinLayout } from "./pins";
-import { dropAt, projAt, quietSpans, readoutAt, viewAt, WHOLE } from "./stage";
+import { dimAt, dropAt, effectAt, projAt, quietSpans, ramp, readoutAt, startOf, viewAt, WHOLE } from "./stage";
 
 const ROOT = path.resolve(__dirname, "../../../../../..");
 const CASES = JSON.parse(fs.readFileSync(path.join(ROOT, "mcp/tests/fixtures/isometric_infographic_contract.json"), "utf8"));
@@ -82,6 +82,22 @@ describe("the kit and the stage", () => {
     expect(dropAt(p, 50 - TIMING.drop).lift).toBeGreaterThan(2);
     expect(dropAt(p, 50).lift).toBe(0);
     expect(dropAt(p, 51).squash).not.toBe(0);
+  });
+});
+
+describe("the opening frame", () => {
+  // Frame 0 is judged against the first sentence. What starts changing there has drawn nothing yet, so a
+  // pin, a lift, a cutaway, an explode or a route given frame 0 is drawn finished on the first frame.
+  it("shows what is given frame 0 finished, and builds everything later from nothing", () => {
+    for (const frames of [TIMING.pin, TIMING.draw, TIMING.lift, TIMING.cut]) {
+      expect(ramp(0, startOf(0, frames), frames)).toBe(1);
+      expect(ramp(40, startOf(40, frames), frames)).toBe(0);
+      expect(ramp(40 + frames, startOf(40, frames), frames)).toBe(1);
+    }
+    expect(effectAt([{ prop: "a", at: 0 }], "a", 0, TIMING.lift)).toBe(1);
+    expect(effectAt([{ prop: "a", at: 30 }], "a", 30, TIMING.lift)).toBe(0);
+    const board = { start: 0, props: [], lifts: [{ prop: "a", at: 0 }] } as unknown as IsometricData["boards"][0];
+    expect(dimAt(board, 0)).toEqual({ prop: "a", amount: 1 });
   });
 });
 

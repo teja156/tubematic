@@ -1594,6 +1594,10 @@ Infographic config, and `render_style_parts` for the style
 - A board's last change must have finished 20 frames before the board ends (a mover's whole trip
   counts), and the readout and the legend must have finished rolling or rising 20 frames before the
   end, each by its own length. A value of the wrong type is reported, never raised.
+- The first board needs a pin at frame 0, and frame 0 is accepted when the narration starts later.
+  A pin, a route, a lift, a cutaway or an explode given frame 0 has settled on it; a mover and a camera
+  move still take their time. A route and a mover that only start at frame 0 leave an opening frame
+  that names nothing, which the frame judge fails.
 - A bad custom prop is refused (a solid outside its footprint included), a custom prop stands on the
   board like a library one, and the footprint agrees with the renderer's.
 - Nothing happens inside an insert window, a prop may fall behind one and land after it, the scene-use
@@ -1785,6 +1789,10 @@ Covers `mcp/frame_judge.py`, the three judge tools and the judge check in `submi
 
 - The frames are the opening, one late in each sentence, the middle of each insert and custom scene,
   and the last, thinned to twelve with both ends kept.
+- A sentence's or an insert's frame that falls on a word's first frames, where its caption is fading
+  in, is taken just after them, and stays where it is when the sentence ends first. The judges' prompt
+  says a caption caught fading in is not a defect. A judge shown a caption on its first frame calls
+  it unreadable and fails a sound video.
 - Two agreeing judges pass the video. Identical answers are not a second judge. A split goes to a
   third whose answer decides. A defect fails a frame that shows its sentence. Malformed answers are
   refused. An agent with no subagents records one answer, and the summary says so.

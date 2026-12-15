@@ -12,7 +12,7 @@
  */
 import { BOARD, GEOMETRY, TIMING, type Board, type CustomProp, type IsometricData, type PropItem } from "./contract";
 import { AREA_COLORS, INK, PALETTE, PROPS, WARM_WHITE, drawSolid, mix, poly, project, tones, type Look, type PropDef, type Proj, type V2 } from "./kit";
-import { dimAt, dropAt, effectAt, lengths, pointAt, projAt, ramp, viewAt } from "./stage";
+import { dimAt, dropAt, effectAt, lengths, pointAt, projAt, ramp, startOf, viewAt } from "./stage";
 
 type Ctx = CanvasRenderingContext2D;
 
@@ -284,7 +284,7 @@ export function drawBoard(ctx: Ctx, data: IsometricData, b: Board, index: number
   const fade = Math.round(dim.amount * 100) / 100;
   const settled = states.filter((s) => s.settled);
   const lifted = dim.prop ? 1 - fade * 0.6 : 1;
-  const drawn = (b.routes ?? []).map((r) => ramp(frame, r.at, TIMING.draw));
+  const drawn = (b.routes ?? []).map((r) => ramp(frame, startOf(r.at, TIMING.draw), TIMING.draw));
   const key = [index, view.x.toFixed(4), view.y.toFixed(4), view.zoom.toFixed(4), dim.prop ?? "", fade, settled.map((s) => s.p.id).join(","), drawn.map((d) => d.toFixed(3)).join(",")].join("|");
   const paintStill = (c: Ctx, at: Proj) => {
     slab(c, at, b);
