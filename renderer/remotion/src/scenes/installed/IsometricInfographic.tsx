@@ -22,11 +22,11 @@
 import React, { useLayoutEffect, useMemo, useRef } from "react";
 import { AbsoluteFill, useCurrentFrame, useVideoConfig } from "remotion";
 import { GEOMETRY, H, LIMITS, TIMING, W, grouped, type IsometricData, type Pin } from "./isometric/contract";
-import { colorOf, drawBoard, makeBoardCache, paintPaper, pinAnchor } from "./isometric/draw";
+import { colorOf, drawBoard, featherBand, makeBoardCache, paintPaper, pinAnchor } from "./isometric/draw";
 import { PIN, pinLayout, type PinSlot } from "./isometric/pins";
 import { JOST, useIsometricFonts } from "./isometric/fonts";
 import { INK, PALETTE, miniCube } from "./isometric/kit";
-import { boardIndexAt, easeInOut, easeOutBack, ramp, readoutAt, startOf } from "./isometric/stage";
+import { boardIndexAt, easeInOut, easeOutBack, featherAt, ramp, readoutAt, startOf, viewAt } from "./isometric/stage";
 
 const G = GEOMETRY;
 
@@ -111,6 +111,8 @@ export default function IsometricInfographic({ isometric }: IsometricInfographic
     ctx.rect(0, G.bandTop, W, G.bandBottom - G.bandTop);
     ctx.clip();
     drawBoard(ctx, data, board, bi, frame, cache);
+    // a board the camera has moved in on ends in the paper, never at a straight cut
+    featherBand(ctx, featherAt(viewAt(board, frame).zoom));
     ctx.restore();
   });
 
