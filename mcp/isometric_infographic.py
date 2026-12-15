@@ -337,7 +337,7 @@ def _check_unguarded(config: dict, fps: int, word_starts: list[int], extra: dict
         err("The first board must start at frame 0.")
     if not any(isinstance(p, dict) and _int(p.get("at")) and p["at"] == 0 for p in _seq(boards[0].get("pins"))):
         err("Board 1: no pin at frame 0, so the opening frame names nothing. Give the place the first sentence is "
-            "about (a prop with no enter) a pin with \"at\": 0. A pin, a lift, a cutaway and a route given frame 0 "
+            "about (a prop with no enter) a pin with \"at\": 0. A pin, a lift, a cutaway, an explode and a route given frame 0 "
             "are drawn finished on the first frame.")
     if any(b <= a for a, b in zip(starts, starts[1:])) or starts[-1] >= total:
         return errors + ["Board starts must increase and stay inside the video."]

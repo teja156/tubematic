@@ -423,8 +423,8 @@ which knows their beats, and every other video takes this one.
 
 1. `judge_frames` draws up to 12 stills (`pick_frames`) through the stills server into
    `<video_id>/preview/judge/`: the opening frame, one frame late in every segment, the middle of
-   every insert and custom scene, and the last frame, none of them taken while a caption fades in.
-   Each frame is listed with the words the narrator says at that moment.
+   every insert and custom scene, and the last frame. A segment's or an insert's frame is moved
+   past a caption that is fading in; the opening and the last frame stay where they are. Each frame is listed with the words the narrator says at that moment.
 2. The agent gives the returned prompt to fresh subagents, one judge each. A judge reads the stills
    with `judge_read_frame` and records its answers with `judge_frames_record`. For each frame it
    answers `shows` (the picture shows what is being said) and `clean` (no overlap, clipping, empty

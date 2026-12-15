@@ -468,7 +468,7 @@ Covers `contract.ts`, `kit.ts` and `stage.ts`
 - A prop drops in from above with a squash, and one with no `enter` stays where it is.
 - A pin, a route, a lift, a cutaway or an explode given frame 0 is finished on the first frame, and one
   given a later frame builds from nothing. The opening frame is judged against the first sentence, and
-  an event that starts at frame 0 has drawn nothing on it.
+  one of these that only started building at frame 0 would have drawn nothing on it.
 - The pin layout leaves a lone pin and pins far apart at their default place, moves the second of two
   close pins to the other side or up a lane (up a lane only when `side` fixes the side or the other side
   would leave the frame), never puts a label outside the safe margins when a clear place exists, and gives
