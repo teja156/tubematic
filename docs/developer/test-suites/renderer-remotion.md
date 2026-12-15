@@ -467,8 +467,8 @@ Covers `contract.ts`, `kit.ts` and `stage.ts`
 - A camera move that starts while another still glides starts from the view on screen, so it never jumps.
 - A prop drops in from above with a squash, and one with no `enter` stays where it is.
 - A pin, a route, a lift, a cutaway or an explode given frame 0 is finished on the first frame, and one
-  given a later frame builds from nothing. The opening frame is judged against the first sentence, and
-  one of these that only started building at frame 0 would have drawn nothing on it.
+  given a later frame builds from nothing. The frame judge reads the opening frame beside the first
+  sentence, so what the config places at frame 0 has to be visible on it.
 - The pin layout leaves a lone pin and pins far apart at their default place, moves the second of two
   close pins to the other side or up a lane (up a lane only when `side` fixes the side or the other side
   would leave the frame), never puts a label outside the safe margins when a clear place exists, and gives
