@@ -72,6 +72,33 @@ export function projAt(v: View): { k: number; cx: number; cy: number } {
   return { k, cx: centreX - (v.x - v.y) * C30 * k, cy: centreY - (v.x + v.y) * 0.5 * k };
 }
 
+/**
+ * How strongly the board fades out at the top and the foot of its band (0..1). At zoom 1 the whole board
+ * is inside the band and nothing fades; a camera that has moved in pushes the board past the band, and a
+ * straight cut there reads as a rendering fault.
+ */
+export const featherAt = (zoom: number) => clamp01((zoom - 1) / 0.1);
+
+/** The pixels over which the board fades out at each edge of its band. */
+export const FEATHER = 72;
+
+/**
+ * How far a cloud has drifted sideways from its place at a frame, in pixels. It sways about its place at
+ * the edge of the board and never crosses it, so a long video does not end with a cloud over the middle.
+ */
+export const cloudSway = (frame: number, phase: number) => Math.sin(frame / 260 + phase) * 46;
+
+/**
+ * How much of a cloud is drawn (0..1) given what stands on the board: it thins out as it nears a prop or
+ * a mover and is gone before it covers one. `things` are screen points with a radius; `reach` is the
+ * cloud's own radius.
+ */
+export function cloudAlpha(cloud: [number, number], reach: number, things: { at: [number, number]; r: number }[]): number {
+  let a = 1;
+  for (const t of things) a = Math.min(a, clamp01((Math.hypot(cloud[0] - t.at[0], cloud[1] - t.at[1]) - reach - t.r) / 60));
+  return a;
+}
+
 /** A prop's drop: how high above its tile it still is (tiles) and its squash (0 at rest). */
 export function dropAt(p: PropItem, frame: number): { lift: number; squash: number; visible: boolean } {
   if (p.enter === undefined) return { lift: 0, squash: 0, visible: true };

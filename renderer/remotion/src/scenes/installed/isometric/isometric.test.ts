@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import { AREA_KINDS, COLOR_NAMES, GEOMETRY, LIMITS, PROP_NAMES, ROOMS, STACKS, TIMING, eventFrames, grouped, type IsometricData } from "./contract";
 import { PROPS, drawSolid, footprint, project, tones } from "./kit";
 import { pinLayout } from "./pins";
-import { dimAt, dropAt, effectAt, projAt, quietSpans, ramp, readoutAt, startOf, viewAt, WHOLE } from "./stage";
+import { FEATHER, cloudAlpha, cloudSway, dimAt, dropAt, effectAt, featherAt, projAt, quietSpans, ramp, readoutAt, startOf, viewAt, WHOLE } from "./stage";
 
 const ROOT = path.resolve(__dirname, "../../../../../..");
 const CASES = JSON.parse(fs.readFileSync(path.join(ROOT, "mcp/tests/fixtures/isometric_infographic_contract.json"), "utf8"));
@@ -98,6 +98,35 @@ describe("the opening frame", () => {
     expect(effectAt([{ prop: "a", at: 30 }], "a", 30, TIMING.lift)).toBe(0);
     const board = { start: 0, props: [], lifts: [{ prop: "a", at: 0 }] } as unknown as IsometricData["boards"][0];
     expect(dimAt(board, 0)).toEqual({ prop: "a", amount: 1 });
+  });
+});
+
+describe("a camera that has moved in, and the clouds", () => {
+  // The frame judge fails a board cut at a straight line and a cloud over a building or a label.
+  it("fades the board out at its band only once the camera has moved in", () => {
+    expect(featherAt(1)).toBe(0);
+    expect(featherAt(1.05)).toBeCloseTo(0.5);
+    expect(featherAt(1.1)).toBe(1);
+    expect(featherAt(GEOMETRY.zoomMax)).toBe(1);
+    // the fade is shorter than the gap between the band's top and the board's far corner at zoom 1
+    expect(GEOMETRY.bandTop + FEATHER).toBeLessThan(GEOMETRY.cy + 20);
+  });
+
+  it("keeps a cloud near its place however long the video is", () => {
+    for (const frame of [0, 900, 3600, 9000]) for (const phase of [0, 2.1]) expect(Math.abs(cloudSway(frame, phase))).toBeLessThanOrEqual(46);
+    // it moves slowly: under a third of a pixel a frame
+    expect(Math.abs(cloudSway(1, 0) - cloudSway(0, 0))).toBeLessThan(0.3);
+  });
+
+  it("thins a cloud out as it nears a prop or a mover and hides it before it covers one", () => {
+    const thing = { at: [500, 500] as [number, number], r: 50 };
+    expect(cloudAlpha([900, 500], 70, [])).toBe(1);
+    expect(cloudAlpha([900, 500], 70, [thing])).toBe(1);
+    expect(cloudAlpha([500 + 70 + 50 + 30, 500], 70, [thing])).toBeCloseTo(0.5);
+    expect(cloudAlpha([500 + 70 + 50, 500], 70, [thing])).toBe(0);
+    expect(cloudAlpha([520, 510], 70, [thing])).toBe(0);
+    // the nearest thing decides
+    expect(cloudAlpha([900, 500], 70, [thing, { at: [900, 520], r: 30 }])).toBe(0);
   });
 });
 

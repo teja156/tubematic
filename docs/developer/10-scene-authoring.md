@@ -2821,6 +2821,14 @@ The renderer's side is `src/scenes/installed/IsometricInfographic.tsx` with `iso
 - `stage.ts` works out the view, the lifts, the dimming, the drops and the routes at a frame.
 - `draw.ts` paints a board on a Canvas 2D layer, and holds the `BoardCache`; the title, readout, pins
   and legend are DOM text, so the text audit can measure them.
+- The board is drawn inside its band, between the readout and the caption card. At zoom 1 the whole
+  board fits the band. A camera that has moved in pushes the board past it, and `draw.ts::featherBand`
+  then fades the board into the paper over `stage.ts::FEATHER` pixels at the band's top and foot
+  (`featherAt` gives the strength from the zoom), because a straight cut there reads as a rendering
+  fault to the frame judge.
+- The two clouds sway about a place at the edge of the board (`stage.ts::cloudSway`) and thin out
+  as they near a prop or a mover (`cloudAlpha`), so a cloud never covers a thing the narration is
+  about.
 - `pins.ts` lays a board's pins out once, in the order the config lists them, for the whole board in
   view: a pin keeps its default (or `side`) place while that is free, then tries the other side, then
   rises one label height at a time (up to 3), so labels of props that stand close never overlap. It

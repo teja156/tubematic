@@ -157,6 +157,10 @@ To move an install to a newer version, follow [Upgrading](user-guide/07-upgradin
   start of the video is already drawn there.
 - The frame judges could fail a sound video because the frame they were shown caught a caption while
   it faded in. Frames are now taken after the caption has appeared.
+- In an Isometric Infographic video, a board the camera had moved in on was cut off at a straight
+  line under the number and above the captions, and in a long video the clouds drifted over
+  buildings and labels. The board now fades softly into the background there, and the clouds stay at
+  the edge of the board and clear of what is on it.
 
 ### Removed
 

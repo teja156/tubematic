@@ -469,6 +469,10 @@ Covers `contract.ts`, `kit.ts` and `stage.ts`
 - A pin, a route, a lift, a cutaway or an explode given frame 0 is finished on the first frame, and one
   given a later frame builds from nothing. The frame judge reads the opening frame beside the first
   sentence, so what the config places at frame 0 has to be visible on it.
+- The board fades out at its band only once the camera has moved in, and the fade is shorter than
+  the gap above the board at zoom 1, so a whole board is never faded. A cloud stays near its place
+  however long the video is, thins out as it nears a prop or a mover and is gone before it covers
+  one. The frame judge fails a board cut at a straight line and a cloud over a building or a label.
 - The pin layout leaves a lone pin and pins far apart at their default place, moves the second of two
   close pins to the other side or up a lane (up a lane only when `side` fixes the side or the other side
   would leave the frame), never puts a label outside the safe margins when a clear place exists, and gives

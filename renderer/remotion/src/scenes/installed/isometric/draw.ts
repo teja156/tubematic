@@ -10,9 +10,9 @@
  * which as SVG paths cost about 1.7 times a plain DOM style on the CPU renderer.
  * Routes are dashes drawn segment by segment, never stroke-dasharray.
  */
-import { BOARD, GEOMETRY, TIMING, type Board, type CustomProp, type IsometricData, type PropItem } from "./contract";
+import { BOARD, GEOMETRY, TIMING, W, type Board, type CustomProp, type IsometricData, type PropItem } from "./contract";
 import { AREA_COLORS, INK, PALETTE, PROPS, WARM_WHITE, drawSolid, mix, poly, project, tones, type Look, type PropDef, type Proj, type V2 } from "./kit";
-import { dimAt, dropAt, effectAt, lengths, pointAt, projAt, ramp, startOf, viewAt } from "./stage";
+import { FEATHER, cloudAlpha, cloudSway, dimAt, dropAt, effectAt, lengths, pointAt, projAt, ramp, startOf, viewAt } from "./stage";
 
 type Ctx = CanvasRenderingContext2D;
 
@@ -308,6 +308,11 @@ export function drawBoard(ctx: Ctx, data: IsometricData, b: Board, index: number
   ripples(ctx, pr, b, frame);
 
   const custom = data.customProps ?? [];
+  // what a cloud must not cover: every prop on the board and every mover on its way
+  const keepClear: { at: V2; r: number }[] = states.map((s) => ({
+    at: project(pr, s.p.at[0], s.p.at[1], (s.def.height * (s.p.scale ?? 1)) / 2 + s.z),
+    r: pr.k * (s.p.scale ?? 1) * Math.max(0.8, s.def.height / 2),
+  }));
   const items: Drawable[] = states.filter((s) => !s.settled).map((s) => ({ key: s.p.at[0] + s.p.at[1] + 0.01, draw: () => drawProp(ctx, pr, data, b, s, frame) }));
   for (const m of b.movers ?? []) {
     const rt = (b.routes ?? []).find((r) => r.id === m.route);
@@ -319,6 +324,7 @@ export function drawBoard(ctx: Ctx, data: IsometricData, b: Board, index: number
     const def = propDef(m.what, custom);
     if (!def) continue;
     const bob = Math.abs(Math.sin(frame * 0.45)) * 0.08;
+    keepClear.push({ at: project(pr, x, y, 0.3), r: pr.k * 0.5 });
     items.push({
       key: x + y + 0.02,
       draw: () => {
@@ -329,9 +335,12 @@ export function drawBoard(ctx: Ctx, data: IsometricData, b: Board, index: number
   items.sort((a, c) => a.key - c.key);
   for (const it of items) it.draw();
 
-  // clouds drift over the board, faster than it (parallax)
-  for (const [x, y, s, v] of [[900, 668, 0.85, -0.22], [150, 980, 0.75, 0.28]] as const) {
-    const cx = x + drift.x * 1.3 + frame * v, cy = y + drift.y * 1.3;
+  // clouds sway at the edge of the board, faster than its drift (parallax), and thin out before they cover a thing
+  for (const [x, y, s, phase] of [[900, 668, 0.85, 0], [150, 980, 0.75, 2.1]] as const) {
+    const cx = x + drift.x * 1.3 + cloudSway(frame, phase), cy = y + drift.y * 1.3;
+    const alpha = cloudAlpha([cx + 10 * s, cy - 4 * s], 80 * s, keepClear);
+    if (alpha <= 0) continue;
+    ctx.globalAlpha = alpha;
     ctx.fillStyle = "rgba(35,26,44,0.07)";
     ctx.beginPath();
     ctx.ellipse(cx + 4 * s, cy + 40 * s, 70 * s, 14 * s, 0, 0, Math.PI * 2);
@@ -342,7 +351,28 @@ export function drawBoard(ctx: Ctx, data: IsometricData, b: Board, index: number
     ctx.ellipse(cx + 18 * s, cy - 8 * s, 40 * s, 28 * s, 0, 0, Math.PI * 2);
     ctx.ellipse(cx + 48 * s, cy + 2 * s, 28 * s, 16 * s, 0, 0, Math.PI * 2);
     ctx.fill();
+    ctx.globalAlpha = 1;
   }
+}
+
+/**
+ * Fades what is drawn on `ctx` out towards the top and the foot of the band, by `amount` (0..1): the
+ * board of a camera that has moved in runs past the band, and ends in the paper there. Two strips are
+ * erased through a gradient; the paper is another canvas underneath.
+ */
+export function featherBand(ctx: Ctx, amount: number) {
+  if (amount <= 0) return;
+  const G = GEOMETRY;
+  ctx.save();
+  ctx.globalCompositeOperation = "destination-out";
+  for (const [from, to] of [[G.bandTop, G.bandTop + FEATHER], [G.bandBottom, G.bandBottom - FEATHER]] as const) {
+    const g = ctx.createLinearGradient(0, from, 0, to);
+    g.addColorStop(0, `rgba(0,0,0,${amount})`);
+    g.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle = g;
+    ctx.fillRect(0, Math.min(from, to), W, FEATHER);
+  }
+  ctx.restore();
 }
 
 /** Where a prop's pin is anchored on screen at a frame (its top), with the board's drift. */
