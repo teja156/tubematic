@@ -1,17 +1,15 @@
 {
-  "generated_at": "2026-11-16T04:07:56Z",
+  "generated_at": "2026-12-22T19:17:30Z",
   "models": {
     "gemini/gemini-2.5-flash": {
       "rates": {
         "cache_read": 3e-08,
-        "cache_write": 8.33333333333333e-08,
         "input": 3e-07,
         "input_audio": 1e-06,
-        "input_image": 3e-07,
         "output": 2.5e-06,
         "reasoning": 2.5e-06
       },
-      "source": "openrouter",
+      "source": "litellm",
       "tiered": false
     },
     "gemini/gemini-2.5-flash-image": {
@@ -88,10 +86,10 @@
     },
     "openai/gpt-5.6-sol": {
       "rates": {
-        "cache_read": 4e-07,
-        "cache_write": 5e-06,
-        "input": 4e-06,
-        "output": 2e-05
+        "cache_read": 5e-07,
+        "cache_write": 6.25e-06,
+        "input": 5e-06,
+        "output": 3e-05
       },
       "source": "openrouter",
       "tiered": true
