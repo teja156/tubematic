@@ -34,7 +34,7 @@ import {
 } from "./caseFileStory/contract";
 import { MONO, SANS, useCaseFileFonts } from "./caseFileStory/fonts";
 import { ICON_DRAW, ICON_FILL } from "./caseFileStory/icons";
-import { barsAt, beatIndexAt, clamp01, countAt, easeOut, gridCellAt, hudAt, panelAt, viewAt } from "./caseFileStory/stage";
+import { barsAt, beatIndexAt, clamp01, countAt, definitionFrames, easeOut, gridCellAt, hudAt, panelAt, viewAt } from "./caseFileStory/stage";
 
 const INK = "#16130F";
 const CREAM = "#F0EADE";
@@ -43,6 +43,8 @@ const HUD_FILL = "rgba(26,23,20,0.8)";
 const HUD_LABEL = "#88837E";
 const KICKER = "#908A80";
 const GHOST = "rgba(22,19,15,0.10)";
+
+type Spoken = { word: string; startFrame: number };
 
 const G = GEOMETRY;
 const T = TIMING;
@@ -219,27 +221,56 @@ const BarsView: React.FC<{ card: BarsCard; frame: number; accent: string }> = ({
   );
 };
 
-const TermView: React.FC<{ card: TermCard; frame: number; accent: string }> = ({ card, frame, accent }) => {
+/**
+ * The consequence. The term is all there is while it is being named, large in
+ * the middle over the last painting gone dark; it moves up as its definition
+ * starts, whose words land as they are said; the stamp shakes the card.
+ */
+const TermView: React.FC<{ card: TermCard; frame: number; accent: string; words: Spoken[]; under: React.ReactNode }> = ({ card, frame, accent, words, under }) => {
   const [, definitionAt, stampAt, citationAt] = partFrames(card);
   const slam = clamp01((frame - stampAt + 1) / T.stampIn);
+  const lands = React.useMemo(() => definitionFrames(card, words), [card, words]);
+  const up = easeOut((frame - definitionAt + 1) / T.termUp);
+  const size = termFontSize(card.term);
+  const hit = frame - stampAt - T.stampIn;
+  const shake = hit >= 0 && hit < T.stampShake ? (T.stampShake - hit) * (hit % 2 ? -4 : 4) : 0;
   return (
     <AbsoluteFill style={{ background: INK }}>
-      <div style={{ ...cardText, top: 400, fontSize: termFontSize(card.term), color: accent, letterSpacing: "0.01em", whiteSpace: "nowrap" }}>{card.term}</div>
-      {frame >= definitionAt && (
-        <div style={{ ...cardText, left: 110, width: W - 220, top: 580, fontSize: 50, lineHeight: 1.28, color: WHITE }}>{card.definition}</div>
-      )}
-      {frame >= stampAt && (
-        <div style={{ position: "absolute", left: 0, width: W, top: 930, display: "flex", justifyContent: "center" }}>
-          <div style={{
-            border: `8px solid ${accent}`, borderRadius: 14, padding: "18px 38px", fontFamily: SANS, fontWeight: 700, fontSize: 66,
-            letterSpacing: "0.06em", color: accent, lineHeight: 1, whiteSpace: "nowrap", opacity: 0.4 + 0.6 * slam,
-            transform: `rotate(-5deg) scale(${1.7 - 0.7 * slam})`,
-          }}>{card.stamp}</div>
-        </div>
-      )}
-      {card.citation && frame >= citationAt && (
-        <div style={{ ...cardText, top: 1128, fontFamily: MONO, fontWeight: 400, fontSize: 28, letterSpacing: "0.08em", color: KICKER }}>{card.citation}</div>
-      )}
+      {under}
+      <AbsoluteFill style={{ background: INK, opacity: 0.8 }} />
+      <AbsoluteFill style={shake ? { transform: `translateY(${shake}px)` } : undefined}>
+        <div style={{
+          ...cardText, top: 660 - 290 * up, fontSize: size, color: accent, letterSpacing: "0.01em", whiteSpace: "nowrap",
+          transform: `scale(${(0.86 + 0.14 * easeOut((frame - card.start + 1) / T.termIn) + 0.08 * (1 - up)).toFixed(4)})`,
+        }}>{card.term}</div>
+        {frame >= definitionAt && (
+          <div style={{ ...cardText, left: 100, width: W - 200, top: 560, fontSize: 58, lineHeight: 1.26 }}>
+            {card.definition.split(/\s+/).filter(Boolean).map((w, i) => {
+              const age = frame - lands[i];
+              const now = age >= 0 && (i + 1 === lands.length ? frame < stampAt : frame < lands[i + 1]);
+              return (
+                <React.Fragment key={i}>
+                  {i > 0 && " "}
+                  <span style={{ display: "inline-block", visibility: age >= 0 ? undefined : "hidden", transformOrigin: "0 80%", color: now ? accent : WHITE,
+                    transform: age < 4 ? `scale(${(1.08 - 0.02 * Math.max(0, age)).toFixed(3)})` : undefined }}>{w}</span>
+                </React.Fragment>
+              );
+            })}
+          </div>
+        )}
+        {frame >= stampAt && (
+          <div style={{ position: "absolute", left: 0, width: W, top: 930, display: "flex", justifyContent: "center" }}>
+            <div style={{
+              border: `10px solid ${accent}`, borderRadius: 16, padding: "22px 46px", fontFamily: SANS, fontWeight: 700,
+              fontSize: fitFontSize(card.stamp, 92, 760), letterSpacing: "0.06em", color: accent, lineHeight: 1, whiteSpace: "nowrap",
+              opacity: 0.4 + 0.6 * slam, transform: `rotate(-5deg) scale(${1.7 - 0.7 * slam})`,
+            }}>{card.stamp}</div>
+          </div>
+        )}
+        {card.citation && frame >= citationAt && (
+          <div style={{ ...cardText, top: 1140, fontFamily: MONO, fontWeight: 400, fontSize: 28, letterSpacing: "0.08em", color: KICKER }}>{card.citation}</div>
+        )}
+      </AbsoluteFill>
     </AbsoluteFill>
   );
 };
@@ -268,7 +299,7 @@ const ChoiceButtons: React.FC<{ beat: Choice; frame: number; accent: string }> =
 };
 
 // ── one beat ────────────────────────────────────────────────────────────────
-const BeatView: React.FC<{ data: CaseFileData; beat: Beat; frame: number; fps: number; accent: string }> = ({ data, beat, frame, fps, accent }) => {
+const BeatView: React.FC<{ data: CaseFileData; beat: Beat; frame: number; fps: number; accent: string; words: Spoken[] }> = ({ data, beat, frame, fps, accent, words }) => {
   switch (beat.type) {
     case "shot":
       return (
@@ -288,16 +319,26 @@ const BeatView: React.FC<{ data: CaseFileData; beat: Beat; frame: number; fps: n
       return <CountView card={beat} frame={frame} accent={accent} />;
     case "bars":
       return <BarsView card={beat} frame={frame} accent={accent} />;
-    case "term":
-      return <TermView card={beat} frame={frame} accent={accent} />;
+    case "term": {
+      // the last painting carries on, pushed in, behind the card that names it
+      const shot = [...data.beats].reverse().find((b): b is Shot => b.type === "shot" && b.start < beat.start);
+      return (
+        <TermView card={beat} frame={frame} accent={accent} words={words}
+          under={shot && <Still key={shot.image} src={shot.image} view={viewAt(shot, frame, fps)} />} />
+      );
+    }
   }
 };
 
 export interface CaseFileStoryProps {
   caseFile: CaseFileData;
+  /** The narration, as CompositionBuilder hands it to every scene. */
+  words?: Spoken[];
 }
 
-export default function CaseFileStory({ caseFile }: CaseFileStoryProps) {
+const SILENT: Spoken[] = [];
+
+export default function CaseFileStory({ caseFile, words = SILENT }: CaseFileStoryProps) {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   useCaseFileFonts("CaseFileStory");
@@ -318,9 +359,9 @@ export default function CaseFileStory({ caseFile }: CaseFileStoryProps) {
 
   return (
     <AbsoluteFill style={{ background: INK }}>
-      {under && <BeatView data={caseFile} beat={under} frame={beat.start - 1} fps={fps} accent={accent} />}
+      {under && <BeatView data={caseFile} beat={under} frame={beat.start - 1} fps={fps} accent={accent} words={words} />}
       <AbsoluteFill style={{ opacity: fade < 1 ? fade : undefined }}>
-        <BeatView data={caseFile} beat={beat} frame={frame} fps={fps} accent={accent} />
+        <BeatView data={caseFile} beat={beat} frame={frame} fps={fps} accent={accent} words={words} />
       </AbsoluteFill>
       <Hud data={caseFile} frame={frame} accent={accent} />
     </AbsoluteFill>

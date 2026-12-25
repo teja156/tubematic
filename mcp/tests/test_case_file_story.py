@@ -248,6 +248,15 @@ def test_an_insert_over_a_card_or_after_the_term_card_is_refused(window, fragmen
     assert any(fragment in p for p in problems), problems
 
 
+def test_a_term_left_alone_while_its_definition_is_spoken_is_refused():
+    """A finished video showed "PIG BUTCHERING" and nothing else for 2.6 s of narration."""
+    word = next(w for w in WORD_STARTS if w - _data(EXAMPLE)["beats"][TERM]["start"] > 60)
+    late = _with(lambda d: d["beats"][TERM].update(definitionFrame=word))
+    assert any("the term is alone on the card for" in p and "definitionFrame" in p for p in _check(late))
+    soon = max(w for w in WORD_STARTS if 0 < w - _data(EXAMPLE)["beats"][TERM]["start"] <= 60)
+    assert not any("the term is alone" in p for p in _check(_with(lambda d: d["beats"][TERM].update(definitionFrame=soon))))
+
+
 def test_a_card_held_long_after_its_last_part_is_refused():
     # without its own frame the stamp lands early, and the card then sits finished for over five seconds
     cfg = _with(lambda d: d["beats"][TERM].pop("stampFrame"))

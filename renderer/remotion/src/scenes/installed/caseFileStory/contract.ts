@@ -55,6 +55,8 @@ export const LIMITS = {
   // The longest stretch, in seconds, with nothing new apart from the slow
   // push. The AI review is told the same number.
   maxStillSeconds: 4,
+  // A term card may show its term alone, while it is being named, for this long.
+  maxTermAloneSeconds: 2,
 } as const;
 
 export const TIMING = {
@@ -79,6 +81,10 @@ export const TIMING = {
   definitionDelay: 20,
   stampDelay: 25,
   stampIn: 4,
+  // The term lands, then moves up as its definition starts; the stamp shakes the card.
+  termIn: 8,
+  termUp: 10,
+  stampShake: 6,
   citationDelay: 10,
   // Choice: the first button, then the second.
   optionFirst: 8,

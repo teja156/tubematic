@@ -3,9 +3,11 @@
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { DESK, NOTES, TIMING, ZONES, type HeadlineLayoutKind } from "./contract";
+import { DESK, NOTES, TIMING, ZONES, type HeadlineLayoutKind, type Station } from "./contract";
+import { onFrame } from "../followCamera";
 import {
-  cameraAt, cleanWord, countProgress, figureText, gliding, headlineLayout, heroBox, penEllipse, stationCenter, stepped,
+  FOLLOW, cameraView, cleanWord, countProgress, figureText, headlineLayout, heroBox, penEllipse, stationCameras, stationCenter,
+  stationLooks, stepped,
   stringPoints, typeFrames, typedChars, upTo,
 } from "./stage";
 
@@ -19,9 +21,6 @@ describe("the shared cases", () => {
   });
   it("lays the stations out the same way", () => {
     for (const c of CASES.station_center) expect(stationCenter(c.i)).toEqual(c.xy);
-  });
-  it("moves the camera the same way", () => {
-    for (const c of CASES.camera_at) cameraAt(c.starts, c.frame).forEach((v, i) => expect(v).toBeCloseTo(c.xy[i], 6));
   });
   it("lays the headline out the same way", () => {
     for (const c of CASES.headline_layout) {
@@ -46,18 +45,28 @@ describe("the desk", () => {
     expect(stationCenter(1)).toEqual([DESK.dx, DESK.dy]);
     expect(stationCenter(2)).toEqual([0, 2 * DESK.dy]);
   });
-  it("rests, then glides for TIMING.glide frames from a station's start, and never scales", () => {
-    const starts = [0, 100];
-    expect(cameraAt(starts, 99)).toEqual([0, 0]);
-    expect(cameraAt(starts, 100)).toEqual([0, 0]);
-    expect(cameraAt(starts, 100 + TIMING.glide)).toEqual(stationCenter(1));
-    const mid = cameraAt(starts, 100 + TIMING.glide / 2);
-    expect(mid[0]).toBeCloseTo(DESK.dx / 2, 6);
-    expect(gliding(starts, 99)).toBe(false);
-    expect(gliding(starts, 100)).toBe(true);
-    expect(gliding(starts, 100 + TIMING.glide)).toBe(false);
-    const src = fs.readFileSync(path.resolve(__dirname, "../EditorialCollage.tsx"), "utf8");
-    expect(src).not.toMatch(/scale\(\$\{[^}]*cam/);
+  const stations: Station[] = [
+    { start: 0, headline: { text: "Slower growth", kind: "clipping" }, hero: { kind: "figure", value: 2.2, prefix: "+", suffix: "%", label: "Growth", countAt: 60 },
+      events: [{ at: 130, do: "highlight", word: "growth" }] },
+    { start: 260, headline: { text: "The range", kind: "clipping" }, hero: { kind: "index", lines: [{ text: "one line", at: 330 }] } },
+  ];
+  const plans = stationCameras(stations, 500, {});
+  it("pushes in on the figure as it counts and on the headline when a word of it is marked", () => {
+    expect(cameraView(stations, plans, 0).scale).toBe(1);
+    expect(cameraView(stations, plans, 100).scale).toBeGreaterThan(1.15);
+    const [count, mark] = stationLooks(stations[0], {});
+    expect([count.at, mark.at]).toEqual([60, 130]);
+    const seen = onFrame(mark.box!, cameraView(stations, plans, 160), FOLLOW);
+    expect(seen[0]).toBeGreaterThanOrEqual(0);
+    expect(seen[2]).toBeLessThanOrEqual(1080);
+  });
+  it("glides for TIMING.glide frames from the last framing to the whole of the next station, without a jump", () => {
+    const before = cameraView(stations, plans, 259), first = cameraView(stations, plans, 260);
+    expect(Math.hypot(first.x - before.x, first.y - before.y)).toBeLessThan(5);
+    const there = cameraView(stations, plans, 260 + TIMING.glide);
+    expect(there.scale).toBe(1);
+    expect(there.x - cameraView(stations, plans, 0).x).toBeCloseTo(DESK.dx, 6);
+    expect(there.y - cameraView(stations, plans, 0).y).toBeCloseTo(DESK.dy, 6);
   });
   it("moves the pieces on twelve steps a second", () => {
     expect(new Set([0, 1, 2].map(stepped)).size).toBe(1);

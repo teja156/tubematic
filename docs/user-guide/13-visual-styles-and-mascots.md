@@ -84,8 +84,8 @@ background would flash, and a viewer reads that as a broken render.
   ends found out or named as a crime. Each picture is an OpenAI image call, up to 16 per video and
   one more for the character's reference picture, so it costs more per video than the styles
   without images. It is experimental.
-- Choose **Paper Diorama** for a tech, product or safety idea told playfully inside one familiar
-  place: a password manager as a bank vault, cafe Wi-Fi in a diner, two-factor login as a second lock.
+- Choose **Paper Diorama** for a tech, product or safety idea told playfully in familiar
+  places: a password manager as a bank vault, cafe Wi-Fi in a diner, two-factor login as a second lock.
   Plain paper props stand in for the idea (a note for your data, a padlock for encryption) and the
   script is light and warm. It suits one idea with a before and after better than a list of tips or
   a process walked through step by step, and it never shows real products, logos or people. The props

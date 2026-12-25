@@ -100,6 +100,11 @@ story happens, `"HH:MM"` (24-hour): the camera panel's clock and the timecode st
 - A rule card's slash lands on its own word (`slashAt`, at least 16 frames into the card); leave it
   out and it lands 16 frames in.
 
+**The camera goes where these point.** It pushes in on an item as it pops in, steps or turns red, on a
+bubble with whoever it hangs over, on a phone's lines and on a rule's ring as it is struck, and pulls back
+to take in both ends of a connector. You write nothing for it. Leave out `at` only on what is the setting,
+and time the rest to the words that name it.
+
 ## Step 4 — your own pictograms (only when the library lacks one)
 
 Look in `style.extra` first. When a thing the narration names is not there, draw it as a custom part:

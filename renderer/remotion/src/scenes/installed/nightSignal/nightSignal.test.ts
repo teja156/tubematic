@@ -9,7 +9,7 @@ import {
 } from "./contract";
 import { clockText } from "./draw";
 import { libraryShapes, shapesBox } from "./parts";
-import { itemAt, pushAt, quietSpans, sceneIndexAt, tearAt } from "./stage";
+import { bandView, bubbleBox, itemAt, pushAt, quietSpans, ruleWords, sceneCameras, sceneIndexAt, sceneLooks, tearAt } from "./stage";
 
 const ROOT = path.resolve(__dirname, "../../../../../..");
 const CASES = JSON.parse(fs.readFileSync(path.join(ROOT, "mcp/tests/fixtures/night_signal_contract.json"), "utf8"));
@@ -69,6 +69,35 @@ describe("the pack", () => {
       expect(y0, name).toBeGreaterThanOrEqual(-LIMITS.partBox - 20);
       expect(y1, name).toBeLessThanOrEqual(20);
     }
+  });
+});
+
+describe("the camera", () => {
+  const data = { file: { number: 1, title: "T" }, scenes: [
+    { kind: "tableau" as const, start: 0, setting: "plain" as const, items: [{ what: "person", slot: "left" as const }, { what: "laptop", slot: "right" as const, at: 60 }],
+      bubble: { over: "left" as const, icon: "key", at: 130 } },
+    { kind: "rule" as const, start: 200, number: 1, lines: ["STOP"], icon: "door", slashAt: 240 },
+    { kind: "steps" as const, start: 320, title: "DO", steps: [{ text: "a", at: 320 }, { text: "b", at: 340 }] },
+  ] };
+  it("goes to an item as it pops in and to a bubble with whoever it hangs over", () => {
+    const looks = sceneLooks(data, data.scenes[0]);
+    expect(looks.map((l) => l.at)).toEqual([0, 60, 130]);
+    expect(looks[1].box![0]).toBeGreaterThan(540);
+    expect(looks[2].box![1]).toBe(bubbleBox("left")[1]);
+  });
+  it("closes on a rule's ring as it is struck, with the words out of the picture whole", () => {
+    const plans = sceneCameras(data, 420);
+    expect(ruleWords(bandView(data, plans, 1, 420, 230))).toBe(1);
+    const struck = bandView(data, plans, 1, 420, 258);
+    expect(struck.scale).toBeGreaterThan(1.15);
+    expect(ruleWords(struck)).toBe(0);
+  });
+  it("never crops a card of text", () => {
+    expect(sceneLooks(data, data.scenes[2])).toEqual([]);
+  });
+  it("hangs a bubble clear of the head under it", () => {
+    const head = shapesBox(libraryShapes("person")!)[1] + 640;
+    expect(bubbleBox("left")[3]).toBeLessThanOrEqual(head + 20);
   });
 });
 

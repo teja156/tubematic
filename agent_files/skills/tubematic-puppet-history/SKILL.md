@@ -117,6 +117,11 @@ wrong. Fix every problem it lists, then write again.
 | `arrow` | a curved arrow grows from one country to another | `from`, `to` |
 | `label` | a hand-lettered label appears on a country | `region`, `text` |
 
+**The camera goes where your events point.** It pushes in on a puppet as it comes in, acts, swaps or holds
+something up, on a card's line as it is struck out and on a stamp as it lands, and pulls back to the whole
+stage for a date and an exit. A map is always shown whole. A set the video has shown before opens close. You
+write nothing for it. Several stamps in one beat land side by side, each smaller; one or two read best.
+
 **Pacing.** Something new every 1.5 to 3 seconds. Enter a puppet on the word that names it, act on the
 word that changes its mood, cut on the word that changes the place. A deadpan sign holds 2 to 4
 seconds. Do not put on screen anything the narration does not name.

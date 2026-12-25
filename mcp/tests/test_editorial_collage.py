@@ -120,8 +120,6 @@ def test_the_shared_cases_agree():
         assert ec.stepped(c["frame"]) == pytest.approx(c["stepped"])
     for c in CASES["station_center"]:
         assert list(ec.station_center(c["i"])) == c["xy"]
-    for c in CASES["camera_at"]:
-        assert list(ec.camera_at(c["starts"], c["frame"])) == pytest.approx(c["xy"])
     for c in CASES["headline_layout"]:
         assert ec.headline_layout(c["text"], c["kind"], c["kicker"]) == (c["size"], c["lines"], c["fits"])
     for c in CASES["typed_chars"]:
@@ -134,11 +132,7 @@ def test_the_shared_cases_agree():
         assert ec.clean_word(c["word"]) == c["clean"]
 
 
-def test_the_camera_glides_between_stations_in_a_zig_zag_and_rests_on_each():
-    starts = [0, 100, 250]
-    assert ec.camera_at(starts, 99) == (0.0, 0.0)
-    assert ec.camera_at(starts, 100 + ec.TIMING["glide"]) == pytest.approx(ec.station_center(1))
-    assert ec.camera_at(starts, 200) == pytest.approx(ec.station_center(1))
+def test_the_stations_zig_zag_down_the_desk():
     left, right, lower = ec.station_center(0), ec.station_center(1), ec.station_center(2)
     assert left[0] == lower[0] != right[0] and left[1] < right[1] < lower[1]
 

@@ -17,7 +17,11 @@ for a `REVISION_REQUESTED` video at that style. Every other video takes the skil
 A vertical 1080x1920 Short that looks like an investigation pinned to a paper desk. The desk is larger
 than the frame. Each **station** is one idea: a **headline** at the top and one **hero** under it. The
 camera rests on a station, then glides diagonally to the next one while a red string draws between
-them. Pieces move in small steps, twelve a second; the camera moves smoothly.
+them. Pieces move in small steps, twelve a second; the camera moves smoothly. On a station it
+pushes in on what your events point at: the headline when you underline, highlight or strike a word of it,
+the typed lines as they are typed, a figure as it counts, the hero for a circle, a stamp or an arrow. So
+alternate: a mark on the headline, then one on the hero, keeps a long station moving. A figure shows "?"
+until `countAt`.
 
 A headline is one of:
 

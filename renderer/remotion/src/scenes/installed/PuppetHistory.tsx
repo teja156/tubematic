@@ -12,11 +12,12 @@
  *
  * Kept cheap on the CPU renderer (software GL): a set's big flat areas are
  * plain page boxes and its decor, every puppet look, prop, sign and stamp a
- * cached bitmap (./characterKit/sprite.tsx); the camera never moves, so a held
- * shot repaints only what changes.
+ * cached bitmap (./characterKit/sprite.tsx); the camera (./followCamera.ts)
+ * rests between moves, so a held shot repaints only what changes.
  */
-import React from "react";
+import React, { useMemo } from "react";
 import { AbsoluteFill, useCurrentFrame, useVideoConfig } from "remotion";
+import { clearOfEdge, followAt, followTransform } from "./followCamera";
 import { useCustomDrawings } from "./characterKit/customProps";
 import { useStyleFonts } from "./characterKit/fonts";
 import { hashSeed } from "./characterKit/geometry";
@@ -28,10 +29,12 @@ import { MapView } from "./puppetHistory/map";
 import { PROP_DRAWINGS } from "./puppetHistory/props";
 import { Puppet, handAt, puppetKey, puppetSpriteBox } from "./puppetHistory/puppet";
 import { SET_DRAWINGS } from "./puppetHistory/sets";
-import { beatAt, beatEnd, dateAt, mapAt, puppetsAt, stampsAt, strikesAt, type PuppetState } from "./puppetHistory/stage";
+import { CAMERA, beatAt, beatCameras, dateAt, mapAt, puppetsAt, stampSize, stampsAt, strikesAt, type PuppetState } from "./puppetHistory/stage";
 
 type PropDrawing = React.FC<PropDrawProps>;
 const S = GEOMETRY.puppetScale;
+// the camera comes close to what the puppets are and hold
+const CLOSE = 1.5;
 const STAMP_INK: Record<string, string> = { red: RED, green: "#3E8E41", blue: "#3A64A8" };
 
 // ── pieces drawn into sprites ─────────────────────────────────────────────────
@@ -47,8 +50,7 @@ const SignBoard: React.FC<{ text: string }> = ({ text }) => {
 };
 
 const Stamp: React.FC<{ text: string; color: string }> = ({ text, color }) => {
-  const size = Math.min(110, 560 / Math.max(1, text.length * 0.62));
-  const w = Math.max(220, text.length * size * 0.62 + 90), h = size * 1.5;
+  const { size, w, h } = stampSize(text);
   return (
     <g fill="none" stroke={color} strokeLinejoin="round">
       <rect x={-w / 2} y={-h / 2} width={w} height={h} rx={14} strokeWidth={10} />
@@ -58,8 +60,7 @@ const Stamp: React.FC<{ text: string; color: string }> = ({ text, color }) => {
   );
 };
 const stampBox = (text: string): SpriteBox => {
-  const size = Math.min(110, 560 / Math.max(1, text.length * 0.62));
-  const w = Math.max(220, text.length * size * 0.62 + 90), h = size * 1.5;
+  const { w, h } = stampSize(text);
   return { left: -w / 2 - 12, top: -h / 2 - 12, width: w + 24, height: h + 24 };
 };
 
@@ -75,7 +76,7 @@ const PuppetSprite: React.FC<{ p: PuppetState; custom: Record<string, PropDrawin
   const transform = [pop, squash].filter(Boolean).join(" ") || undefined;
   const parts: React.ReactNode[] = [
     <Sprite key="body" id={puppetKey(look)} draw={() => <Puppet {...look} />} box={puppetSpriteBox(p.pose)} x={p.x} y={GEOMETRY.waistY}
-      scale={S} transform={transform} flip={p.flip} />,
+      scale={S} transform={transform} flip={p.flip} density={CLOSE} />,
   ];
   if (p.prop && p.pop >= 1) {
     const Draw = (PROP_DRAWINGS as Record<string, PropDrawing>)[p.prop] ?? custom[p.prop];
@@ -84,7 +85,7 @@ const PuppetSprite: React.FC<{ p: PuppetState; custom: Record<string, PropDrawin
       const [hx, hy] = handAt(1, POSE_R[p.pose] ?? -14);
       const x = p.x + (p.flip ? -hx : hx) * S, y = GEOMETRY.waistY + hy * S - (box.h * S) / 2 + 24;
       parts.push(<Sprite key="prop" id={`ph-prop|${p.prop}|${p.propText}`} draw={() => <Draw text={p.propText} />}
-        box={{ left: -box.w / 2 - 8, top: -box.h / 2 - 8, width: box.w + 16, height: box.h + 16 }} x={x} y={y} scale={S} fonts={FONTS} />);
+        box={{ left: -box.w / 2 - 8, top: -box.h / 2 - 8, width: box.w + 16, height: box.h + 16 }} x={x} y={y} scale={S} fonts={FONTS} density={CLOSE} />);
     }
   }
   if (p.sign && p.pop >= 1) {
@@ -92,7 +93,7 @@ const PuppetSprite: React.FC<{ p: PuppetState; custom: Record<string, PropDrawin
     // centred on the puppet, pulled in from the edge for a wide sign held from a side slot (it moves with a moving puppet)
     const x = p.x + signX(p.slot, p.sign) - GEOMETRY.slots[p.slot];
     parts.push(<Sprite key="sign" id={`ph-sign|${p.sign}`} draw={() => <SignBoard text={p.sign} />}
-      box={{ left: -w / 2 - 8, top: -GEOMETRY.signH / 2 - 8, width: w + 16, height: GEOMETRY.signH + 16 }} x={x} y={GEOMETRY.signY} fonts={FONTS} />);
+      box={{ left: -w / 2 - 8, top: -GEOMETRY.signH / 2 - 8, width: w + 16, height: GEOMETRY.signH + 16 }} x={x} y={GEOMETRY.signY} fonts={FONTS} density={CLOSE} />);
   }
   return <>{parts}</>;
 };
@@ -155,15 +156,17 @@ export const PuppetHistory: React.FC<PuppetHistoryProps> = ({ puppetHistory: dat
   const { durationInFrames } = useVideoConfig();
   useStyleFonts("PuppetHistory", FONTS);
   const custom = useCustomDrawings<PropDrawProps>("PuppetHistory", data.customProps ?? []) ?? {};
+  const plans = useMemo(() => beatCameras(data, durationInFrames), [data, durationInFrames]);
   const bi = beatAt(data, frame);
   if (bi < 0) return null;
   const beat = data.beats[bi];
-  void beatEnd(data, bi, durationInFrames);
+  const view = followAt(plans[bi], frame), camera = followTransform(view, CAMERA);
   const names = new Map(data.cast.map((a) => [a.id, a.name ?? ""]));
   const puppets = beat.type === "card" ? [] : puppetsAt(data, beat, frame);
   const date = dateAt(beat, frame);
   return (
     <AbsoluteFill style={{ background: CREAM, overflow: "hidden" }}>
+      <AbsoluteFill style={camera ? { transform: camera, transformOrigin: "0 0" } : undefined}>
       {beat.type === "set" ? <SetBack beat={beat} /> : null}
       {beat.type === "map" ? (
         <>
@@ -180,13 +183,15 @@ export const PuppetHistory: React.FC<PuppetHistoryProps> = ({ puppetHistory: dat
         const rot = -12 + (hashSeed(`${s.text}${s.seed}`) % 10);
         return (
           <Sprite key={`s-${i}`} id={`ph-stamp|${s.text}|${s.color}`} draw={() => <Stamp text={s.text} color={STAMP_INK[s.color] ?? RED} />}
-            box={stampBox(s.text)} x={540} y={beat.type === "card" ? GEOMETRY.cardStampY : GEOMETRY.stampY} transform={`rotate(${rot}deg) scale(${(1 + 0.18 * s.kick).toFixed(3)})`} fonts={FONTS} />
+            box={stampBox(s.text)} x={s.x} y={s.y} transform={`rotate(${rot}deg) scale(${(s.scale * (1 + 0.18 * s.kick)).toFixed(3)})`} fonts={FONTS} density={CLOSE} />
         );
       })}
       {date ? (
         <div style={{ position: "absolute", left: GEOMETRY.dateX, top: GEOMETRY.dateY, fontFamily: HAND, fontWeight: 700, fontSize: 70, color: INK,
-          transform: "rotate(-4deg)", whiteSpace: "nowrap", textShadow: `0 0 6px ${PAPER}` }}>{date}</div>
+          transform: "rotate(-4deg)", whiteSpace: "nowrap", textShadow: `0 0 6px ${PAPER}`,
+          opacity: clearOfEdge([GEOMETRY.dateX, GEOMETRY.dateY - 30, GEOMETRY.dateX + date.length * 40, GEOMETRY.dateY + 100], view, CAMERA) }}>{date}</div>
       ) : null}
+      </AbsoluteFill>
     </AbsoluteFill>
   );
 };

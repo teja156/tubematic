@@ -115,6 +115,9 @@ export const LIMITS = {
   // The longest stretch, in seconds, with nothing new on stage (a cut or an
   // event); the critter's idle bob does not count. The AI review is told it.
   maxStillSeconds: 3,
+  // The longest the story may stay in one room, over however many sets. The
+  // camera moves inside a room; only another room looks like another place.
+  maxRoomSeconds: 15,
 } as const;
 
 export const TIMING = {
@@ -138,6 +141,9 @@ export const TIMING = {
   zoomScale: 1.18,
   // An event this close to its set's end is never read.
   readFrames: 8,
+  // A set's banner stays this long before a close framing may slide it away.
+  bannerHold: 48,
+  bannerOut: 10,
 } as const;
 
 /** One piece of paper in a prop, in the prop's own pixels at scale m. */
