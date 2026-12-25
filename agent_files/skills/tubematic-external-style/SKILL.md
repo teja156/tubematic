@@ -66,7 +66,8 @@ scene props, and a guide written by its author. This skill is the workflow; the 
    read, is anything empty that should not be. Fix the config, write it again, and look again. A config written
    after the look needs a new look: `submit_render` refuses with `preview_not_taken` until the current config
    has been looked at.
-5. **Have it judged.** Call `judge_frames(video_id)`. It draws stills across the video and returns `judge_prompt`.
+5. **Have it judged.** Call `judge_frames(video_id)`. It draws stills across the video and returns `judge_prompt`. It
+   also measures how long the picture stays the same: over 4 s, or 3 s at the opening, fails the round.
    Start a fresh subagent whose whole prompt is that text, verbatim: it reads the stills and records its own answers.
    Call `judge_frames` again and do the same for the next judge, until the status is PASS or FAIL. Two judges must
    agree, and you never answer the prompt or record a judge's answers yourself (the tool's `how` says what to do when

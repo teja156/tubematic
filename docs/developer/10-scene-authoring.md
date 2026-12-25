@@ -982,7 +982,7 @@ The default is one script segment, one scene. The agent deviates only to:
 1. Merge a very short segment into an adjacent one, when their visual briefs compose and the merge
    does not hide the start of a turn, a re-opening or the payoff inside a running scene.
 2. Split a segment whose brief names distinct sub-beats, or whose one visual idea cannot carry the
-   span. Sub-scenes of one segment hard-cut (`transitionToNext` of 0).
+   span. Sub-scenes of one segment hard-cut (no `transitionToNext`).
 3. Reach the minimum of four `generated` entries. This is the only count-driven split. An installed
    scene counts toward it. A Cartoon 3D video is exempt, because it has one scene.
 
@@ -1060,8 +1060,9 @@ pipeline. Cartoon 3D and Low-Poly Skit keep `cartoon_still`, which their beat ga
 
 The author's own look is not enough, because an author passes its own work. `judge_frames` draws up
 to 12 stills of the composed video and hands them to fresh subagents that judge each frame on
-whether it shows what is being said and whether it is free of defects. `submit_render` refuses a
-video the judges have not passed as it is now (`judge_not_passed`)
+whether it shows what is being said and whether it is free of defects. The tool also measures how
+long the picture stays the same, which separate stills cannot show, and a stretch over 4 seconds fails
+the round. `submit_render` refuses a video that has not passed as it is now (`judge_not_passed`)
 ([`judge_frames`](06-mcp-server.md#judge_frames), [The frame judge](11-rendering-and-review.md#the-frame-judge)).
 
 ### Text-layout warnings

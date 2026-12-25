@@ -131,13 +131,16 @@ A scene receives `durationInFrames` and `words` (the timeline's word spans), the
 `props` object. `props` is spread last, so a key named `durationInFrames` or `words` overrides the
 builder's value.
 
-### Crossfades
+### Scene changes
 
-`CompositionBuilder::SceneWithFades` fades each generated scene in at its start and out at its end.
-The fade-out length is the scene's own `transitionToNext.durationInFrames`: 8 frames when the key is
-absent, and 0 for a hard cut. The fade-in length is the previous scene's value, because the two fades
-share one overlap window. The first scene has no fade-in and the last has no fade-out. Start frames
-do not move, so audio sync is unaffected.
+One scene hard-cuts to the next. A generated scene with `transitionToNext.durationInFrames` above 0
+crossfades into the next generated scene for that many frames, counted from the next scene's
+`startFrame`. The scene that leaves stays on screen under the next one, holding its last picture, and
+the next fades in over it on the canvas colour (`CompositionBuilder::SceneLayer`). The mix is a
+dissolve of the two pictures, also when neither scene paints a ground, so no frame of a crossfade is
+empty. `src/sceneChanges.ts` holds the arithmetic (`crossfadeFrames`, `overlapFrames`): a crossfade
+is never longer than the next scene, and a gap between the two scenes is covered. Start frames do
+not move, so audio sync is unaffected.
 
 ### Insert scenes
 
@@ -239,7 +242,7 @@ already in frames. The file is in the installed directory, but it is not a scene
 cannot reference it.
 
 `CompositionBuilder` renders the captions after the scene list, outside any `Sequence`. As a scene
-entry they would be crossfaded away at every scene boundary and would count against the skill's
+entry they would leave with their scene at every scene boundary and would count against the skill's
 four-scene minimum. Outside a `Sequence`, `useCurrentFrame()` stays absolute, so the word timings need
 no rebasing.
 
@@ -404,7 +407,7 @@ MCP tool and `CompositionBuilder` reads the file directly. No schema file exists
       "source": "generated",            // or "installed"
       "startFrame": 0, "durationInFrames": 420,
       "props": { "title": "…" },
-      "transitionToNext": { "durationInFrames": 8 }
+      "transitionToNext": { "durationInFrames": 8 }   // optional: a crossfade into the next scene
     }
   ]
 }
@@ -422,7 +425,7 @@ MCP tool and `CompositionBuilder` reads the file directly. No schema file exists
 | `scenes[].src` | Filename stem: `"name"` or `"video_id/name"`, nothing deeper. Each part matches `^[a-zA-Z0-9][a-zA-Z0-9-]*$` |
 | `scenes[].source` | `"generated"` (the default) or `"installed"` |
 | `scenes[].props` | Forwarded to the component. See [Props a scene receives](#props-a-scene-receives) |
-| `scenes[].transitionToNext` | `{"durationInFrames": N}`. See [Crossfades](#crossfades) |
+| `scenes[].transitionToNext` | Optional. `{"durationInFrames": N}` crossfades into the next scene. Without it the scenes hard-cut. See [Scene changes](#scene-changes) |
 | `inserts` | Optional. The [insert scenes](#insert-scenes), in time order |
 | `inserts[].style`, `startFrame`, `durationInFrames`, `props` | Written by the agent: the insert style id, the window on the video's frames, and the style's data under its props key (`codeScenes`, `formatPacks`) |
 | `inserts[].src`, `palette`, `shift` | Filled by `write_scene_config` (`mcp/inserts.py::fill`): the component from the pack's `insert.component`, the video's canvas, and the caption clearance (`mcp/inserts.py::shift_for`) |

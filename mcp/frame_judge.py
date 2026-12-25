@@ -12,6 +12,12 @@ keep that gate, which knows their beats; every other video takes this one.
 Two judges must agree on every frame, a frame they split on goes to a third,
 and submit_render refuses a video without a pass.
 
+Separate stills cannot show that nothing moved between them, so each round also
+measures how long the screen stays the same (stillness.py, TMDEV-265). A video
+that stands still too long fails the round like a frame the judges failed, and
+the findings are listed together. A video that could not be measured is judged
+on its stills alone, and the status says so.
+
 A video that the judges fail MAX_ROUNDS times is handed to a person instead of
 being held: submit_render lets it through and says so, with the open
 findings, so a video the agent cannot fix reaches a human and never loops.
@@ -36,6 +42,7 @@ from pathlib import Path
 
 import cartoon
 import frame_preview
+import stillness
 from tubematic_core import inserts as tinserts
 from tubematic_core import jobfiles as tjobs
 
@@ -245,11 +252,17 @@ def _finding(frame: int, said: dict) -> str:
     return f"frame {frame} {what}: {said.get('why', '')}" + (f" Fix: {said['fix']}" if said.get("fix") else "")
 
 
+def _still(rec: dict) -> list[str]:
+    """The stillness check's findings for the record's video; [] when it passed, could not be measured or (a record
+    from before the check) was not."""
+    return (rec.get("stillness") or {}).get("findings") or []
+
+
 def verdict(rec: dict) -> dict:
-    """What the judges have decided for the record's frames:
-    {passed, need, judges, tie, fails, findings, summary}. Two judges must
-    agree on every frame; a frame they split on goes to a third and the
-    majority decides. One judge that says it judged its own work (an agent
+    """What the judges have decided for the record's frames, together with the
+    stillness check: {passed, need, judges, tie, fails, findings, summary}. Two
+    judges must agree on every frame; a frame they split on goes to a third and
+    the majority decides. One judge that says it judged its own work (an agent
     that cannot start a subagent) decides alone, and the summary says so."""
     frames = [f["frame"] for f in rec.get("frames") or []]
     judges = rec.get("judges") or []
@@ -279,17 +292,21 @@ def verdict(rec: dict) -> dict:
         if f in fails:
             findings.append(_finding(f, next((j["answers"][i] for j in judges if not _ok(j["answers"][i])), {})))
     who = "the author judged its own frames (no subagent)" if solo else f"{n} judges"
-    out.update(passed=not fails, fails=fails, findings=findings,
-               summary=(f"PASS: {who}, every one of {len(frames)} frames shows what is said and is clean" if not fails
-                        else f"FAIL: frame{'s' if len(fails) > 1 else ''} {', '.join(map(str, fails))} ({who})"))
+    still = _still(rec)
+    failed = ([f"frame{'s' if len(fails) > 1 else ''} {', '.join(map(str, fails))} ({who})"] if fails else []) \
+        + (["the picture stands still too long"] if still else [])
+    out.update(passed=not failed, fails=fails, findings=findings + still,
+               summary="FAIL: " + "; ".join(failed) if failed
+               else f"PASS: {who}, every one of {len(frames)} frames shows what is said and is clean")
     return out
 
 
 def _left_round(rec: dict) -> dict | None:
     """The failed round an older record stands for when the video changed
-    before its judges had decided: a judge had failed a frame, so the change is
-    the author acting on that judge's findings. None when the round was
-    decided (record counted it) or no judge had failed anything."""
+    before its judges had decided: a judge had failed a frame, or the picture
+    stood still, so the change is the author acting on those findings. None
+    when the round was decided (record counted it) or neither a judge nor the
+    stillness check had failed anything."""
     if rec.get("status") != "ok" or not verdict(rec)["need"]:
         return None
     judges = rec.get("judges") or []
@@ -299,7 +316,8 @@ def _left_round(rec: dict) -> dict | None:
         if said:
             fails.append(f)
             findings.append(_finding(f, said))
-    if not fails:
+    findings += _still(rec)
+    if not findings:
         return None
     return {"key": rec.get("key"), "at": _now(), "fails": fails, "findings": findings, "judges": len(judges)}
 
@@ -312,6 +330,13 @@ def _status(rec: dict, video_id: str, look: str) -> dict:
     if rec.get("status") == "unavailable":
         out["unavailable"] = rec.get("why") or "the frames could not be drawn"
         return out
+    still = rec.get("stillness") or {}
+    if still.get("status") == "unavailable":
+        out["stillness"] = (f"not measured, so nothing is held against the video for it: {still.get('why')}. Look for "
+                            "stretches where the picture does not change yourself.")
+    elif v["need"] and _still(rec):
+        out["stillness"] = _still(rec)
+        out["stillness_note"] = STILLNESS_NOTE
     if v["need"]:
         out["judge_prompt"] = judge_prompt(video_id, rec.get("frames") or [], look)
         out["how"] = HOW
@@ -326,12 +351,18 @@ def _status(rec: dict, video_id: str, look: str) -> dict:
     return out
 
 
+STILLNESS_NOTE = (
+    "The picture stands still too long, so this round will fail whatever the judges say. Still have both judges answer "
+    "before you change anything: their findings and these are then fixed together and cost one round. A change made now "
+    "counts as a failed round too."
+)
+
 HOW = (
     "Start a FRESH subagent whose entire prompt is judge_prompt, verbatim, with nothing before or after it. It reads "
     "the stills and records its own answers. When it has finished, call judge_frames again: the status says whether "
     "another judge is owed (two must agree; a frame they split on goes to a third). One judge per subagent, each a "
     "new one. Never answer the prompt yourself, never edit or relay a judge's answers, never re-run a judge whose "
-    "answer you dislike. A video changed after a judge failed a frame and before the round is decided counts as a "
+    "answer you dislike. A video changed after a judge failed a frame (or a still picture was found) and before the round is decided counts as a "
     "failed round. Only when your agent has no way at all to start a subagent: answer the prompt yourself once, as "
     "strictly as a stranger would, and record it with \"self_judged\": true."
 )
@@ -382,8 +413,8 @@ def judge(jobs_dir, video_id: str, remotion_dir: Path, scenes_dir, *, watermark:
     """The status of the video's verdict, drawing the stills first when the
     video has changed since the last ones (which starts a new round: the old
     judges' answers were about another picture). A round left that way after a
-    judge failed a frame is counted as failed, and `note` says so. Raises
-    JudgeError."""
+    judge failed a frame, or the picture stood still, is counted as failed, and
+    `note` says so. Raises JudgeError."""
     try:
         config_path, timeline_path, _audio = cartoon._job_files(jobs_dir, video_id)
         config = json.loads(config_path.read_text(encoding="utf-8"))
@@ -407,13 +438,16 @@ def judge(jobs_dir, video_id: str, remotion_dir: Path, scenes_dir, *, watermark:
         new.update(status="unavailable", why=str(e)[:500])
     except frame_preview.PreviewError as e:
         raise JudgeError(str(e))
+    else:
+        new["stillness"] = stillness.check(jobs_dir, video_id, remotion_dir, config, timeline,
+                                           (frame_preview.PREVIEW_DIR, JUDGE_DIR), mascot=bool(mascot_code))
     _write(jobs_dir, video_id, new)
     out = _status(new, video_id, look)
     if left:
-        out["note"] = (
-            f"You changed the video after a judge failed frame{'s' if len(left['fails']) > 1 else ''} "
-            f"{', '.join(map(str, left['fails']))} and before the judges had decided that round, so it counts as "
-            f"failed round {len(new['rounds'])} of {MAX_ROUNDS}.")
+        why = (f"a judge failed frame{'s' if len(left['fails']) > 1 else ''} {', '.join(map(str, left['fails']))}"
+               if left["fails"] else "the picture was found to stand still")
+        out["note"] = (f"You changed the video after {why} and before the judges had decided that round, so it counts as "
+                       f"failed round {len(new['rounds'])} of {MAX_ROUNDS}.")
     return out
 
 
@@ -493,7 +527,8 @@ def record(jobs_dir, video_id: str, scenes_dir, answers, look: str) -> dict:
 
 def gate(jobs_dir, video_id: str, scenes_dir) -> tuple[str, list[str]]:
     """Whether the video as it is now may be queued, and the open findings:
-    "passed" (the judges passed it, or the frames could not be drawn),
+    "passed" (the judges passed it and it does not stand still, or the frames
+    could not be drawn),
     "handed_over" (they failed it MAX_ROUNDS times: it is queued for a person
     to see, with the findings), "failed" (fix and judge again), "owed" (a
     judge has still to answer) or "missing" (not judged as it is now)."""

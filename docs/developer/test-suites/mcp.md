@@ -1545,8 +1545,8 @@ Covers `mcp/text_audit.py`, the decision layer of the text-layout audit
 
 - On the fixtures, real collisions and safe-zone breaches are reported once with the worst frame,
   and nested, rotated, faint and boundary cases are not.
-- Sampling takes several frames per scene, inside a window that leaves out the entrance and both
-  crossfades.
+- Sampling takes several frames per scene, inside a window that leaves out the entrance and the
+  fade-in over the scene before.
 - The driver's result is read from a file, because Remotion writes browser console lines to its
   own stdout.
 - Every failure of the subprocess returns a warning and does not raise. A timeout kills the
@@ -1703,9 +1703,36 @@ Covers `mcp/frame_judge.py`, the three judge tools and the judge check in `submi
   nothing. An unreadable config is no way past the judges.
 - `submit_render` refuses a video the judges have not passed, and names the findings of a failed
   verdict. A 3D world video is sent to its beat gate. The prompt carries each insert's look.
+- A still picture ([`test_stillness.py`](#test_stillnesspy), a stub here) fails a round whose frames all
+  pass, is listed beside the judges' findings, and is told to the author on the first call. Three such
+  rounds hand the video over, also when the author changes it at once each time, and judges still look
+  at the last version. An unmeasured picture is reported and holds nothing back, and a verdict from
+  before the check stands.
 
 Trap: a verdict that survived an edit would queue a fix, or a regression, unjudged, and a video the
 judges keep failing must reach a person instead of stalling.
+
+### `test_stillness.py`
+
+Covers `mcp/stillness.py` and its engine `renderer/remotion/motion-tools/stillness.py`
+([The stillness check](../11-rendering-and-review.md#the-stillness-check)). The strip's drawing is a stub.
+
+- A stretch fails once the samples prove it lasted 4 seconds, and an opening once they prove 3 with
+  nothing new. A card that lands in the first half second and then stands is an opening with nothing
+  new. Overlapping stretches are reported once.
+- A finding names the seconds and the words spoken meanwhile, and the fix line rules out scenery and
+  camera moves that show nothing new.
+- Two percent of the pixels is the line between the same picture and another. A slow move that adds up
+  is change, a small loop is not.
+- The strip is drawn from a copy of the config with captions off, without the watermark, with the
+  mascot, and its folder is removed.
+- A failed or slow drawing, a missing picture and a busy video all end as `unavailable` and release the
+  video's lock. A link in the folder's place is not followed.
+
+Needs: numpy for the engine's tests, and ffmpeg for the one that reads real pictures. Each skips without.
+
+Trap: an exception out of this check would stop `judge_frames`, and with it every video on an install
+whose renderer cannot draw the strip.
 
 ### `test_cartoon_scene.py`
 

@@ -243,7 +243,7 @@ The calls one video takes when it has no mascot and is not Cartoon 3D:
 15. `write_scene_config(video_id, config)` writes `scene-config.json`.
 16. `validate_job(video_id)` returns `errors` to fix and `warnings` to judge.
 17. `preview_frames(video_id, frames)` shows the finished scene as the render draws it. The style's skill names the frames, and the agent fixes what it sees.
-18. `judge_frames(video_id)` draws stills across the video and returns the prompt for the frame judges, fresh subagents that read the stills with `judge_read_frame` and record their answers with `judge_frames_record`. The agent fixes what they find and calls `judge_frames` again until it reports a pass.
+18. `judge_frames(video_id)` draws stills across the video and returns the prompt for the frame judges, fresh subagents that read the stills with `judge_read_frame` and record their answers with `judge_frames_record`. The call also measures how long the picture stays the same. The agent fixes what both find and calls `judge_frames` again until it reports a pass.
 19. `submit_render(video_id)` moves the video to `RENDER_QUEUED`. The renderer takes it from there.
 
 ---
@@ -1228,12 +1228,20 @@ third (`frame_judge.verdict`), and the agent calls `judge_frames` again after ea
 the status: `need` says which judge is still owed, and the verdict follows. An agent with no
 subagents records one answer with `self_judged`, and the verdict is read from that one answer.
 
+The first call for a video also runs the
+[stillness check](11-rendering-and-review.md#the-stillness-check): it measures how long the picture
+stays the same, and a stretch over 4 seconds, or an opening with nothing new for 3 seconds, fails the
+round beside the judges' findings. The result's `stillness` lists the stretches at once, and
+`stillness_note` asks the agent to let the judges answer before it changes anything, so that both
+sets of findings cost one round. When the video could not be measured, `stillness` says why and nothing
+is held against it.
+
 The verdict is keyed to the scene-config, the timeline and the video's own scene source
 (`frame_judge.content_key`), so anything that changes the picture needs new stills and new
 judges. When the stills cannot be drawn, the tool records `unavailable` and the check passes, so a
 renderer that cannot draw never stops the pipeline. On a failure the result lists `findings` for the
-agent to fix. A video changed after a judge failed a frame, and before the judges have decided
-that round, starts a new round and counts the old one as failed (`frame_judge._left_round`); the
+agent to fix. A video changed after a judge failed a frame or the stillness check found a
+still stretch, and before the judges have decided that round, starts a new round and counts the old one as failed (`frame_judge._left_round`); the
 result's `note` says so. After `MAX_ROUNDS` (3) failed rounds `submit_render` queues the video anyway
 ([`submit_render`](#submit_render)). The tool calls no paid API, and each still costs CPU.
 

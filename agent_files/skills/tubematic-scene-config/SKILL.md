@@ -96,8 +96,9 @@ correct and re-spends `generate_image` on every image beat.
    rewritten after the look (a revision, say) needs a new look. A Cartoon 3D video is looked at with
    `cartoon_still` instead.
 10. Hand back to the operator to call `validate_job`, have the video judged (`judge_frames`: fresh
-    subagents judge stills of it, and `submit_render` refuses with `judge_not_passed` until they pass
-    it) and submit it
+    subagents judge stills of it, and it measures how long the picture stays the same: over 4 s, or 3 s
+    at the opening, fails the round. `submit_render` refuses with `judge_not_passed` until the video
+    passes) and submit it
 
 Never generate `scene-config.json` before `timeline.json` exists — `totalFrames` must be copied exactly from `timeline.totalFrames`.
 
@@ -803,7 +804,7 @@ All of the following are installed in the renderer. Import freely.
 | `import { noise2D, noise3D } from "@remotion/noise"` | Organic background motion, particle drift, anything that should feel natural not mechanical |
 | `import { makeCircle, makeRect, makePolygon, makeStar } from "@remotion/shapes"` | Ready-made SVG shape paths — use as `<path d={makeCircle({radius:50}).path} …/>` |
 | `import { loadFont } from "@remotion/google-fonts/Inter"` | Real fonts — Inter, Roboto, Oswald, etc. Replace `fontFamily: "sans-serif"` with loaded fonts |
-| `import { TransitionSeries } from "@remotion/transitions"` | Scene transitions *within a generated scene* (sub-scene panels). Do not use at the CompositionBuilder level — that layer already applies crossfades. |
+| `import { TransitionSeries } from "@remotion/transitions"` | Scene transitions *within a generated scene* (sub-scene panels). Do not use at the CompositionBuilder level: that layer cuts between scenes, or crossfades where `transitionToNext` asks for it. |
 | `import { Img } from "remotion"` | Displaying a generated image. Always `<Img>`, never a raw `<img>` — `<Img>` holds the frame until the image has decoded, a raw one renders black. Usually you want `ImageFX` (below) rather than `<Img>` directly. |
 | `import ImageFX from "../../installed/ImageFX"` | **Use whenever the beat's subject is a named character, creature, real person, real place or one specific dramatic/historical moment** — the PHOTO/HYBRID test in **Images**, not optional styling. Ken Burns wrapper for a full-bleed image (pan/zoom/scale/anchor/vignette) that takes your own content as children. Those children are normally **nothing at all** — the picture and its move are the beat, and the narration is already captioned (see *the narration is captioned*). Pass children only for a justified string: a number, or a label pinned to a feature. Only for a beat that passes the HYBRID test in **Images** (the exception, not the norm) write them as a **function** instead, to receive `{ project, scale }` and pin an arrow or label to a feature *in* the picture; see **Anchoring overlays to the image**. Two levels up (your scene lives in `generated/{video_id}/`) and extensionless — either mistake fails `validate_job`. See `examples/ex-ken-burns.tsx` and `examples/ex-hybrid-anchored.tsx`. |
 | `import { ThreeCanvas } from "@remotion/three"` | 3D with React Three Fiber. **Opt-in only** — use when 3D clearly elevates the topic (globe, rotating model, 3D diagram). Adds render time. See `examples/ex-three-intro.tsx` for correct usage. |
@@ -922,7 +923,7 @@ is treated as a mistake, not a choice.
 
 ### Optional: `transitionToNext`
 
-Add `transitionToNext: { durationInFrames: N }` to a scene to control the crossfade OUT of it into the next. Default (when omitted) is 8 frames. Set `durationInFrames: 0` to hard-cut.
+One scene hard-cuts to the next. Leave the key out for that, which is right for almost every scene change. Add `transitionToNext: { durationInFrames: N }` to a scene for a crossfade instead: the next scene fades in over its first N frames on top of this scene's last picture, which holds still under it. The next scene keeps its `startFrame`, so its first words are spoken over a mix of both pictures: keep N small (8 to 12).
 
 ```json
 { "type": "generated", "src": "intro-hook", "startFrame": 0, "durationInFrames": 150,
@@ -979,9 +980,8 @@ come through as exactly one scene each. Deviate from it only in these cases:
 
    When you *do* split, keep every sub-scene inside that one segment's span (rule 3), keep all of
    them faithful to the same `visual` brief (introduce no new content), split at the sub-beats the
-   brief names, and set `transitionToNext: {"durationInFrames": 0}` between them. A crossfade
-   signals "new idea"; sub-scenes of one segment are the same idea progressing, so they should
-   hard-cut. This is consistent with
+   brief names, and leave `transitionToNext` out between them, so they hard-cut. A crossfade
+   signals "new idea"; sub-scenes of one segment are the same idea progressing. This is consistent with
    `tubematic-create-script-writing-skill`'s "one segment drives one downstream scene" framing —
    that is the default on both sides; multiple entries are the documented exception when the
    brief's own content calls for them.

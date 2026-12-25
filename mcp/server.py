@@ -6388,7 +6388,8 @@ def _external_scene_errors(video_id: str, scene_config: dict) -> tuple[list[str]
 JUDGE_NOT_PASSED = (
     "The frame judges have not passed this video as it is now. Call judge_frames(video_id): it draws stills across "
     "the video and returns the prompt for the judges, who are fresh subagents (the status says how). Two must agree "
-    "that every frame shows what is being said and is free of defects. Fix what they find and judge again; a config, "
+    "that every frame shows what is being said and is free of defects, and the picture may not stand still for over "
+    "4 s (3 s at the opening), which judge_frames measures. Fix what they find and judge again; a config, "
     "timeline or scene written after a verdict needs a new one. After {rounds} failed rounds the video is queued for "
     "a person to see instead. If the stills cannot be drawn, judge_frames records that and this check passes."
 )
@@ -10564,20 +10565,29 @@ def judge_frames(video_id: str) -> dict:
     a frame they split on goes to a third. Each judge reads the stills with
     judge_read_frame and records its own answers with judge_frames_record.
     Call this tool again after a judge finishes: the status says which judge
-    is still owed (`need`), or the verdict. The verdict is for the video as it
+    is still owed (`need`), or the verdict.
+
+    The first call also measures how long the picture stays the same, from a
+    small strip of the whole video with captions and watermark off: over 4 s,
+    or an opening with nothing new for 3 s, fails the round beside the judges'
+    findings. `stillness` lists it at once, with the seconds, the words spoken
+    meanwhile and what to change (or says that it could not be measured, which
+    holds nothing against the video).
+
+    The verdict is for the video as it
     is now: a scene-config, timeline or scene file written afterwards needs
     new stills and new judges, which the next call starts.
 
     On FAIL, fix each finding (`findings`), look, and call this again. A
-    video changed after a judge failed a frame and before the round is decided
-    counts as a failed round too (`note` says so). After three failed rounds
+    video changed after a judge failed a frame, or after a still picture was
+    found, and before the round is decided counts as a failed round too (`note` says so). After three failed rounds
     submit_render queues the video for a person to see, with the open
     findings in its comments. A 3D world video is judged by
     cartoon_beat_gate instead. Costs no API credit; each still costs CPU.
 
     Returns {passed, need, judges, tie, fails, findings, summary, frames,
     failed_rounds, max_rounds, judge_prompt?, how?, next?, note?,
-    unavailable?}, or {error}.
+    stillness?, stillness_note?, unavailable?}, or {error}.
     """
     def run():
         with _conn() as con:
