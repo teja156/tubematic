@@ -94,6 +94,9 @@ def test_other_videos_may_still_turn_them_off(video):
     ("fetch('/data.json')", "network"),
     ('<Img src="https://example.com/a.png" />', "network"),
     ('const remote = "https://example.com/a.png"; <Img src={remote} />', "network"),
+    ('const remote = "HTTPS://example.com/a.png";', "network"),
+    ('const remote = "//example.com/a.png";', "network"),
+    ('const remote = "https://www.w3.org/assets/a.png";', "network"),
 ])
 def test_what_makes_a_frame_come_out_differently_is_an_error(line, why):
     found = scene_source.errors("Main", f"export default function Main() {{ {line} }}")
@@ -105,6 +108,9 @@ def test_what_makes_a_frame_come_out_differently_is_an_error(line, why):
     "// Math.random() would flicker here",
     "/* no fetch( and no setTimeout( */",
     'const NS = "http://www.w3.org/2000/svg";',
+    'const X = "http://www.w3.org/1999/xlink";',
+    'const half = a //b.c',
+    "const url = `url(#${id})`;",
     "const transition = interpolate(frame, [0, 10], [0, 1]);",
     "const s = {transition: t * 2, animation: 3};",
     "const { transitionToNext } = props;",
@@ -130,11 +136,20 @@ def test_validate_job_reads_the_source_of_a_freely_drawn_video(video, monkeypatc
     folder = server.SCENES_DIR / VID
     folder.mkdir(parents=True)
     (folder / "Main.tsx").write_text("export default () => <b>{Math.random()}<feTurbulence /></b>")
+    config = _config()
+    config["scenes"][0]["props"] = {"picture": {"from": "https://example.com/render-image"}}
+    (job / "scene-config.json").write_text(json.dumps(config))
     with server._conn() as con:
         con.execute("UPDATE videos SET voice_file_path='a', timeline_path='b', scene_config_path='c'")
     out = server.validate_job(VID)
     assert any("randomness" in e for e in out["errors"]) is refused
+    assert any("web address" in e for e in out["errors"]) is refused
     assert any("turbulence" in w for w in out["warnings"]) is refused
+
+
+def test_a_web_address_handed_to_a_scene_in_the_config_is_an_error():
+    assert "web address" in scene_source.addresses("Main", ["ok", "https://example.com/render-image"])[0]
+    assert scene_source.addresses("Main", ["/public/vid_1/images/a.png", "50 // 50", "a//b", "http:// is a prefix"][:3]) == []
 
 
 # ── the picture checks and the judges ────────────────────────────────────────

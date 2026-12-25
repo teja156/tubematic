@@ -6193,6 +6193,10 @@ def validate_job(video_id: str) -> dict:
                 continue
             errors.extend(scene_source.errors(path.stem, source))
             slow_scenes.extend(scene_source.slow(path.stem, source))
+        parsed = locals().get("scene_config")
+        for scene in parsed.get("scenes") or [] if isinstance(parsed, dict) else []:
+            if isinstance(scene, dict):
+                errors.extend(scene_source.addresses(str(scene.get("src", "?")), _iter_strings(scene.get("props", {}))))
 
     # Image asset check (TMDEV-29). A src that doesn't resolve is not a blank
     # frame: Remotion's <Img> retries twice and then calls cancelRender(), which
@@ -9309,7 +9313,8 @@ def _write_scene_config_locked(video_id: str, config: dict) -> dict:
         config["canvas"] = canvas
 
     # A freely drawn video keeps the renderer's captions (TMDEV-267): they are timed, readable and clear of the phone's
-    # buttons in every video, and captions drawn by hand were the most common fault of the freely drawn ones.
+    # buttons in every video, and captions drawn by hand were the most common fault of the freely drawn ones. The
+    # stillness check leaves the renderer's out; words changing in a scene would hide a picture that stands still.
     if tvs.is_free_drawing(row["visual_style"], row["style_pick"]) \
             and isinstance(config.get("subtitles"), dict) and config["subtitles"].get("enabled") is False:
         return {"error": "config.subtitles.enabled is false: a freely drawn video keeps the renderer's captions. Leave the "

@@ -599,7 +599,7 @@ The route runs as one write transaction (`BEGIN IMMEDIATE`) from its first read 
 approval, a second switch, a removed key or a GPU probe result waits for it. It clears
 `resolved_renderer` and `resolved_visual_style`, which belong to the scenes the new script replaces,
 and sets `visual_style` to the runner-up (`auto`
-for `scenes`), swaps `style_pick` and `style_runner_up`, sets `style_reason` to say a person
+for `free_drawing`, and for `scenes` on a video from before it), swaps `style_pick` and `style_runner_up`, sets `style_reason` to say a person
 switched it, and moves the video to `TOPIC_APPROVED`. It adds a `human` comment asking the agent to
 rewrite the script for the new style. The agent's next session writes a new script, which replaces
 the old one. A second switch goes back. The route also empties `formula_pick`, `formula_runner_up`,

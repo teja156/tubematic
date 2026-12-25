@@ -3727,19 +3727,19 @@ def create_pipeline_blueprint() -> Blueprint:
             if row["status"] != "SCRIPT_READY":
                 return jsonify({"error": "The style can be switched only at Script Ready, while "
                                          f"the script waits for approval (this video is {row['status']})"}), 409
-            stored = target
-            if target == tvs.SCENES:     # a runner-up recorded before free drawing took this outcome's place
-                target = tvs.FREE
             settings = _read_all_settings(con)
             candidates = {c["id"]: c for c in tvs.routing_candidates(
                 bool(_secret(settings, "openai_api_key", "OPENAI_API_KEY")),
                 trenderers.gpu_status(con)["status"], bool(row["mascot_id"]))}
+            # A runner-up an earlier version recorded, on a video that waited at SCRIPT_READY through the upgrade: the
+            # person gets the mixed scenes the button names. It has no idea written for free drawing.
+            candidates[tvs.SCENES] = {"label": tvs.SCENES_LABEL, "available": True}
             if target not in candidates:
                 return jsonify({"error": f"The runner-up {target!r} is no longer a style"}), 409
             if not candidates[target]["available"]:
                 return jsonify({"error": f"{candidates[target]['label']} is not available: "
                                          f"{candidates[target]['unavailable_reason']}"}), 409
-            new_style = DEFAULT_VISUAL_STYLE if target == tvs.FREE else target
+            new_style = DEFAULT_VISUAL_STYLE if target in (tvs.FREE, tvs.SCENES) else target
             reason = (f"Switched by a person from {tvs.route_label(pick)} to "
                       f"{tvs.route_label(target)}.")
             now = _now()
@@ -3751,7 +3751,7 @@ def create_pipeline_blueprint() -> Blueprint:
                 "WHERE id = ? AND archived_at IS NULL "
                 "AND status = 'SCRIPT_READY' AND style_pick = ? AND style_runner_up = ? AND NOT "
                 + tmascots.cartoon_mascot_clash_sql(style="?", renderer="''"),
-                (new_style, target, pick, reason, now, video_id, pick, stored, new_style))
+                (new_style, target, pick, reason, now, video_id, pick, target, new_style))
             if cur.rowcount == 0:
                 return jsonify({"error": "The video changed while the request was in flight — "
                                          "reload"}), 409

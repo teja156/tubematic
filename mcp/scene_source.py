@@ -9,6 +9,9 @@ Text matching over the source with its comments taken out: it finds the usual sp
 """
 import re
 
+# Any web address, but for the names SVG and XML give their vocabularies.
+WEB_ADDRESS = (r"(?i:\b(?:https?|wss?)://(?!www\.w3\.org/(?:1999|2000|XML)/)|(?:^|[\"'`(])//[a-z0-9-]+(?:\.[a-z0-9-]+)+)")
+_ADDRESS = re.compile(WEB_ADDRESS)
 _COMMENT = re.compile(r"/\*.*?\*/|(?<![:\"'`\w/])//[^\n]*", re.S)
 
 ERRORS = (
@@ -20,8 +23,7 @@ ERRORS = (
      "animates with CSS, which the renderer does not play. Work the value out from useCurrentFrame()"),
     (re.compile(r"\buseFrame\s*\("),
      "uses useFrame, which runs on the browser's clock. Pass the frame into the 3D parts"),
-    # any web address, but for the names SVG and XML give their vocabularies
-    (re.compile(r"\bfetch\s*\(|\bXMLHttpRequest\b|https?://(?!www\.w3\.org/)"),
+    (re.compile(r"\bfetch\s*\(|\bXMLHttpRequest\b|" + WEB_ADDRESS),
      "loads something from the network. Draw it, or use an image made with generate_image"),
 )
 SLOW = (
@@ -38,6 +40,12 @@ def _found(rules, name: str, source: str) -> list[str]:
 
 def errors(name: str, source: str) -> list[str]:
     return _found(ERRORS, name, source)
+
+
+def addresses(name: str, strings) -> list[str]:
+    """The strings a scene is given in the config that are web addresses: the source that receives one never spells it."""
+    return [f"Scene '{name}' is given {s[:80]!r}, a web address. Nothing may be loaded while a video renders."
+            for s in strings if _ADDRESS.search(s.strip())]
 
 
 def slow(name: str, source: str) -> list[str]:

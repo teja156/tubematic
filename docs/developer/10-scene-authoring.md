@@ -331,9 +331,9 @@ A template's code was tested once for every video, and a freely drawn scene is n
 
 | Check | Where | Effect |
 |---|---|---|
-| The scenes draw the same frame every time: no randomness, clock, timer, CSS animation, `useFrame`, web address or network call | `mcp/scene_source.py`, in `validate_job` | An error |
+| The scenes draw the same frame every time: no randomness, clock, timer, CSS animation, `useFrame`, web address or network call | `mcp/scene_source.py`, in `validate_job`, over the source and the config's scenes | An error |
 | No turbulence, displacement or backdrop filter, which can multiply the render time without a GPU | `mcp/scene_source.py`, in `validate_job` | A warning |
-| The captions are the renderer's | `write_scene_config` refuses `subtitles.enabled: false` | An error |
+| The captions are the renderer's. The stillness check leaves those out, and captions drawn in a scene would count as movement | `write_scene_config` refuses `subtitles.enabled: false` | An error |
 | Text overlaps and safe zones, measured every two seconds in a scene longer than 30 seconds | `mcp/text_audit.py::plan_passes` | A warning |
 | The picture shows what is said, is free of defects and does not stand still | [The frame judge](11-rendering-and-review.md#the-frame-judge) | Holds the video back |
 
@@ -348,7 +348,7 @@ The renderer is always `dom`; a scene may use `@remotion/three`. The agent choos
 
 An `auto` video whose `style_pick` is `scenes`, or empty on a video that already has a script, is authored and revised with
 `tubematic-scene-config`, the skill it was scripted for. The dashboard calls the first Mixed scenes. A runner-up of `scenes`
-waiting at `SCRIPT_READY` switches to free drawing. The agent chooses the
+recorded by an earlier version switches to mixed scenes, as its button says. The agent chooses the
 canvas once, `update_video(resolved_visual_style="dark" | "light")`: `dark` when images carry the video and `light` when
 roles, processes and diagrams carry it. An `auto` video whose `resolved_renderer` is `cartoon_3d` is a Cartoon 3D Short,
 authored by the Cartoon 3D skill.
