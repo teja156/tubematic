@@ -554,9 +554,18 @@ Trap: Remotion's static server answers 404 for a symlinked file, so the watermar
 Without the fonts and the watermark a frame of a video fails on the image or draws its text in a
 fallback font, which would make a preview misreport the text layout.
 
+### `renderer/remotion/cartoon-tools/strip.test.ts`
+
+Covers `renderer/remotion/cartoon-tools/strip.mjs::drawStrip`, which draws the pictures the
+[stillness check](../11-rendering-and-review.md#the-stillness-check) measures, with Remotion stubbed.
+
+- Every nth frame becomes a numbered picture, in time order, and the count is returned.
+- A picture is written only as a new file, so a link planted under its name is never written through.
+- A drawing that outlasts its budget is cancelled and says so.
+
 ### `renderer/remotion/cartoon-tools/out-path.test.ts`
 
-Covers `renderer/remotion/cartoon-tools/out-path.mjs::outPathError` and `planRequest`, the checks the
+Covers `renderer/remotion/cartoon-tools/out-path.mjs::outPathError`, `planRequest` and `stripError`, the checks the
 [stills server](../11-rendering-and-review.md#the-stills-server) runs on every file a request would
 write, before it bundles or opens a browser.
 
@@ -573,6 +582,7 @@ write, before it bundles or opens a browser.
 - `planRequest` returns the exact frame and file pairs the server writes. Frames that are not a list
   of non-negative integers are refused, because a string iterates character by character and would
   skip the per-file check. A `/stills` prefix that climbs out of the folder is refused.
+- A strip's folder is held to the same rule, and its rate, size and time budget must be sane numbers.
 
 Trap: the renderer mounts `/jobs` read-write so the server can write stills, and its port takes
 requests with no credential. This check is what keeps such a request from overwriting a video's

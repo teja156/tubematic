@@ -96,8 +96,9 @@ correct and re-spends `generate_image` on every image beat.
    rewritten after the look (a revision, say) needs a new look. A Cartoon 3D video is looked at with
    `cartoon_still` instead.
 10. Hand back to the operator to call `validate_job`, have the video judged (`judge_frames`: fresh
-    subagents judge stills of it, and `submit_render` refuses with `judge_not_passed` until they pass
-    it) and submit it
+    subagents judge stills of it, and it measures how long the picture stays the same: over 4 s, or 3 s
+    at the opening, fails the round. `submit_render` refuses with `judge_not_passed` until the video
+    passes) and submit it
 
 Never generate `scene-config.json` before `timeline.json` exists — `totalFrames` must be copied exactly from `timeline.totalFrames`.
 

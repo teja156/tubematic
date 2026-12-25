@@ -299,6 +299,13 @@ a broken image or the look of another style. Two judges must agree on a frame, a
 split. The agent fixes what they find and has the video judged again. A fix the agent makes after
 one judge fails a frame, before the second has answered, counts as a failed round.
 
+Tubematic also measures whether the picture changes while the words go on. It draws the whole video
+small, without captions, and fails the round when the screen shows the same picture for over 4
+seconds, or when nothing new appears in the first 3. The agent is told the seconds and the words
+spoken meanwhile, and what does not count as a fix, such as scenery the words do not mention. A video
+that cannot be measured is judged on its frames alone. On a
+computer without a graphics card the check adds about a minute to each round.
+
 If the video still fails after three rounds, Tubematic renders it anyway so you can see it, because
 a video the agent cannot fix would otherwise stall. The **Frame judges** row in the video's window
 then reads "Did not pass after 3 rounds. Rendered for you to check: the open findings are in the comments." Watch such a

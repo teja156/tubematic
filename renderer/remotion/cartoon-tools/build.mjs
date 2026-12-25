@@ -18,6 +18,7 @@ const DIST = path.join(ROOT, "cartoon-tools/dist");
 export const CLIS = {
   beatgate: "gate/beatGateCli.ts",
   still: "gate/stillCli.ts",
+  strip: "gate/stripCli.ts",
 };
 
 fs.mkdirSync(DIST, { recursive: true });

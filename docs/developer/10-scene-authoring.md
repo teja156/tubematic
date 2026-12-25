@@ -1068,8 +1068,9 @@ pipeline. Cartoon 3D and Low-Poly Skit keep `cartoon_still`, which their beat ga
 
 The author's own look is not enough, because an author passes its own work. `judge_frames` draws up
 to 12 stills of the composed video and hands them to fresh subagents that judge each frame on
-whether it shows what is being said and whether it is free of defects. `submit_render` refuses a
-video the judges have not passed as it is now (`judge_not_passed`)
+whether it shows what is being said and whether it is free of defects. The tool also measures how
+long the picture stays the same, which separate stills cannot show, and a stretch over 4 seconds fails
+the round. `submit_render` refuses a video that has not passed as it is now (`judge_not_passed`)
 ([`judge_frames`](06-mcp-server.md#judge_frames), [The frame judge](11-rendering-and-review.md#the-frame-judge)).
 
 ### Text-layout warnings

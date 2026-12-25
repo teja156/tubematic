@@ -9,13 +9,15 @@
 // /usr/bin/chromium); STILLS_SERVER, the server's URL; CARTOON_PUBLIC_DIR, the directory a local render serves as
 // /public/ (the shared jobs volume in the MCP container; default the project's public/).
 import { bundle } from "@remotion/bundler";
-import { openBrowser, renderStill, selectComposition } from "@remotion/renderer";
+import { makeCancelSignal, openBrowser, renderFrames, renderStill, selectComposition } from "@remotion/renderer";
 import { spawnSync } from "node:child_process";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
 // @ts-expect-error a plain .mjs module beside the stills server, bundled into the command lines by esbuild
 import { syncMergedPublic } from "../../../cartoon-tools/merged-public.mjs";
+// @ts-expect-error a plain .mjs module shared with the stills server
+import { drawStrip } from "../../../cartoon-tools/strip.mjs";
 // @ts-expect-error a plain .mjs module shared with the Node scripts
 import { overrideFromEnv } from "../../../webpack-override.mjs";
 
@@ -70,10 +72,18 @@ const viaServer = (jobs: StillJob[], scale: number): boolean => {
   return true;
 };
 
-/** renders every job; throws on the first failure */
-export const renderStills = async (root: string, jobs: StillJob[], scale = 0.5): Promise<void> => {
-  if (!jobs.length) return;
-  if (viaServer(jobs, scale)) return;
+interface Bench {
+  serveUrl: string;
+  puppeteerInstance: Awaited<ReturnType<typeof openBrowser>>;
+  chromiumOptions: { gl: ReturnType<typeof flagsOf>["gl"]; enableMultiProcessOnLinux: boolean };
+  chromeMode: "headless-shell" | "chrome-for-testing";
+  browserExecutable: string | null;
+  logLevel: "error";
+  timeoutInMilliseconds: number;
+}
+
+/** bundles the project once and opens one browser on this machine for `work`, and cleans both up after it */
+const onThisMachine = async (root: string, work: (bench: Bench) => Promise<void>): Promise<void> => {
   const { gl, chromeMode, multi, browserExecutable } = flagsOf();
   const chromiumOptions = { gl, enableMultiProcessOnLinux: multi };
   const outDir = fs.mkdtempSync(path.join(os.tmpdir(), "cartoon-stills-bundle-"));
@@ -96,6 +106,21 @@ export const renderStills = async (root: string, jobs: StillJob[], scale = 0.5):
       webpackOverride: overrideFromEnv(), symlinkPublicDir: true, onProgress: () => {},
     });
     browser = await openBrowser("chrome", { chromiumOptions, chromeMode, browserExecutable, logLevel: "error" });
+    // 120 s, not Remotion's 30 s: on software GL (the MCP container has no GPU) the composition's
+    // first frame, with the post stack and the fonts and audio it waits for, has exceeded 30 s.
+    await work({ serveUrl, puppeteerInstance: browser, chromiumOptions, chromeMode, browserExecutable, logLevel: "error", timeoutInMilliseconds: 120_000 });
+  } finally {
+    try { await browser?.close({ silent: true }); } catch { /* already gone */ }
+    fs.rmSync(outDir, { recursive: true, force: true });
+    if (mergedDir) fs.rmSync(mergedDir, { recursive: true, force: true });
+  }
+};
+
+/** renders every job; throws on the first failure */
+export const renderStills = async (root: string, jobs: StillJob[], scale = 0.5): Promise<void> => {
+  if (!jobs.length) return;
+  if (viaServer(jobs, scale)) return;
+  await onThisMachine(root, async (bench) => {
     // one selectComposition per distinct (composition, props)
     const groups = new Map<string, StillJob[]>();
     for (const j of jobs) {
@@ -104,9 +129,7 @@ export const renderStills = async (root: string, jobs: StillJob[], scale = 0.5):
       groups.get(k)!.push(j);
     }
     for (const g of groups.values()) {
-      // 120 s, not Remotion's 30 s: on software GL (the MCP container has no GPU) the composition's
-      // first frame, with the post stack and the fonts and audio it waits for, has exceeded 30 s.
-      const common = { serveUrl, inputProps: g[0].props as Record<string, unknown>, puppeteerInstance: browser, chromiumOptions, chromeMode, browserExecutable, logLevel: "error" as const, timeoutInMilliseconds: 120_000 };
+      const common = { ...bench, inputProps: g[0].props as Record<string, unknown> };
       const composition = await selectComposition({ ...common, id: g[0].composition });
       for (const j of g) {
         fs.mkdirSync(path.dirname(j.out), { recursive: true });
@@ -114,9 +137,43 @@ export const renderStills = async (root: string, jobs: StillJob[], scale = 0.5):
         if (!fs.existsSync(j.out)) throw new Error(`no still written for ${j.out}`);
       }
     }
-  } finally {
-    try { await browser?.close({ silent: true }); } catch { /* already gone */ }
-    fs.rmSync(outDir, { recursive: true, force: true });
-    if (mergedDir) fs.rmSync(mergedDir, { recursive: true, force: true });
-  }
+  });
+};
+
+/** A strip: every `every`-th frame of a composition, small, in one pass of one page. It is far cheaper than as many
+ *  stills, each of which loads the page again. The stillness check (mcp/stillness.py) measures the pictures. */
+export interface StripJob {
+  composition: string;
+  props: Record<string, unknown>;
+  every: number;
+  /** pictures go to <outDir>/00000.png, 00001.png, ... in time order; the folder is new and empty */
+  outDir: string;
+  scale: number;
+  /** milliseconds after which the drawing is given up */
+  budgetMs: number;
+}
+
+/** the strip from the stills server: how many pictures it drew, or null when there is no server, it cannot draw or it is
+ *  older than /strip, and the strip is drawn here */
+const stripViaServer = (job: StripJob): number | null => {
+  const server = process.env.STILLS_SERVER;
+  if (!server) return null;
+  const r = spawnSync("curl", ["-s", "--max-time", String(Math.ceil(job.budgetMs / 1000) + 60), "-X", "POST", "-H", "content-type: application/json",
+    "-d", JSON.stringify({ ...job, externalStyle: externalStyle(), renderVideo: renderVideo() }), `${server}/strip`], { encoding: "utf8" });
+  // no server there, one that could not start, or one from before /strip
+  if (r.status === 7 || r.status === 6 || /"startFailed":true|"unknown route"/.test(r.stdout)) return null;
+  const drawn = /"ok":true/.test(r.stdout) ? Number(JSON.parse(r.stdout).drawn) : 0;
+  if (!drawn) throw new Error(`stills server failed for the strip: ${(r.stdout || r.stderr || `curl exit ${r.status}`).slice(0, 300)}`);
+  return drawn;
+};
+
+/** draws the strip and answers how many pictures it has; throws when it cannot, or not within its budget */
+export const renderStrip = async (root: string, job: StripJob): Promise<number> => {
+  const served = stripViaServer(job);
+  if (served !== null) return served;
+  let drawn = 0;
+  await onThisMachine(root, async (bench) => {
+    drawn = await drawStrip({ renderFrames, selectComposition, makeCancelSignal }, bench, job);
+  });
+  return drawn;
 };

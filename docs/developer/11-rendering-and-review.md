@@ -365,7 +365,7 @@ with `jobfiles.py::join_below`, which refuses a symlink in any component.
 
 ## The stills server
 
-The MCP container's Cartoon 3D tools (`cartoon_beat_gate`, `cartoon_still`) and `preview_frames` need stills of a
+The MCP container's Cartoon 3D tools (`cartoon_beat_gate`, `cartoon_still`), `preview_frames` and `judge_frames` need stills of a
 video's composition, and the built-in renderer's container is the one on the main install that can have the
 GPU. The built-in renderer therefore runs `renderer/remotion/cartoon-tools/stills-server.mjs` as a
 child process. A remote renderer has no `/jobs` volume and runs none.
@@ -392,7 +392,8 @@ child process. A remote renderer has no `/jobs` volume and runs none.
   Its port takes requests with no credential, so `cartoon-tools/out-path.mjs::planRequest` checks
   every file a request would write before it bundles or opens a browser, and the server answers 400
   to a path outside `/jobs/<video_id>/cartoon/` and `/jobs/<video_id>/preview/`, a path through any symlink, or frames that are not
-  non-negative integers. It checks again once the request's turn comes, since renders are
+  non-negative integers. A `/strip` request names a folder, held to the same rule (`stripError`), and its
+  pictures are written only as new files. It checks again once the request's turn comes, since renders are
   serialised, and then writes only the files that were checked.
 - It listens on `TUBEMATIC_STILLS_PORT` (4455) on the Compose network only. The MCP container
   reaches it as `TUBEMATIC_STILLS_SERVER`, and renders its stills locally when it does not answer.
@@ -437,8 +438,8 @@ which knows their beats, and every other video takes this one.
 The record is `<video_id>/preview/judge/judge.json`. It also lists the frames opened since the
 last judge recorded, and `judge_frames_record` refuses answers until every frame is on that list.
 Each failed round is kept there with its failed frames and findings. A round the agent leaves by
-changing the video after a judge failed a frame, before the judges have decided it, is kept as a
-failed round too, with the number of judges that had answered, so an agent that fixes after the
+changing the video after a judge failed a frame or the picture was found to stand still, before the
+judges have decided it, is kept as a failed round too, with the number of judges that had answered, so an agent that fixes after the
 first judge still reaches the limit. The verdict is keyed to the scene-config, the
 timeline and the video's own scene source (`frame_judge.content_key`), so a change to any of them
 needs new stills and new judges, and an unchanged video is not judged again. When the stills
@@ -452,6 +453,38 @@ video the agent cannot fix would otherwise loop for ever and never reach a perso
 renders and reaches `VIDEO_READY` like any other, the dashboard shows it, and
 [Auto Pilot](14-publishing.md#approval) does not approve it. A 3D world video is not asked for
 judges: its record is `passed` once its beat gate has passed.
+
+### The stillness check
+
+A dozen separate stills cannot show that nothing moved between two of them, and a style's own rule
+against a still picture counts scheduled events, which may change nothing a viewer notices. So
+`judge_frames` also measures the picture (`mcp/stillness.py`), for every video the frame judges judge:
+
+1. It draws a strip: one picture every `EVERY` (10) frames, a fifth of full size, with captions and
+   watermark off. The captions are turned off in a copy of the scene-config, so a renderer of any
+   version draws the same strip. The command line (`src/cartoon3d/gate/stripCli.ts`) asks the
+   [stills server](#the-stills-server) for it (`POST /strip`) and draws it in the MCP container when
+   no server answers or the server is older than that route. One page walks through the whole video
+   (`cartoon-tools/strip.mjs`), which costs about 0.1 CPU seconds a picture without a GPU, and the
+   local fallback adds one bundle.
+2. `renderer/remotion/motion-tools/stillness.py` shrinks the pictures to 108x192 and finds, from each
+   one, the first that is different: more than 2% of its pixels differ by more than 18 of 255 levels
+   in a colour channel. Each picture is compared with the one the stretch began on, so a slow move
+   that adds up counts as change, and a flicker or a small loop does not. The script runs as a
+   subprocess, because the MCP server's own modules import no numpy.
+3. A stretch seen to last `STILL_SECS` (4) or longer is a finding, and so is an opening in which
+   nothing new appears for `OPENING_SECS` (3). The first `SETTLE_SECS` (0.5) do not count as new,
+   because a card that lands and then stands shows nothing more.
+
+Each finding names the seconds and the words spoken meanwhile. The last line says what to change, and
+names the changes that are no answer: scenery the words do not name, a drifting background, a camera
+move over a picture that stays the same. The measure cannot tell such a change from a useful one. The
+judges' question whether each frame shows its sentence is what catches it in the next round.
+
+The findings are kept in `judge.json` under `stillness`, with the same content key as the judges'
+answers. A round with such a finding fails when its judges have answered, counts toward `MAX_ROUNDS`
+and ends in the same hand-over to a person. A strip that cannot be drawn or measured, or takes longer
+than `BUDGET_SECS` (300), is recorded as `unavailable` with the reason and holds nothing back.
 
 ## Logs
 
