@@ -1,6 +1,6 @@
 ---
 name: tubematic-code-walkthrough
-description: Author a Code Walkthrough narrated Short as data — a run of code cards, each one snippet read on screen as the narration explains it (the highlight moves to the line being read, an error callout opens under a bug, the code morphs into its fix, a small pane shows what it prints), the video cutting to a new card when the subject changes and ending on the final code with its output — then write it with write_scene_config, validate and submit it
+description: Author a Code Walkthrough narrated Short as data — a run of code cards, each one snippet read up close as the narration explains it (the camera goes to the line being read, values fly to where they are used, an error callout opens under a bug, the code changes into its fix, what it prints drops into a pane), ending on the final code with its output — then write it with write_scene_config, validate and submit it
 ---
 
 # Tubematic Code Walkthrough authoring skill
@@ -13,27 +13,33 @@ description: Author a Code Walkthrough narrated Short as data — a run of code 
 
 ## What you are making
 
-A vertical 1080x1920 Short that is code from the first frame to the last: a code editor card with a tag
-above it ("DEFAULT ARGUMENT"), a step counter with a short label ("2/4 · made once") and one progress
-segment per step. The narration reads the code and the card follows it:
+A vertical 1080x1920 Short that is code from the first frame to the last: one code editor that fills the
+frame above the captions, and a camera that reads it. Above it are a tag ("DEFAULT ARGUMENT"), a step counter
+with a short label ("2/4 · made once") and one progress segment per step. You time the steps; the scene does
+the rest from your data and the narration's words:
 
-- **Focus.** The lines the narration is about carry a highlight bar; the others dim.
+- **Focus.** The camera goes in to the lines in `focus`, large enough to read on a phone, and the others dim.
+  A line too long for the frame wraps. A marker boxes each thing on those lines as the narration names it: an
+  identifier, a number, "the percent sign", "line two". Words that match the code are what make it move.
+- **Values.** When a line in `focus` uses a name whose value is certain (a literal assigned once at the top
+  level, or an argument of the one call in question), the value flies in from where it is written and takes
+  the name's place: `hash(key) % size` reads `hash(7) % 8`. Python, JavaScript and TypeScript only.
 - **An error.** A red squiggle draws under the characters at fault and a red-ruled callout opens under the
   line with a short message; the lines below slide down to make room.
-- **A change.** The code morphs into its next version: pieces that stay glide to their new places, removed
-  pieces fade, new ones fade in. Unchanged code holds perfectly still.
-- **Output.** A small OUTPUT pane under the card shows up to three lines the code prints. Output belongs to
-  the code on screen: when the code changes, the pane clears.
+- **A change.** The old pieces turn red and go, what stays glides to its new place, and the new code types in.
+- **Output.** What the code prints drops out of the highlighted line into a large OUTPUT pane, up to three
+  lines. Output belongs to the code on screen: when the code changes, the pane clears.
 
-The video is a run of these cards. One card is one snippet; when the subject changes (another function,
-another bug) the video hard-cuts to a new card with a short fade. Captions stay at the foot, as the style
-sets them. The first card shows its code from frame 0, and the video ends on the last card's final code,
-highlighted, with what it prints.
+The video is a run of cards. A card whose code is the same as the card before it, or a version of it,
+**carries on**: the editor stays and the code changes in place, with a new tag. That is how one snippet gets
+more than four steps. A card with other code is a cut. Captions stay at the foot, as the style sets them. The
+first card shows its code from frame 0, and the video ends on the last card's final code, highlighted, with
+what it prints.
 
 **You write data, never code.** The whole video is one installed scene, `CodeScenes`, and everything about
 it is its `props.codeWalkthrough`. You never call `generate_image` or `generate_character`: this style has
-no pictures. It is the whole-video use of the card the **tubematic-code-scenes** skill describes as an
-insert; the card data is the same.
+no pictures. The card data is the same as the
+insert's in the **tubematic-code-scenes** skill; the insert draws it smaller, with no camera.
 
 The field reference is `reference/contract.md`; the worked example is `reference/example-config.json`
 (narration in `reference/example-timeline.json`). Read all three before you write.
@@ -58,8 +64,9 @@ which step:
   lines of code and 40 characters per line, indented with spaces, plain Latin characters only; at least 45
   frames between steps; a step starts within 2 frames of a word's start; the last step starts at least 30
   frames before the card ends; `focus`, `error` and `output` as in that skill.
-- Nothing holds still for more than 5 seconds inside a card: move the highlight, open the error, show the
-  output or morph the code on a word in between. A voiced pause or an insert window does not count.
+- Nothing holds still for more than 4 seconds inside a card: move the highlight, open the error, show the
+  output or change the code on a word in between. A voiced pause or an insert window does not count. When a
+  card has used its four steps, start the next card on the same code: it carries on without a cut.
 - The last card's last step has its own `focus` and an output pane with at least one line (its own, or the
   one a step before it opened on the same code): the video ends on the payoff.
 - Output is what the code prints. For Python, JavaScript and TypeScript the last output pane of each card
@@ -76,12 +83,12 @@ segments, their `beat`, `role` and `insert`.
 
 ## Step 1: plan the cards
 
-Give each snippet its own card, and start a card on the first word of the sentence that opens it. A
-usual short is two or three cards: the bug (what the code does, where it goes wrong, what it prints), the
+Start a card on the first word of the sentence that opens it. A usual short is three to six cards on one
+or two snippets: the bug (what the code does, where it goes wrong, what it prints), the
 fix, sometimes a third version to compare. Keep the code real, correct and the smallest that shows the
 point: shorten names before you break lines (`db`, `rows`, `user`). A bug and its fix are two versions of
-the same snippet: put them on the **same card** as a code change (the morph shows what changed) when they
-fit one narration stretch, or on two cards when a new subject starts. Never put a real secret, a real
+the same snippet: change the code in a step, or start a card with the fixed version. Both show the change
+in place, so keep the lines that did not change as they were. Never put a real secret, a real
 person's name or a working exploit against a named live service in the code.
 
 ## Step 2: time the steps
@@ -95,6 +102,11 @@ Read the segment's words. Give each change its own step on the word that names i
 
 Step 1 of a card is at the card's `start` and holds the code; when the first sentence is about one line,
 give it that `focus`.
+
+Focus the one or two lines a sentence is about, never the whole snippet: a small focus is what brings the
+camera in. When a call is explained, focus the line of the call, so its arguments fly into the function, and
+keep calls apart when each has its own values. Give the output its own step on the word that says it, and
+nothing else to read in that step: the pane is the event.
 
 ## Step 3: end on the payoff
 
@@ -171,7 +183,7 @@ timeline.
 - [ ] One `CodeScenes` scene over the whole video; `props.codeWalkthrough.cards`; no `inserts` of `code_scenes`
 - [ ] Card 1 at frame 0 with its code, no `reveal`; later cards on a word, 90 frames or more
 - [ ] Each card: at most 14 lines of 40 characters, spaces only, real and correct code
-- [ ] A change every 5 seconds or sooner; the last step of a card 30 frames or more before it ends
+- [ ] A change every 4 seconds or sooner; the last step of a card 30 frames or more before it ends
 - [ ] The last step of the last card has `focus` and an output pane; nothing after it
 - [ ] Output only when certain from the code, never a shell prompt
 - [ ] `subtitles` left alone; `preview_frames` looked at before `submit_render`

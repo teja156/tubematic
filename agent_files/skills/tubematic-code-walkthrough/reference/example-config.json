@@ -40,7 +40,36 @@
          }
         },
         {
+         "at": 205,
+         "label": "at the def",
+         "focus": [
+          1
+         ],
+         "error": {
+          "line": 1,
+          "match": "bag=[]",
+          "text": "One list, made once"
+         }
+        }
+       ]
+      },
+      {
+       "start": 262,
+       "lang": "python",
+       "file": "bag.py",
+       "tag": "Default argument",
+       "steps": [
+        {
          "at": 262,
+         "code": "def add(item, bag=[]):\n    bag.append(item)\n    return bag\n\nprint(add(\"a\"))\nprint(add(\"b\"))",
+         "label": "call it twice",
+         "focus": [
+          5,
+          6
+         ]
+        },
+        {
+         "at": 335,
          "label": "same list",
          "focus": [
           5,

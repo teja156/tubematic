@@ -50,7 +50,7 @@ the sounds are chosen.
 | **Flat Vector Science (experimental)** | Flat glowing creatures, cells and planets drift on a dark backdrop, named by pills whose words light up as they are spoken. Shots show scale: a dive through the ocean, a ladder of sizes, a zoom by powers of ten. No images | Nothing |
 | **Isometric Infographic (experimental)** | A small isometric world of flat blocks on cream paper. One thing travels a route that draws ahead of it, buildings drop in, pins name places with a number, and a counter keeps the running total. No images | Nothing |
 | **Night Signal (experimental)** | A calm warning told in glowing white pictograms on black, with the one danger in red: a stranger at the door, a doorbell camera, a phone screen, RULE cards and a card of steps. Scenes change through short glitches. No images | Nothing |
-| **Code Walkthrough (experimental)** | Code read on screen, card by card. The lines being read light up, a bug gets a red squiggle, the code changes into its fix and a small pane shows what it prints. It cuts to a new card when the subject changes. No images | Nothing |
+| **Code Walkthrough (experimental)** | Code read up close. The camera goes to each line as it is read, values fly to where they are used, a bug gets a red squiggle, the code changes into its fix and what it prints drops out below. No images | Nothing |
 
 Photo Explainer and Illustrated set the canvas and how people are drawn. They do not limit what a scene can show.
 
