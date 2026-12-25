@@ -523,7 +523,7 @@ only write of the style after the topic checkpoint.
 - `treatments` is what the agent compared: two to four entries `{style, opening, payoff, cannot_draw, weakest}`, one
   sentence each. `cannot_draw` is what of the idea the style loses, `""` when it loses nothing. The picked style and the
   runner-up must be among them, and every entry must be an available candidate (`visual_styles.treatment_errors`). Required.
-  A style whose `cannot_draw` is not empty cannot be picked. `free_drawing` always can.
+  A style whose `cannot_draw` is not empty cannot be picked, or be the runner-up of another style. `free_drawing` always can, and its `cannot_draw` is `""`.
 - The tool writes the idea and the treatments as one agent comment on the video (`visual_styles.treatments_comment`). The
   script and the scenes are written from the idea in it, and a person reads what Auto weighed.
 - `runner_up` is another candidate, or `""`. The dashboard offers it as a switch at `SCRIPT_READY`

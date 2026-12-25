@@ -994,9 +994,16 @@ def treatment_errors(treatments, style: str, runner_up: str, available: set) -> 
         return f"treatments has no entry for the style you picked ({style!r})."
     if runner_up and runner_up not in seen:
         return f"treatments has no entry for the runner-up ({runner_up!r})."
+    if seen.get(FREE):
+        return (f"{FREE!r} draws the idea as you wrote it, so its cannot_draw is \"\". When something in the idea cannot be drawn "
+                "at all, write a better idea.")
     if style != FREE and seen[style]:
         return (f"You wrote that {route_label(style)} cannot draw this of the idea: {seen[style]!r}. The idea comes first: pick "
                 f"a style that draws it, or {FREE!r} to draw it freely. Never change the idea to fit a style.")
+    # Free drawing's runner-up is the style that loses least. A style's is one a person can switch to and still get the idea.
+    if style != FREE and runner_up and seen[runner_up]:
+        return (f"You wrote that the runner-up {route_label(runner_up)} cannot draw this of the idea: {seen[runner_up]!r}. Name a "
+                f"style that draws it, {FREE!r}, or \"\" for none.")
     return ""
 
 

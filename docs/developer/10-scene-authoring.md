@@ -289,7 +289,8 @@ with a `routing` block is a candidate the day it ships.
 - `idea` is `{opening, middle, payoff}`, one sentence each (`visual_styles.idea_errors`). A pick without it is refused.
 - `treatments` is two to four entries `{style, opening, payoff, cannot_draw, weakest}`, each for an available candidate,
   the pick and the runner-up among them (`visual_styles.treatment_errors`).
-- A style whose own `cannot_draw` is not empty is refused, and the message offers `free_drawing`. The tool cannot judge whether the
+- A style whose own `cannot_draw` is not empty is refused, and the message offers `free_drawing`. The same holds for a style's
+  runner-up. Free drawing's runner-up may be the style that loses the least. The tool cannot judge whether the
   line is honest. The comment it writes (`visual_styles.treatments_comment`) shows it to the person, with the idea.
 
 The outcome is recorded in three columns ([`videos`](03-database.md#videos)):

@@ -130,6 +130,19 @@ def test_a_style_that_cannot_draw_the_idea_is_refused_and_free_drawing_is_offere
     assert comment.startswith("Auto picked Free drawing") and "Cannot draw: the light climbing the whole wall" in comment
 
 
+def test_a_styles_runner_up_draws_the_idea_too():
+    """A person switches to it with one click, so it may not be one the agent knows to lose the idea."""
+    loses = _t("motion_graphics", cannot_draw="the wall turning red")
+    err = tvs.treatment_errors([_t("night_signal"), loses], "night_signal", "motion_graphics", AVAILABLE)
+    assert "runner-up Photo Explainer cannot draw" in err and "'free_drawing'" in err
+    assert tvs.treatment_errors([_t("night_signal"), loses], "night_signal", "", AVAILABLE) == ""
+
+
+def test_free_drawing_draws_all_of_the_idea():
+    free = _t("free_drawing", cannot_draw="the crowd")
+    assert "draws the idea as you wrote it" in tvs.treatment_errors([free, _t("night_signal")], "free_drawing", "", AVAILABLE)
+
+
 def test_the_candidates_say_how_much_they_hold(db):
     cands = {c["id"]: c for c in server.get_video(VID)["style_routing"]["candidates"]}
     for sid, c in cands.items():
