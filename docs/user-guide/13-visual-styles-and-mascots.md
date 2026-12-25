@@ -40,11 +40,8 @@ the sounds are chosen.
 | **Paper Diorama (experimental)** | A playful explainer in rooms of cut paper. A taped banner names each beat, paper props pop in on the narrator's words, a small clay critter reacts, and the captions are torn paper tags. No images | Nothing |
 | **Editorial Collage (experimental)** | An evidence desk. Newspaper-style clippings with the video's own headlines, grey halftone prints, cut-out stickers, typed index cards and big figures, joined by a red string as the camera glides across the desk. Red pen, highlighter and stamps land on the key words | An OpenAI key. Up to 10 generated pictures per video |
 | **Storybook Reveal (experimental)** | A picture book for a fable or a moral story. Each page is one painted picture that appears as a pencil drawing and then floods with colour, under a hand-lettered title. The hero looks the same on every page | An OpenAI key. Up to 12 generated pages per video, and one reference picture |
-| **Archive and Engraving (experimental)** | A documentary page on parchment. Engraved plates in museum frames, a serif title with one red word, red strike-throughs, stamps, routes on old charts and a timeline. People appear as name cards, never as faces | An OpenAI key. Up to 10 generated engravings per video |
 | **Puppet History (experimental)** | Round-headed cut-out puppets in era costumes act out "you are now a..." history on flat sets, document cards with stamps and struck-out numbers, and maps of today's countries, with hard cuts between scenes. No images | Nothing |
 | **Mid-century How-To (experimental)** | A 1950s classroom-film cartoon. A gloved presenter walks you through a task in numbered steps, each on its own flat colour, pressing buttons on phones, keypads and other flat objects, with checks, circled numbers and a closing card that lists the steps. No images | Nothing |
-| **Comic Panels (experimental)** | A comic page builds up panel by panel on cream newsprint, with a hero, a villain, speech balloons and sound effects like POW. The camera moves from panel to panel and pulls back to the whole page. No images | Nothing |
-| **Process Cast (experimental)** | Little drawn characters with faces, such as a packet, a cell or a byte made of cubes, act out an invisible process at stations along one ground line. They carry task cards, split and join up, and the camera glides between stations. No images | Nothing |
 | **Cartoon 3D (experimental)** | Inked cartoon characters in a painted 3D world, with a moving camera | A renderer with a working NVIDIA GPU |
 | **Low-Poly Skit (experimental)** | Toy people made of flat-shaded shapes act out a story in small 3D dioramas, with a new shot about every second, a camera jolt on every footstep and hit, and crowds of hundreds. The captions turn yellow word by word. No images | Nothing |
 | **Flat Vector Science (experimental)** | Flat glowing creatures, cells and planets drift on a dark backdrop, named by pills whose words light up as they are spoken. Shots show scale: a dive through the ocean, a ladder of sizes, a zoom by powers of ten. No images | Nothing |
@@ -96,23 +93,17 @@ background would flash, and a viewer reads that as a broken render.
   experimental.
 - Choose **Editorial Collage** for a real incident, breach, outage or market event told as an
   investigation: what happened when, the documents, the numbers, and how it spread from one company
-  or person to the next. Real people are named in the headlines and never shown as faces, every
+  or person to the next. It also suits serious history told through its records, such as a market crash
+  or a warning nobody heeded. Real people are named in the headlines and never shown as faces, every
   grey print carries a small "Illustration" note, and a card that copies a real document says
   "Recreation". For a real place or machine the viewer came to see as pictures, Photo Explainer fits
   better. Each picture is an OpenAI image call, up to 10 per video. It is experimental.
 - Choose **Storybook Reveal** for a fable, a myth, a parable or a small story about one character that
   ends on a lesson, such as a habit that grows or a kindness repaid. The script is told as a calm tale
   in a few pages. The agent first makes a reference picture of the hero, so the hero looks the same on
-  every page. It does not suit real history (Storybook Atlas and Archive and Engraving fit that) or a
+  every page. It does not suit real history (Storybook Atlas and Editorial Collage fit that) or a
   list of tips. Each page is an OpenAI image call, up to 12 per video and one more for the hero's
   reference picture. It is experimental.
-- Choose **Archive and Engraving** for history told seriously: how an old belief was overturned, an
-  idea passed from one thinker to the next, a voyage on old maps, the history of a market or an
-  invention told as a documentary. A real person appears as a name card with their dates and an
-  emblem, never as a picture of their face, and every picture carries a small "Illustration" note so
-  no one takes it for a real archive print. A card that copies a real document says "Recreation".
-  For a light story of how an everyday thing was invented, Storybook Atlas fits better. Each plate is
-  an OpenAI image call, up to 10 per video. It is experimental.
 - Choose **Puppet History** for history told to the viewer as "you": a job, a rank or a rule in a
   past era, such as a Roman legionary's twenty-five years or a week as a medieval peasant, why an
   event happened told with light humour and a reversal at the end, or an army's march or a trade
@@ -127,26 +118,15 @@ background would flash, and a viewer reads that as a broken render.
   opens on why the task matters, then numbers each step aloud and names what to tap, type or turn
   on. It suits a procedure better than a list of separate tips, how something works inside, or a
   story. It is experimental.
-- Choose **Comic Panels** for a fight or a showdown told round by round: a defender against an
-  invader, such as your password against a guessing attack or an antibiotic against a superbug, an
-  arms race where each side answers the other's move, or a short punchy story with an invented hero
-  and villain. The script sets the scene in a line, gives each round one move and one answer, and
-  writes a few short lines for the characters to say, which the video shows as balloons and the
-  narrator never reads out. A process with no fight in it suits Process Cast better. The characters are invented and never look
-  like a real person. It is experimental.
-- Choose **Process Cast** for an invisible process whose actors are things: bits adding up to a
-  byte, cells and organs at work, the layers of a system met one by one, a build passing through
-  named stages, a message handed from one part of a system to the next. The script names each part once and keeps calling it by that name, because each part
-  becomes a character with that name on its tag, and it moves the story from one place to the next.
-  The characters are the style's own cast and have nothing to do with mascots. It is
-  experimental.
 - Choose **Cartoon 3D** for a story told by characters on a 3D set. It is experimental.
 - Choose **Low-Poly Skit** for a what-if told to "you" as a chain of consequences that grows with each step, such as
   what happens if everyone jumps at once, or if you dug through the Earth: one small set per sentence, a crowd or a planet as the
-  payoff. It is playful, fast and experimental. It does not suit a real, named person or product, or a diagram of how something
+  payoff. It also suits a contest told round by round, such as a password against a guessing attack.
+  It is playful, fast and experimental. It does not suit a real, named person or product, or a diagram of how something
   works.
 - Choose **Flat Vector Science** for size and scale in nature and space: how deep the ocean goes, how
-  big a star is, what happens to your body somewhere extreme, how a virus copies itself. The script
+  big a star is, what happens to your body somewhere extreme, how a virus copies itself,
+  how your immune system or your digestion works. The script
   asks one question and answers it with numbers that carry units, each compared with something
   familiar. Its subjects come from a library of drawn creatures, organs, planets and objects, and the
   agent can draw one more when the library lacks it. It is experimental.
@@ -199,9 +179,9 @@ saved as a comment on the video, so you can read what it weighed. The agent has 
 it before it can record the pick, so no pick skips the comparison. On a tie the style that yields
 ties loses (Photo Explainer), then your hint in the domain's description wins, then the narrower
 style, then the one whose mood matches the topic. It considers every style this install can make: Illustrated only
-while an OpenAI key is stored, Under the Hood, Case File Story, Editorial Collage, Archive and
-Engraving and Storybook Reveal only while an OpenAI key is stored and the video has no mascot, Paper
-Diorama, Puppet History, Mid-century How-To, Comic Panels and Process Cast only while the video has no
+while an OpenAI key is stored, Under the Hood, Case File Story, Editorial Collage and
+Storybook Reveal only while an OpenAI key is stored and the video has no mascot, Paper
+Diorama, Puppet History and Mid-century How-To only while the video has no
 mascot, Cartoon 3D only while a GPU is working and the video has no mascot, Low-Poly Skit only while the video has no mascot.
 It may pick a style that generates images, which costs more per video, because the cost is not part
 of the comparison. It does not pick a style for variety.
@@ -262,18 +242,6 @@ presenter's outfit and the objects, and times every gesture, press and check to 
 presenter is the same character in every video, and he never moves his mouth to the words, because
 the narrator is off screen. When the library has no object the video needs, such as a smoke alarm,
 the agent draws one in the same style and checks the drawing before the video renders.
-
-A Comic Panels video works the same way: the agent casts a hero, a villain and any invented people,
-lays the story out as one to three comic pages of three or four panels, and times every panel, character,
-balloon, sound effect and camera punch to the narration. The narrator stays off screen, so a balloon
-is always a line a character says and never the narration read twice. When the library has no prop the
-video needs, the agent draws one in the same style and checks the drawing before the video renders.
-
-A Process Cast video works the same way: the agent casts each part of the process as a character,
-picks its body, colour and name, sets up the stations, and times every entrance, hop, card, copy and
-reaction, and every camera move, to the narration. Faces show feelings and never move to the words.
-When the library has no prop the video needs, the agent draws one in the same style and checks the
-drawing before the video renders.
 
 ### Custom scenes
 
@@ -372,8 +340,8 @@ preview of the style the video uses.
 
 A style the install cannot make stays in the list, greyed out, with the reason under its name:
 
-- **needs an OpenAI key** (Illustrated, Under the Hood, Case File Story, Editorial Collage, Archive
-  and Engraving, Storybook Reveal): no OpenAI key is stored.
+- **needs an OpenAI key** (Illustrated, Under the Hood, Case File Story, Editorial Collage,
+  Storybook Reveal): no OpenAI key is stored.
   Add one on **Settings → API Keys**.
 - **needs a working GPU** (Cartoon 3D): no renderer has passed its GPU test. See
   [GPU Rendering](10-gpu-rendering.md).
@@ -483,13 +451,13 @@ surprised, has an idea, hops, glances at something. It does not narrate and does
 
 Mascots are experimental and off by default. A video has one only if you pick it. They are drawn on
 the GPU, so you can pick a mascot only while a renderer's GPU test has passed. Cartoon 3D, Low-Poly Skit, Under
-the Hood, Case File Story, Paper Diorama, Editorial Collage, Archive and Engraving, Storybook
-Reveal, Puppet History, Mid-century How-To, Comic Panels, Process Cast, Flat Vector Science, Isometric
+the Hood, Case File Story, Paper Diorama, Editorial Collage, Storybook
+Reveal, Puppet History, Mid-century How-To, Flat Vector Science, Isometric
 Infographic, Night Signal and Code Walkthrough videos cannot have one: Under
 the Hood and Mid-century How-To have their own presenter, Case File Story its own lead character, Paper
-Diorama its own critter and Storybook Reveal its own hero, Editorial Collage and Archive and Engraving
-are serious documentary pages a cartoon character would not suit, and Puppet History, Comic Panels and
-Process Cast have a whole cast of drawn characters that a mascot would be confused with, and a Code Walkthrough card is all code, with no room for a character over it. Flat
+Diorama its own critter and Storybook Reveal its own hero, Editorial Collage
+is a serious documentary page a cartoon character would not suit, Puppet History
+has a whole cast of drawn characters that a mascot would be confused with, and a Code Walkthrough card is all code, with no room for a character over it. Flat
 Vector Science, Isometric Infographic and Night Signal draw a world a mascot would not fit, at a scale
 or in colours it would break. Low-Poly Skit is built from one house figure made of 3D shapes, and a flat mascot picture would not sit in its world.
 

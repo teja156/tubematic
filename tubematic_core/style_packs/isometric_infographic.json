@@ -62,7 +62,8 @@
       "supply chains and logistics, told as stations along a route",
       "a request, a call, a payment or a message routed from one system to the next, drawn as one item travelling a board of places (a DNS lookup, a web request, a card payment, an emergency call)",
       "infrastructure as the places themselves: data centres, cell towers, undersea cables, a CDN drawn as servers in towns, when the video is about where they stand and what they hold",
-      "things accumulating or counted along the way (deliveries, hours, kilometres)"
+      "things accumulating or counted along the way (deliveries, hours, kilometres)",
+      "one thing passed along a fixed line of named stages, each checking or changing it before the next (a compiler, a build pipeline, a firewall's rules)"
     ],
     "avoid_for": [
       "a process acted out by people as roles",

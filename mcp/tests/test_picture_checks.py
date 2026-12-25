@@ -22,7 +22,7 @@ SKILLS = REPO / "agent_files" / "skills"
 EXAMPLES = {
     "bean_explainer": "tubematic-bean-explainer",
     "storybook_atlas": "tubematic-storybook-atlas", "under_the_hood": "tubematic-under-the-hood",
-    "case_file_story": "tubematic-case-file-story", "archive_engraving": "tubematic-archive-engraving",
+    "case_file_story": "tubematic-case-file-story",
     "editorial_collage": "tubematic-editorial-collage", "storybook_reveal": "tubematic-storybook-reveal",
     "night_signal": "tubematic-night-signal", "flat_vector_science": "tubematic-flat-vector-science",
     "isometric_infographic": "tubematic-isometric-infographic",

@@ -502,10 +502,12 @@ list proves the order ([`upgrade.py` in detail](../18-releases.md#upgradepy-in-d
   ([Pre-flight refusals](../18-releases.md#pre-flight-refusals)).
 - A voiced or rendered video that still uses a removed style or insert refuses the upgrade and is
   named in the message. `--force` goes ahead after saying that voicing the new script is charged
-  again, unvoiced and finished videos never refuse, and once `0032` has run nothing is checked.
+  again, unvoiced and finished videos never refuse, and once the migration has run nothing is
+  checked. An upgrade past both `0032` and `0035` lists the videos of both once, and the message names
+  only the styles a pending migration removes.
 - A voiced Stick Explainer video does not refuse the upgrade, because `0034` keeps its voice and
   render.
-- `--no-stop` is refused while a token file is missing, while one of five named migrations is
+- `--no-stop` is refused while a token file is missing, while one of the named migrations is
   pending (each constant is checked against the real file), and while the running renderer was
   created with the combined loop ([`--no-stop`](../18-releases.md#--no-stop)). That last refusal
   reads the renderer container's own command, and a command that cannot be read counts as old.

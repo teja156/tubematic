@@ -63,7 +63,8 @@
       "a tech, product or security idea explained playfully inside one familiar room or format: a heist in a bank vault, a server room, a courtroom, a diner",
       "how an everyday digital thing works told as a small situation with stand-in props (a note for data, a padlock for encryption, a vault for a password manager)",
       "light, comedy-tinged explainers of a concept with a clear before and after",
-      "privacy and safety tips told as a scene the viewer recognises (cafe Wi-Fi, a stranger at the door, a lost phone)"
+      "privacy and safety tips told as a scene the viewer recognises (cafe Wi-Fi, a stranger at the door, a lost phone)",
+      "two sides agreeing, or one fooling the other, by what they hand over in one place (a browser and a server's handshake, two devices pairing, a request that lies about its size)"
     ],
     "avoid_for": [
       "sombre history, a tragedy or a serious documentary subject",

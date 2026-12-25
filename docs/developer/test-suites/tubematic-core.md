@@ -106,7 +106,7 @@ Covers `tubematic_core/visual_styles.py` and the style packs it loads
   an OpenAI key, counts 16 stills and a lead sheet, takes no mascot, uses the `fill` caption look,
   carries the four prompt texts `generate_image` adds, and its `script` text states the ending, the
   subject limits and the lengths the term, the stamp and the options may have, and its `review`
-  text says the meter row is hidden on the closing choice. Archive and Engraving is a main style on the light canvas that needs an OpenAI key and no GPU, caps its engravings at 10 with a 9:16 shape and the `engraving` treatment, takes no mascot, hosts inserts with a `dip`, uses the `fill` caption look on a `chip`, names Storybook Atlas, Photo Explainer and Paper Diorama in its `routing.avoid_for`, and its `script` text states the name cards, dates, red marks and the ban on brands. Editorial Collage is a main style on the light canvas that needs an OpenAI key and no GPU, caps its prints and cut-outs at 10 with the `print` and `sticker` treatments and no fixed shape, takes no mascot, hosts inserts with a `cut`, uses the `highlight` caption look, names Photo Explainer, Case File Story, Bean Explainer and Paper Diorama in its `routing.avoid_for`, and its `script` text states the stations, the dates and numbers to say aloud and the ban on faces and newspaper names. Storybook Reveal is a main style on the light canvas that needs an OpenAI key and no GPU, caps its pages at 12 square stills plus a hero sheet made from text alone in a slot of its own (`routing.images` 13) with the `pencil` treatment, takes no mascot, hosts inserts with a `wipe`, uses the `fill` caption look with no plate, names Storybook Atlas, Archive and Engraving, Illustrated and Bean Explainer in its `routing.avoid_for`, and its `script` text states the one protagonist, the moral and the ban on brands. Paper Diorama is a main style on the light
+  text says the meter row is hidden on the closing choice. Editorial Collage is a main style on the light canvas that needs an OpenAI key and no GPU, caps its prints and cut-outs at 10 with the `print` and `sticker` treatments and no fixed shape, takes no mascot, hosts inserts with a `cut`, uses the `highlight` caption look, names Photo Explainer, Case File Story, Bean Explainer and Paper Diorama in its `routing.avoid_for`, and its `script` text states the stations, the dates and numbers to say aloud and the ban on faces and newspaper names. Storybook Reveal is a main style on the light canvas that needs an OpenAI key and no GPU, caps its pages at 12 square stills plus a hero sheet made from text alone in a slot of its own (`routing.images` 13) with the `pencil` treatment, takes no mascot, hosts inserts with a `wipe`, uses the `fill` caption look with no plate, names Storybook Atlas, Illustrated and Bean Explainer in its `routing.avoid_for`, and its `script` text states the one protagonist, the moral and the ban on brands. Paper Diorama is a main style on the light
   canvas that needs no key and no GPU, makes no pictures, takes no mascot (its own critter stands
   there), hosts inserts with a `cut`, uses the `tags` caption look, names Bean Explainer in its
   `routing.avoid_for`, and its `script` text states the rooms, the banner and
@@ -126,21 +126,9 @@ Covers `tubematic_core/visual_styles.py` and the style packs it loads
   background, and takes no mascot, with a refusal that names its presenter. `public_list` shows it
   available with no key and no GPU. Its `script` text asks for steps opened by their number and for
   no invented menus.
-- Comic Panels is an experimental 2D main style on the light canvas that hosts inserts with a
-  `push`, names its own skill, needs neither an OpenAI key nor a GPU, generates no images, counts its
-  cast as figures but neither line art nor generated characters, uses the `label` caption background,
-  and takes no mascot, with a refusal that names its cast. Its `avoid_for` hands a process with no
-  fight to Process Cast, a process or attack walked through by roles to no named style, a scam to
-  Case File Story, a calm story to Illustrated and a list to Bean Explainer. Its `script` text says a
-  balloon is a character's line and is never read aloud.
-- Process Cast is an experimental 2D main style on the light canvas that hosts inserts with a
-  `cut`, names its own skill, needs neither an OpenAI key nor a GPU, generates no images, counts its
-  cast as figures but neither line art nor generated characters, uses no caption background, and
-  takes no mascot, with a refusal that names its cast. Its label, tagline and routing never say
-  "mascot", and its routing's `avoid_for` sends a process acted out by people or roles to
-  another style. The styles that take no mascot are Cartoon 3D, Under the Hood, Case File Story,
-  Paper Diorama, Archive and Engraving, Editorial Collage, Storybook Reveal, Puppet History,
-  Mid-century How-To, Comic Panels, Process Cast, Night Signal, Flat Vector Science, Isometric
+- The styles that take no mascot are Cartoon 3D, Under the Hood, Case File Story,
+  Paper Diorama, Editorial Collage, Storybook Reveal, Puppet History,
+  Mid-century How-To, Night Signal, Flat Vector Science, Isometric
   Infographic and Code Walkthrough, and no other.
 - Night Signal, Flat Vector Science and Isometric Infographic each have their renderer, canvas, skill,
   order and picker group pinned, allow no figures, line art or generated characters, need no OpenAI key
@@ -346,6 +334,23 @@ seeds a database at `0033` with a Stick video in each status class and checks th
 Trap: the worker announces a video when its status or `updated_at` changes. A migration that
 stamped every row it touched would send a second "video ready" message for each one.
 
+### `test_remove_still_styles_migration.py`
+
+Covers migration `0035`, which moves what is unfinished off the removed Process Cast, Comic Panels and
+Archive and Engraving styles. It seeds a database at `0034` with a video in each status class and
+checks that:
+
+- a domain default and a runner-up in a removed style are cleared
+- a video not yet voiced goes back to Auto, one with a script returns to `TOPIC_APPROVED`, a topic
+  revision with no script stays put, and `updated_at` changes only with the status
+- a voiced or rendered video returns to `TOPIC_APPROVED` without its voice, timeline, scene-config,
+  render and judge verdict, and its comment says voicing is charged again
+- finished, archived and unrelated videos never move, and a second run changes nothing
+- `voiced_videos()` lists the voiced ones by the style's label and changes nothing
+- a `videos` table that lacks the later columns does not stop the migration
+
+The trap of `0032` applies: `upgrade.py` asks the person only about what `voiced_videos()` returns.
+
 ### `test_formulas.py`
 
 Covers `tubematic_core/formulas.py` and the files in `tubematic_core/formulas/`
@@ -496,7 +501,7 @@ the fixed topic set in `tests/fixtures/style_routing_cases.json`
   count, and the list shares no state with the packs.
 - A candidate is unavailable for the same reasons that refuse the choice: no OpenAI key, a GPU that
   is not working or not tested, a mascot on a style that takes none (a 3D world, Under the Hood, Case File Story, Paper Diorama,
-  Archive and Engraving, Editorial Collage, Storybook Reveal, Puppet History, Mid-century How-To, Comic Panels, Process Cast, Night Signal,
+  Editorial Collage, Storybook Reveal, Puppet History, Mid-century How-To, Night Signal,
   Flat Vector Science, Isometric Infographic, Code Walkthrough).
   `scenes` is always available.
 - Every topic names only real outcomes, and every outcome is the first expectation of at least

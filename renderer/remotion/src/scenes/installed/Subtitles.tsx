@@ -101,7 +101,7 @@ const DEFAULT_WEIGHT = 800;
  *  every word at full strength and no rise: the Storybook Atlas caption.
  *  "chip": a small cream paper chip hugging the phrase, with a hairline ink
  *  border; an `emphasis` word turns to `accent` once spoken instead of getting
- *  the red box. The Archive and Engraving style uses it with the "fill" look.
+ *  the red box.
  *  "card": a map-label card, warm white with an ink border and a flat offset
  *  shadow, the words left-aligned beside a small isometric cube chip. The
  *  Isometric Infographic style uses it. */

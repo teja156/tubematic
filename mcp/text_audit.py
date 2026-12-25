@@ -56,7 +56,6 @@ import under_the_hood  # plate windows for the whole-video Under the Hood scene 
 import case_file_story  # beat windows for the whole-video Case File Story scene (TMDEV-202)
 import character_styles  # shot windows for the code-drawn character styles (TMDEV-232..235)
 import paper_diorama  # set windows for the whole-video Paper Diorama scene (TMDEV-228)
-import archive_engraving  # beat windows for the whole-video Archive and Engraving scene (TMDEV-230)
 import editorial_collage  # station windows for the whole-video Editorial Collage scene (TMDEV-229)
 import storybook_reveal  # page windows for the whole-video Storybook Reveal scene (TMDEV-231)
 import code_scenes  # step windows for a Code Scenes insert (TMDEV-239)
@@ -278,9 +277,6 @@ def plan_passes(scene_config: dict) -> tuple[list[dict], list[str]]:
                      if case_file_story.is_case_file_scene(scene)
                      # A Paper Diorama set the same way, from its last entrance or event.
                      else paper_diorama.beat_windows(scene_config) if paper_diorama.is_paper_scene(scene)
-                     # An Archive and Engraving beat the same way, once its events have played out.
-                     else archive_engraving.beat_windows(scene_config)
-                     if archive_engraving.is_archive_scene(scene)
                      # An Editorial Collage station once the camera has stopped and its events have played out.
                      else editorial_collage.beat_windows(scene_config)
                      if editorial_collage.is_collage_scene(scene)
