@@ -12,7 +12,7 @@ angle_kind and the derived angle_formula); a topic without one is routed
 from the topic alone. A topic marked experimental is routed with the setting
 auto_experimental_formulas on; every other topic with it off, as a fresh
 install runs. A topic with a style is routed as a video in that style; one
-without as a video Auto gave the mixed scene system.
+without as a video Auto sent to free drawing.
 
 Run it by hand before and after a formula or the skill changes, and compare
 the reports. It needs no Tubematic install and no database; it needs `claude`
@@ -113,7 +113,7 @@ def build_prompt(case: dict) -> str:
         "angle_kind": case.get("angle_kind", ""),
         "angle_formula": tangles.formula_for(case.get("angle_kind", "")),
         "visual_style": style or tvs.AUTO,
-        "style": tvs.agent_view(style),
+        "style": tvs.agent_view(style, "" if style else tvs.SCENES),
         "style_routing": {"decided": True, "pick": style or tvs.SCENES},
         "formula_routing": {
             "decided": False, "pick": "", "runner_up": "", "reason": "", "choice": "",

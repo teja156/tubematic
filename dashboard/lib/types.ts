@@ -180,8 +180,8 @@ export interface Video {
   resolved_visual_style?: string;
   resolved_renderer?: ResolvedRenderer;
   /** What Auto picked for the style before the script (TMDEV-203): a style
-   *  id (then also the video's visual_style), "scenes" for the mixed scene
-   *  system, or '' when Auto has not decided or a person chose the style. */
+   *  id (then also the video's visual_style), "scenes" for free drawing,
+   *  or '' when Auto has not decided or a person chose the style. */
   style_pick?: string;
   /** The candidate that came second; the Switch button at Script Ready offers it. */
   style_runner_up?: string;

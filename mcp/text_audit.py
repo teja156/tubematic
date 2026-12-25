@@ -86,6 +86,11 @@ ENTRANCE_ALLOWANCE_FRAMES = 45
 # is not visible in scene-config.json. At ~70ms per frame (measured) a 15-scene
 # video costs about 5s of frame time.
 SAMPLES_PER_SCENE = 5
+# A scene written for one video may run for the whole of it (a freely drawn one often does), and five frames would then
+# look at it once in twelve seconds. One longer than LONG_SCENE_FRAMES is looked at every LONG_SCENE_STEP frames instead.
+LONG_SCENE_FRAMES = 900
+LONG_SCENE_STEP = 60
+MAX_SAMPLES_LONG_SCENE = 40
 
 # Elements fainter than this are ignored: an entrance/crossfade ramp routinely
 # leaves text at low opacity where a collision is not visible to a viewer.
@@ -318,6 +323,8 @@ def plan_passes(scene_config: dict) -> tuple[list[dict], list[str]]:
                 )
         else:
             count = min(SAMPLES_PER_SCENE, span + 1)
+            if span > LONG_SCENE_FRAMES:
+                count = min(MAX_SAMPLES_LONG_SCENE, span // LONG_SCENE_STEP + 1)
             step = max(1, span // max(1, count - 1))
             # Recompute count so first + step*(count-1) never runs past the
             # window; integer division can otherwise leave room for one more.

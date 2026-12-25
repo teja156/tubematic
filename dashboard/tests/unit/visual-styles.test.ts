@@ -200,9 +200,9 @@ describe("videoStyleLabel with Auto's style pick (TMDEV-203)", () => {
     expect(videoStyleLabel(v("motion_graphics", "motion_graphics"), PACK_STYLES)).toBe("Auto — Photo Explainer");
   });
 
-  it("names mixed scenes, and its canvas once chosen", () => {
-    expect(videoStyleLabel(v("auto", "scenes"), PACK_STYLES)).toBe("Auto — Mixed scenes");
-    expect(videoStyleLabel(v("auto", "scenes", "light"), PACK_STYLES)).toBe("Auto — Mixed scenes, light canvas");
+  it("names free drawing, and its canvas once chosen", () => {
+    expect(videoStyleLabel(v("auto", "scenes"), PACK_STYLES)).toBe("Auto — Free drawing");
+    expect(videoStyleLabel(v("auto", "scenes", "light"), PACK_STYLES)).toBe("Auto — Free drawing, light canvas");
   });
 
   it("reads a person's choice and an undecided video as before", () => {
@@ -212,7 +212,7 @@ describe("videoStyleLabel with Auto's style pick (TMDEV-203)", () => {
   });
 
   it("labels a routing outcome", () => {
-    expect(routeLabel("scenes", PACK_STYLES)).toBe("Mixed scenes");
+    expect(routeLabel("scenes", PACK_STYLES)).toBe("Free drawing");
     expect(routeLabel("motion_graphics", PACK_STYLES)).toBe("Photo Explainer");
   });
 });
@@ -223,7 +223,7 @@ describe("videoStyleId", () => {
     // Auto's pick is written into visual_style; a pre-pick Auto video names none yet
     expect(videoStyleId({ visual_style: "auto", resolved_renderer: "", style_pick: "" })).toBe("");
     expect(videoStyleId({ visual_style: "auto", resolved_renderer: "", style_pick: "motion_graphics" })).toBe("motion_graphics");
-    // the mixed scene system has no pack, so no preview
+    // free drawing has no pack, so no preview
     expect(videoStyleId({ visual_style: "auto", resolved_renderer: "dom", style_pick: "scenes" })).toBe("");
     expect(videoStyleId({ visual_style: "auto", resolved_renderer: "cartoon_3d", style_pick: "" })).toBe("cartoon_3d");
   });

@@ -77,6 +77,7 @@
       "components passing requests or messages between each other"
     ],
     "cannot_show": "any picture of a real thing, a person, a place or a diagram: only source code, a highlight, an error message and a few lines of output",
+    "holds": "one card of code at a time",
     "signals": [
       "most sentences quote or describe a specific line or piece of code",
       "the script names the language and the construct (a loop, a default argument, a query, a closure)",

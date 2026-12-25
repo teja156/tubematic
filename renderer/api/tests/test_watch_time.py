@@ -478,7 +478,7 @@ def test_grouping_by_visual_style_uses_the_packs_label(client, env):
         _post(env, vid, "youtube", "spc_yt", YOUTUBE)
     groups = _dimension(_watch(client), "visual_style")
     assert groups[pipeline.tvs.route_label("code_scenes")]["videos"] == 1
-    assert groups["Mixed scenes"]["videos"] == 2
+    assert groups["Free drawing"]["videos"] == 2
     assert groups["a_style_since_removed"]["videos"] == 1
 
 
@@ -495,7 +495,7 @@ def test_a_video_auto_took_to_the_cartoon_3d_renderer_is_grouped_as_cartoon_3d(c
         _post(env, vid, "youtube", "spc_yt", YOUTUBE)
     groups = _dimension(_watch(client), "visual_style")
     assert groups[pipeline.tvs.route_label("cartoon_3d")]["videos"] == 2
-    assert groups["Mixed scenes"]["videos"] == 1
+    assert groups["Free drawing"]["videos"] == 1
 
 
 def test_grouping_by_script_profile_names_the_profile(client, env):

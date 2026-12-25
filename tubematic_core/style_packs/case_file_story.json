@@ -80,6 +80,7 @@
       "violent crime, or a topic with no person in it"
     ],
     "cannot_show": "real, named people, companies or cases: its people are invented and painted",
+    "holds": "one painted still at a time (at most 16 in the video) under 2 or 3 number meters, and a chart of at most 6 bars: nothing moves inside a still",
     "signals": [
       "the story can be told in the second person: you do it, you are tempted, you are found out",
       "money, risk or suspicion rises and falls as the plot moves",

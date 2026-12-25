@@ -76,6 +76,7 @@
       "a playful tone or a children's subject"
     ],
     "cannot_show": "a real machine, rocket, place, product, logo or a person's face as a full picture: its pictures are small grey prints and its people are named in text",
+    "holds": "one print, figure or card at a time, at most 10 pictures in the video: nothing moves inside a print",
     "signals": [
       "the story has a date, a place and named companies or people",
       "documents, headlines, commands or messages are part of the story",

@@ -33,7 +33,7 @@ def _by_id(**kw):
 
 # ── the candidate list ───────────────────────────────────────────────────────
 
-def test_every_main_pack_and_mixed_scenes_is_a_candidate_in_pack_order():
+def test_every_main_pack_and_free_drawing_is_a_candidate_in_pack_order():
     ids = [c["id"] for c in tvs.routing_candidates(True, "working", False)]
     assert ids == list(tvs.MAIN_PACKS) + [tvs.SCENES]
     assert tvs.ROUTE_CHOICES == tuple(ids)
@@ -123,14 +123,14 @@ def test_a_candidate_list_never_shares_state_with_the_packs():
 
 
 def test_route_labels():
-    assert tvs.route_label(tvs.SCENES) == "Mixed scenes"
+    assert tvs.route_label(tvs.SCENES) == "Free drawing"
     assert tvs.route_label("code_scenes") == "Code Scenes"
 
 
 def test_scenes_cannot_be_a_pack():
     data = json.loads((tvs.PACKS_DIR / "motion_graphics.json").read_text())
     data["id"] = tvs.SCENES
-    with pytest.raises(tvs.PackError, match="mixed scene system"):
+    with pytest.raises(tvs.PackError, match="free drawing"):
         tvs._check_pack(pathlib.Path("scenes.json"), data)
 
 

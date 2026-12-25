@@ -50,6 +50,7 @@ _TUBEMATIC_SKILLS = [
     "tubematic-isometric-infographic",
     "tubematic-code-walkthrough",
     "tubematic-style-routing",
+    "tubematic-free-drawing",
     "tubematic-insert-routing",
     "tubematic-inserts",
     "tubematic-code-scenes",
