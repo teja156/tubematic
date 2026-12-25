@@ -159,12 +159,20 @@ export function travelsOf(data: IsometricData, b: Board, end: number): (Travel |
     return { pts, acc, at: m.at, end: m.at + Math.round(Math.max(TIMING.move, Math.min(next - m.at, wish))), to: propAt(data, b, m.back ? r.points[0] : r.points[r.points.length - 1])?.id ?? null, gone: Infinity };
   });
   const movers = b.movers ?? [];
+  // where a mover stands at a frame's end and the next one of its kind sets off is one place when it is one building,
+  // however wide: the two stop at opposite walls of it
+  const startsAt = (m: { route: string; back?: boolean }) => {
+    const r = (b.routes ?? []).find((q) => q.id === m.route);
+    return r ? propAt(data, b, m.back ? r.points[r.points.length - 1] : r.points[0])?.id ?? null : null;
+  };
   travels.forEach((t, i) => {
     const [x, y] = t ? t.pts[t.pts.length - 1] : [0, 0];
     movers.forEach((m, j) => {
       const n = travels[j];
       if (!t || !n || n.at <= t.at || m.what !== movers[i].what || m.color !== movers[i].color) return;
-      if (Math.hypot(n.pts[0][0] - x, n.pts[0][1] - y) < 1.5) t.gone = Math.min(t.gone, n.at);
+      if (Math.hypot(n.pts[0][0] - x, n.pts[0][1] - y) >= 1.5 && !(t.to && t.to === startsAt(m))) return;
+      t.gone = Math.min(t.gone, n.at);
+      t.end = Math.min(t.end, Math.max(t.at + 1, t.gone));    // it is there when the next leg starts, however soon that is
     });
   });
   return travels;

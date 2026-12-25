@@ -176,6 +176,7 @@ export function planFollow(looks: Look[], start: number, end: number, o: FollowO
     if (!look.box && !last.box) {
       // the whole stage is wanted and already there: it is held afresh, and what was waiting waits on
       if (look.strong) pending = null;
+      if (look.at < last.at + last.glide) continue;     // on its way out already: a second reason does not cut the move short
       last = { ...last, at: look.at, glide: 0 };
       out.push(last);
       continue;

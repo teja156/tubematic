@@ -82,6 +82,44 @@ function parts(masked: string, row: number, from: number): { spans: Span[]; end:
   return null;
 }
 
+/** Whole statements: lines joined until their brackets close, with the way back from a character to its row and column. */
+function statementsOf(masked: string[]): { text: string; place: (i: number) => [number, number] }[] {
+  const out: { text: string; place: (i: number) => [number, number] }[] = [];
+  let from = 0, depth = 0;
+  masked.forEach((line, r) => {
+    for (const c of line) depth += "([{".includes(c) ? 1 : ")]}".includes(c) ? -1 : 0;
+    // a block's own brace stays open to the end of the block: what stands before it is a statement
+    if (depth > 0 && !/\{\s*$/.test(line) && r < masked.length - 1) return;
+    const lines = masked.slice(from, r + 1), first = from;
+    out.push({ text: lines.join("\n"), place: (i) => {
+      let k = 0;
+      while (i > lines[k].length) i -= lines[k++].length + 1;
+      return [first + k, i];
+    } });
+    from = r + 1;
+    depth = 0;
+  });
+  return out;
+}
+
+const ASSIGN = /(?:<<|>>>?|\*\*|\/\/|\?\?|\|\||&&|[-+*/%|&^@:])=(?!=)|(?<![=!<>])=(?![=>])/;
+
+/**
+ * Whether a statement may give the name standing at `i` another value. It answers no only for a use that is plainly a read:
+ * a name left of an assignment, stepped by ++ or --, bound by a loop, an import, a parameter list, an arrow, a catch or a
+ * case, or declared again in any other way is one whose value the text does not settle.
+ */
+function mayBind(text: string, i: number, length: number, python: boolean): boolean {
+  const before = text.slice(0, i), after = text.slice(i + length);
+  if (ASSIGN.test(after) || /^\s*(?:\+\+|--)/.test(after) || /(?:\+\+|--)\s*$/.test(before)) return true;
+  if (/\b(?:import|global|nonlocal|del|case|class)\b/.test(before) || /\bas\s*\(?[^)]*$/.test(before)) return true;
+  if (/\bfor\b(?:(?!\b(?:in|of)\b)[^;])*$/.test(before)) return true;
+  if (python) return /\bdef\s+[\w$]+\([^)]*$|\blambda\b[^:]*$/.test(before);
+  return after.includes("=>") || /\b(?:function|catch)\b[^)]*$/.test(before)
+    || (/^\s*(?:(?:async|static|get|set)\s+)*(?!(?:if|while|for|switch|return)\b)[\w$]+\s*\([^)]*$/.test(before) && /^[^(]*\)\s*(?::[^{]*)?\{/.test(after))
+    || /^\s*(?:let|var|const)\s[^=]*$/.test(before);
+}
+
 type Fn = { name: string; params: string[]; row: number; body: Span[] };
 
 export function valuesFor(code: string[], lang: Lang, focus: number[], hasOutput = false): Value[] {
@@ -92,18 +130,14 @@ export function valuesFor(code: string[], lang: Lang, focus: number[], hasOutput
   const find = (re: string, row: number) => [...masked[row].matchAll(new RegExp(re, "g"))];
   const rows = code.map((_, i) => i);
   const word = (n: string) => `(?<![\\w$.])${n.replace(/\$/g, "\\$&")}(?![\\w$])`;
-  const writes = (n: string) => rows.reduce((sum, r) => sum + find(
-    `${word(n)}\\s*(?:[-+*/%|&]{0,2}=(?!=)|\\+\\+|--|:=)|\\b(?:for|as|import|global|del)\\s+(?:const |let |\\()?${word(n)}`, r).length, 0);
-
-  // Top-level names with one plain value.
-  const plain = new Map<string, Span>();
-  const assign = new RegExp(python ? `^(${NAME}) = ` : `^(?:const|let|var) (${NAME}) = `);
-  for (const r of rows) {
-    const m = assign.exec(masked[r]);
-    if (!m || writes(m[1]) !== 1) continue;
-    const value = { row: r, c0: m[0].length, c1: masked[r].trimEnd().replace(/;$/, "").length };
-    if (LITERAL.test(at(value))) plain.set(m[1], value);
-  }
+  const statements = statementsOf(masked);
+  /** The statements that may give a name another value, `from` a row and column on: any use that is not plainly a read counts. */
+  const writes = (n: string, from: { row: number; c0: number; to: number } = { row: 0, c0: 0, to: code.length },
+    skip: (row: number) => boolean = () => false) => statements.filter((s) =>
+    [...s.text.matchAll(new RegExp(word(n), "g"))].some((m) => {
+      const [row, col] = s.place(m.index!);
+      return (row > from.row || (row === from.row && col >= from.c0)) && row <= from.to && !skip(row) && mayBind(s.text, m.index!, n.length, python);
+    })).length;
 
   // Functions whose parameters are plain names, and where their bodies stand.
   const fns: Fn[] = [];
@@ -120,6 +154,18 @@ export function valuesFor(code: string[], lang: Lang, focus: number[], hasOutput
     }
     fns.push({ name: m[1] ?? m[3], params, row: r, body });
   }
+  // Top-level names with one plain value.
+  const plain = new Map<string, Span>();
+  const assign = new RegExp(python ? `^(${NAME}) = ` : `^(?:const|let|var) (${NAME}) = `);
+  for (const r of rows) {
+    const m = assign.exec(masked[r]);
+    // inside a function that has a parameter of this name, the name is the parameter
+    const own = (q: number) => fns.some((f) => f.params.includes(m![1]) && f.body.some((b) => b.row === q));
+    if (!m || writes(m[1], undefined, own) !== 1) continue;
+    const value = { row: r, c0: m[0].length, c1: masked[r].trimEnd().replace(/;$/, "").length };
+    if (LITERAL.test(at(value))) plain.set(m[1], value);
+  }
+
   const inBody = (row: number) => fns.some((f) => f.body.some((b, i) => i > 0 && b.row === row));
 
   const out: Value[] = [];
@@ -155,7 +201,7 @@ export function valuesFor(code: string[], lang: Lang, focus: number[], hasOutput
     if (!call || call.length !== f.params.length) continue;
     const literal = here.length === 1 && !hasOutput && call.some((a) => LITERAL.test(at(a)));
     f.params.forEach((p, i) => {
-      if (writes(p) > (plain.has(p) ? 1 : 0)) return;
+      if (writes(p, { ...f.body[0], to: f.body[f.body.length - 1].row }) > 0) return;
       const value = LITERAL.test(at(call[i])) ? call[i] : plain.get(at(call[i]));
       if (!value) return;
       for (const b of f.body) if (lit.includes(b.row) || literal) reads(p, b).forEach((s) => put(s, value));

@@ -151,7 +151,7 @@ const stem = (w: string) => (w.length > 3 ? w.replace(/s$/, "") : w);
 
 function says(word: string, piece: string): boolean {
   const p = piece.toLowerCase();
-  if (SAID[p]?.includes(word)) return true;
+  if (Object.prototype.hasOwnProperty.call(SAID, p) && SAID[p].includes(word)) return true;   // code has names like `constructor`
   if (/^\d+$/.test(p)) return word === p || word === NUMBERS[Number(p)];
   return p.split("_").some((part) => part !== "" && stem(part) === stem(word));
 }

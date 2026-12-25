@@ -53,6 +53,11 @@ def test_the_opening_has_three_seconds():
     assert st.still_stretches(_runs(10, 5), RATE) == [(0.0, 10 / 3)]
     # a card that lands in the first half second and then stands is still nothing new
     assert st.still_stretches(_runs(1, 9, 5), RATE) == [(1 / 3, 10 / 3)]
+
+
+def test_a_stretch_that_goes_on_past_the_opening_one_is_said_to_its_end():
+    lengths = [8, 10, 9, 9, 9, 20] + [3] * 30      # the opening holds to 3.7 s, and from 1.7 s the picture holds to 8.3 s
+    assert st.still_stretches(lengths, 3) == [(1 / 3, 11 / 3), (11 / 3, 25 / 3)]
     # the same three seconds later in the video are fine
     assert st.still_stretches(_runs(3, 10, 5), RATE) == []
 

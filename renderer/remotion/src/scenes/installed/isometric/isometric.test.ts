@@ -9,7 +9,7 @@ import { dimOf, liftedAt, moverAt, planBoard, viewAt, viewOf, type Plan } from "
 import { groundFloor } from "./draw";
 import { pinLayout, pinsAt } from "./pins";
 import { FEATHER, WHOLE, cloudAlpha, cloudSway, driftAt, dropAt, effectAt, featherAt, footAt, headAt, projAt, ramp, readoutAt, startOf } from "./stage";
-import { changeFrames, hiddenAt, namedProps, quietSpans } from "./story";
+import { changeFrames, hiddenAt, namedProps, quietSpans, travelsOf } from "./story";
 
 const ROOT = path.resolve(__dirname, "../../../../../..");
 const CASES = JSON.parse(fs.readFileSync(path.join(ROOT, "mcp/tests/fixtures/isometric_infographic_contract.json"), "utf8"));
@@ -213,6 +213,16 @@ describe("the camera on a config that never moves it", () => {
   it("moves one thing on: it leaves where it stopped when its next leg starts", () => {
     expect(plan.travels[0]!.gone).toBe(569);
     expect(plan.travels[2]!.gone).toBe(Infinity);
+  });
+
+  it("is one truck through a wide building, and there when its next leg starts early", () => {
+    const b = { start: 0, areas: [], props: [{ id: "a", what: "house", at: [1, 5] }, { id: "w", what: "warehouse", at: [5, 5] }, { id: "z", what: "house", at: [9, 5] }],
+      routes: [{ id: "in", points: [[1, 5], [5, 5]], color: "red", at: 60 }, { id: "out", points: [[5, 5], [9, 5]], color: "red", at: 80 }],
+      movers: [{ route: "in", what: "truck", at: 70 }, { route: "out", what: "truck", at: 90 }] } as unknown as Board;
+    const [first, second] = travelsOf({ title: "t", boards: [b] } as IsometricData, b, 400);
+    expect(Math.hypot(second!.pts[0][0] - first!.pts[first!.pts.length - 1][0], 0)).toBeGreaterThan(1.5);   // opposite walls
+    expect(first!.gone).toBe(90);
+    expect(first!.end).toBe(90);
   });
 
   it("stops a mover at the walls of the place it goes to, not inside them", () => {

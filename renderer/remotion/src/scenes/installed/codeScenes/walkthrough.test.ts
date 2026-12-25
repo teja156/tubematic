@@ -27,6 +27,24 @@ describe("the values that travel", () => {
     expect(seen(code, [4], "python", true)).toEqual([]);
   });
 
+  it("shows a name's value only when nothing can have changed it", () => {
+    const none = (code: string, focus: number[], lang = "python") => expect(seen(code, focus, lang), code).toEqual([]);
+    none("a = 1\nb = 2\na, b = b, a\nprint(a, b)", [4]);
+    none("const a = 1;\nlet b = 2;\n[a, b] = [b, a];\nconsole.log(a, b);", [4], "javascript");
+    for (const op of ["n >>= 1", "n <<= 1", "n ^= 1", "n **= 2", "n //= 3", "(n := 3)"]) none(`n = 8\n${op}\nprint(n)`, [3]);
+    for (const op of ["++n", "n++", "n ??= 4", "n >>>= 1", "({ n } = box)", "for (n of list) go()"]) none(`let n = 8;\n${op};\nconsole.log(n);`, [3], "javascript");
+    none('x = 1\nfor i, x in enumerate("ab"):\n    print(x)', [3]);
+    none("x = 1\nys = [x for x in range(3)]\nprint(x)", [2]);
+    none("x = 1\nwith open(p) as x:\n    print(x)", [3]);
+    none("const x = 1;\n[4, 5].map((x) => x * 2);", [2], "javascript");
+    none("const x = 1;\nfunction f({ x }) {\n  return x;\n}", [3], "javascript");
+    none("const x = 1;\ntry { go(); } catch (x) { log(x); }", [2], "javascript");
+    none("def f(x):\n    x, y = 2, 3\n    return x\n\nf(1)", [5]);
+    none("x = 1\nx, y = (\n    2,\n    3)\nprint(x)", [5]);
+    // and a plain read is still a read
+    expect(seen("n = 8\nif n >= 3 and n != 4:\n    print(n)", [2, 3]).length).toBe(3);
+  });
+
   it("puts an f-string's or a template's value in without its quotes", () => {
     expect(seen("name = 'ann'\nq = f\"n='{name}'\"", [2])).toEqual([[1, "{name}", "ann", 0]]);
     expect(seen("const name = 'ann';\nconst q = `n=${name}`;", [2], "javascript")).toEqual([[1, "${name}", "ann", 0]]);
@@ -95,6 +113,11 @@ describe("the wrapped lines", () => {
 });
 
 describe("the plan", () => {
+  it("reads code that is named like a part of JavaScript itself", () => {
+    const code = "class Stack {\n  constructor(size) {\n    this.toString = size;\n  }\n}";
+    expect(() => plan([{ start: 0, lang: "typescript", steps: [{ at: 0, code, focus: [2, 3] }] } as CodeCard], 200, words("the constructor takes a size and has a valueOf"))).not.toThrow();
+  });
+
   const code = "a = 1\nb = 2\nprint(a + b)";
 
   it("carries on when a card shows a version of the snippet before it, and cuts when it does not", () => {

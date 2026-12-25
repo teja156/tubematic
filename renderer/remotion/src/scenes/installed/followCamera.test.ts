@@ -78,6 +78,13 @@ describe("a plan", () => {
     expect(planFollow([{ at: 60, box: LEFT, weak: true }], 0, 100, O)).toHaveLength(1);
     expect(planFollow([{ at: 80, box: LEFT, weak: true }], 0, 100, O)).toHaveLength(2);
   });
+  it("goes all the way out when a second reason to leave comes while it is leaving", () => {
+    for (let gap = 1; gap <= 15; gap++) {
+      const p = planFollow([{ at: 60, box: LEFT }, { at: 173, box: null }, { at: 173 + gap, box: null }], 0, 400, O);
+      for (let f = 160; f < 215; f++) expect(Math.abs(Math.log(followAt(p, f).scale / followAt(p, f - 1).scale)), `gap ${gap} frame ${f}`).toBeLessThan(0.14);
+      expect(followAt(p, 210).scale).toBe(1);
+    }
+  });
   it("rests between moves and never jumps", () => {
     const plan = planFollow([{ at: 60, box: LEFT }, { at: 130, box: RIGHT }], 0, 300, O);
     expect(followAt(plan, 100)).toEqual({ ...followAt(plan, 120), moving: false });
