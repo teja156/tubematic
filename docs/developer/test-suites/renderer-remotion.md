@@ -35,6 +35,8 @@ Covers `webpack-override.mjs`, the bundler override of every bundle that compile
 - The external scene context matches only the named style's files, and nothing when no style is
   named. An id outside the `ext_` namespace is refused before it reaches a regular expression.
 - The override adds the `@tubematic/scene-api` alias and the context rule.
+- An import of a removed style's folder resolves to an empty module. A video moved off that style keeps the prop
+  files its agent drew, every file of a video is compiled, and one failed import would fail each later render.
 - A real webpack compile with two packages, one of which does not parse: the broken package's own
   bundle fails, and a bundle for the other style or for no external style still builds.
 - The generated-scene context matches the named video's scenes and the legacy flat files, treats a

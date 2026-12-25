@@ -110,12 +110,17 @@ def note_read(jobs_dir, video_id: str, frame: int) -> None:
 
 # ── What is judged ───────────────────────────────────────────────────────────
 
+# Raised when a release changes what the round looks at or how the built-in scenes draw: a verdict given before it says
+# nothing about the video the new version would render. 2: the stillness check, the cameras and the hard cuts (TMDEV-265).
+JUDGED_AS = "2"
+
+
 def content_key(jobs_dir, video_id: str, scenes_dir) -> str:
     """What a verdict is about: the scene-config and timeline (and an external
     style's package), as the look step hashes them, plus every source file of
-    the video's own scenes, which a rewrite changes without touching the config."""
+    the video's own scenes, which a rewrite changes without touching the config; and JUDGED_AS."""
     config_path, timeline_path, _audio = cartoon._job_files(jobs_dir, video_id)
-    h = hashlib.sha256(frame_preview._content_hash(config_path, timeline_path).encode())
+    h = hashlib.sha256(f"{JUDGED_AS} {frame_preview._content_hash(config_path, timeline_path)}".encode())
     try:
         root = tjobs.scene_dir(scenes_dir, video_id)
         files = sorted(p for p in root.rglob("*") if p.is_file() and not p.is_symlink()) if root.is_dir() else []

@@ -53,6 +53,12 @@ const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 export const generatedContextRegExp = (videoId) =>
   videoId ? new RegExp(`^\\./(${escapeRe(videoId)}/.*|[^/]+)\\.tsx$`) : null;
 
+// Styles that were removed. A video that was moved off one still has the prop files its agent drew for it, and they
+// import the style's drawing code: every file of a video is compiled, so the import must resolve to something. Nothing
+// draws those files any more.
+export const REMOVED_STYLE_IMPORT = /[\\/]installed[\\/](?:processCast|comicPanels|archiveEngraving)(?:[\\/]|$)/;
+const REMOVED_STYLE = path.join(ROOT, "src", "scenes", "removedStyle.ts");
+
 export const overrideFor = (style, videoId = "") => (config) => {
   const tailwind = enableTailwind(config);
   return {
@@ -63,6 +69,7 @@ export const overrideFor = (style, videoId = "") => (config) => {
     },
     plugins: [
       ...(tailwind.plugins ?? []),
+      new webpack.NormalModuleReplacementPlugin(REMOVED_STYLE_IMPORT, REMOVED_STYLE),
       new webpack.ContextReplacementPlugin(/[\\/]scenes[\\/]external$/, externalContextRegExp(style)),
       ...(videoId ? [new webpack.ContextReplacementPlugin(/[\\/]scenes[\\/]generated$/, generatedContextRegExp(videoId))] : []),
     ],

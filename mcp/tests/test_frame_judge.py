@@ -167,6 +167,17 @@ def test_two_judges_who_agree_pass_it(job):
     assert fj.gate(job["jobs"], VID, job["scenes"]) == ("passed", [])
 
 
+def test_a_pass_given_before_an_upgrade_that_draws_differently_is_judged_again(job, monkeypatch):
+    """The config, the timeline and the scenes are the same; the release that draws them is not (TMDEV-265)."""
+    monkeypatch.setattr(fj, "JUDGED_AS", "1")
+    frames = _judge(job)["frames"]
+    _record(job, _answers(frames))
+    assert _record(job, _answers(frames, seen="another view"))["passed"] is True
+    monkeypatch.setattr(fj, "JUDGED_AS", "2")
+    again = _judge(job)
+    assert again["passed"] is False and again["need"] == "two judges" and again["failed_rounds"] == 0
+
+
 def test_answers_for_stills_nobody_opened_are_refused(job):
     """Each judge opens every still itself: the reads are forgotten when a judge records."""
     frames = _judge(job)["frames"]

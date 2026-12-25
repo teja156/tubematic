@@ -26,8 +26,9 @@ To move an install to a newer version, follow [Upgrading](user-guide/07-upgradin
 3. Close and reopen any agent session you had open, because the list of styles and skills changed.
 4. Going back to an older version needs the database backup the upgrade took. Follow the
    [rollback policy](https://docs.tubematic.ai/user-guide/upgrading#rollback-policy).
-5. A video that is voiced but not rendered yet may be refused by its style's new rules when its agent
-   next works on it. The agent is told what to change, and it costs no voice credits.
+5. A video that is voiced but not in the render queue yet is judged again, with the new check, even if it
+   had passed. Its style's new rules may refuse it too. The agent is told what to change, and it costs no
+   voice credits.
 
 ### Added
 

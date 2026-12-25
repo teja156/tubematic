@@ -442,7 +442,9 @@ changing the video after a judge failed a frame or the picture was found to stan
 judges have decided it, is kept as a failed round too, with the number of judges that had answered, so an agent that fixes after the
 first judge still reaches the limit. The verdict is keyed to the scene-config, the
 timeline and the video's own scene source (`frame_judge.content_key`), so a change to any of them
-needs new stills and new judges, and an unchanged video is not judged again. When the stills
+needs new stills and new judges, and an unchanged video is not judged again. The key also carries
+`frame_judge.JUDGED_AS`, which is raised in a release that changes how built-in scenes draw or what a round
+looks at: a pass from before the upgrade stops counting. When the stills
 cannot be drawn the record says `unavailable` and the check passes, so a renderer that cannot draw
 never stops the pipeline.
 
