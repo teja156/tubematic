@@ -1099,6 +1099,8 @@ Covers the agent's choice of voices from their descriptions
 - The hand-off reports the voices. The tool docstrings describe the fields the skill reads, both
   copies of `/tubematic-submit-new-job` show descriptions, and the operator lists them when a
   person picks a voice.
+- The operator's own `update_video` call for a new script carries the writer's voice pick and
+  keeps each segment's `voice_id`.
 - The dashboard's `agentPicksVoice` and the description length limit match
   `tubematic_core/voice_models.py`.
 

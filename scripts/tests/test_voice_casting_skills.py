@@ -107,6 +107,15 @@ def test_the_operator_shows_descriptions_when_a_person_picks_a_voice():
     assert "list the names with their models and descriptions" in _skill("tubematic-operator")
 
 
+def test_the_operators_script_write_carries_the_voices_the_writer_chose():
+    """The operator spells out the update_video call that stores a script. If
+    that shape left the voices out, an agent following it would drop the pick
+    and every speaker's voice."""
+    text = _skill("tubematic-operator")
+    assert "plus `voice_id=<the skill's pick>` in this same call when the skill picked the video's voice" in text
+    assert "a segment's `voice_id` is the voice of the speaker the skill cast for that line" in text
+
+
 def test_the_dashboard_and_the_core_agree_on_when_the_agent_picks():
     """Two copies of one rule: a second voice and at least one description."""
     core = (REPO / "tubematic_core" / "voice_models.py").read_text(encoding="utf-8")
