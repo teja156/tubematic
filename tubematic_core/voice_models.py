@@ -366,14 +366,19 @@ def description_error(description) -> str | None:
     return None
 
 
-def agent_picks_voice(video_voice_id: str, roster: list[dict]) -> bool:
+def agent_picks_voice(video_voice_id: str, roster: list[dict], scripted: bool = False) -> bool:
     """Whether the agent picks this video's voice when it writes the script:
     nobody chose one (no pick on the video, no domain voice seeded into it, no
     script that pinned one) and the roster gives it something to choose by, a
     second voice and at least one description. Without a description the
     video keeps the install default, as it did before descriptions existed.
-    Keep in sync: dashboard/lib/voices.ts agentPicksVoice."""
-    return (not video_voice_id and len(roster) >= 2
+
+    `scripted` is whether the video already has a script. A script is written
+    for one voice's model, so a scripted video whose voice_id is empty (cleared
+    by hand, or written before scripts recorded their voice) keeps the install
+    default: the pick happens once, before the first script.
+    Keep in sync: dashboard/lib/voices.ts agentPicksVoice and voiceOpen."""
+    return (not video_voice_id and not scripted and len(roster) >= 2
             and any(voice_description(v) for v in roster))
 
 

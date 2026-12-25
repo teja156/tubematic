@@ -79,10 +79,15 @@ const VOICE_DESCRIPTION_MAX_LEN = 300;
 const VOICE_DESCRIPTION_PLACEHOLDER =
   "What this voice suits, for the agent (optional). For example: deep, slow male voice for horror stories";
 
+// A description as the API stores it: trimmed, on one line, single spaces.
+function oneLine(text: string): string {
+  return text.trim().split(/\s+/).join(" ");
+}
+
 // A roster entry as the API stores it: no speed at 1.0, no blank description.
 function asStored(voice: Voice): Voice {
   const { speed, description, ...rest } = voice;
-  const text = (description ?? "").trim();
+  const text = oneLine(description ?? "");
   return {
     ...rest,
     ...(speed !== undefined && speed !== 1 ? { speed } : {}),
@@ -1830,7 +1835,7 @@ function VoiceRow({
         title="The agent reads this to pick the voice of a video, and of each character in a dialogue."
         onChange={(e) => setDescription(e.target.value)}
         onBlur={() => {
-          if (description.trim() !== (voice.description ?? "")) onCommit({ description: description.trim() });
+          if (oneLine(description) !== (voice.description ?? "")) onCommit({ description: oneLine(description) });
           else setDescription(voice.description ?? "");
         }}
         onKeyDown={(e) => { if (e.key === "Enter") (e.target as HTMLInputElement).blur(); }}

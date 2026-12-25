@@ -945,8 +945,8 @@ Covers a roster voice's description and who picks a video's voice in `voice_mode
   extra key still is.
 - A description is stored on one line, and a blank one is not stored.
 - `agent_picks_voice` is true only for a video with no voice of its own on a roster with a second
-  voice and a description. A video with a voice, a roster nobody described and a roster of one
-  voice are all false.
+  voice and a description. A video with a voice, a roster nobody described, a roster of one
+  voice and a video that already has a script are all false.
 
 Trap: older versions read a roster with any key they do not know as empty, so a blank description
 must never be stored. The false cases of `agent_picks_voice` matter most: a voice a person or a

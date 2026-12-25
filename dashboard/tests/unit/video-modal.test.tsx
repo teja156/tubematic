@@ -893,6 +893,19 @@ describe("VideoModal — read-only voice and voice model", () => {
     expect(await screen.findByText("(current setting)")).toBeInTheDocument();
   });
 
+  // TMDEV-268: before the script exists the agent may pick another voice than
+  // the install default the API still reports, so the window must not name it.
+  it("reads Agent picks, with no model or speed, while the agent will pick the voice", async () => {
+    const video = { ...makeVideo("TOPIC_APPROVED"),
+      voice_info: { ...VOICED, model_voiced: false, agent_picks: true, speed: 1.0, roster_speed: 1.0 } };
+    mockFetchFor(video);
+    render(<VideoModal video={video} onClose={() => {}} onAction={() => {}} />);
+    expect(await screen.findByTestId("video-modal-voice-agent-picks")).toHaveTextContent("Agent picks");
+    expect(screen.queryByText("Adam")).toBeNull();
+    expect(screen.queryByText("Voice model")).toBeNull();
+    expect(screen.queryByTestId("video-modal-speed")).toBeNull();
+  });
+
   it("shows a voice that left the roster by its id", async () => {
     const video = { ...makeVideo("PUBLISHED"),
       voice_info: { voice_id: "gone", name: "", model_id: "", model_voiced: false } };

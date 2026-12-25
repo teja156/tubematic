@@ -1962,21 +1962,23 @@ export function VideoModal({ video: seed, initialTab, openRevise = false, initia
                   <>
                     <MetaRow
                       label="Voice"
-                      value={video.voice_info.name
+                      value={video.voice_info.agent_picks
+                        ? <span data-testid="video-modal-voice-agent-picks">{AGENT_PICKS_LABEL} <span style={{ color: "var(--dim)" }}>(with the script)</span></span>
+                        : video.voice_info.name
                         ? video.voice_info.name
                         : video.voice_info.voice_id
                           ? <span>{video.voice_info.voice_id} <span style={{ color: "var(--dim)" }}>(not in roster)</span></span>
                           : <span style={{ color: "var(--dim)" }}>None set</span>}
                     />
-                    <MetaRow
+                    {!video.voice_info.agent_picks && <MetaRow
                       label="Voice model"
                       value={!video.voice_info.model_id
                         ? <span style={{ color: "var(--dim)" }}>—</span>
                         : video.voice_info.model_voiced
                           ? video.voice_info.model_id
                           : <span>{video.voice_info.model_id} <span style={{ color: "var(--dim)" }}>(current setting)</span></span>}
-                    />
-                    {typeof video.voice_info.speed === "number" && (
+                    />}
+                    {!video.voice_info.agent_picks && typeof video.voice_info.speed === "number" && (
                       <MetaRow
                         label="Voice speed"
                         value={

@@ -454,6 +454,9 @@ a script is written for its voice's model.
   it untouched sends no voice. Picking a voice and then **Agent picks** again sends an empty
   `voice_id`, which the API stores. The option is not offered at `SCRIPT_READY`, where the script
   is already written for its voice.
+- Once the pickers are gone, the read-only **Voice** row reads **Agent picks** while
+  `voice_info.agent_picks` is true, and the model and speed rows are hidden, because the voice
+  is not chosen until the script is written.
 
 On the Script tab at `SCRIPT_READY`, when the roster has a second voice, each segment has its own
 voice select. Its first option is the video's voice, and a voice listed in the video's

@@ -343,7 +343,8 @@ several voices ([Descriptions](../08-scripting-and-voice.md#descriptions),
   `get_pipeline_status` returns each description, which is all the agent has to choose by.
 - `get_video`'s `voice_pick` is `agent` for a video with no voice on a described roster, also
   when it was filed into a domain with no voice. It is `set` for a video with a voice, for a
-  video seeded with its domain's voice, and on a roster nobody described.
+  video seeded with its domain's voice, on a roster nobody described, and for a scripted video
+  whose voice was cleared.
 - The pick arrives with the script in one `update_video` call, and the script is checked against
   the picked voice's model: markup the install default would refuse is accepted. A script written
   without a pick records the install default. Either way `voice_pick` is `set` afterwards.

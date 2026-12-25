@@ -131,6 +131,15 @@ def test_a_script_written_without_a_pick_pins_the_default_and_closes_the_pick(jo
     assert server.get_video("v1")["voice_pick"] == "set"
 
 
+def test_a_scripted_video_with_no_voice_is_not_picked_again(job_db, voice_env):
+    """A voice cleared after the script exists (PATCH voice_id "") must not
+    reopen the pick: the script is written for the install default's model."""
+    _roster(NARRATOR, BOSS)
+    job_db("v1", status="SCRIPT_READY", script_segments=[_seg("s1", "Hello there.")])
+    video = server.get_video("v1")
+    assert video["voice_pick"] == "set" and video["voice"]["voice_id"] == "t1"
+
+
 # ── a voice for each speaker ─────────────────────────────────────────────────
 
 def _skit():

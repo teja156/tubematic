@@ -481,7 +481,9 @@ A script may use as many roster voices as it has speakers. The script-writing sk
 dialogue: the video's voice speaks the narrator, or with no narrator one of the characters, and
 every other speaker gets one roster voice, chosen by its [description](#descriptions), on each of
 its segments. A segment has one voice, so a change of speaker starts a new segment and a dialogue
-is voiced as one run per change of speaker.
+is voiced as one run per change of speaker. The requests are made one after another, so the time
+`generate_voice` takes grows with the number of runs. A change of the video's voice moves the
+speaker it speaks, because that speaker's segments carry no `voice_id`.
 
 `_join_voice_audio` decodes each run to WAV, measures its length from the WAV's frame count, joins
 the WAVs and encodes one mp3. Each run's words are offset by the decoded length of the runs before
@@ -811,14 +813,20 @@ dashboard's pickers, which start from the video's `voice_id` or the install defa
 server.
 
 An empty `voice_id` means nobody chose the video's voice: no person picked one and its domain has
-none. `voice_models.py::agent_picks_voice` is true for such a video while the roster holds at least
-two voices and one of them has a [description](#descriptions). `get_video` then reports
+none. `voice_models.py::agent_picks_voice` is true for such a video while it has no script and the
+roster holds at least two voices, one of them with a [description](#descriptions). `get_video` then reports
 `voice_pick` as `agent`, and the script writer picks the voice whose description fits the video,
 or keeps the install default when none fits better. It sends the pick as `voice_id` in the same
 `update_video` call as the script, so the script is checked against the picked voice's model.
 Every other video reports `voice_pick` as `set`. The first script write records a voice on the
 row (see [Keeping a script and its voice together](#keeping-a-script-and-its-voice-together)), so
-a video's voice is picked once and a rewrite keeps it.
+a video's voice is picked once and a rewrite keeps it. A scripted video whose `voice_id` is empty
+also reports `set` and uses the install default, because its script was written for that voice's
+model.
+
+`GET /videos/<id>` reports the same answer as `voice_info.agent_picks`. While it is true, the
+`voice_id` and `name` in `voice_info` are the install default, which the agent may replace, and
+the video window shows **Agent picks** in their place.
 
 The dashboard mirrors the rule in `dashboard/lib/voices.ts::agentPicksVoice`. While the rule holds,
 the empty option of a voice picker reads **Agent picks**. Otherwise it names the install default.

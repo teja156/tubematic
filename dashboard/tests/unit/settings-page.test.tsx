@@ -807,6 +807,25 @@ describe("SettingsPage", () => {
       expect((screen.getByTestId("voice-add-description") as HTMLInputElement).value).toBe(""));
   });
 
+  it("a description is compared and sent as the API stores it, so the same text is not saved again", async () => {
+    stubFetch({ ...MOCK_SETTINGS, elevenlabs_voices: [
+      { name: "Narrator", voice_id: "abc123", model_id: "eleven_multilingual_v2",
+        description: "Calm narrator." }] });
+    const fetchMock = vi.mocked(fetch);
+    await renderTab("voice");
+    const box = screen.getByTestId("voice-description-0") as HTMLInputElement;
+    const posts = () => fetchMock.mock.calls.filter(([url, init]) =>
+      String(url).includes("/settings") && (init as RequestInit | undefined)?.method === "POST").length;
+    const before = posts();
+    await act(async () => {
+      fireEvent.change(box, { target: { value: "  Calm   narrator. " } });
+      fireEvent.blur(box);
+    });
+    await flushSaves();
+    expect(posts()).toBe(before);
+    expect(box.value).toBe("Calm narrator.");
+  });
+
   it("the description box takes no more than the API stores", async () => {
     await renderTab("voice");
     expect((screen.getByTestId("voice-description-0") as HTMLInputElement).maxLength).toBe(300);

@@ -228,7 +228,8 @@ The calls one video takes when it has no mascot and is not Cartoon 3D:
 6. `update_video(video_id, script_segments=[…], publish_title=…, publish_description=…,
    formula_id=…, hooks=[…])` stores the script, the text the video is posted with, the picked formula
    and the openings the script was built on. It returns `warnings`, which the agent reads before it
-   moves on.
+   moves on. The call also carries `voice_id` when `get_video`'s `voice_pick` was `agent` and the
+   writer picked a voice other than the install default.
 6. `upsert_pronunciation_lexicon(entries=[…])` registers recurring terms, if the script has any.
 7. `add_comment(video_id, "agent", …)` says what was written.
 8. `set_video_status(video_id, "SCRIPT_READY", only_if_current_status="TOPIC_APPROVED")` stops at
@@ -271,7 +272,7 @@ videos.
 | `hook_alternatives`, `script_warnings` | The three openings drafted and the checks' findings for the stored script, as lists. `[]` when there are none. See [What a script records](08-scripting-and-voice.md#what-a-script-records) |
 | `claimed_by`, `claim_expires_in_secs` | The live scene-work claim, or `null` |
 | `voice` | `{voice_id, name, model_id, source}` or `null`, with the voice's `speed` and `description` when it has them |
-| `voice_pick` | `agent` when the script writer picks the video's voice from the roster's descriptions, `set` when the voice is decided. See [Which voice a video uses](08-scripting-and-voice.md#which-voice-a-video-uses) |
+| `voice_pick` | `agent` when the script writer picks the video's voice from the roster's descriptions, which it does once, before the first script. `set` when the voice is decided. See [Which voice a video uses](08-scripting-and-voice.md#which-voice-a-video-uses) |
 | `elevenlabs_model_id`, `pronunciation_mode` | What the script is written for. Both follow from `voice` |
 | `voice_speed`, `effective_voice_speed`, `voice_speed_source` | The video's own speed (`null` when it has none), the speed its next voicing uses, and where that comes from (`video` or `roster`). See [Speed](08-scripting-and-voice.md#speed) |
 | `illustrated_available` | `true` when an OpenAI key is stored, which Illustrated, Under the Hood, Case File Story, Archive and Engraving, Editorial Collage and Storybook Reveal need. The key is not returned |

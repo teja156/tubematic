@@ -81,7 +81,8 @@ written is greyed out. Splitting a script across several voices costs no extra c
 
 In a dialogue the agent has already given each character a voice, and the pickers show it line by
 line. A character's lines each have their own picker, so change every one of them to move the
-character to another voice.
+character to another voice. One character speaks in the video's voice, and its lines read **Video
+voice**: the **Voice** picker beside **Approve Script** changes all of those lines at once.
 
 ### 4. Watch and approve videos
 

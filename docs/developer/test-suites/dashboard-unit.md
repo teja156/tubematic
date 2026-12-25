@@ -235,7 +235,8 @@ Covers `app/settings/page.tsx`, [the settings page](../15-dashboard.md#the-setti
   refused new voice keeps what was typed in the add row.
 - A voice's description is saved, trimmed, when its box loses focus, and a blank one is left out of
   the roster. Another change to the voice keeps it, a new voice is added with the description
-  typed under it, and the box takes at most 300 characters.
+  typed under it, and the box takes at most 300 characters. Text that differs from the stored
+  description only in spacing is not saved again.
 - A text field typed back to its stored value clears its refusal, and a focus and blur does not
   send the refused value again, while Enter does. A refused agent weight can be sent again, and its
   refusal survives a change to the agent's effort.
@@ -474,6 +475,8 @@ Covers `components/VideoModal.tsx`, [the video window](../15-dashboard.md#the-vi
   3D and Under the Hood.
 - At `TOPIC_PROPOSED` the voice select starts on **Agent picks** when a voice is described and the
   video has none, with no **No voice set** entry beside it. At `SCRIPT_READY` it never offers it.
+- While `voice_info.agent_picks` is true the read-only Voice row reads **Agent picks** and the
+  model and speed rows are hidden.
 - Once the pickers are gone, their values show read-only. The Voice and Voice model rows come from
   `voice_info` and are hidden while the voice picker is up.
 - At Script Ready the **Voice speed** select shows the video's speed and names the voice's own as
@@ -972,8 +975,9 @@ per-segment conflicts.
 
 `agentPicksVoice` is true for a roster with a second voice and a description. `voiceOpen` is true
 for a `TOPIC_PROPOSED` video with no voice on such a roster, and `shownVoice` is then empty. A
-video with its own voice, a video past the topic stage and a roster nobody described all keep the
-voice they showed before, so a picker never reads **Agent picks** over a voice that was chosen.
+video with its own voice, a video past the topic stage, a topic that kept an old script and a
+roster nobody described all keep the voice they showed before, so a picker never reads **Agent
+picks** over a voice that was chosen.
 
 ### `visual-styles.test.ts`
 

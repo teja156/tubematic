@@ -1521,6 +1521,12 @@ def _voice_info(con, video: dict, settings: dict) -> dict:
         "model_id": voiced or (entry["model_id"] if entry else ""),
         "model_voiced": bool(voiced),
         "other_voices": others,
+        # Nobody chose the voice and the agent will pick it with the script
+        # (TMDEV-268): the install default above is then only a placeholder,
+        # and the window says "Agent picks" instead of naming it.
+        "agent_picks": tvoice.agent_picks_voice(
+            video.get("voice_id") or "", settings["elevenlabs_voices"],
+            scripted=bool(video.get("script") or video.get("script_segments"))),
         # The speed (TMDEV-227). Before voicing, the one the voicing will use:
         # the video's own, else the voice's roster speed, which the Script
         # Ready picker offers as "Voice default" (keep in sync with

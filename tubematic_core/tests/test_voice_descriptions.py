@@ -101,6 +101,15 @@ def test_without_a_description_the_install_default_stays():
     assert vm.agent_picks_voice("", [BILL, {**ADAM, "description": "   "}]) is False
 
 
+def test_a_scripted_video_is_never_picked_again():
+    """A script is written for one voice's model. A scripted video with an
+    empty voice_id (cleared by hand, or from before scripts recorded their
+    voice) keeps the install default; a re-pick would have the next revision
+    rewrite the script for another model."""
+    assert vm.agent_picks_voice("", DESCRIBED, scripted=True) is False
+    assert vm.agent_picks_voice("", DESCRIBED, scripted=False) is True
+
+
 def test_one_voice_is_no_choice():
     assert vm.agent_picks_voice("", [{**BILL, "description": "The only voice."}]) is False
     assert vm.agent_picks_voice("", []) is False

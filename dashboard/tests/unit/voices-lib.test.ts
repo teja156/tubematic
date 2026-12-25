@@ -70,6 +70,12 @@ describe("the agent's pick of a voice (TMDEV-268)", () => {
     expect(shownVoice(null, scripted, "p1", [PLAIN, DESCRIBED])).toBe("p1");
   });
 
+  it("a topic that kept an old script keeps the voice it was written for", () => {
+    const rewritten = { ...OPEN_TOPIC, script: "An old script." };
+    expect(voiceOpen(rewritten, [PLAIN, DESCRIBED])).toBe(false);
+    expect(shownVoice(null, rewritten, "p1", [PLAIN, DESCRIBED])).toBe("p1");
+  });
+
   it("with no description the topic shows the install default, as before", () => {
     const roster = [PLAIN, { ...PLAIN, voice_id: "p2" }];
     expect(voiceOpen(OPEN_TOPIC, roster)).toBe(false);

@@ -127,6 +127,39 @@ def test_a_new_video_with_no_voice_picked_keeps_none(client):
     assert json.loads(r.data)["voice_id"] == ""
 
 
+def _voice_info(client, vid="vid-1"):
+    return json.loads(client.get(f"/videos/{vid}").data)["voice_info"]
+
+
+def test_the_window_is_told_when_the_agent_will_pick(client, db_path):
+    """voice_info still carries the install default, which the agent may
+    replace, so the flag is what keeps the window from naming it as fact."""
+    client.post("/settings", json={"elevenlabs_voices": [_voice(description=DESCRIPTION), _second()],
+                                   "elevenlabs_voice_id": "abc123"})
+    _video(db_path, status="TOPIC_APPROVED")
+    info = _voice_info(client)
+    assert info["agent_picks"] is True and info["voice_id"] == "abc123"
+
+
+@pytest.mark.parametrize("voice_id,described,script", [
+    ("def456", True, None),            # a person's or a domain's voice
+    ("", False, None),                 # nobody described a voice
+    ("", True, "Already written."),    # scripted: the pick is over
+])
+def test_the_window_is_not_told_so_when_the_voice_is_decided(client, db_path, voice_id, described, script):
+    first = _voice(description=DESCRIPTION) if described else _voice()
+    client.post("/settings", json={"elevenlabs_voices": [first, _second()],
+                                   "elevenlabs_voice_id": "abc123"})
+    _video(db_path, status="TOPIC_APPROVED", voice_id=voice_id)
+    if script:
+        import sqlite3
+        con = sqlite3.connect(db_path)
+        con.execute("UPDATE videos SET script = ? WHERE id = 'vid-1'", (script,))
+        con.commit()
+        con.close()
+    assert _voice_info(client)["agent_picks"] is False
+
+
 def test_a_topic_can_be_handed_back_to_the_agent(client, db_path):
     """The topic picker's "Agent picks" option sends an empty voice_id."""
     client.post("/settings", json={"elevenlabs_voices": [_voice(description=DESCRIPTION), _second()]})

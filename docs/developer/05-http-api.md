@@ -325,8 +325,12 @@ row.
 ```json
 {"voice_id": "a1", "name": "Adam", "model_id": "eleven_v3", "model_voiced": true,
  "other_voices": [{"voice_id": "r1", "name": "Rachel", "model_id": "eleven_multilingual_v2"}],
- "roster_speed": 1.0, "speed": 1.1}
+ "agent_picks": false, "roster_speed": 1.0, "speed": 1.1}
 ```
+
+- `agent_picks` is `true` while nobody chose the voice and the agent will pick it with the script
+  (see [Which voice a video uses](08-scripting-and-voice.md#which-voice-a-video-uses)). `voice_id`
+  and `name` then hold the install default.
 
 - `roster_speed` is the voice's speed in the roster, 1.0 when it has none. `speed` is, up to
   `VOICING`, the speed the voicing will use (the video's own `voice_speed`, else `roster_speed`),

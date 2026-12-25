@@ -1313,7 +1313,7 @@ def get_video(video_id: str) -> dict:
     voice's model. Write the script for THEM: which pronunciation and pause
     markup is allowed depends on the model, and each voice has its own.
     voice_pick says who picks the video's voice: "agent" when nobody chose one
-    (no pick on the video, no domain voice, no script written for one yet) and
+    (no pick on the video, no domain voice, no script written yet) and
     the roster has a second voice and at least one description to choose by:
     the script writer then picks from get_pipeline_status's elevenlabs_voices
     by their description and passes voice_id with the script. "set" otherwise:
@@ -1416,8 +1416,9 @@ def get_video(video_id: str) -> dict:
     video["pronunciation_mode"] = _pronunciation_mode_for_model(model_id)
     # Who picks the voice (TMDEV-268): the agent, from the descriptions, only
     # while nobody has chosen one.
-    video["voice_pick"] = ("agent" if tvoice.agent_picks_voice(video["voice_id"] or "", _get_voices())
-                           else "set")
+    video["voice_pick"] = ("agent" if tvoice.agent_picks_voice(
+        video["voice_id"] or "", _get_voices(),
+        scripted=bool(video.get("script") or video.get("script_segments"))) else "set")
     # The speed the next voicing uses (TMDEV-227): the video's own, else the
     # resolved voice's roster speed.
     video["effective_voice_speed"] = (tvoice.effective_speed(video.get("voice_speed"), voice)
