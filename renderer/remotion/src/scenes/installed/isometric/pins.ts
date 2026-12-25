@@ -57,7 +57,7 @@ function rects(ax: number, ay: number, w: number, hasValue: boolean, slot: PinSl
 /** The rect of a pin's text under its rule at `top`: it stands clear of the leader on either side. */
 function textRect(ax: number, top: number, w: number, hasValue: boolean, right: boolean): Rect {
   const left = right ? ax + 14 : ax - 14 - w;
-  return { x0: left, y0: top + 4, x1: left + w, y1: top + 52 + (hasValue ? 70 : 0) };
+  return { x0: left, y0: top + 4, x1: left + w, y1: top + 52 + (hasValue ? 78 : 0) };
 }
 
 /** Where a prop stands on screen, a little inside its outline. */
@@ -174,7 +174,7 @@ export function pinsAt(data: IsometricData, plan: Plan, slots: PinSlot[], frame:
     const up = PIN.up + lane * PIN.laneStep * wide;
     const text = textRect(x, y - up, w, !!pin.value, right);
     const built = ramp(frame, startOf(pin.at, TIMING.pin), TIMING.pin);
-    const inside = Math.min(text.x0 - 30, W - 30 - text.x1, text.y0 - (GEOMETRY.titleTop + 70), GEOMETRY.bandBottom - y);
+    const inside = Math.min(text.x0 - 60, W - 60 - text.x1, text.y0 - (GEOMETRY.titleTop + 70), GEOMETRY.bandBottom - y);
     // a pin goes with its place when a close view leaves that past the top of the band
     const gone = featherAt(zoom) * clamp01((GEOMETRY.bandTop + 24 - y) / 16);
     let alpha = Math.min(clamp01(1 + inside / 16), 1 - gone);

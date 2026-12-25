@@ -45,7 +45,7 @@ const K = GEOMETRY.k;
 /** How many frames before a thing happens the camera sets off, so the viewer sees it happen. */
 const LEAD = 18;
 /** The shortest time between two moves of the camera, and the longest it stays put before it moves on. */
-const HOLD = 60, REST = 105;
+const HOLD = 60, REST = 90;
 /** How late the camera may still set off for something that happened while it was busy. */
 const LATE = 40;
 /** The closest the camera goes for a place, for a lift and for the inside of a thing. */

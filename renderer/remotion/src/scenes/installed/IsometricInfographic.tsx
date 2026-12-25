@@ -57,7 +57,7 @@ const PinView: React.FC<{ pin: Pin; state: PinState }> = ({ pin, state }) => {
       }}>
         <div style={{ fontWeight: 600, fontSize: 40, letterSpacing: 3, lineHeight: "48px" }}>{pin.label.toUpperCase()}</div>
         {pin.value ? (
-          <div style={{ fontWeight: 400, fontSize: 64, lineHeight: "70px" }}>
+          <div style={{ fontWeight: 400, fontSize: 64, lineHeight: "78px" }}>
             {pin.value}
             {pin.unit ? <span style={{ fontSize: 40, marginLeft: 8 }}>{pin.unit}</span> : null}
           </div>

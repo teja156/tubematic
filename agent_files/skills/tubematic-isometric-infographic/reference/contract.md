@@ -37,7 +37,7 @@ x down to the right, y down to the left, (0, 0) at the top corner.
 | A mover sets off | The mover, followed to the end of its route |
 | A route with no mover near it | The whole route |
 | The legend, a red readout step on its own | The whole board |
-| Nothing for 3.5 s | The whole board, or the place with its surroundings, then in again |
+| Nothing for 3 s | The whole board, or the place with its surroundings, then in again |
 
 It sets off about 0.6 s before the word, never moves twice within 2 s except to follow a mover, and leaves
 2 s after each of your own moves alone. Trees and clouds never draw it.
