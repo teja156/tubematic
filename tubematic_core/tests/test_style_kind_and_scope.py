@@ -114,8 +114,8 @@ def test_no_main_style_says_which_other_style_a_topic_should_go_to():
     """Each avoid_for line used to end "(X fits it)". Auto read that as a verdict and sent the topic to
     X, most often one of the plain general styles, without comparing the two videos. A style states
     where it is weak; which style is stronger there is decided by the comparison."""
-    labels = [p["label"] for p in tvs.PACKS.values()] + [tvs.SCENES_LABEL.lower(), "Motion Graphics"]
-    for sid, routing in [(s, p["routing"]) for s, p in tvs.MAIN_PACKS.items()] + [(tvs.SCENES, tvs.SCENES_ROUTING)]:
+    labels = [p["label"] for p in tvs.PACKS.values()] + [tvs.FREE_LABEL.lower(), "Motion Graphics"]
+    for sid, routing in [(s, p["routing"]) for s, p in tvs.MAIN_PACKS.items()] + [(tvs.FREE, tvs.FREE_ROUTING)]:
         for line in routing["avoid_for"]:
             assert "fits it" not in line and "fits them" not in line, (sid, line)
             for label in labels:

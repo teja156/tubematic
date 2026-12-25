@@ -113,8 +113,8 @@ def build_prompt(case: dict) -> str:
         "angle_kind": case.get("angle_kind", ""),
         "angle_formula": tangles.formula_for(case.get("angle_kind", "")),
         "visual_style": style or tvs.AUTO,
-        "style": tvs.agent_view(style, "" if style else tvs.SCENES),
-        "style_routing": {"decided": True, "pick": style or tvs.SCENES},
+        "style": tvs.agent_view(style, "" if style else tvs.FREE),
+        "style_routing": {"decided": True, "pick": style or tvs.FREE},
         "formula_routing": {
             "decided": False, "pick": "", "runner_up": "", "reason": "", "choice": "",
             "candidates": candidates,

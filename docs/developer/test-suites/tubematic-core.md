@@ -493,17 +493,17 @@ Covers the candidate list Auto's style routing reads (`visual_styles.py::routing
 the fixed topic set in `tests/fixtures/style_routing_cases.json`
 ([How Auto picks a style](../10-scene-authoring.md#how-auto-picks-a-style)).
 
-- Every main pack, then `scenes`, is a candidate in pack order, and a pack added at run time becomes
+- Every main pack, then `free_drawing`, is a candidate in pack order, and a pack added at run time becomes
   one with no other edit. An insert style is never a candidate for the main style; every insert pack
   is an insert candidate, with its routing block and its longest length, except the ones the main style
   excludes (Code Walkthrough's candidates are Format Packs only).
-- Each candidate, `scenes` included, carries its routing block (`cannot_show` too) and its image
+- Each candidate, `free_drawing` included, carries its routing block (`cannot_show` too) and its image
   count, and the list shares no state with the packs.
 - A candidate is unavailable for the same reasons that refuse the choice: no OpenAI key, a GPU that
   is not working or not tested, a mascot on a style that takes none (a 3D world, Under the Hood, Case File Story, Paper Diorama,
   Editorial Collage, Storybook Reveal, Puppet History, Mid-century How-To, Night Signal,
   Flat Vector Science, Isometric Infographic, Code Walkthrough).
-  `scenes` is always available.
+  `free_drawing` is always available.
 - Every topic names only real outcomes, and every outcome is the first expectation of at least
   three topics. No topic expects an insert style as its main style; every insert style is expected
   as an insert in at least three topics (`inserts_expect`), and at least three topics expect none.
@@ -523,7 +523,7 @@ topic set in `tests/fixtures/formula_routing_cases.json`
   with the loaded formulas.
 - An experimental formula is unavailable until the setting allows it. A person's own choice is
   available whatever the setting says.
-- `suits_style` follows the formula's own `styles` list, is false for `auto`, `scenes` and an
+- `suits_style` follows the formula's own `styles` list, is false for `auto`, `free_drawing`, `scenes` and an
   unknown style, and removes no candidate. `recent` marks the formulas passed in and ignores an id
   that is no formula.
 - `PICK_RESET_SET` names the pick columns and `formula_evidence`, and leaves `formula_choice` and

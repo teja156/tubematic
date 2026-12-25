@@ -8,7 +8,7 @@
         "isometric_infographic"
       ],
       "ok": [
-        "scenes"
+        "free_drawing"
       ],
       "future": "",
       "note": "A lookup handed from resolver to root, TLD and authoritative server: a request routed from one system to the next travels a board of places.",
@@ -21,7 +21,7 @@
         "isometric_infographic"
       ],
       "ok": [
-        "scenes"
+        "free_drawing"
       ],
       "future": "",
       "note": "The request's path through DNS, load balancer, server and database: a request routed from one system to the next travels a board of places.",
@@ -34,7 +34,7 @@
         "isometric_infographic"
       ],
       "ok": [
-        "scenes",
+        "free_drawing",
         "motion_graphics"
       ],
       "future": "",
@@ -48,7 +48,7 @@
         "code_walkthrough"
       ],
       "ok": [
-        "scenes"
+        "free_drawing"
       ],
       "future": "",
       "note": "The crafted input rewrites one query string, read as code and then fixed: Code Walkthrough.",
@@ -64,7 +64,7 @@
         "isometric_infographic"
       ],
       "ok": [
-        "scenes"
+        "free_drawing"
       ],
       "future": "",
       "note": "One message from producer to partition to consumer: a request routed from one system to the next travels a board of places.",
@@ -78,7 +78,7 @@
       ],
       "ok": [
         "isometric_infographic",
-        "scenes"
+        "free_drawing"
       ],
       "future": "",
       "note": "Two parties hand each other a hello, a certificate and a key: Paper Diorama, a browser and a server agreeing on something across one place with stand-in props.",
@@ -91,7 +91,7 @@
         "under_the_hood"
       ],
       "ok": [
-        "scenes"
+        "free_drawing"
       ],
       "future": "",
       "note": ""
@@ -103,7 +103,7 @@
         "flat_vector_science"
       ],
       "ok": [
-        "scenes",
+        "free_drawing",
         "illustrated"
       ],
       "future": "",
@@ -113,7 +113,7 @@
       "title": "Why compound interest grows so fast",
       "brief": "Working out how 1,000 dollars at 7 percent becomes 7,600 in 30 years, and why the last ten years add more than the first twenty.",
       "expect": [
-        "scenes"
+        "free_drawing"
       ],
       "ok": [
         "bean_explainer"
@@ -125,7 +125,7 @@
       "title": "How a phishing email tricks you",
       "brief": "A walkthrough from the attacker's fake login page to the victim typing their password, and the three tells that give it away.",
       "expect": [
-        "scenes"
+        "free_drawing"
       ],
       "ok": [
         "paper_diorama",
@@ -145,7 +145,7 @@
       "ok": [
         "cartoon_3d",
         "bean_explainer",
-        "scenes"
+        "free_drawing"
       ],
       "future": "",
       "note": "A trick acted out by four people in one carriage: a skit of figures in one place."
@@ -157,7 +157,7 @@
         "under_the_hood"
       ],
       "ok": [
-        "scenes"
+        "free_drawing"
       ],
       "future": "",
       "note": "",
@@ -170,7 +170,7 @@
         "under_the_hood"
       ],
       "ok": [
-        "scenes"
+        "free_drawing"
       ],
       "future": "",
       "note": ""
@@ -179,7 +179,7 @@
       "title": "How base64 turns bytes into text",
       "brief": "Taking three bytes, regrouping them into four six-bit chunks and mapping each to a letter, and why the output ends in equals signs.",
       "expect": [
-        "scenes"
+        "free_drawing"
       ],
       "ok": [],
       "future": "",
@@ -193,7 +193,7 @@
         "flat_vector_science"
       ],
       "ok": [
-        "scenes"
+        "free_drawing"
       ],
       "future": "",
       "note": "A chain of causes that ends in one picture (scattering, then the colour, then the sunset)."
@@ -202,7 +202,7 @@
       "title": "Why 0.999 repeating equals 1",
       "brief": "Three short proofs that 0.999... and 1 are the same number: one third times three, ten x minus x, and the gap that has no size.",
       "expect": [
-        "scenes"
+        "free_drawing"
       ],
       "ok": [
         "bean_explainer"
@@ -214,7 +214,7 @@
       "title": "How a lever lets you lift a car",
       "brief": "Effort, load and fulcrum: why a long lever arm trades distance for force, worked out with the numbers for lifting one corner of a car.",
       "expect": [
-        "scenes"
+        "free_drawing"
       ],
       "ok": [
         "under_the_hood",
@@ -230,7 +230,7 @@
         "motion_graphics"
       ],
       "ok": [
-        "scenes"
+        "free_drawing"
       ],
       "future": "",
       "note": ""
@@ -242,7 +242,7 @@
         "motion_graphics"
       ],
       "ok": [
-        "scenes",
+        "free_drawing",
         "flat_vector_science"
       ],
       "future": "",
@@ -255,7 +255,7 @@
         "motion_graphics"
       ],
       "ok": [
-        "scenes"
+        "free_drawing"
       ],
       "future": "",
       "note": ""
@@ -268,7 +268,7 @@
       ],
       "ok": [
         "motion_graphics",
-        "scenes"
+        "free_drawing"
       ],
       "future": "",
       "note": "Named parts of one device, opened up layer by layer: Under the Hood over a tour of whole-product pictures."
@@ -282,7 +282,7 @@
       "ok": [
         "illustrated",
         "motion_graphics",
-        "scenes"
+        "free_drawing"
       ],
       "future": "",
       "note": "",
@@ -297,7 +297,7 @@
       "ok": [
         "illustrated",
         "motion_graphics",
-        "scenes"
+        "free_drawing"
       ],
       "future": "",
       "note": "",
@@ -311,7 +311,7 @@
       ],
       "ok": [
         "cartoon_3d",
-        "scenes"
+        "free_drawing"
       ],
       "future": "",
       "note": "An invented protagonist, but no scheme, no money and nothing at risk: Illustrated, not Case File Story.",
@@ -325,7 +325,7 @@
       ],
       "ok": [
         "illustrated",
-        "scenes"
+        "free_drawing"
       ],
       "future": "",
       "note": "",
@@ -354,7 +354,7 @@
       ],
       "ok": [
         "illustrated",
-        "scenes"
+        "free_drawing"
       ],
       "future": "",
       "note": "",
@@ -367,7 +367,7 @@
         "bean_explainer"
       ],
       "ok": [
-        "scenes",
+        "free_drawing",
         "motion_graphics",
         "flat_vector_science"
       ],
@@ -382,7 +382,7 @@
         "bean_explainer"
       ],
       "ok": [
-        "scenes",
+        "free_drawing",
         "illustrated"
       ],
       "future": "",
@@ -396,7 +396,7 @@
         "storybook_atlas"
       ],
       "ok": [
-        "scenes",
+        "free_drawing",
         "motion_graphics",
         "illustrated"
       ],
@@ -408,7 +408,7 @@
       "title": "How the Enigma code was broken",
       "brief": "How the Enigma machine scrambled letters, the mistakes German operators made, and how Turing's bombe at Bletchley Park used them.",
       "expect": [
-        "scenes"
+        "free_drawing"
       ],
       "ok": [
         "motion_graphics",
@@ -426,7 +426,7 @@
         "case_file_story"
       ],
       "ok": [
-        "scenes"
+        "free_drawing"
       ],
       "future": "",
       "note": "One criminal's cash followed through a scheme until it looks clean: a story with money and risk in it, not a diagram.",
@@ -439,7 +439,7 @@
         "bean_explainer"
       ],
       "ok": [
-        "scenes"
+        "free_drawing"
       ],
       "future": "",
       "note": "",
@@ -452,7 +452,7 @@
         "bean_explainer"
       ],
       "ok": [
-        "scenes"
+        "free_drawing"
       ],
       "future": "",
       "note": "",
@@ -465,7 +465,7 @@
         "storybook_atlas"
       ],
       "ok": [
-        "scenes",
+        "free_drawing",
         "illustrated"
       ],
       "future": "",
@@ -479,7 +479,7 @@
         "storybook_atlas"
       ],
       "ok": [
-        "scenes",
+        "free_drawing",
         "motion_graphics",
         "puppet_history"
       ],
@@ -495,7 +495,7 @@
       ],
       "ok": [
         "cartoon_3d",
-        "scenes"
+        "free_drawing"
       ],
       "future": "",
       "note": "An invented protagonist the viewer follows: Illustrated, not Storybook Atlas.",
@@ -510,7 +510,7 @@
       "ok": [
         "bean_explainer",
         "cartoon_3d",
-        "scenes"
+        "free_drawing"
       ],
       "future": "",
       "note": "Invented recurring characters, told in the present: Illustrated.",
@@ -523,7 +523,7 @@
         "motion_graphics"
       ],
       "ok": [
-        "scenes",
+        "free_drawing",
         "editorial_collage"
       ],
       "future": "",
@@ -536,7 +536,7 @@
         "bean_explainer"
       ],
       "ok": [
-        "scenes",
+        "free_drawing",
         "motion_graphics"
       ],
       "future": "",
@@ -550,7 +550,7 @@
         "under_the_hood"
       ],
       "ok": [
-        "scenes"
+        "free_drawing"
       ],
       "future": "",
       "note": "An old machine, but its insides part by part with no story: Under the Hood, not Storybook Atlas."
@@ -564,7 +564,7 @@
       "ok": [
         "under_the_hood",
         "bean_explainer",
-        "scenes"
+        "free_drawing"
       ],
       "future": "",
       "note": "A password against billions of guesses, a contest whose attacker grows every round: Low-Poly Skit. Under the Hood is acceptable, the graphics card and its numbers.",
@@ -577,7 +577,7 @@
         "motion_graphics"
       ],
       "ok": [
-        "scenes"
+        "free_drawing"
       ],
       "future": "",
       "note": "Ciphertext, a keyed alphabet and released clues are text on screen. Not Case File Story: a real place and a real puzzle, with no scheme the viewer is inside.",
@@ -587,7 +587,7 @@
       "title": "What a hash function does to your password",
       "brief": "Why the same password always gives the same hash, why one changed letter changes the whole hash, and why sites store hashes with a salt instead of passwords.",
       "expect": [
-        "scenes"
+        "free_drawing"
       ],
       "ok": [],
       "future": "",
@@ -602,7 +602,7 @@
       ],
       "ok": [
         "paper_diorama",
-        "scenes"
+        "free_drawing"
       ],
       "future": "",
       "note": "A packet sealed, carried to the VPN server and sent on: a request routed from one system to the next travels a board of places. Paper Diorama's envelope room is acceptable.",
@@ -615,7 +615,7 @@
         "motion_graphics"
       ],
       "ok": [
-        "scenes",
+        "free_drawing",
         "storybook_atlas",
         "illustrated"
       ],
@@ -629,7 +629,7 @@
         "under_the_hood"
       ],
       "ok": [
-        "scenes"
+        "free_drawing"
       ],
       "future": "",
       "note": ""
@@ -641,7 +641,7 @@
         "under_the_hood"
       ],
       "ok": [
-        "scenes"
+        "free_drawing"
       ],
       "future": "",
       "note": ""
@@ -654,7 +654,7 @@
       ],
       "ok": [
         "motion_graphics",
-        "scenes"
+        "free_drawing"
       ],
       "future": "",
       "note": "A price story tied to one physical part: a magnified chip, a price chart and the numbers on it."
@@ -667,7 +667,7 @@
       ],
       "ok": [
         "under_the_hood",
-        "scenes"
+        "free_drawing"
       ],
       "future": "",
       "note": "Two devices trade a hello, a request and a key: Paper Diorama, two devices pairing across one place with stand-in props.",
@@ -680,7 +680,7 @@
         "motion_graphics"
       ],
       "ok": [
-        "scenes"
+        "free_drawing"
       ],
       "future": "",
       "note": "A near miss for Under the Hood: products shown whole as a ranking, with no inside to open."
@@ -692,7 +692,7 @@
         "case_file_story"
       ],
       "ok": [
-        "scenes",
+        "free_drawing",
         "illustrated"
       ],
       "future": "",
@@ -709,7 +709,7 @@
         "case_file_story"
       ],
       "ok": [
-        "scenes"
+        "free_drawing"
       ],
       "future": "",
       "note": "A scheme with numbers that move and a named crime at the end.",
@@ -723,7 +723,7 @@
       ],
       "ok": [
         "bean_explainer",
-        "scenes",
+        "free_drawing",
         "illustrated"
       ],
       "future": "",
@@ -737,7 +737,7 @@
         "case_file_story"
       ],
       "ok": [
-        "scenes"
+        "free_drawing"
       ],
       "future": "",
       "note": "A financial rule shown through someone about to break it.",
@@ -752,7 +752,7 @@
       "ok": [
         "cartoon_3d",
         "illustrated",
-        "scenes"
+        "free_drawing"
       ],
       "future": "",
       "note": "A heist followed to the moment it is found out, with invented people.",
@@ -765,7 +765,7 @@
         "motion_graphics"
       ],
       "ok": [
-        "scenes",
+        "free_drawing",
         "storybook_atlas",
         "illustrated",
         "editorial_collage"
@@ -780,7 +780,7 @@
         "bean_explainer"
       ],
       "ok": [
-        "scenes",
+        "free_drawing",
         "night_signal"
       ],
       "future": "",
@@ -794,7 +794,7 @@
       "title": "How the 2008 financial crisis happened",
       "brief": "A borrower takes a cheap mortgage, a banker bundles it into a security, a ratings agent stamps it safe, then the real Lehman Brothers collapse and the bailout, with the chart of house prices behind it all.",
       "expect": [
-        "scenes"
+        "free_drawing"
       ],
       "ok": [
         "motion_graphics"
@@ -812,7 +812,7 @@
       "ok": [
         "storybook_atlas",
         "motion_graphics",
-        "scenes"
+        "free_drawing"
       ],
       "future": "",
       "note": "Pair probe, Bean Explainer vs Storybook Atlas: history, but three items one section each, not one story through time.",
@@ -826,7 +826,7 @@
       ],
       "ok": [
         "illustrated",
-        "scenes"
+        "free_drawing"
       ],
       "future": "",
       "note": "Pair probe, Storybook Atlas vs Bean Explainer: one discovery told as a story through time, opening on a date and a place.",
@@ -839,7 +839,7 @@
         "bean_explainer"
       ],
       "ok": [
-        "scenes"
+        "free_drawing"
       ],
       "future": "",
       "note": "Pair probe, Bean Explainer vs Storybook Atlas: a feeling, not a history; the word nostalgic is a mood Storybook lists, not its subject.",
@@ -849,7 +849,7 @@
       "title": "How a SIM-swap attack takes over your bank account",
       "brief": "The attacker's path: talking the phone carrier into moving your number to their SIM, receiving your bank's one-time codes, resetting your password and logging in.",
       "expect": [
-        "scenes"
+        "free_drawing"
       ],
       "ok": [
         "isometric_infographic",
@@ -868,7 +868,7 @@
       ],
       "ok": [
         "illustrated",
-        "scenes"
+        "free_drawing"
       ],
       "future": "",
       "note": "Pair probe, Case File Story vs Illustrated: a money dilemma in the second person that ends on a choice.",
@@ -881,7 +881,7 @@
         "isometric_infographic"
       ],
       "ok": [
-        "scenes"
+        "free_drawing"
       ],
       "future": "",
       "note": "Pair probe, Isometric Infographic vs Case File Story: money, but no scheme and no one at risk; a request routed from one system to the next travels a board of places.",
@@ -905,7 +905,7 @@
       ],
       "ok": [
         "motion_graphics",
-        "scenes"
+        "free_drawing"
       ],
       "future": "",
       "note": "Pair probe, Under the Hood vs Photo Explainer: one device opened up part by part, magnified."
@@ -917,7 +917,7 @@
         "under_the_hood"
       ],
       "ok": [
-        "scenes"
+        "free_drawing"
       ],
       "future": "",
       "note": "Pair probe, Under the Hood vs mixed scenes: the numbers of one object, but the video is the arithmetic, not the inside of the battery. Mixed scenes are acceptable for that reason.",
@@ -930,7 +930,7 @@
         "under_the_hood"
       ],
       "ok": [
-        "scenes"
+        "free_drawing"
       ],
       "future": "",
       "note": "Pair probe for Under the Hood: one appliance and its parts, shown inside."
@@ -944,7 +944,7 @@
       "ok": [
         "cartoon_3d",
         "bean_explainer",
-        "scenes"
+        "free_drawing"
       ],
       "future": "",
       "note": "Old-style probe, Illustrated vs Storybook Atlas and Case File Story: invented recurring characters, warm, no history and no money at stake.",
@@ -959,7 +959,7 @@
       "ok": [
         "illustrated",
         "motion_graphics",
-        "scenes"
+        "free_drawing"
       ],
       "future": "",
       "note": "Pair probe, Storybook Atlas vs Illustrated: a real person from history and what she found, told through time; she is named, not drawn as a recurring character.",
@@ -973,7 +973,7 @@
       ],
       "ok": [
         "illustrated",
-        "scenes"
+        "free_drawing"
       ],
       "future": "",
       "note": "Pair probe, Case File Story vs Illustrated: invented people, but a crime and money at stake, told in the second person. Format Packs (TMDEV-240) is also acceptable as an insert: the coworker's offer read as a message thread; the dilemma and its choice stay the main style's.",
@@ -991,7 +991,7 @@
       "ok": [
         "bean_explainer",
         "cartoon_3d",
-        "scenes"
+        "free_drawing"
       ],
       "future": "",
       "note": "Old-style probe, Illustrated vs Case File Story: money at stake, but no crime and no dilemma; an invented hero the viewer follows.",
@@ -1004,7 +1004,7 @@
         "bean_explainer"
       ],
       "ok": [
-        "scenes"
+        "free_drawing"
       ],
       "future": "",
       "note": "Pair probe for Bean Explainer: a list of behaviours, one section each, one everyman acting them out.",
@@ -1019,7 +1019,7 @@
       "ok": [
         "cartoon_3d",
         "isometric_infographic",
-        "scenes"
+        "free_drawing"
       ],
       "future": "",
       "note": "A process acted out by a team in one kitchen: a skit of figures in one place. Cartoon 3D is the same video with a GPU.",
@@ -1035,7 +1035,7 @@
         "midcentury_howto",
         "under_the_hood",
         "bean_explainer",
-        "scenes"
+        "free_drawing"
       ],
       "future": "",
       "note": "The mechanism inside the chest as a flat cross-section; told as numbered steps it is Mid-century How-To."
@@ -1047,7 +1047,7 @@
         "bean_explainer"
       ],
       "ok": [
-        "scenes"
+        "free_drawing"
       ],
       "future": "",
       "note": "Pair probe for Bean Explainer: a habit and its effect on the mind, told to you.",
@@ -1072,7 +1072,7 @@
         "motion_graphics"
       ],
       "ok": [
-        "scenes"
+        "free_drawing"
       ],
       "future": "",
       "note": "Old-style probe, Photo Explainer vs Under the Hood: real things the viewer came to see whole, ranked, with no inside to open."
@@ -1084,7 +1084,7 @@
         "isometric_infographic"
       ],
       "ok": [
-        "scenes"
+        "free_drawing"
       ],
       "future": "",
       "note": "Pair probe, Isometric Infographic vs Paper Diorama: a call's path through tower, database and call centre; a request routed from one system to the next travels a board of places.",
@@ -1109,7 +1109,7 @@
       "title": "Why you should switch doors in the Monty Hall problem",
       "brief": "Three doors, one car: why switching after the host opens a door wins two times out of three, worked out case by case.",
       "expect": [
-        "scenes"
+        "free_drawing"
       ],
       "ok": [
         "paper_diorama",
@@ -1126,7 +1126,7 @@
       ],
       "ok": [
         "low_poly_skit",
-        "scenes"
+        "free_drawing"
       ],
       "future": "",
       "note": "One bill handed from desk to committee to chamber to the President: an item travelling a board of places.",
@@ -1140,7 +1140,7 @@
       ],
       "ok": [
         "isometric_infographic",
-        "scenes",
+        "free_drawing",
         "bean_explainer"
       ],
       "future": "",
@@ -1155,7 +1155,7 @@
       "ok": [
         "storybook_atlas",
         "illustrated",
-        "scenes"
+        "free_drawing"
       ],
       "future": "",
       "note": "Old-style probe, Cartoon 3D vs Storybook Atlas: history, but one place and the people moving through it.",
@@ -1168,7 +1168,7 @@
         "bean_explainer"
       ],
       "ok": [
-        "scenes",
+        "free_drawing",
         "motion_graphics",
         "flat_vector_science"
       ],
@@ -1183,7 +1183,7 @@
         "motion_graphics"
       ],
       "ok": [
-        "scenes",
+        "free_drawing",
         "storybook_atlas"
       ],
       "future": "",
@@ -1193,7 +1193,7 @@
       "title": "How a Caesar cipher works",
       "brief": "Shift every letter three places: a message encrypted letter by letter, decrypted back, and broken in seconds by trying all 25 shifts.",
       "expect": [
-        "scenes"
+        "free_drawing"
       ],
       "ok": [
         "midcentury_howto"
@@ -1206,7 +1206,7 @@
       "title": "How Silicon Valley Bank collapsed in 48 hours",
       "brief": "The real bank and its headquarters, the bond losses on its books, then the run: worried founders in one group chat pull their money, withdrawals pile up, and $42 billion leaves in a day.",
       "expect": [
-        "scenes"
+        "free_drawing"
       ],
       "ok": [
         "motion_graphics",
@@ -1219,7 +1219,7 @@
       "title": "How the 1929 stock market crash happened",
       "brief": "Real photographs of Wall Street and the crowds outside the exchange, and an ordinary investor who buys on margin through his broker, gets the margin call and is forced to sell as prices fall.",
       "expect": [
-        "scenes"
+        "free_drawing"
       ],
       "ok": [
         "motion_graphics"
@@ -1234,7 +1234,7 @@
         "motion_graphics"
       ],
       "ok": [
-        "scenes",
+        "free_drawing",
         "storybook_atlas"
       ],
       "future": "",
@@ -1247,7 +1247,7 @@
         "motion_graphics"
       ],
       "ok": [
-        "scenes",
+        "free_drawing",
         "storybook_atlas"
       ],
       "future": "",
@@ -1260,7 +1260,7 @@
         "motion_graphics"
       ],
       "ok": [
-        "scenes",
+        "free_drawing",
         "storybook_atlas"
       ],
       "future": "",
@@ -1273,7 +1273,7 @@
         "motion_graphics"
       ],
       "ok": [
-        "scenes",
+        "free_drawing",
         "storybook_atlas"
       ],
       "future": "",
@@ -1286,7 +1286,7 @@
         "motion_graphics"
       ],
       "ok": [
-        "scenes",
+        "free_drawing",
         "storybook_atlas"
       ],
       "future": "",
@@ -1299,7 +1299,7 @@
         "motion_graphics"
       ],
       "ok": [
-        "scenes",
+        "free_drawing",
         "editorial_collage"
       ],
       "future": "",
@@ -1313,7 +1313,7 @@
         "motion_graphics"
       ],
       "ok": [
-        "scenes",
+        "free_drawing",
         "storybook_atlas"
       ],
       "future": "",
@@ -1326,7 +1326,7 @@
         "motion_graphics"
       ],
       "ok": [
-        "scenes",
+        "free_drawing",
         "storybook_atlas"
       ],
       "future": "",
@@ -1339,7 +1339,7 @@
         "motion_graphics"
       ],
       "ok": [
-        "scenes",
+        "free_drawing",
         "storybook_atlas"
       ],
       "future": "",
@@ -1352,7 +1352,7 @@
         "motion_graphics"
       ],
       "ok": [
-        "scenes",
+        "free_drawing",
         "storybook_atlas",
         "editorial_collage"
       ],
@@ -1363,7 +1363,7 @@
       "title": "Why 2,147,483,647 is the biggest number in many programs",
       "brief": "Where the number comes from: 31 bits of value and one sign bit, what happens when you add one to it, and why so many counters and timestamps are stored this way.",
       "expect": [
-        "scenes"
+        "free_drawing"
       ],
       "ok": [
         "code_walkthrough"
@@ -1379,7 +1379,7 @@
         "paper_diorama"
       ],
       "ok": [
-        "scenes"
+        "free_drawing"
       ],
       "future": "",
       "note": "A request that lies about its size, answered with whatever lay next to it: Paper Diorama, a slip handed over a counter. Insert probe: the one-line fix is read as code.",
@@ -1427,7 +1427,7 @@
         "code_walkthrough"
       ],
       "ok": [
-        "scenes"
+        "free_drawing"
       ],
       "future": "",
       "note": "Two lines and what each prints: Code Walkthrough.",
@@ -1440,7 +1440,7 @@
         "code_walkthrough"
       ],
       "ok": [
-        "scenes"
+        "free_drawing"
       ],
       "future": "",
       "note": "One line, its surprising output and the fix: Code Walkthrough.",
@@ -1450,7 +1450,7 @@
       "title": "What chmod 777 really does to a file",
       "brief": "Typing chmod 777 on a file at the shell and running ls -l shows rwxrwxrwx: every user on the machine can read, change and run it. What each digit means and the safer 644.",
       "expect": [
-        "scenes"
+        "free_drawing"
       ],
       "ok": [
         "paper_diorama",
@@ -1465,7 +1465,7 @@
       "title": "What curl -v shows about a web request",
       "brief": "Run curl -v on a website and read what it prints: the address it connects to, the request lines it sends, the status code and headers that come back.",
       "expect": [
-        "scenes"
+        "free_drawing"
       ],
       "ok": [
         "isometric_infographic",
@@ -1482,7 +1482,7 @@
         "case_file_story"
       ],
       "ok": [
-        "scenes",
+        "free_drawing",
         "night_signal"
       ],
       "future": "",
@@ -1498,7 +1498,7 @@
         "case_file_story"
       ],
       "ok": [
-        "scenes",
+        "free_drawing",
         "night_signal"
       ],
       "future": "",
@@ -1516,7 +1516,7 @@
       "ok": [
         "night_signal",
         "editorial_collage",
-        "scenes"
+        "free_drawing"
       ],
       "future": "",
       "note": "A weeks-long scam told with the viewer inside it: Case File Story.",
@@ -1531,7 +1531,7 @@
         "bean_explainer"
       ],
       "ok": [
-        "scenes"
+        "free_drawing"
       ],
       "future": "",
       "note": "A quiz put to one everyman, one section per password: Bean Explainer (user, 2026-11-13).",
@@ -1563,7 +1563,7 @@
       ],
       "ok": [
         "storybook_atlas",
-        "scenes"
+        "free_drawing"
       ],
       "future": "",
       "note": "Insert probe (TMDEV-239/240): negative control: no code, no messages.",
@@ -1579,7 +1579,7 @@
         "low_poly_skit",
         "flat_vector_science",
         "cartoon_3d",
-        "scenes",
+        "free_drawing",
         "bean_explainer"
       ],
       "future": "",
@@ -1593,7 +1593,7 @@
         "paper_diorama"
       ],
       "ok": [
-        "scenes"
+        "free_drawing"
       ],
       "future": "",
       "note": "Paper Diorama: a privacy idea told as one familiar place with stand-in props (a note, a padlock) and a light narrator. No step-by-step mechanism with generic roles, so the room wins."
@@ -1606,7 +1606,7 @@
       ],
       "ok": [
         "bean_explainer",
-        "scenes"
+        "free_drawing"
       ],
       "future": "",
       "note": "Paper Diorama: a security idea told as a heist-proof vault with a before (sticky notes) and an after (the vault)."
@@ -1618,7 +1618,7 @@
         "paper_diorama"
       ],
       "ok": [
-        "scenes"
+        "free_drawing"
       ],
       "future": "",
       "note": "Paper Diorama: a web idea with an obvious familiar-place metaphor (a diner and an order slip) and a light register."
@@ -1631,7 +1631,7 @@
       ],
       "ok": [
         "bean_explainer",
-        "scenes"
+        "free_drawing"
       ],
       "future": "",
       "note": "Paper Diorama: a security fix told as a before and after in one familiar place (a vault), playful, with stand-in props."
@@ -1644,7 +1644,7 @@
       ],
       "ok": [
         "paper_diorama",
-        "scenes"
+        "free_drawing"
       ],
       "future": "",
       "note": "Pair probe, Isometric Infographic vs Paper Diorama: requests shared out between servers; a request routed from one system to the next travels a board of places.",
@@ -1657,7 +1657,7 @@
         "bean_explainer"
       ],
       "ok": [
-        "scenes"
+        "free_drawing"
       ],
       "future": "",
       "note": "Pair probe Paper Diorama vs Bean Explainer: a list of separate tips, one idea each, stays with Bean Explainer even when the subject is privacy."
@@ -1670,7 +1670,7 @@
       ],
       "ok": [
         "editorial_collage",
-        "scenes"
+        "free_drawing"
       ],
       "future": "",
       "note": "An old belief overturned, told in order with dated thinkers: Storybook Atlas."
@@ -1684,7 +1684,7 @@
       "ok": [
         "motion_graphics",
         "editorial_collage",
-        "scenes"
+        "free_drawing"
       ],
       "future": "",
       "note": "A long search told across places and dates, with one machine that settles it: Storybook Atlas."
@@ -1699,7 +1699,7 @@
         "storybook_atlas",
         "motion_graphics",
         "bean_explainer",
-        "scenes"
+        "free_drawing"
       ],
       "future": "",
       "note": "Economic history told through contracts, prices and dates, with later myths checked against the records: Editorial Collage."
@@ -1712,7 +1712,7 @@
       ],
       "ok": [
         "storybook_atlas",
-        "scenes"
+        "free_drawing"
       ],
       "future": "",
       "note": "A refused idea with a human cost, told through two wards' death records: serious history through its records is Editorial Collage's. Pair probe with Storybook Atlas, whose guide and star lettering suit a lighter subject."
@@ -1725,7 +1725,7 @@
       ],
       "ok": [
         "bean_explainer",
-        "scenes"
+        "free_drawing"
       ],
       "future": "",
       "note": "The light origin story of an everyday word stays with Storybook Atlas."
@@ -1737,7 +1737,7 @@
         "motion_graphics"
       ],
       "ok": [
-        "scenes"
+        "free_drawing"
       ],
       "future": "",
       "note": "A real place the viewer came to see in full-frame pictures stays with Photo Explainer, however old the event."
@@ -1749,7 +1749,7 @@
         "editorial_collage"
       ],
       "ok": [
-        "scenes"
+        "free_drawing"
       ],
       "future": "",
       "note": "Editorial Collage: a real story told through documents, dates, quotes and numbers, with nothing physical to photograph. Pair probe Editorial Collage vs Photo Explainer: no real object to show, so the evidence desk wins."
@@ -1762,7 +1762,7 @@
       ],
       "ok": [
         "motion_graphics",
-        "scenes"
+        "free_drawing"
       ],
       "future": "",
       "note": "Editorial Collage: a named breach told as a timeline of documents and numbers spreading across firms and people. Photo Explainer is acceptable for the real company."
@@ -1775,7 +1775,7 @@
       ],
       "ok": [
         "motion_graphics",
-        "scenes"
+        "free_drawing"
       ],
       "future": "",
       "note": "Editorial Collage: a market event told through figures, timestamps and an investigation's findings."
@@ -1788,7 +1788,7 @@
       ],
       "ok": [
         "motion_graphics",
-        "scenes"
+        "free_drawing"
       ],
       "future": "",
       "note": "Editorial Collage: a named incident traced cause by cause across a company, its customers and the government, told as an evidence board."
@@ -1801,7 +1801,7 @@
       ],
       "ok": [
         "editorial_collage",
-        "scenes"
+        "free_drawing"
       ],
       "future": "",
       "note": "Pair probe Editorial Collage vs Photo Explainer: real places the viewer came to see as full-frame pictures stay with Photo Explainer."
@@ -1814,7 +1814,7 @@
       ],
       "ok": [
         "editorial_collage",
-        "scenes"
+        "free_drawing"
       ],
       "future": "",
       "note": "Pair probe Editorial Collage vs Case File Story: an invented second-person scheme ending on a choice stays with Case File Story."
@@ -1827,7 +1827,7 @@
       ],
       "ok": [
         "illustrated",
-        "scenes"
+        "free_drawing"
       ],
       "future": "",
       "note": "Storybook Reveal: a fable with one protagonist retold as a lesson.",
@@ -1841,7 +1841,7 @@
       ],
       "ok": [
         "illustrated",
-        "scenes"
+        "free_drawing"
       ],
       "future": "",
       "note": "Storybook Reveal: a moral tale, warm and calm.",
@@ -1856,7 +1856,7 @@
       "ok": [
         "illustrated",
         "bean_explainer",
-        "scenes"
+        "free_drawing"
       ],
       "future": "",
       "note": "Storybook Reveal: a habit told through one character's small story. Pair probe vs Bean Explainer: one story, not a list of tips.",
@@ -1870,7 +1870,7 @@
       ],
       "ok": [
         "illustrated",
-        "scenes"
+        "free_drawing"
       ],
       "future": "",
       "note": "Storybook Reveal: a parable with a lesson, one protagonist, no facts or figures.",
@@ -1883,7 +1883,7 @@
         "storybook_atlas"
       ],
       "ok": [
-        "scenes"
+        "free_drawing"
       ],
       "future": "",
       "note": "Pair probe Storybook Reveal vs Storybook Atlas: real history with a named person stays with Storybook Atlas; a told tale cannot show a real person."
@@ -1896,7 +1896,7 @@
       ],
       "ok": [
         "storybook_reveal",
-        "scenes"
+        "free_drawing"
       ],
       "future": "",
       "note": "Pair probe Storybook Reveal vs Illustrated: recurring characters in an everyday modern story told in scenes stay with Illustrated."
@@ -1908,7 +1908,7 @@
         "bean_explainer"
       ],
       "ok": [
-        "scenes"
+        "free_drawing"
       ],
       "future": "",
       "note": "Pair probe Storybook Reveal vs Bean Explainer: a list of tips, one idea each, stays with Bean Explainer even when the subject is a habit."
@@ -1995,7 +1995,7 @@
       "title": "How eight bits make a byte",
       "brief": "Why computers count in bits, how eight of them make a byte, why a byte holds 256 patterns, and how one byte stores the letter A.",
       "expect": [
-        "scenes"
+        "free_drawing"
       ],
       "ok": [
         "bean_explainer"
@@ -2011,7 +2011,7 @@
         "flat_vector_science"
       ],
       "ok": [
-        "scenes"
+        "free_drawing"
       ],
       "future": "",
       "note": "Cells and a virus inside the body: Flat Vector Science.",
@@ -2025,7 +2025,7 @@
       ],
       "ok": [
         "isometric_infographic",
-        "scenes"
+        "free_drawing"
       ],
       "future": "",
       "note": "Seven named parts, one job each: Bean Explainer's list of named items. Isometric Infographic is acceptable, one message handed up the layers.",
@@ -2039,7 +2039,7 @@
       ],
       "ok": [
         "code_walkthrough",
-        "scenes"
+        "free_drawing"
       ],
       "future": "",
       "note": "One thing passing a fixed line of named stages, each handing it on changed: Isometric Infographic.",
@@ -2054,7 +2054,7 @@
       "ok": [
         "bean_explainer",
         "isometric_infographic",
-        "scenes"
+        "free_drawing"
       ],
       "future": "",
       "note": "Digestion told through the organs in order: Flat Vector Science tells a process of the body.",
@@ -2067,7 +2067,7 @@
         "low_poly_skit"
       ],
       "ok": [
-        "scenes",
+        "free_drawing",
         "isometric_infographic",
         "night_signal",
         "case_file_story",
@@ -2085,7 +2085,7 @@
       ],
       "ok": [
         "low_poly_skit",
-        "scenes"
+        "free_drawing"
       ],
       "future": "",
       "note": "The two sides are a drug and bacteria that survive it and multiply: Flat Vector Science. Low-Poly Skit is acceptable, the contest told round by round.",
@@ -2100,7 +2100,7 @@
       "ok": [
         "paper_diorama",
         "bean_explainer",
-        "scenes"
+        "free_drawing"
       ],
       "future": "",
       "note": "A contest told round by round, each attack bigger than the last: Low-Poly Skit.",
@@ -2115,7 +2115,7 @@
       "ok": [
         "bean_explainer",
         "paper_diorama",
-        "scenes"
+        "free_drawing"
       ],
       "future": "",
       "note": "An arms race told move by move, each side's answer bigger than the last: Low-Poly Skit.",
@@ -2129,7 +2129,7 @@
       ],
       "ok": [
         "low_poly_skit",
-        "scenes"
+        "free_drawing"
       ],
       "future": "",
       "note": "An invented hero and a villain the viewer must recognise from scene to scene: Illustrated.",
@@ -2143,7 +2143,7 @@
       ],
       "ok": [
         "paper_diorama",
-        "scenes"
+        "free_drawing"
       ],
       "future": "",
       "note": "Packets checked at one gate against a list of rules in order: Isometric Infographic. Paper Diorama is acceptable, a door and its guest list.",
@@ -2159,7 +2159,7 @@
         "storybook_atlas",
         "illustrated",
         "cartoon_3d",
-        "scenes"
+        "free_drawing"
       ],
       "future": "",
       "note": "Second-person history: a job and its rules in a past era, with a contract, a map and a reversal at the end.",
@@ -2175,7 +2175,7 @@
         "cartoon_3d",
         "illustrated",
         "storybook_atlas",
-        "scenes"
+        "free_drawing"
       ],
       "future": "",
       "note": "Daily life and work in a past era told to 'you', the rules stacking up against you: Puppet History. Cartoon 3D is acceptable for the place.",
@@ -2190,7 +2190,7 @@
       "ok": [
         "storybook_atlas",
         "motion_graphics",
-        "scenes",
+        "free_drawing",
         "editorial_collage"
       ],
       "future": "",
@@ -2204,7 +2204,7 @@
         "motion_graphics"
       ],
       "ok": [
-        "scenes",
+        "free_drawing",
         "storybook_atlas",
         "cartoon_3d"
       ],
@@ -2220,7 +2220,7 @@
       ],
       "ok": [
         "bean_explainer",
-        "scenes"
+        "free_drawing"
       ],
       "future": "",
       "note": "A deadpan rule against one threat, told to you: Night Signal. Pair probe with Case File Story: no money story and no choice at the end.",
@@ -2234,7 +2234,7 @@
       ],
       "ok": [
         "bean_explainer",
-        "scenes"
+        "free_drawing"
       ],
       "future": "",
       "note": "Safety steps for a bad moment, numbered, second person: Night Signal.",
@@ -2248,7 +2248,7 @@
       ],
       "ok": [
         "bean_explainer",
-        "scenes"
+        "free_drawing"
       ],
       "future": "",
       "note": "Numbered rules, each against one threat: Night Signal. Pair probe with Bean Explainer, which takes a looser list of tips.",
@@ -2261,7 +2261,7 @@
         "night_signal"
       ],
       "ok": [
-        "scenes",
+        "free_drawing",
         "illustrated"
       ],
       "future": "",
@@ -2276,7 +2276,7 @@
       ],
       "ok": [
         "night_signal",
-        "scenes"
+        "free_drawing"
       ],
       "future": "",
       "note": "Pair probe for Night Signal: a scheme told as a story with you inside it, the money moving and a choice at the end, is Case File Story; Night Signal (a warning with a red threat) is acceptable.",
@@ -2290,7 +2290,7 @@
       ],
       "ok": [
         "motion_graphics",
-        "scenes"
+        "free_drawing"
       ],
       "future": "",
       "note": "Depths with units, creatures and a descent: Flat Vector Science. Pair probe with Photo Explainer, which takes real named things seen as pictures.",
@@ -2304,7 +2304,7 @@
       ],
       "ok": [
         "motion_graphics",
-        "scenes"
+        "free_drawing"
       ],
       "future": "",
       "note": "A ladder of sizes in space: Flat Vector Science.",
@@ -2318,7 +2318,7 @@
       ],
       "ok": [
         "bean_explainer",
-        "scenes"
+        "free_drawing"
       ],
       "future": "",
       "note": "What would happen to you in nature, told with numbers and a depth: Flat Vector Science. Pair probe with Bean Explainer, which takes everyday body topics told as a list.",
@@ -2331,7 +2331,7 @@
         "flat_vector_science"
       ],
       "ok": [
-        "scenes"
+        "free_drawing"
       ],
       "future": "",
       "note": "A natural process in stages with a cell and a virus as the subjects: Flat Vector Science.",
@@ -2344,7 +2344,7 @@
         "flat_vector_science"
       ],
       "ok": [
-        "scenes"
+        "free_drawing"
       ],
       "future": "",
       "note": "Pair probe for Flat Vector Science: how many Earths fit in the Sun is a ladder of sizes in space.",
@@ -2357,7 +2357,7 @@
         "isometric_infographic"
       ],
       "ok": [
-        "scenes"
+        "free_drawing"
       ],
       "future": "",
       "note": "One item's physical journey through a system of places, with a running count: Isometric Infographic.",
@@ -2371,7 +2371,7 @@
       ],
       "ok": [
         "under_the_hood",
-        "scenes"
+        "free_drawing"
       ],
       "future": "",
       "note": "Infrastructure as places along a route: Isometric Infographic.",
@@ -2385,7 +2385,7 @@
       ],
       "ok": [
         "under_the_hood",
-        "scenes"
+        "free_drawing"
       ],
       "future": "",
       "note": "A path through stations with a number changing along it: Isometric Infographic. Pair probe with Under the Hood, which takes the inside of one device.",
@@ -2399,7 +2399,7 @@
       ],
       "ok": [
         "motion_graphics",
-        "scenes"
+        "free_drawing"
       ],
       "future": "",
       "note": "A supply chain followed by one item: Isometric Infographic.",
@@ -2415,7 +2415,7 @@
         "cartoon_3d",
         "bean_explainer",
         "isometric_infographic",
-        "scenes"
+        "free_drawing"
       ],
       "future": "",
       "note": "Pair probe for Isometric Infographic: a process carried by people in one kitchen is a skit of figures; Isometric is acceptable.",
@@ -2430,7 +2430,7 @@
       "ok": [
         "cartoon_3d",
         "bean_explainer",
-        "scenes"
+        "free_drawing"
       ],
       "future": "",
       "note": "A second-person consequence chain whose scale climbs from a room to the whole planet: one small set per sentence, a crowd and a planet as the payoff."
@@ -2520,7 +2520,7 @@
       "ok": [
         "isometric_infographic",
         "code_walkthrough",
-        "scenes"
+        "free_drawing"
       ],
       "future": "",
       "note": "Insert probe for Code Scenes: two requests read the same balance at one counter, a failure and a fix, with the three lines of check-then-subtract read as code for one beat.",
@@ -2536,7 +2536,7 @@
       ],
       "ok": [
         "motion_graphics",
-        "scenes",
+        "free_drawing",
         "storybook_atlas"
       ],
       "future": "",

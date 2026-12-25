@@ -90,13 +90,13 @@ def test_a_pack_pick_becomes_the_videos_visual_style(db):
     assert server.get_video("vid_1")["style"]["id"] == "bean_explainer"
 
 
-def test_scenes_keeps_auto_and_records_the_decision(db):
+def test_free_drawing_keeps_auto_and_records_the_decision(db):
     _video()
-    out = server.choose_visual_style("vid_1", "scenes", "No one style carries these beats.")
+    out = server.choose_visual_style("vid_1", "free_drawing", "No one style carries these beats.")
     assert out["visual_style"] == "auto"
     assert out["style"]["authoring_skill"] == "tubematic-free-drawing"
     row = _row()
-    assert (row["visual_style"], row["style_pick"]) == ("auto", "scenes")
+    assert (row["visual_style"], row["style_pick"]) == ("auto", "free_drawing")
     assert server.get_video("vid_1")["style_routing"]["decided"] is True
 
 
@@ -333,13 +333,13 @@ def test_a_pick_clears_the_renderer_and_canvas_an_earlier_auto_recorded(db):
 def test_a_stale_3d_renderer_does_not_block_a_pick_for_a_video_with_a_mascot(db):
     _video(mascot=_mascot())
     _set_resolved("cartoon_3d", "")
-    assert "error" not in server.choose_visual_style("vid_1", "scenes", "No style fits.")
+    assert "error" not in server.choose_visual_style("vid_1", "free_drawing", "No style fits.")
     assert _resolved() == ("", "")
 
 
 def test_a_topic_revision_clears_the_scene_choices_made_under_an_auto_pick(db):
     _video()
-    server.choose_visual_style("vid_1", "scenes", "No style fits.")
+    server.choose_visual_style("vid_1", "free_drawing", "No style fits.")
     _set_resolved("dom", "light")
     with server._conn() as con:
         con.execute("UPDATE videos SET status = 'REVISION_REQUESTED' WHERE id = 'vid_1'")
@@ -382,7 +382,7 @@ def test_a_freely_drawn_video_cannot_become_cartoon_3d(db):
     refused, so the style decision made before the script stands."""
     _gpu(ok=True)
     _video()
-    server.choose_visual_style("vid_1", "scenes", "No style fits.")
+    server.choose_visual_style("vid_1", "free_drawing", "No style fits.")
     with server._conn() as con:
         con.execute("UPDATE videos SET status = 'VOICE_READY' WHERE id = 'vid_1'")
     err = server.update_video("vid_1", resolved_renderer="cartoon_3d")
@@ -393,8 +393,8 @@ def test_a_freely_drawn_video_cannot_become_cartoon_3d(db):
 def test_a_cartoon_scene_is_refused_on_a_freely_drawn_video(db):
     _gpu(ok=True)
     _video()
-    server.choose_visual_style("vid_1", "scenes", "No style fits.")
-    row = {"visual_style": "auto", "resolved_renderer": "", "mascot_id": "", "style_pick": "scenes"}
+    server.choose_visual_style("vid_1", "free_drawing", "No style fits.")
+    row = {"visual_style": "auto", "resolved_renderer": "", "mascot_id": "", "style_pick": "free_drawing"}
     scenes = [{"type": "installed", "src": "CartoonShort", "props": {"cartoon3d": {}}}]
     if server._cartoon_props(scenes[0]) is None:
         pytest.skip("this scene shape is not recognised as Cartoon 3D")
@@ -408,7 +408,7 @@ def test_write_scene_config_refuses_a_cartoon_scene_on_a_freely_drawn_video(db):
     """Through the real tool, so the column the check reads must be selected."""
     _gpu(ok=True)
     _video()
-    server.choose_visual_style("vid_1", "scenes", "No style fits.")
+    server.choose_visual_style("vid_1", "free_drawing", "No style fits.")
     with server._conn() as con:
         con.execute("UPDATE videos SET status = 'VOICE_READY' WHERE id = 'vid_1'")
     config = {"totalFrames": 300, "fps": 30, "canvas": "dark",

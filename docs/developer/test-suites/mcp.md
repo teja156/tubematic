@@ -1111,7 +1111,7 @@ Covers `choose_visual_style`, `get_video`'s `style_routing`, and the two writes 
 ([How Auto picks a style](../10-scene-authoring.md#how-auto-picks-a-style)).
 
 - A pack pick becomes the video's `visual_style`, so `get_video`'s `style` names its authoring skill
-  and script guidance. `scenes` keeps `auto` and still counts as decided.
+  and script guidance. `free_drawing` keeps `auto` and still counts as decided.
 - The choice is made once, only at `TOPIC_APPROVED`, never over a style a person chose, and never
   for an archived video. A bad style, runner-up or reason is refused.
 - An unavailable style or runner-up is refused with the reason, and a mascot rules out a 3D world
@@ -1161,10 +1161,11 @@ let a pick skip the comparison, and the person reading the comment is the check 
 Covers [free drawing](../10-scene-authoring.md#free-drawing): `mcp/scene_source.py` and the places that treat a freely drawn
 video differently.
 
-- `get_video` sends the video to the free drawing skill. An `auto` video without a pick keeps the scene-config skill, and a
+- `get_video` sends the video to the free drawing skill. An `auto` video without a pick, or with the
+  pick `scenes` an earlier version recorded, keeps the scene-config skill, and a
   style a person chose is never free drawing. Free drawing is not in the style list a person picks from.
 - `write_scene_config` refuses captions turned off, on a freely drawn video only.
-- Randomness, the clock, timers, CSS animation, `useFrame` and network loads in a scene's source are errors. The same words in
+- Randomness, the clock, timers, CSS animation, `useFrame` and any web address or network call in a scene's source are errors. The same words in
   a comment, an SVG namespace and ordinary variable names are not. A turbulence filter is a warning. `validate_job` applies both to
   a freely drawn video only.
 - The turn check stays quiet inside one of the video's own scenes and still warns elsewhere.

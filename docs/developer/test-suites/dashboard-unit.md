@@ -974,7 +974,7 @@ Covers `lib/visualStyles.ts` ([Visual-style picker](../15-dashboard.md#visual-st
   untested GPU apart from a missing one.
 - Before the list loads, a picker offers only the value it holds, and a label shows the raw id.
 - `videoStyleLabel` names the world an Auto video settled on, and marks a style Auto picked before
-  the script with the style's label, or Free drawing with its canvas, after the word Auto.
+  the script with the style's label, or Free drawing (Mixed scenes on an older video) with its canvas, after the word Auto.
 
 `packStyles.ts` builds the style list from the real pack files in `tubematic_core/style_packs/`, and
 `vitest.setup.ts` makes `useVisualStyles()` return it in every test, so no test holds its own copy

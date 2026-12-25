@@ -267,7 +267,7 @@ insert style's own skill (**tubematic-code-scenes**, **tubematic-format-packs**)
 **tubematic-style-routing** skill picks a style from `style_routing.candidates`, and a picked style
 becomes the video's `visual_style`, so everything after the pick follows that style as if a person
 had chosen it. Auto starts from the topic's pictures and takes a style only when the style can draw
-them. Otherwise the video keeps `auto` with the pick `scenes`, free drawing: the agent draws every scene for it with the
+them. Otherwise the video keeps `auto` with the pick `free_drawing`: the agent draws every scene for it with the
 **tubematic-free-drawing** skill. A style a person chose always stays.
 
 **A permission is not an instruction, and this is yours to enforce.** A video the scene-config skill authors that uses every

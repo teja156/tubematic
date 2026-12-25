@@ -51,7 +51,7 @@ topic best and leave its diagram or string beats to the inserts. Each entry is:
 | `experimental` | The style is new. Never a reason to pick or skip it |
 | `available`, `unavailable_reason` | Whether this install and this video can have the style now |
 
-The last candidate is always `scenes`, free drawing: you write every scene for this video alone, in 2D or
+The last candidate is always `free_drawing`, free drawing: you write every scene for this video alone, in 2D or
 3D, with no parts and no built-in look. It is part of Auto and a person cannot pick it as a style.
 
 Read the styles only from this list. Never pick a style from memory, from another video or from
@@ -124,11 +124,11 @@ Remove a candidate only when one of these holds:
   says so, so a person can fix the install.
 - Its `cannot_show` plainly covers something you wrote under "what must be seen" in Step 1. A style
   that cannot show the subject makes an unwatchable video. "Plainly" means a reader would agree at
-  once; a stretch is not a match. `scenes` is never removed on this ground.
+  once; a stretch is not a match. `free_drawing` is never removed on this ground.
 - One of its `routing.requires` entries cannot be met by an honest script for this topic. A style
   whose video must end on a choice between two options cannot take a topic with no choice in it.
 - The domain's description rules it out: it says the domain's videos should not have that look
-  ("no cartoons", "no generated pictures"). `scenes` is never removed on this ground.
+  ("no cartoons", "no generated pictures"). `free_drawing` is never removed on this ground.
 
 An `avoid_for` entry does not remove a candidate. It is the style's own account of where it is weak,
 and you weigh it in Step 5.
@@ -145,7 +145,7 @@ of encryption" is a history topic even though it mentions encryption.
   this kind of video.
 - Do not fill the shortlist with general-purpose styles because they are safe. A `broad` style is
   on it when its `best_for` fits, like any other.
-- `scenes` goes on the shortlist whenever you doubt that a style can draw all of the idea.
+- `free_drawing` goes on the shortlist whenever you doubt that a style can draw all of the idea.
 
 ## Step 5: Can it draw the idea?
 
@@ -162,13 +162,13 @@ Hold each shortlisted candidate against the idea and write four lines, one sente
    video alone, in the style's colours, a few seconds each; never the opening or the payoff. An insert (decided by the
    next skill) can carry a snippet of code or a phone screen. Say `none` when every beat is shown well.
 
-For `scenes`, write how you would draw the idea, and leave **Cannot draw** empty.
+For `free_drawing`, write how you would draw the idea, and leave **Cannot draw** empty.
 
 Then pick:
 
 - **A style that loses nothing:** pick it. Between two, take the one whose frames come closest to the idea,
   and the one built for this kind of topic when they are equal.
-- **Every style loses something:** pick `scenes`. The tool refuses a style whose `cannot_draw` you filled in. Never
+- **Every style loses something:** pick `free_drawing`. The tool refuses a style whose `cannot_draw` you filled in. Never
   empty that line to get a style through, and never rewrite the idea to fit one.
 - **The domain's description asks for one style**, by name or by a look only one candidate has: that is a person's
   decision. When the style can make the topic at all, write the idea in its terms and pick it, and say in the reason
@@ -192,7 +192,7 @@ Only when two styles draw the idea equally well:
 ## Step 7: Choose a runner-up
 
 The runner-up is what a person is most likely to want instead. When you picked a style, it is the next style that
-draws the idea, or `scenes`. When you picked `scenes`, it is the style that loses the least, or `""` if there was none.
+draws the idea, or `free_drawing`. When you picked `free_drawing`, it is the style that loses the least, or `""` if there was none.
 
 ## Step 8: Record it
 
@@ -239,20 +239,20 @@ request: DNS, TCP and TLS, the load balancer, the app server, the database, and 
 - Step 3: `world_3d` is unavailable (no working GPU). `case_story` requires a story that ends on a
   choice, and this topic has none: removed.
 - Step 4: `city_board` (`best_for`: "a flow between places laid out as a map"), `acted_roles`
-  ("how a system works, told with its parts as roles") and `scenes`.
+  ("how a system works, told with its parts as roles") and `free_drawing`.
 - Step 5:
   - `city_board` (`holds`: "one board with at most 14 buildings, 3 routes and 4 moving things"): the city, the one light and the
     buildings lighting up in order all fit, the board can start on the browser's house with the key in it, and the payoff is
     the finished route. Cannot draw: `""`. Weakest beat: the TLS handshake, a custom scene of two keys meeting.
   - `acted_roles`: opens on a figure pressing Enter. Cannot draw: "the city and the route: it has figures in a row and no place".
-  - `scenes`: the same city drawn as one long camera move. Cannot draw: `""`.
+  - `free_drawing`: the same city drawn as one long camera move. Cannot draw: `""`.
   `city_board` wins: it loses nothing.
 - The same steps for "The minute a whole country changed lanes", whose middle is "a road packed with cars from edge to edge,
   all sliding across at once": `city_board` holds four moving things, so its line is "the packed road crossing together", and
-  the pick is `scenes`.
-- Step 7: the runner-up is `scenes`.
+  the pick is `free_drawing`.
+- Step 7: the runner-up is `free_drawing`.
 - Step 8: `choose_visual_style(video_id, "city_board", "The request's whole route drawn across one
-  city, stop by stop, from the browser's house to the database and back.", "scenes", idea={...}, treatments=[...])`.
+  city, stop by stop, from the browser's house to the database and back.", "free_drawing", idea={...}, treatments=[...])`.
 
 ## Checklist
 
@@ -265,6 +265,6 @@ request: DNS, TCP and TLS, the load balancer, the app server, the database, and 
       rules out. No candidate removed for an `avoid_for` entry
 - [ ] Two to four candidates shortlisted by the meaning of `best_for` and `signals`
 - [ ] Each one held against the idea with its `holds` and `cannot_show`, and what it loses written down as it is
-- [ ] A style picked only when it loses nothing, `scenes` otherwise, and the idea never changed to fit
+- [ ] A style picked only when it loses nothing, `free_drawing` otherwise, and the idea never changed to fit
 - [ ] A tie broken by yielding, a person's hint, scope, then mood
 - [ ] `choose_visual_style` called with a one-sentence reason, a runner-up, the idea and the treatments

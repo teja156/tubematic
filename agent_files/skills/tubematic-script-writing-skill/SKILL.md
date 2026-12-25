@@ -588,7 +588,9 @@ checkpoint, or leaves it on Auto, and then the tubematic-style-routing skill has
 before you were called (a picked style is the video's `visual_style` now). Either way it is settled
 before you write a word, which is precisely so that it is knowable *here* — changing it after the
 script exists invalidates every brief below and means a rewrite, not a re-render. A `visual_style`
-still at `"auto"` means free drawing: no style could draw the idea, so the scenes are drawn for this video alone. `code_scenes` and
+still at `"auto"` means no one style: read `style.authoring_skill`. When it is `tubematic-free-drawing`, no style could draw
+the idea and the scenes are drawn for this video alone; otherwise the video is from before Auto worked that way and uses
+mixed scenes. `code_scenes` and
 `format_packs` are insert styles, never a video's style: they appear only in segments you mark
 (Step 5, *Insert marks*).
 

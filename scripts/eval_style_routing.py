@@ -87,7 +87,7 @@ def build_insert_prompt(case: dict, style: str, candidates: list[dict],
                         insert_candidates: list[dict]) -> str:
     """The insert step's question (TMDEV-224): the video as get_video returns
     it once the main style is decided, with its insert_routing."""
-    visual_style = tvs.AUTO if style == tvs.SCENES else style
+    visual_style = tvs.AUTO if style == tvs.FREE else style
     host = tvs.hosts_inserts(visual_style)
     video = {
         "video_id": "vid_eval",
@@ -368,7 +368,7 @@ def main(argv=None) -> int:
 
     def route_inserts(case, style):
         """The insert step for one topic, after its main pick."""
-        visual_style = tvs.AUTO if style == tvs.SCENES else style
+        visual_style = tvs.AUTO if style == tvs.FREE else style
         if not tvs.hosts_inserts(visual_style)["host"]:
             return {"inserts": [], "insert_reason": "the main style takes no inserts",
                     "insert_verdict": insert_verdict(case, [])}

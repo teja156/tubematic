@@ -273,11 +273,11 @@ Read `visual_style` from `get_video`:
 | `flat_vector_science` | Dark | Nothing here: the whole video is the one `FlatVectorScience` scene, written as data by the tubematic-flat-vector-science skill. |
 | `isometric_infographic` | Light (cream paper) | Nothing here: the whole video is the one `IsometricInfographic` scene, written as data by the tubematic-isometric-infographic skill. |
 | `code_walkthrough` | Dark | Nothing here: the whole video is the one `CodeScenes` scene (as a run of cards), written as data by the tubematic-code-walkthrough skill. |
-| `auto` | **You choose** | Any of them — line art, generated characters, vector animation, imagery. Only for a video scripted before Auto picked styles: free drawing has its own skill, **tubematic-free-drawing**. |
+| `auto` | **You choose** | Any of them — line art, generated characters, vector animation, imagery. Only for a video Auto left to mixed scenes in an earlier version, or one scripted before Auto picked styles: free drawing has its own skill, **tubematic-free-drawing**. |
 
 The two named scene styles are restrictions; `cartoon_3d`, `bean_explainer`,
 `storybook_atlas`, `under_the_hood`, `case_file_story`, `puppet_history`, `midcentury_howto`, `night_signal`, `flat_vector_science`, `isometric_infographic` and `code_walkthrough` are systems of their own. `auto` reaches you only when the
-video was scripted before Auto picked styles (a style Auto picked is the video's `visual_style` by now, and what it sent to
+video is from an earlier version: Auto left it to mixed scenes, or it was scripted before Auto picked styles (a style Auto picked is the video's `visual_style` by now, and what it sent to
 free drawing is authored with **tubematic-free-drawing**). It is the absence of a restriction: **you pick the
 register.**
 

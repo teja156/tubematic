@@ -187,7 +187,7 @@ choosing a style and the agent routing a video can tell styles apart.
 
 | Kind | How a video of it is authored | Read from |
 |---|---|---|
-| `free` | Every scene is written for the video | `authoring_skill` is `tubematic-scene-config` (Photo Explainer, Illustrated, and videos scripted before Auto picked styles). Auto's [free drawing](#free-drawing) is `free` too, with a skill of its own |
+| `free` | Every scene is written for the video | `authoring_skill` is `tubematic-scene-config` (Photo Explainer, Illustrated, and `auto` videos from before free drawing). Auto's [free drawing](#free-drawing) is `free` too, with a skill of its own |
 | `template` | One built-in scene filled with the video's content, with the style's own skill. A few [custom scenes](#custom-scenes) may sit inside it | Any other pack on the `dom` renderer, and an installed external style |
 | `world` | A 3D world built for the video | `renderer` is `cartoon_3d` (Cartoon 3D, Low-Poly Skit) |
 
@@ -257,7 +257,7 @@ flowchart TD
     E --> F["for each, write what of the idea<br/>it cannot draw (holds, cannot_show)"]
     F --> G{"a style that<br/>loses nothing?"}
     G -->|yes| H["that style;<br/>a tie goes to yields_ties, a person's hint,<br/>scope, then mood"]
-    G -->|no| K["scenes: free drawing"]
+    G -->|no| K["free_drawing"]
     H --> I["choose_visual_style<br/>with the idea and the treatments"]
     K --> I
     I --> J["script written for the choice"]
@@ -277,7 +277,7 @@ counts against the style when the candidates are compared.
 Cost, the number of generated images, list order and how new a style is never count.
 
 The candidates are data: `tubematic_core/visual_styles.py::routing_candidates` lists every main
-style pack in pack order, then `scenes` (insert styles are decided after the main style, by
+style pack in pack order, then `free_drawing` (insert styles are decided after the main style, by
 `choose_inserts`), each with its `routing` block, its `kind`, its `scope`, whether it takes custom
 scenes and whether this install and this video can have it. A style that needs an OpenAI key or a
 working GPU the install lacks is unavailable, and so is a style that takes no mascot (a 3D world, or
@@ -289,7 +289,7 @@ with a `routing` block is a candidate the day it ships.
 - `idea` is `{opening, middle, payoff}`, one sentence each (`visual_styles.idea_errors`). A pick without it is refused.
 - `treatments` is two to four entries `{style, opening, payoff, cannot_draw, weakest}`, each for an available candidate,
   the pick and the runner-up among them (`visual_styles.treatment_errors`).
-- A style whose own `cannot_draw` is not empty is refused, and the message offers `scenes`. The tool cannot judge whether the
+- A style whose own `cannot_draw` is not empty is refused, and the message offers `free_drawing`. The tool cannot judge whether the
   line is honest. The comment it writes (`visual_styles.treatments_comment`) shows it to the person, with the idea.
 
 The outcome is recorded in three columns ([`videos`](03-database.md#videos)):
@@ -298,8 +298,9 @@ The outcome is recorded in three columns ([`videos`](03-database.md#videos)):
 |---|---|---|
 | a pack id | `''` | A person chose the style |
 | a pack id | the same id | Auto picked it before the script |
-| `auto` | `scenes` | Auto chose [free drawing](#free-drawing) |
-| `auto` | `''` | Not decided. Before `TOPIC_APPROVED` it is routed when picked up; after it (a video scripted before Auto picked styles), `tubematic-scene-config` authors it |
+| `auto` | `free_drawing` | Auto chose [free drawing](#free-drawing) |
+| `auto` | `scenes` | Recorded before free drawing existed: Auto left the video to the mixed scene system |
+| `auto` | `''` | Not decided. Before `TOPIC_APPROVED` it is routed when picked up; after it, the video is older than Auto's picks |
 
 A pack Auto picks is written into `visual_style` itself, so the gates, the AI review prompt and the
 authoring skill read it as if a person had chosen it. `style_runner_up` and `style_reason` are shown
@@ -315,9 +316,9 @@ domain's `default_visual_style`, which seeds the videos of the `curriculum` stra
 
 ### Free drawing
 
-`scenes` is free drawing: the agent writes every scene of the video for its topic. It is an outcome of Auto and has no pack,
+Free drawing is the outcome `free_drawing` (`visual_styles.py::FREE`): the agent writes every scene of the video for its topic. It is an outcome of Auto and has no pack,
 so no picker, domain default or request can name it as a `visual_style`. It is a candidate like a pack, with a
-`routing` block (`visual_styles.py::SCENES_ROUTING`), `kind` `free` and `scope` `broad`.
+`routing` block (`visual_styles.py::FREE_ROUTING`), `kind` `free` and `scope` `broad`.
 `visual_styles.is_free_drawing(visual_style, style_pick)` says whether a video is one.
 
 `get_video`'s `style` hands such a video to the `tubematic-free-drawing` skill, with its own script guidance
@@ -330,7 +331,7 @@ A template's code was tested once for every video, and a freely drawn scene is n
 
 | Check | Where | Effect |
 |---|---|---|
-| The scenes draw the same frame every time: no randomness, clock, timer, CSS animation, `useFrame` or network | `mcp/scene_source.py`, in `validate_job` | An error |
+| The scenes draw the same frame every time: no randomness, clock, timer, CSS animation, `useFrame`, web address or network call | `mcp/scene_source.py`, in `validate_job` | An error |
 | No turbulence, displacement or backdrop filter, which can multiply the render time without a GPU | `mcp/scene_source.py`, in `validate_job` | A warning |
 | The captions are the renderer's | `write_scene_config` refuses `subtitles.enabled: false` | An error |
 | Text overlaps and safe zones, measured every two seconds in a scene longer than 30 seconds | `mcp/text_audit.py::plan_passes` | A warning |
@@ -343,9 +344,11 @@ reads scene cuts, so it does not warn about a beat inside one of the video's own
 The renderer is always `dom`; a scene may use `@remotion/three`. The agent chooses the canvas (`dark` or `light`) with the first
 `write_scene_config`, which records it. The scenes may paint any ground over it.
 
-### Videos from before Auto picked styles
+### Videos from before free drawing
 
-An `auto` video with no `style_pick` that already has a script is authored with `tubematic-scene-config`. The agent chooses the
+An `auto` video whose `style_pick` is `scenes`, or empty on a video that already has a script, is authored and revised with
+`tubematic-scene-config`, the skill it was scripted for. The dashboard calls the first Mixed scenes. A runner-up of `scenes`
+waiting at `SCRIPT_READY` switches to free drawing. The agent chooses the
 canvas once, `update_video(resolved_visual_style="dark" | "light")`: `dark` when images carry the video and `light` when
 roles, processes and diagrams carry it. An `auto` video whose `resolved_renderer` is `cartoon_3d` is a Cartoon 3D Short,
 authored by the Cartoon 3D skill.
@@ -385,7 +388,7 @@ Code Scenes code card), or a scam text, a short list, a quiz or a dated headline
 format). A whole video in an insert style is plain, so an
 insert style is never a video's style.
 
-Each pack's `role` says which it is. `code_scenes` and `format_packs` are insert styles; every other pack is a main style, and so is free drawing (`scenes`).
+Each pack's `role` says which it is. `code_scenes` and `format_packs` are insert styles; every other pack is a main style, and so is free drawing (`free_drawing`).
 
 A main style can leave an insert style out with `inserts.exclude`, a list of insert style ids. Code Walkthrough excludes `code_scenes`, because its own cards are the same code card and an insert of it would only cut from one card to another. `visual_styles.hosted_insert_styles` gives the insert styles a main style hosts, `insert_candidates` lists only those, `choose_inserts` refuses an excluded one, and `mcp/inserts.py::check` refuses an excluded insert in a config.
 
@@ -1042,7 +1045,7 @@ formula's `first_frame` line, which says what the first frame shows for that str
 The video ends on the payoff picture, with no closing card after it, unless the style's pack says
 otherwise: every pack's `picture` block states its opening, turn, payoff and ending, and two packs
 end their own way. Case File Story ends on its choice card after the consequence, and Mid-century How-To may end on its summary card when the narration recounts the
-steps. Free drawing takes its own from `visual_styles.py::FREE_PICTURE`.
+steps. Free drawing takes its own from `visual_styles.py::FREE_PICTURE`, and older `auto` videos from `SCENES_PICTURE`.
 
 The voice starts a few frames into the video, so a picture on frame 0 cannot sit on a word. The
 styles that time events to words accept an event at frame 0 for that reason: Bean Explainer,

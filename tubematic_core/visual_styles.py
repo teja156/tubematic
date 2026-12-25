@@ -74,12 +74,15 @@ ROLES = ("main", "insert")
 # Auto's other outcome besides a pack: free drawing (TMDEV-267). The agent
 # writes the topic's pictures before it looks at the styles, and when no style
 # can draw them it draws every scene itself. It is part of Auto and not a pack,
-# so nobody picks it by hand and its routing block lives here. The id is the
-# one Auto's mixed scene system had, which is what a video that Auto left
-# without a pack holds.
+# so nobody picks it by hand and its routing block lives here.
+FREE = "free_drawing"
+FREE_LABEL = "Free drawing"
+# What Auto recorded, before free drawing, for a video it left to the mixed
+# scene system. Nothing picks it any more; the videos that hold it are still
+# drawn, revised and labelled as what they are.
 SCENES = "scenes"
-SCENES_LABEL = "Free drawing"
-SCENES_ROUTING = {
+SCENES_LABEL = "Mixed scenes"
+FREE_ROUTING = {
     "best_for": [
         "a topic whose pictures no style can draw as you wrote them: it is the right pick then, and never a lesser one",
         "one continuous picture that changes through the whole video, or a crowd, a flow or a place that fills the frame",
@@ -203,8 +206,8 @@ def _check_pack(path: pathlib.Path, data) -> dict:
         fail(f"id {data.get('id')!r} must equal the file name {path.stem!r}")
     if data["id"] == AUTO:
         fail('"auto" is not a style and has no pack')
-    if data["id"] == SCENES:
-        fail(f'"{SCENES}" is Auto\'s free drawing and cannot be a pack')
+    if data["id"] in (FREE, SCENES):
+        fail(f'"{data["id"]}" is an outcome of Auto (free drawing) and cannot be a pack')
     for key in ("label", "authoring_skill"):
         if not isinstance(data.get(key), str) or not data[key].strip():
             fail(f"{key} must be a non-empty string")
@@ -781,7 +784,7 @@ def _external_public_rows(openai_key_set: bool, gpu_status: str) -> list[dict]:
 
 def is_free_drawing(visual_style: str, style_pick: str) -> bool:
     """Whether Auto sent this video to free drawing (a person cannot: it is not a style)."""
-    return ((visual_style or "").strip() or AUTO) == AUTO and (style_pick or "").strip() == SCENES
+    return ((visual_style or "").strip() or AUTO) == AUTO and (style_pick or "").strip() == FREE
 
 
 def agent_view(visual_style: str, style_pick: str = "") -> dict:
@@ -807,7 +810,7 @@ def agent_view(visual_style: str, style_pick: str = "") -> dict:
     if not p:
         chosen = (visual_style or "").strip() or AUTO
         free = is_free_drawing(visual_style, style_pick)
-        return {"id": chosen, "label": SCENES_LABEL if free else "Auto" if chosen == AUTO else chosen,
+        return {"id": chosen, "label": FREE_LABEL if free else "Auto" if chosen == AUTO else chosen,
                 "renderer": None, "canvas": None,
                 "authoring_skill": FREE_DRAWING_SKILL if free else FREE_SKILL,
                 "allows": {k: True for k in _ALLOWS}, "script": FREE_SCRIPT if free else "",
@@ -828,7 +831,7 @@ def agent_view(visual_style: str, style_pick: str = "") -> dict:
 
 # ── Auto's routing (TMDEV-203) ───────────────────────────────────────────────
 
-ROUTE_CHOICES = tuple(MAIN_PACKS) + (SCENES,)
+ROUTE_CHOICES = tuple(MAIN_PACKS) + (FREE,)
 
 MASCOT_EXCLUDES_3D = "the video has a mascot, which has no place in a 3D world"
 MASCOT_EXCLUDED = "the video has a mascot, which this style does not take"
@@ -836,8 +839,8 @@ MASCOT_EXCLUDED = "the video has a mascot, which this style does not take"
 
 def route_label(choice: str) -> str:
     """The label of a routing outcome: a pack's label, or "Free drawing"."""
-    if choice == SCENES:
-        return SCENES_LABEL
+    if choice in (FREE, SCENES):
+        return FREE_LABEL if choice == FREE else SCENES_LABEL
     p = pack(choice)
     return p["label"] if p else choice
 
@@ -855,7 +858,7 @@ def _auto_externals(auto_externals) -> dict:
 def route_choices(auto_externals=()) -> tuple:
     """Every outcome Auto may pick: the main packs, the external styles opted
     into Auto (settings key external_styles_in_auto), then free drawing."""
-    return tuple(MAIN_PACKS) + tuple(_auto_externals(auto_externals)) + (SCENES,)
+    return tuple(MAIN_PACKS) + tuple(_auto_externals(auto_externals)) + (FREE,)
 
 
 def routing_candidates(openai_key_set: bool, gpu_status: str, has_mascot: bool,
@@ -886,12 +889,12 @@ def routing_candidates(openai_key_set: bool, gpu_status: str, has_mascot: bool,
                     "routing": routing,
                     "images": routing["images"], "available": not reason,
                     "unavailable_reason": reason})
-    out.append({"id": SCENES, "label": SCENES_LABEL, "experimental": False,
+    out.append({"id": FREE, "label": FREE_LABEL, "experimental": False,
                 "authoring_skill": FREE_DRAWING_SKILL,
                 "kind": "free", "scope": "broad", "custom_scenes": False,
                 "routing": {k: (list(v) if isinstance(v, list) else v)
-                            for k, v in SCENES_ROUTING.items()},
-                "images": SCENES_ROUTING["images"], "available": True,
+                            for k, v in FREE_ROUTING.items()},
+                "images": FREE_ROUTING["images"], "available": True,
                 "unavailable_reason": ""})
     return out
 
@@ -991,9 +994,9 @@ def treatment_errors(treatments, style: str, runner_up: str, available: set) -> 
         return f"treatments has no entry for the style you picked ({style!r})."
     if runner_up and runner_up not in seen:
         return f"treatments has no entry for the runner-up ({runner_up!r})."
-    if style != SCENES and seen[style]:
+    if style != FREE and seen[style]:
         return (f"You wrote that {route_label(style)} cannot draw this of the idea: {seen[style]!r}. The idea comes first: pick "
-                f"a style that draws it, or {SCENES!r} to draw it freely. Never change the idea to fit a style.")
+                f"a style that draws it, or {FREE!r} to draw it freely. Never change the idea to fit a style.")
     return ""
 
 

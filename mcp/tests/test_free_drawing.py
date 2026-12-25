@@ -27,7 +27,7 @@ def video(tmp_path, monkeypatch):
     (tmp_path / "jobs" / VID).mkdir(parents=True)
     now = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
-    def make(pick="scenes", style="auto"):
+    def make(pick="free_drawing", style="auto"):
         with server._conn() as con:
             con.execute("INSERT INTO videos (id, topic, status, visual_style, style_pick, created_at, updated_at) "
                         "VALUES (?, 'a topic', 'VOICE_READY', ?, ?, ?, ?)", (VID, style, pick, now, now))
@@ -48,8 +48,11 @@ def test_the_agent_is_sent_to_the_free_drawing_skill_with_the_ideas_guidance(vid
     assert "Auto picked" in style["script"] and style["picture"] == tvs.FREE_PICTURE
 
 
-def test_an_auto_video_from_before_the_pick_keeps_the_scene_system(video):
-    style = server.get_video(video(pick=""))["style"]
+@pytest.mark.parametrize("pick", ["", "scenes"])
+def test_an_auto_video_from_before_free_drawing_keeps_the_scene_system(video, pick):
+    """A video Auto left to the mixed scene system in an earlier release holds the pick "scenes": it was scripted for that
+    system, so an upgrade does not hand it to free drawing."""
+    style = server.get_video(video(pick=pick))["style"]
     assert style["authoring_skill"] == "tubematic-scene-config" and style["script"] == ""
 
 
@@ -57,12 +60,12 @@ def test_a_style_a_person_chose_is_never_free_drawing(video):
     """A person's style is the video's style: nothing in Auto's order reaches it."""
     got = server.get_video(video(pick="", style="night_signal"))
     assert got["style_routing"]["decided"] is True and got["style"]["id"] == "night_signal"
-    assert not tvs.is_free_drawing("night_signal", "") and not tvs.is_free_drawing("night_signal", "scenes")
+    assert not tvs.is_free_drawing("night_signal", "") and not tvs.is_free_drawing("night_signal", "free_drawing")
 
 
 def test_free_drawing_is_not_a_style_a_person_can_pick():
-    assert tvs.SCENES not in tvs.VISUAL_STYLES
-    assert not any(row["label"] == tvs.SCENES_LABEL for row in tvs.public_list(True, "working"))
+    assert tvs.FREE not in tvs.VISUAL_STYLES
+    assert not any(row["label"] == tvs.FREE_LABEL for row in tvs.public_list(True, "working"))
 
 
 # ── captions ─────────────────────────────────────────────────────────────────
@@ -75,7 +78,7 @@ def test_captions_cannot_be_turned_off(video):
 
 
 def test_other_videos_may_still_turn_them_off(video):
-    assert "error" not in server.write_scene_config(video(pick=""), _config(subtitles={"enabled": False}))
+    assert "error" not in server.write_scene_config(video(pick="scenes"), _config(subtitles={"enabled": False}))
 
 
 # ── the scenes' source ───────────────────────────────────────────────────────
@@ -90,6 +93,7 @@ def test_other_videos_may_still_turn_them_off(video):
     ("useFrame(() => { mesh.rotation.x += 0.1 });", "useFrame"),
     ("fetch('/data.json')", "network"),
     ('<Img src="https://example.com/a.png" />', "network"),
+    ('const remote = "https://example.com/a.png"; <Img src={remote} />', "network"),
 ])
 def test_what_makes_a_frame_come_out_differently_is_an_error(line, why):
     found = scene_source.errors("Main", f"export default function Main() {{ {line} }}")
@@ -114,7 +118,7 @@ def test_a_full_frame_turbulence_filter_is_a_warning_and_never_an_error():
     assert scene_source.errors("Main", line) == [] and "longer to draw" in scene_source.slow("Main", line)[0]
 
 
-@pytest.mark.parametrize("pick, refused", [("scenes", True), ("", False)])
+@pytest.mark.parametrize("pick, refused", [("free_drawing", True), ("scenes", False), ("", False)])
 def test_validate_job_reads_the_source_of_a_freely_drawn_video(video, monkeypatch, pick, refused):
     video(pick=pick)
     monkeypatch.setattr(server, "_typecheck_video", lambda *a: "")
@@ -156,7 +160,7 @@ def test_the_judges_are_told_there_is_no_house_style(video):
     video()
     assert server._judge_look(VID) == tvs.FREE_REVIEW
     with server._conn() as con:
-        con.execute("UPDATE videos SET style_pick = ''")
+        con.execute("UPDATE videos SET style_pick = 'scenes'")
     assert server._judge_look(VID) == frame_judge.GENERIC_LOOK
 
 

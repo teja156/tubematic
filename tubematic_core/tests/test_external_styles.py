@@ -335,7 +335,7 @@ def test_auto_routes_to_an_installed_style_only_once_opted_in(installed):
     assert "ext_dom" not in ids
     ids = [c["id"] for c in tvs.routing_candidates(False, "working", False, auto_externals=["ext_dom", "ext_broken"])]
     assert "ext_dom" in ids and "ext_broken" not in ids
-    assert ids[-1] == tvs.SCENES
+    assert ids[-1] == tvs.FREE
     assert "ext_dom" in tvs.route_choices(["ext_dom"]) and "ext_dom" not in tvs.route_choices([])
 
 

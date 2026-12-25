@@ -201,8 +201,10 @@ describe("videoStyleLabel with Auto's style pick (TMDEV-203)", () => {
   });
 
   it("names free drawing, and its canvas once chosen", () => {
-    expect(videoStyleLabel(v("auto", "scenes"), PACK_STYLES)).toBe("Auto — Free drawing");
-    expect(videoStyleLabel(v("auto", "scenes", "light"), PACK_STYLES)).toBe("Auto — Free drawing, light canvas");
+    expect(videoStyleLabel(v("auto", "free_drawing"), PACK_STYLES)).toBe("Auto — Free drawing");
+    expect(videoStyleLabel(v("auto", "free_drawing", "light"), PACK_STYLES)).toBe("Auto — Free drawing, light canvas");
+    // a video from before free drawing keeps its name
+    expect(videoStyleLabel(v("auto", "scenes"), PACK_STYLES)).toBe("Auto — Mixed scenes");
   });
 
   it("reads a person's choice and an undecided video as before", () => {
@@ -212,7 +214,7 @@ describe("videoStyleLabel with Auto's style pick (TMDEV-203)", () => {
   });
 
   it("labels a routing outcome", () => {
-    expect(routeLabel("scenes", PACK_STYLES)).toBe("Free drawing");
+    expect(routeLabel("free_drawing", PACK_STYLES)).toBe("Free drawing");
     expect(routeLabel("motion_graphics", PACK_STYLES)).toBe("Photo Explainer");
   });
 });
@@ -224,7 +226,7 @@ describe("videoStyleId", () => {
     expect(videoStyleId({ visual_style: "auto", resolved_renderer: "", style_pick: "" })).toBe("");
     expect(videoStyleId({ visual_style: "auto", resolved_renderer: "", style_pick: "motion_graphics" })).toBe("motion_graphics");
     // free drawing has no pack, so no preview
-    expect(videoStyleId({ visual_style: "auto", resolved_renderer: "dom", style_pick: "scenes" })).toBe("");
+    expect(videoStyleId({ visual_style: "auto", resolved_renderer: "dom", style_pick: "free_drawing" })).toBe("");
     expect(videoStyleId({ visual_style: "auto", resolved_renderer: "cartoon_3d", style_pick: "" })).toBe("cartoon_3d");
   });
 });

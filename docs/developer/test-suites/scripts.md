@@ -1029,7 +1029,7 @@ Covers the `tubematic-style-routing` skill
   `routing.requires` entry, or a domain description that rules it out. An `avoid_for` entry counts
   against a style in the comparison and never removes it.
 - The idea is written before any candidate is looked at, and names no style.
-- A style is picked only when it draws the idea, with `holds` read for each one, and `scenes` otherwise. No points, no
+- A style is picked only when it draws the idea, with `holds` read for each one, and `free_drawing` otherwise. No points, no
   clear-fit threshold, and no tie broken by cost or list order.
 - The skill hands the idea and its two to four comparisons to `choose_visual_style`.
 - The free drawing skill stays short, keeps every check, and is known to the operator, the uninstaller and the skills README.

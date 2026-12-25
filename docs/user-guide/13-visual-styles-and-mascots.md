@@ -227,7 +227,7 @@ its parts cannot draw. To give the agent the freedom to draw the topic's best pi
 To keep Auto and steer the look, describe it in the domain's description.
 
 The video's window shows the choice under **Visual style**, after the word Auto: the picked style's
-name, or Free drawing with its canvas (dark or light) once chosen. Until the agent has chosen, it reads
+name, or Free drawing with its canvas (dark or light) once chosen. A video from an older version can read Mixed scenes. Until the agent has chosen, it reads
 "Auto (not yet chosen)". The **Why this style** row gives the agent's reason and the runner-up, the
 style that came second.
 

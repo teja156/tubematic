@@ -49,7 +49,8 @@ To move an install to a newer version, follow [Upgrading](user-guide/07-upgradin
 - Auto starts from the topic's pictures. It writes what the best video would show, then uses a style only when the style can draw it.
   Before, it chose among the styles first and fitted the topic to one. The idea and the comparison are in the video's comments.
   A style you pick yourself, or one a domain sets for its curriculum topics, works as before.
-- What the dashboard called Mixed scenes is now Free drawing.
+- Free drawing replaces mixed scenes for new videos. A video that Auto left to mixed scenes before the upgrade keeps that name
+  and is finished the way it was started.
 - Isometric Infographic videos move across their board. The camera goes to each place as it is
   named, follows the moving thing and draws back for the ending.
 - Code Walkthrough videos move with the narration. The camera goes in to the lines being read at a

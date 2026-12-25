@@ -304,11 +304,11 @@ is `false`, characters are line art and `generate_character` is not called). Und
 `illustrated` style it makes no check: the style can be chosen only while a key is stored, and
 `generate_character` refuses before any spend if the key has gone.
 
-`style_routing.decided` is `true` once `auto` has picked (`pick` is a style id, or `scenes` for
-free drawing) and whenever a person chose the style. `candidates` is
+`style_routing.decided` is `true` once `auto` has picked (`pick` is a style id, `free_drawing`, or
+`scenes` on a video from before it) and whenever a person chose the style. `candidates` is
 `tubematic_core/visual_styles.py::routing_candidates`: every style pack in pack order, the
 external styles a person opted into Auto (settings key `external_styles_in_auto`), then
-`scenes`, each with its `routing` block, its generated-image count and whether this install and
+`free_drawing`, each with its `routing` block, its generated-image count and whether this install and
 this video can have it (`available`, `unavailable_reason`). Each also carries its `kind`, its
 `scope` and `custom_scenes` (whether it takes custom scenes). `domain` is the `{name, description}`
 of the video's domain.
@@ -496,7 +496,7 @@ Fields the agent writes once, at scene-config time. A second, different value is
   Cartoon 3D by picking the `cartoon_3d` style with `choose_visual_style`, so a video still at
   `auto` when its scenes are written records `dom`. `cartoon_3d` is kept for a video that recorded
   it before `auto` picked styles, and refused on a video `auto` sent to free drawing
-  (`style_pick` is `scenes`); `write_scene_config` refuses a Cartoon 3D scene there for the same
+  or mixed scenes (`style_pick` is `free_drawing` or `scenes`); `write_scene_config` refuses a Cartoon 3D scene there for the same
   reason. It is refused when `visual_style` already names the renderer.
   `cartoon_3d` needs the same working GPU and a video with no mascot.
 
@@ -514,7 +514,7 @@ only write of the style after the topic checkpoint.
 
 - `style` is a candidate id from `style_routing.candidates`. A style pack's id is written into
   `visual_style`, so the script, the gates, the AI review prompt and the authoring skill all read the
-  picked style. `scenes`, free drawing, leaves `visual_style` at `auto`. The same `UPDATE` clears
+  picked style. `free_drawing` leaves `visual_style` at `auto`. The same `UPDATE` clears
   `resolved_renderer` and `resolved_visual_style`, which belong to scenes the new script replaces.
 - `reason` is one sentence of at most 300 characters (`STYLE_REASON_MAX_CHARS`) saying what makes
   this style's video of the topic the best one. The dashboard shows it beside the choice.
@@ -523,7 +523,7 @@ only write of the style after the topic checkpoint.
 - `treatments` is what the agent compared: two to four entries `{style, opening, payoff, cannot_draw, weakest}`, one
   sentence each. `cannot_draw` is what of the idea the style loses, `""` when it loses nothing. The picked style and the
   runner-up must be among them, and every entry must be an available candidate (`visual_styles.treatment_errors`). Required.
-  A style whose `cannot_draw` is not empty cannot be picked. `scenes` always can.
+  A style whose `cannot_draw` is not empty cannot be picked. `free_drawing` always can.
 - The tool writes the idea and the treatments as one agent comment on the video (`visual_styles.treatments_comment`). The
   script and the scenes are written from the idea in it, and a person reads what Auto weighed.
 - `runner_up` is another candidate, or `""`. The dashboard offers it as a switch at `SCRIPT_READY`

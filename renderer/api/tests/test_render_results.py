@@ -302,7 +302,7 @@ def test_a_freely_drawn_video_is_reviewed_as_drawn_for_its_topic(db_path, tmp_pa
     monkeypatch.setenv("GEMINI_API_KEY", "test-key")
     _seed_video(db_path)
     con = sqlite3.connect(db_path)
-    con.execute("UPDATE videos SET visual_style = 'auto', style_pick = 'scenes' WHERE id = 'vid-1'")
+    con.execute("UPDATE videos SET visual_style = 'auto', style_pick = 'free_drawing' WHERE id = 'vid-1'")
     con.commit()
     con.close()
     _scene_config(tmp_path)

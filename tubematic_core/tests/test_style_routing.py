@@ -35,7 +35,7 @@ def _by_id(**kw):
 
 def test_every_main_pack_and_free_drawing_is_a_candidate_in_pack_order():
     ids = [c["id"] for c in tvs.routing_candidates(True, "working", False)]
-    assert ids == list(tvs.MAIN_PACKS) + [tvs.SCENES]
+    assert ids == list(tvs.MAIN_PACKS) + [tvs.FREE]
     assert tvs.ROUTE_CHOICES == tuple(ids)
 
 
@@ -75,7 +75,7 @@ def test_a_new_pack_becomes_a_candidate_with_no_other_edit(monkeypatch):
     extra.update(id="zz_new", label="New Style", order=999)
     monkeypatch.setitem(tvs.MAIN_PACKS, "zz_new", tvs._check_pack(pathlib.Path("zz_new.json"), extra))
     ids = [c["id"] for c in tvs.routing_candidates(True, "working", False)]
-    assert ids[-2:] == ["zz_new", tvs.SCENES]
+    assert ids[-2:] == ["zz_new", tvs.FREE]
 
 
 def test_each_candidate_carries_its_routing_block_and_cost():
@@ -108,7 +108,7 @@ def test_the_gates_match_what_refuses_the_choice(key, gpu, mascot, unavailable):
     rows = _by_id(openai_key_set=key, gpu_status=gpu, has_mascot=mascot)
     got = {sid: r["unavailable_reason"] for sid, r in rows.items() if not r["available"]}
     assert got == unavailable
-    assert rows[tvs.SCENES]["available"]  # the fallback is always there
+    assert rows[tvs.FREE]["available"]  # the fallback is always there
 
 
 def test_a_candidate_list_never_shares_state_with_the_packs():
@@ -119,19 +119,20 @@ def test_a_candidate_list_never_shares_state_with_the_packs():
     assert "mutated" not in again[0]["routing"]["best_for"]
     assert "mutated" not in tvs.PACKS[again[0]["id"]]["routing"]["best_for"]
     assert "mutated" not in again[-1]["routing"]["signals"]
-    assert "mutated" not in tvs.SCENES_ROUTING["signals"]
+    assert "mutated" not in tvs.FREE_ROUTING["signals"]
 
 
 def test_route_labels():
-    assert tvs.route_label(tvs.SCENES) == "Free drawing"
+    assert tvs.route_label(tvs.FREE) == "Free drawing" and tvs.route_label(tvs.SCENES) == "Mixed scenes"
     assert tvs.route_label("code_scenes") == "Code Scenes"
 
 
-def test_scenes_cannot_be_a_pack():
+@pytest.mark.parametrize("outcome", [tvs.FREE, tvs.SCENES])
+def test_an_outcome_of_auto_cannot_be_a_pack(outcome):
     data = json.loads((tvs.PACKS_DIR / "motion_graphics.json").read_text())
-    data["id"] = tvs.SCENES
+    data["id"] = outcome
     with pytest.raises(tvs.PackError, match="free drawing"):
-        tvs._check_pack(pathlib.Path("scenes.json"), data)
+        tvs._check_pack(pathlib.Path(f"{outcome}.json"), data)
 
 
 # ── the fixed topic set ──────────────────────────────────────────────────────

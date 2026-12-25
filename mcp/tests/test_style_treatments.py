@@ -21,7 +21,7 @@ import server
 from tubematic_core import visual_styles as tvs
 
 VID = "vid_1"
-AVAILABLE = {"motion_graphics", "night_signal", "bean_explainer", "scenes"}
+AVAILABLE = {"motion_graphics", "night_signal", "bean_explainer", "free_drawing"}
 
 
 def _t(style, **over):
@@ -47,14 +47,14 @@ def db(tmp_path, monkeypatch):
 
 def test_sound_treatments_pass():
     assert tvs.treatment_errors([_t("night_signal"), _t("motion_graphics")], "night_signal", "motion_graphics", AVAILABLE) == ""
-    assert tvs.treatment_errors([_t("night_signal"), _t("motion_graphics"), _t("scenes"), _t("bean_explainer")],
+    assert tvs.treatment_errors([_t("night_signal"), _t("motion_graphics"), _t("free_drawing"), _t("bean_explainer")],
                                 "night_signal", "", AVAILABLE) == ""
 
 
 @pytest.mark.parametrize("treatments, style, runner_up, fragment", [
     (None, "motion_graphics", "", "treatments must be a list"),
     ([_t("motion_graphics")], "motion_graphics", "", "treatments must be a list"),
-    ([_t(s) for s in ("motion_graphics", "night_signal", "bean_explainer", "scenes", "motion_graphics")], "motion_graphics", "", "treatments must be a list"),
+    ([_t(s) for s in ("motion_graphics", "night_signal", "bean_explainer", "free_drawing", "motion_graphics")], "motion_graphics", "", "treatments must be a list"),
     ([_t("motion_graphics"), {"style": "night_signal", "opening": "x"}], "motion_graphics", "", "exactly the keys"),
     ([_t("motion_graphics"), _t("night_signal", payoff="  ")], "motion_graphics", "", "exactly the keys"),
     ([_t("motion_graphics"), _t("cartoon_3d")], "motion_graphics", "", "not a candidate this video can have now"),
@@ -102,7 +102,7 @@ def test_the_candidates_say_what_each_style_is(db):
     assert cands["case_file_story"]["routing"]["requires"]
     assert (cands["motion_graphics"]["kind"], cands["motion_graphics"]["custom_scenes"]) == ("free", False)
     assert cands["cartoon_3d"]["kind"] == "world"
-    assert (cands["scenes"]["kind"], cands["scenes"]["scope"], cands["scenes"]["custom_scenes"]) == ("free", "broad", False)
+    assert (cands["free_drawing"]["kind"], cands["free_drawing"]["scope"], cands["free_drawing"]["custom_scenes"]) == ("free", "broad", False)
 
 
 # ── the idea decides the style (TMDEV-267) ───────────────────────────────────
@@ -110,7 +110,7 @@ def test_the_candidates_say_what_each_style_is(db):
 @pytest.mark.parametrize("idea", [None, "a phone", {}, {"opening": "a", "payoff": "b"},
                                   {**IDEA, "middle": "  "}, {**IDEA, "style": "night_signal"}, {**IDEA, "payoff": "x" * 300}])
 def test_a_pick_without_the_whole_idea_is_refused_and_changes_nothing(db, idea):
-    out = server.choose_visual_style(VID, "night_signal", "r", "", idea=idea, treatments=[_t("night_signal"), _t("scenes")])
+    out = server.choose_visual_style(VID, "night_signal", "r", "", idea=idea, treatments=[_t("night_signal"), _t("free_drawing")])
     assert out["error"].startswith("idea")
     with server._conn() as con:
         assert con.execute("SELECT style_pick FROM videos WHERE id = ?", (VID,)).fetchone()[0] == ""
@@ -118,12 +118,12 @@ def test_a_pick_without_the_whole_idea_is_refused_and_changes_nothing(db, idea):
 
 def test_a_style_that_cannot_draw_the_idea_is_refused_and_free_drawing_is_offered(db):
     loses = _t("night_signal", cannot_draw="the light climbing the whole wall")
-    out = server.choose_visual_style(VID, "night_signal", "r", "scenes", idea=IDEA, treatments=[loses, _t("scenes")])
-    assert "Night Signal cannot draw" in out["error"] and "climbing the whole wall" in out["error"] and "'scenes'" in out["error"]
+    out = server.choose_visual_style(VID, "night_signal", "r", "free_drawing", idea=IDEA, treatments=[loses, _t("free_drawing")])
+    assert "Night Signal cannot draw" in out["error"] and "climbing the whole wall" in out["error"] and "'free_drawing'" in out["error"]
     # it may still be the runner-up: a person can prefer the look
-    out = server.choose_visual_style(VID, "scenes", "The light fills the frame.", "night_signal", idea=IDEA,
-                                     treatments=[loses, _t("scenes")])
-    assert out["visual_style"] == "auto" and out["style_pick"] == "scenes"
+    out = server.choose_visual_style(VID, "free_drawing", "The light fills the frame.", "night_signal", idea=IDEA,
+                                     treatments=[loses, _t("free_drawing")])
+    assert out["visual_style"] == "auto" and out["style_pick"] == "free_drawing"
     assert out["style"]["authoring_skill"] == tvs.FREE_DRAWING_SKILL
     with server._conn() as con:
         comment = con.execute("SELECT content FROM comments WHERE video_id = ?", (VID,)).fetchone()[0]

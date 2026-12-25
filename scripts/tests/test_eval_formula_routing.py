@@ -42,9 +42,9 @@ def test_a_topic_is_routed_with_experimental_formulas_only_when_it_says_so():
     assert on["news-take"]["available"]
 
 
-def test_a_topic_with_no_style_is_a_video_on_mixed_scenes():
+def test_a_topic_with_no_style_is_a_freely_drawn_video():
     video = _video({k: v for k, v in CASE.items() if k != "style"})
-    assert video["visual_style"] == "auto" and video["style_routing"]["pick"] == "scenes"
+    assert video["visual_style"] == "auto" and video["style_routing"]["pick"] == "free_drawing"
     assert not any(c["suits_style"] for c in video["formula_routing"]["candidates"])
 
 

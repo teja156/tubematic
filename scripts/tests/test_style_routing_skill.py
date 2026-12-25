@@ -47,7 +47,7 @@ def test_the_skill_reads_every_routing_field_the_candidates_carry():
 
 
 def test_the_fallback_it_names_is_the_real_one():
-    assert f"`{tvs.SCENES}`" in _text()
+    assert f"`{tvs.FREE}`" in _text()
 
 
 def test_the_skill_calls_the_tool_with_its_real_arguments_and_limit():
@@ -118,7 +118,7 @@ def test_a_style_is_picked_only_when_it_draws_the_idea():
     step5 = _text().split("## Step 5")[1].split("## Step 6")[0]
     for line in ("**Opening:**", "**Payoff:**", "**Cannot draw:**", "**Weakest beat:**", "`holds`"):
         assert line in step5, line
-    assert "**Every style loses something:** pick `scenes`" in step5 and "never rewrite the idea to fit one" in step5
+    assert "**Every style loses something:** pick `free_drawing`" in step5 and "never rewrite the idea to fit one" in step5
     assert "Cost, the number of images, the order of the list and how new a style is never count" in step5
     assert "Never pick for variety" in step5
     text = _text()

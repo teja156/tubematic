@@ -20,7 +20,8 @@ ERRORS = (
      "animates with CSS, which the renderer does not play. Work the value out from useCurrentFrame()"),
     (re.compile(r"\buseFrame\s*\("),
      "uses useFrame, which runs on the browser's clock. Pass the frame into the 3D parts"),
-    (re.compile(r"\bfetch\s*\(|\bXMLHttpRequest\b|(?:src|href|url)\s*[=:(]\s*\{?\s*[\"'`]https?://"),
+    # any web address, but for the names SVG and XML give their vocabularies
+    (re.compile(r"\bfetch\s*\(|\bXMLHttpRequest\b|https?://(?!www\.w3\.org/)"),
      "loads something from the network. Draw it, or use an image made with generate_image"),
 )
 SLOW = (

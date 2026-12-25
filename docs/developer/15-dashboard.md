@@ -525,7 +525,7 @@ preview, so the picker is a button that opens a listbox in a popover (`@base-ui/
   accepts it. The e2e stack supplies other keys that way.
 - Once the pickers are gone, `videoStyleLabel` decides how the style reads on a card. A video left
   on Auto shows what the agent chose after the word Auto (the picked style's label, or Free drawing
-  with its canvas), or "Auto (not yet chosen)".
+  with its canvas, or Mixed scenes on a video from before free drawing), or "Auto (not yet chosen)".
 
 ### Auto's style pick
 

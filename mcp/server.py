@@ -1339,8 +1339,9 @@ def get_video(video_id: str) -> dict:
 
     style: what this video's visual_style means for the work, from its style
     pack: {id, label, renderer, canvas, authoring_skill, allows, script}. At
-    VOICE_READY invoke the skill named by authoring_skill. Under "auto" (mixed
-    scenes) that is tubematic-scene-config, which settles the canvas; canvas is
+    VOICE_READY invoke the skill named by authoring_skill. For a video Auto
+    sent to free drawing that is tubematic-free-drawing; for an "auto" video
+    from before it, tubematic-scene-config. Each settles the canvas; canvas is
     null there until it does. script is the style's own guidance for writing
     the narration and each segment's visual brief ("" when it has none).
 
@@ -1353,9 +1354,9 @@ def get_video(video_id: str) -> dict:
     style_routing: Auto's style decision, made at TOPIC_APPROVED before the
     script by the tubematic-style-routing skill: {decided, pick, runner_up,
     reason, candidates, domain}. decided is true once Auto has picked (pick
-    is a style id, or "scenes" for free drawing) or when a person
+    is a style id, or "free_drawing" for free drawing, "scenes" on a video from before it) or when a person
     chose the style, so there is nothing for Auto to do. candidates lists
-    every style Auto may pick, from the style packs, plus "scenes": each with
+    every style Auto may pick, from the style packs, plus "free_drawing": each with
     its routing data (best_for, avoid_for, cannot_show, holds, signals, moods, images) and whether
     this install and this video can have it now (available,
     unavailable_reason). domain is {name, description} of the video's domain.
@@ -3569,8 +3570,8 @@ def update_video(
                 (video_id,)).fetchone()
         if not row:
             return {"error": f"Video not found: {video_id}"}
-        if fields["resolved_renderer"] == "cartoon_3d" and (row["style_pick"] or "") == tvs.SCENES:
-            return {"error": "Auto picked free drawing for this video before its script, so it renders "
+        if fields["resolved_renderer"] == "cartoon_3d" and (row["style_pick"] or "") in (tvs.FREE, tvs.SCENES):
+            return {"error": f"Auto picked {tvs.route_label(row['style_pick']).lower()} for this video before its script, so it renders "
                              "with the scene components ('dom'). A 3D world is the cartoon_3d style, "
                              "which Auto picks with choose_visual_style before the script."}
         if fields["resolved_renderer"] == "cartoon_3d" and (row["mascot_id"] or "") != "":
@@ -3692,8 +3693,8 @@ def choose_visual_style(video_id: str, style: str, reason: str, runner_up: str =
 
     style: the id of one of get_video().style_routing.candidates. A style
     pack's id makes that the video's visual_style, so the script is written
-    for it and its own skill authors it at VOICE_READY. "scenes" is free
-    drawing: visual_style stays "auto" and the agent draws every scene for the
+    for it and its own skill authors it at VOICE_READY. "free_drawing"
+    means no style draws the idea: visual_style stays "auto" and the agent draws every scene for the
     video at VOICE_READY, with the tubematic-free-drawing skill.
 
     idea: the best video of this topic in pictures, {"opening", "middle",
@@ -3757,7 +3758,7 @@ def choose_visual_style(video_id: str, style: str, reason: str, runner_up: str =
     if row["status"] != "TOPIC_APPROVED":
         return {"error": f"Auto picks a style at TOPIC_APPROVED, before the script; this video "
                          f"is at {row['status']}"}
-    new_style = DEFAULT_VISUAL_STYLE if style == tvs.SCENES else style
+    new_style = DEFAULT_VISUAL_STYLE if style == tvs.FREE else style
     with _conn() as con:
         # The write lock first, then what the install can make: a key removed
         # in Settings or a GPU probe result cannot commit between this check
@@ -10413,7 +10414,7 @@ def _check_cartoon_renderer(row, scenes) -> tuple[str, str]:
             return (f"this video's 'auto' resolved to the {resolved!r} renderer, which is written once; a "
                     f"Cartoon 3D scene cannot follow (a revision renders with the renderer the video already uses)"), ""
         if unresolved_auto and (row["style_pick"] or ""):
-            return ("Auto picked free drawing for this video before its script, so it is authored with "
+            return (f"Auto picked {tvs.route_label(row['style_pick']).lower()} for this video before its script, so it is authored with "
                     "the scene components; a Cartoon 3D scene needs the cartoon_3d style"), ""
         if unresolved_auto:
             gpu_err = _cartoon3d_gpu_error("cartoon_3d")
