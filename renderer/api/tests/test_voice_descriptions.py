@@ -141,23 +141,38 @@ def test_the_window_is_told_when_the_agent_will_pick(client, db_path):
     assert info["agent_picks"] is True and info["voice_id"] == "abc123"
 
 
-@pytest.mark.parametrize("voice_id,described,script", [
-    ("def456", True, None),            # a person's or a domain's voice
-    ("", False, None),                 # nobody described a voice
-    ("", True, "Already written."),    # scripted: the pick is over
+SEGMENTS = json.dumps([{"id": "s1", "voice": "Already written.", "visual": ""}])
+
+
+@pytest.mark.parametrize("voice_id,described,column,value,status", [
+    ("def456", True, None, None, "TOPIC_APPROVED"),                # a person's or a domain's voice
+    ("", False, None, None, "TOPIC_APPROVED"),                     # nobody described a voice
+    ("", True, "script", "Already written.", "TOPIC_APPROVED"),    # a flat script: the pick is over
+    ("", True, "script_segments", SEGMENTS, "TOPIC_APPROVED"),     # a script in segments: the same
+    ("", True, None, None, "TOPIC_REJECTED"),                      # no script will ever be written
+    ("", True, None, None, "FAILED"),
+    ("", True, "archived_at", "2026-01-02T00:00:00Z", "TOPIC_APPROVED"),
 ])
-def test_the_window_is_not_told_so_when_the_voice_is_decided(client, db_path, voice_id, described, script):
+def test_the_window_is_not_told_so_when_the_voice_is_decided(client, db_path, voice_id, described,
+                                                            column, value, status):
     first = _voice(description=DESCRIPTION) if described else _voice()
     client.post("/settings", json={"elevenlabs_voices": [first, _second()],
                                    "elevenlabs_voice_id": "abc123"})
-    _video(db_path, status="TOPIC_APPROVED", voice_id=voice_id)
-    if script:
+    _video(db_path, status=status, voice_id=voice_id)
+    if column:
         import sqlite3
         con = sqlite3.connect(db_path)
-        con.execute("UPDATE videos SET script = ? WHERE id = 'vid-1'", (script,))
+        con.execute(f"UPDATE videos SET {column} = ? WHERE id = 'vid-1'", (value,))
         con.commit()
         con.close()
     assert _voice_info(client)["agent_picks"] is False
+
+
+def test_a_proposed_topic_is_told_so_too(client, db_path):
+    client.post("/settings", json={"elevenlabs_voices": [_voice(description=DESCRIPTION), _second()],
+                                   "elevenlabs_voice_id": "abc123"})
+    _video(db_path, status="TOPIC_PROPOSED")
+    assert _voice_info(client)["agent_picks"] is True
 
 
 def test_a_topic_can_be_handed_back_to_the_agent(client, db_path):

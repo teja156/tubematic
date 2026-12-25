@@ -1487,6 +1487,11 @@ def _script_voice_conflict(video: dict, settings: dict, voice_id: str) -> str | 
 _PRE_VOICE_STATUSES = frozenset({"TOPIC_PROPOSED", "TOPIC_APPROVED", "SCRIPT_READY", "VOICING"})
 
 
+# The statuses before a video's first script, where its voice can still be
+# the agent's to pick (TMDEV-268).
+_VOICE_OPEN_STATUSES = frozenset({"TOPIC_PROPOSED", "TOPIC_APPROVED"})
+
+
 def _voice_info(con, video: dict, settings: dict) -> dict:
     """The voice and ElevenLabs model the video modal shows (TMDEV-147).
 
@@ -1523,10 +1528,14 @@ def _voice_info(con, video: dict, settings: dict) -> dict:
         "other_voices": others,
         # Nobody chose the voice and the agent will pick it with the script
         # (TMDEV-268): the install default above is then only a placeholder,
-        # and the window says "Agent picks" instead of naming it.
-        "agent_picks": tvoice.agent_picks_voice(
-            video.get("voice_id") or "", settings["elevenlabs_voices"],
-            scripted=bool(video.get("script") or video.get("script_segments"))),
+        # and the window says "Agent picks" instead of naming it. Only while
+        # a script is still to come: a rejected, failed or archived video that
+        # never got one keeps naming the default.
+        "agent_picks": (video.get("status") in _VOICE_OPEN_STATUSES
+                        and not video.get("archived_at")
+                        and tvoice.agent_picks_voice(
+                            video.get("voice_id") or "", settings["elevenlabs_voices"],
+                            scripted=bool(video.get("script") or video.get("script_segments")))),
         # The speed (TMDEV-227). Before voicing, the one the voicing will use:
         # the video's own, else the voice's roster speed, which the Script
         # Ready picker offers as "Voice default" (keep in sync with

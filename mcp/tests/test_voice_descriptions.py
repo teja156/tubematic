@@ -138,6 +138,9 @@ def test_a_scripted_video_with_no_voice_is_not_picked_again(job_db, voice_env):
     job_db("v1", status="SCRIPT_READY", script_segments=[_seg("s1", "Hello there.")])
     video = server.get_video("v1")
     assert video["voice_pick"] == "set" and video["voice"]["voice_id"] == "t1"
+    # A legacy flat script, with no segments, is a script too.
+    job_db("v2", status="SCRIPT_READY", script="Hello there.")
+    assert server.get_video("v2")["voice_pick"] == "set"
 
 
 # ── a voice for each speaker ─────────────────────────────────────────────────

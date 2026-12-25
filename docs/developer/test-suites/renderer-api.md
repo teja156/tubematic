@@ -550,8 +550,10 @@ Covers a voice's description in `POST /settings`, and an empty `voice_id` on a v
   stays as it was.
 - A new video with no voice picked, in a domain with no voice, keeps an empty `voice_id`. A
   `PATCH` with an empty `voice_id` at `TOPIC_PROPOSED` is stored, and so is a person's pick.
-- `voice_info.agent_picks` is true for an unscripted video with no voice on a described roster.
-  It is false for a video with a voice, on a roster nobody described, and once a script exists.
+- `voice_info.agent_picks` is true for an unscripted video with no voice on a described roster,
+  at `TOPIC_PROPOSED` and `TOPIC_APPROVED`. It is false for a video with a voice, on a roster
+  nobody described, once a script exists (flat or in segments), and for a rejected, failed or
+  archived video.
 
 Trap: the MCP server reads an empty `voice_id` as "nobody chose", which is what lets the agent
 pick. A creation path that wrote the install default onto the row would turn the agent's pick off

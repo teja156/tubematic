@@ -368,8 +368,8 @@ def description_error(description) -> str | None:
 
 def agent_picks_voice(video_voice_id: str, roster: list[dict], scripted: bool = False) -> bool:
     """Whether the agent picks this video's voice when it writes the script:
-    nobody chose one (no pick on the video, no domain voice seeded into it, no
-    script that pinned one) and the roster gives it something to choose by, a
+    nobody chose one (no pick on the video, no domain voice seeded into it)
+    and the roster gives it something to choose by, a
     second voice and at least one description. Without a description the
     video keeps the install default, as it did before descriptions existed.
 

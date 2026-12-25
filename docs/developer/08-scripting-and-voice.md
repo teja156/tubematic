@@ -824,9 +824,10 @@ a video's voice is picked once and a rewrite keeps it. A scripted video whose `v
 also reports `set` and uses the install default, because its script was written for that voice's
 model.
 
-`GET /videos/<id>` reports the same answer as `voice_info.agent_picks`. While it is true, the
-`voice_id` and `name` in `voice_info` are the install default, which the agent may replace, and
-the video window shows **Agent picks** in their place.
+`GET /videos/<id>` reports the same answer as `voice_info.agent_picks` for a video at
+`TOPIC_PROPOSED` or `TOPIC_APPROVED` that is not archived. While it is true, the `voice_id` and
+`name` in `voice_info` are the install default, which the agent may replace, and the video window
+shows **Agent picks** in their place.
 
 The dashboard mirrors the rule in `dashboard/lib/voices.ts::agentPicksVoice`. While the rule holds,
 the empty option of a voice picker reads **Agent picks**. Otherwise it names the install default.

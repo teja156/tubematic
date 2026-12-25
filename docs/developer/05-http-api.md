@@ -328,7 +328,8 @@ row.
  "agent_picks": false, "roster_speed": 1.0, "speed": 1.1}
 ```
 
-- `agent_picks` is `true` while nobody chose the voice and the agent will pick it with the script
+- `agent_picks` is `true` while nobody chose the voice and the agent will pick it with the script:
+  an unscripted video at `TOPIC_PROPOSED` or `TOPIC_APPROVED`
   (see [Which voice a video uses](08-scripting-and-voice.md#which-voice-a-video-uses)). `voice_id`
   and `name` then hold the install default.
 

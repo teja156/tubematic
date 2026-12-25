@@ -74,6 +74,10 @@ describe("the agent's pick of a voice (TMDEV-268)", () => {
     const rewritten = { ...OPEN_TOPIC, script: "An old script." };
     expect(voiceOpen(rewritten, [PLAIN, DESCRIBED])).toBe(false);
     expect(shownVoice(null, rewritten, "p1", [PLAIN, DESCRIBED])).toBe("p1");
+    // In segments or flat: either is a script, as the server's rule has it.
+    const segmented = { ...OPEN_TOPIC, script: "", script_segments: [{ id: "s1", voice: "Hi.", visual: "" }] };
+    expect(voiceOpen(segmented, [PLAIN, DESCRIBED])).toBe(false);
+    expect(voiceOpen({ ...OPEN_TOPIC, script: null, script_segments: [] }, [PLAIN, DESCRIBED])).toBe(true);
   });
 
   it("with no description the topic shows the install default, as before", () => {

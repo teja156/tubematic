@@ -45,21 +45,23 @@ export function agentPicksVoice(voices: Voice[]): boolean {
 /** The label of a picker's "no voice picked" option. */
 export const AGENT_PICKS_LABEL = "Agent picks";
 
+/** What the pickers read off a video. A script, flat or in segments, means
+ *  the video's voice is decided (keep in sync: agent_picks_voice's `scripted`). */
+type VoiceSource = Pick<Video, "voice_id" | "status">
+  & { script?: string | null; script_segments?: unknown[] | null };
+
 /** Whether this video's voice is still the agent's to pick: a topic nobody
  *  picked a voice for. Once its script is written the voice is on the video,
  *  and a topic that kept an old script keeps the voice it was written for. */
-export function voiceOpen(
-  video: Pick<Video, "voice_id" | "status"> & { script?: string | null }, voices: Voice[],
-): boolean {
-  return video.status === "TOPIC_PROPOSED" && !video.voice_id && !video.script
-    && agentPicksVoice(voices);
+export function voiceOpen(video: VoiceSource, voices: Voice[]): boolean {
+  return video.status === "TOPIC_PROPOSED" && !video.voice_id
+    && !video.script && !video.script_segments?.length && agentPicksVoice(voices);
 }
 
 /** The voice a picker starts on: the video's own, else the install default,
  *  or "" (the agent picks) while the voice is open. */
 export function initialVoice(
-  video: Pick<Video, "voice_id" | "status"> & { script?: string | null }, defaultVoiceId: string,
-  voices: Voice[] = [],
+  video: VoiceSource, defaultVoiceId: string, voices: Voice[] = [],
 ): string {
   if (voiceOpen(video, voices)) return "";
   return video.voice_id || defaultVoiceId;
@@ -67,8 +69,7 @@ export function initialVoice(
 
 /** The voice a picker shows: the human's pick, else the one the video starts on. */
 export function shownVoice(
-  picked: string | null, video: Pick<Video, "voice_id" | "status"> & { script?: string | null },
-  defaultVoiceId: string, voices: Voice[] = [],
+  picked: string | null, video: VoiceSource, defaultVoiceId: string, voices: Voice[] = [],
 ): string {
   return picked ?? initialVoice(video, defaultVoiceId, voices);
 }
