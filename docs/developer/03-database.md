@@ -105,7 +105,7 @@ One row per video, from proposed topic to published file.
 | `visual_style` | TEXT NOT NULL | `auto` | `auto` or the id of a main [style pack](10-scene-authoring.md#style-packs) (the packs list every id). Set while the video is `TOPIC_PROPOSED` and frozen after, except for the style Auto picks at `TOPIC_APPROVED`. See [Visual style columns](#visual-style-columns) |
 | `resolved_visual_style` | TEXT NOT NULL | `''` | The canvas `auto` settled on: `dark` or `light`. Written once by the agent |
 | `resolved_renderer` | TEXT NOT NULL | `''` | The renderer an `auto` video uses: `dom` or `cartoon_3d`. Written once by the agent, and not over HTTP |
-| `style_pick` | TEXT NOT NULL | `''` | What Auto picked before the script: a style pack id (then also `visual_style`), `scenes` for the mixed scene system, or `''` when Auto has not decided or a person chose the style |
+| `style_pick` | TEXT NOT NULL | `''` | What Auto picked before the script: a style pack id (then also `visual_style`), `scenes` for [free drawing](10-scene-authoring.md#free-drawing), or `''` when Auto has not decided or a person chose the style |
 | `style_runner_up` | TEXT NOT NULL | `''` | The candidate that came second, offered as a switch at `SCRIPT_READY`, or `''` |
 | `style_reason` | TEXT NOT NULL | `''` | Auto's one-sentence reason for the pick, at most 300 characters |
 | `insert_mode` | TEXT NOT NULL | `auto` | The Inserts setting: `auto` (the agent decides whether insert scenes help) or `none`. Seeded from the domain's `default_insert_mode`. Set while the video is `TOPIC_PROPOSED` and frozen after |
@@ -186,7 +186,7 @@ person changing the style) also clears
 renderer recorded as `cartoon_3d` for the old scenes would send the new ones to the Cartoon 3D
 renderer.
 
-A video that stays on `auto` (the mixed scene system) records two more decisions, each once:
+A video that stays on `auto` (free drawing, or one scripted before Auto picked styles) records two more decisions, each once:
 
 - `resolved_visual_style` holds the canvas (the background the scenes are designed against). The
   canvas is the one thing `auto` must fix for the life of the video, so a revision round renders on
@@ -863,8 +863,8 @@ calls it before the stop and refuses while the list is not empty, unless you pas
   `REVISION_REQUESTED` with no voice file) whose `visual_style` or `style_pick` is `stick` back to
   `auto` the way `0032` does, and returns one that has a script to `TOPIC_APPROVED`
 - keeps the script, voice, scenes and render of every other `stick` video and records it as a
-  mixed-scenes video: `visual_style` `auto`, `style_pick` `scenes`, `resolved_visual_style` `light`.
-  A Stick video was written with the scene system mixed scenes use, so its scenes stay valid, and
+  freely drawn video: `visual_style` `auto`, `style_pick` `scenes`, `resolved_visual_style` `light`.
+  A Stick video was written scene by scene, as those are, so its scenes stay valid, and
   the upgrade has nothing to refuse. `SCHEDULED`, `PUBLISHING` and `FAILED` videos are included,
   because a cancelled schedule or a retried publish puts them back in progress
 - leaves `updated_at` alone on the videos it only records differently. The worker keys its

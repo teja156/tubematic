@@ -103,7 +103,7 @@ A tool that refuses a call returns `{"error": …}`. Four tools call a paid prov
 | [`create_video`](#create_video) | File a topic at `TOPIC_PROPOSED` |
 | [`set_video_status`](#set_video_status) | Guarded status write |
 | [`update_video`](#update_video) | Partial update: script, publish text, voice, agent, style |
-| [`choose_visual_style`](#choose_visual_style) | Record the style `auto` picks and the treatments it compared, before the script |
+| [`choose_visual_style`](#choose_visual_style) | Record the style `auto` picks, the idea it draws and what was compared, before the script |
 | [`choose_inserts`](#choose_inserts) | Record which insert styles the script may use, after the main style |
 | [`choose_script_formula`](#choose_script_formula) | Record the script formula, after the style and before the script |
 | [`add_comment`](#add_comment) | Add an agent comment |
@@ -216,8 +216,8 @@ The calls one video takes when it has no mascot and is not Cartoon 3D:
 
 1. `get_video(video_id)` returns the status, the comments, the `pronunciation_mode` to write for
    and the `script_profile_id`.
-2. `choose_visual_style(video_id, style, reason, runner_up, treatments)` records the style `auto`
-   picks and what it compared, when `style_routing.decided` is `false`. The script is then written
+2. `choose_visual_style(video_id, style, reason, runner_up, treatments, idea)` records the style `auto`
+   picks, the idea and what it compared, when `style_routing.decided` is `false`. The script is then written
    for that style.
 3. `choose_inserts(video_id, inserts, reason)` records which insert styles the script may mark
    segments with, when `insert_routing.decided` is `false`; `[]` is a common answer.
@@ -289,8 +289,9 @@ is the pack's [custom scene](10-scene-authoring.md#custom-scenes) block or `null
 takes custom scenes, `script` ends with the paragraph that tells the script to brief them. An
 external style whose package is broken or gone keeps `external` and its authoring skill, and adds
 `unavailable_reason`. Under
-`auto`, `renderer` and `canvas` are `null`, `authoring_skill` is `tubematic-scene-config`, `script`
-is `""` and `picture` is the mixed scenes' block.
+`auto`, `renderer` and `canvas` are `null`. A video Auto sent to
+[free drawing](10-scene-authoring.md#free-drawing) has `authoring_skill` `tubematic-free-drawing`, with its own `script` and
+`picture`. Any other `auto` video has `tubematic-scene-config` and an empty `script`.
 
 At `VOICE_READY` the operator skill invokes the skill named in `style.authoring_skill`.
 
@@ -303,8 +304,8 @@ is `false`, characters are line art and `generate_character` is not called). Und
 `illustrated` style it makes no check: the style can be chosen only while a key is stored, and
 `generate_character` refuses before any spend if the key has gone.
 
-`style_routing.decided` is `true` once `auto` has picked (`pick` is a style id, or `scenes` for the
-mixed scene system) and whenever a person chose the style. `candidates` is
+`style_routing.decided` is `true` once `auto` has picked (`pick` is a style id, or `scenes` for
+free drawing) and whenever a person chose the style. `candidates` is
 `tubematic_core/visual_styles.py::routing_candidates`: every style pack in pack order, the
 external styles a person opted into Auto (settings key `external_styles_in_auto`), then
 `scenes`, each with its `routing` block, its generated-image count and whether this install and
@@ -494,7 +495,7 @@ Fields the agent writes once, at scene-config time. A second, different value is
 - `resolved_renderer` is the renderer an `auto` video uses (`dom` or `cartoon_3d`). `auto` reaches
   Cartoon 3D by picking the `cartoon_3d` style with `choose_visual_style`, so a video still at
   `auto` when its scenes are written records `dom`. `cartoon_3d` is kept for a video that recorded
-  it before `auto` picked styles, and refused on a video `auto` routed to mixed scenes
+  it before `auto` picked styles, and refused on a video `auto` sent to free drawing
   (`style_pick` is `scenes`); `write_scene_config` refuses a Cartoon 3D scene there for the same
   reason. It is refused when `visual_style` already names the renderer.
   `cartoon_3d` needs the same working GPU and a video with no mascot.
@@ -506,24 +507,25 @@ call that passes one as an unexpected argument, so nothing is applied (see
 
 ### `choose_visual_style`
 
-`choose_visual_style(video_id, style, reason, runner_up="", treatments=None)` records the style `auto` picks for a
+`choose_visual_style(video_id, style, reason, runner_up="", treatments=None, idea=None)` records the style `auto` picks for a
 video, once, at `TOPIC_APPROVED`, before the script is written. The
 [tubematic-style-routing skill](10-scene-authoring.md#how-auto-picks-a-style) calls it. It is the
 only write of the style after the topic checkpoint.
 
 - `style` is a candidate id from `style_routing.candidates`. A style pack's id is written into
   `visual_style`, so the script, the gates, the AI review prompt and the authoring skill all read the
-  picked style. `scenes` leaves `visual_style` at `auto`. The same `UPDATE` clears
+  picked style. `scenes`, free drawing, leaves `visual_style` at `auto`. The same `UPDATE` clears
   `resolved_renderer` and `resolved_visual_style`, which belong to scenes the new script replaces.
 - `reason` is one sentence of at most 300 characters (`STYLE_REASON_MAX_CHARS`) saying what makes
   this style's video of the topic the best one. The dashboard shows it beside the choice.
-- `treatments` is what the agent compared: two to four entries `{style, opening, payoff, weakest}`
-  (what frame 0 shows, the strongest picture, and the beat the style shows worst with what covers
-  it, one sentence each). The picked style and the runner-up must be among them, and every entry
-  must be an available candidate (`visual_styles.treatment_errors`). The tool refuses a pick
-  without them, because the routing skill asks for the comparison and a pick the agent could make
-  without writing it down would skip it. It writes them as one agent comment on the video
-  (`visual_styles.treatments_comment`), so a person reads what Auto weighed.
+- `idea` is `{opening, middle, payoff}`: the best video of the topic in pictures, one sentence each, written before the
+  styles are looked at (`visual_styles.idea_errors`). Required.
+- `treatments` is what the agent compared: two to four entries `{style, opening, payoff, cannot_draw, weakest}`, one
+  sentence each. `cannot_draw` is what of the idea the style loses, `""` when it loses nothing. The picked style and the
+  runner-up must be among them, and every entry must be an available candidate (`visual_styles.treatment_errors`). Required.
+  A style whose `cannot_draw` is not empty cannot be picked. `scenes` always can.
+- The tool writes the idea and the treatments as one agent comment on the video (`visual_styles.treatments_comment`). The
+  script and the scenes are written from the idea in it, and a person reads what Auto weighed.
 - `runner_up` is another candidate, or `""`. The dashboard offers it as a switch at `SCRIPT_READY`
   ([`POST /videos/<id>/switch-style`](05-http-api.md#post-videosvideo_idswitch-style)).
 
@@ -1033,7 +1035,8 @@ It checks:
   video's visual style is rejected, and an absent one is filled in. Under an unresolved `auto` the
   canvas is taken as the agent's choice and recorded.
 - `subtitles`, the captions block. An unknown key is rejected, because a dropped key would show up
-  only after a render, as a caption that looks wrong.
+  only after a render, as a caption that looks wrong. `enabled: false` is refused on a
+  [freely drawn](10-scene-authoring.md#free-drawing) video.
 - `mascot`, the video's cue track: a bare list of cue objects, which the renderer hands to the
   engine as the track's `cues`. It is refused on a video without a mascot, and checked with
   `tubematic_core.mascots.cue_errors` against this config's own `totalFrames` and `subtitles` (safe
@@ -1313,7 +1316,9 @@ record.
     `npx` runs `tsc` as a child of its own, and the error asks the agent to call again. The first
     20 lines of a failure are reported. The check is skipped if `npx` is unavailable or the video
     has no generated scenes.
-12. The [text-layout audit](11-rendering-and-review.md#the-text-layout-audit), which is advisory.
+12. On a freely drawn video, the scenes' source (`mcp/scene_source.py`): what makes a frame come out differently each time is an
+    error, a drawing effect that multiplies the render time a warning.
+13. The [text-layout audit](11-rendering-and-review.md#the-text-layout-audit), which is advisory.
     It runs when the checks above found no errors, the `text_layout_audit_enabled` setting is on
     and the video is not Cartoon 3D (a painted canvas has no text rects to measure). Its findings
     go to `warnings`. For a mascot video it also

@@ -52,11 +52,11 @@ whether a pack's `avoid_for` holds.
 
 The real-event topics are failures with a technical cause (a rocket, a spacecraft, a trading firm,
 an outage), each with a brief written the way research writes one: one idea, often a number, and a
-beat list. They expect Photo Explainer and accept mixed scenes and Storybook Atlas. A brief built
+beat list. They expect Photo Explainer and accept free drawing and Storybook Atlas. A brief built
 around a number reads as a number story, so these topics check that the routing skill's real-failure
 question and each pack's `cannot_show` keep a text or diagram style from taking the story of a real
 rocket or company. Two negative controls keep the rule from reaching too far: the same number with no
-event in it expects mixed scenes, and a flaw in a piece of software with
+event in it expects free drawing, and a flaw in a piece of software with
 nothing to see beyond its code expects Paper Diorama with a Code Scenes insert for the faulty line.
 
 The insert probes check the insert step. Topics where a few lines of code are one beat of a larger
@@ -97,7 +97,7 @@ It needs `claude` on the PATH and logged in, or with `--openrouter` an OpenRoute
 topic.
 Live agents often run cheaper models through OpenCode, so run the eval on one of those as well as on
 Sonnet; the OpenRouter report gives the run's cost. The report is Markdown, with a table of every pick and a section per wrong
-pick giving the agent's description of the topic, its reason and its treatments. The report also counts the picks by style and by kind, and the treatments `choose_visual_style` would refuse (`visual_styles.treatment_errors`). It goes to
+pick giving the agent's description of the topic, its reason and its treatments. The report also counts the picks by style and by kind, and the ideas and treatments `choose_visual_style` would refuse (`visual_styles.idea_errors`, `visual_styles.treatment_errors`). It goes to
 `docs_private/reports/style-routing/` unless `--out` names a file.
 
 Run it before and after a change to a pack's `routing` block, the routing skill or the topic set,

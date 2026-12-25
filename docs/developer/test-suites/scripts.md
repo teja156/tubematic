@@ -1028,9 +1028,11 @@ Covers the `tubematic-style-routing` skill
 - Only what makes a video impossible removes a candidate: unavailable, `cannot_show`, an unmet
   `routing.requires` entry, or a domain description that rules it out. An `avoid_for` entry counts
   against a style in the comparison and never removes it.
-- The pick is made by sketching the opening, payoff and weakest beat of each shortlisted style and
-  comparing them. No points, no clear-fit threshold, and no tie broken by cost or list order.
-- The skill hands its sketches to `choose_visual_style` as `treatments`, two to four.
+- The idea is written before any candidate is looked at, and names no style.
+- A style is picked only when it draws the idea, with `holds` read for each one, and `scenes` otherwise. No points, no
+  clear-fit threshold, and no tie broken by cost or list order.
+- The skill hands the idea and its two to four comparisons to `choose_visual_style`.
+- The free drawing skill stays short, keeps every check, and is known to the operator, the uninstaller and the skills README.
 
 Trap: a skill that named styles would prefer the ones it knew about, and a new pack would need an
 edit to be picked. The candidates are data for that reason. A skill that took a style out on one
@@ -1163,7 +1165,7 @@ Covers the skills that make a video with insert scenes
   the target length from `tubematic_core/inserts.py` and the `insert_long` warning the server
   returns, and its segment shape names the `insert` key.
 - Every main style that takes inserts, by its pack, sends its authoring skill to
-  `tubematic-inserts`, and the mixed scene system does too. Case File Story keeps inserts off its
+  `tubematic-inserts`, and free drawing does too. Case File Story keeps inserts off its
   cards and its ending. The scene system draws a marked beat as the insert, and under Photo
   Explainer draws no diagram scene of its own (a labelled photograph instead). Cartoon 3D,
   whose pack takes none, says so.
@@ -1182,7 +1184,7 @@ model is called.
 
 - The prompt carries the video as `get_video` returns it at `TOPIC_APPROVED`, with its style
   decided, the style's script text and every candidate. A topic is routed with experimental
-  formulas only when it says so, and a topic with no style is a video on mixed scenes.
+  formulas only when it says so, and a topic with no style is a freely drawn video.
 - The answer is the last JSON object in the reply that names a formula, and the style eval's own
   answer key still works.
 - The report counts best, acceptable and failed picks overall and by formula, and lists the wrong

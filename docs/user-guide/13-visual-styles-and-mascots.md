@@ -30,7 +30,7 @@ the sounds are chosen.
 
 | Style | What you get | Needs |
 |---|---|---|
-| **Auto** | The agent picks the style that makes the best video of the topic before it writes the script, or mixes treatments when none does. See [How Auto picks](#how-auto-picks) | Nothing |
+| **Auto** | The agent works out the best pictures for the topic first, then uses a style that can draw them. When none can, it draws the whole video itself. See [How Auto picks](#how-auto-picks) | Nothing |
 | **Photo Explainer** | A dark canvas. Full-frame generated pictures of the real things the video is about, with slow camera moves. No drawn figures | Nothing |
 | **Illustrated** | Generated cartoon or rendered characters that stay the same from scene to scene | An OpenAI key |
 | **Bean Explainer (experimental)** | A bald cartoon character with a thick outline reacts pose by pose to the narration on a bright colour field, while props and short handwritten labels build up beside it. No images | Nothing |
@@ -56,7 +56,8 @@ background would flash, and a viewer reads that as a broken render.
 
 ### Picking one
 
-- Choose **Auto** when you have no preference.
+- Choose **Auto** when you have no preference. It is the only choice that can end in
+  [free drawing](#free-drawing).
 - Choose **Photo Explainer** for real, specific things the viewer came to see: products, buildings,
   artworks, machines, named people and places, or a real event and the machine or company it
   happened to.
@@ -151,7 +152,7 @@ sentence.
 
 | Kind | What it means | Styles |
 |---|---|---|
-| Free scenes | The agent writes every scene for the video | Photo Explainer, Illustrated, and Auto's mixed scenes |
+| Free scenes | The agent writes every scene for the video | Photo Explainer, Illustrated, and Auto's [free drawing](#free-drawing) |
 | Template | One built-in scene, filled with the video's content. A few short custom scenes may sit inside it ([below](#custom-scenes)) | Every other style except the two 3D worlds |
 | 3D world | The agent builds a 3D world for the video | Cartoon 3D, Low-Poly Skit |
 
@@ -159,49 +160,74 @@ sentence.
 |---|---|---|
 | One format | Works only for topics that fit its format | Case File Story, Storybook Reveal, Mid-century How-To, Code Walkthrough |
 | A family of topics | Suits one family of topics | Every style not listed in the other two rows |
-| Most topics | Suits most topics | Bean Explainer and Auto's mixed scenes |
+| Most topics | Suits most topics | Bean Explainer and Auto's free drawing |
 
 A style package you install from the gallery shows as a template that suits a family of topics.
 Auto uses the scope only to break a tie.
 
 ### How Auto picks
 
-When you approve a topic left on Auto, the agent picks a style before it writes the script, because
-the script is written for the style: a Night Signal script is a calm list of rules,
-for example. It does not look for the style that fits the topic best. It looks for the style that
-makes the best video of it. It removes the styles that cannot make the video at all: one this
-install cannot make, one that cannot show what the video must show (a style that draws only text
-cannot show a real rocket), one whose format the script cannot meet (a story that must end on a
-choice), and one the domain's description rules out. A style that is a poor fit for the topic stays
-in the comparison and counts against it. The agent keeps three or four styles, writes what the
-opening, the payoff and the weakest beat would be in each, and picks the best video. The comparison is
-saved as a comment on the video, so you can read what it weighed. The agent has to write
-it before it can record the pick, so no pick skips the comparison. On a tie the style that yields
-ties loses (Photo Explainer), then your hint in the domain's description wins, then the narrower
-style, then the one whose mood matches the topic. It considers every style this install can make: Illustrated only
-while an OpenAI key is stored, Under the Hood, Case File Story, Editorial Collage and
-Storybook Reveal only while an OpenAI key is stored and the video has no mascot, Paper
-Diorama, Puppet History and Mid-century How-To only while the video has no
-mascot, Cartoon 3D only while a GPU is working and the video has no mascot, Low-Poly Skit only while the video has no mascot.
-It may pick a style that generates images, which costs more per video, because the cost is not part
-of the comparison. It does not pick a style for variety.
+When you approve a topic left on Auto, the agent decides how the video looks before it writes the script, because
+the script is written for the look. It works in this order:
 
-The agent keeps **mixed scenes** when the topic needs two things no single style has, such as
-full-frame pictures of a real bank next to stick figures acting out the run on it, or when mixed
-scenes make the best video.
-A real event told through its pictures goes to Photo Explainer. So does a real
-failure with a technical cause, such as a rocket lost to a software bug: the agent rules out any
-style that cannot show the real rocket, however much of the topic is about a number or a line of
-code. The agent then
-chooses a dark or a white canvas for the whole video once the voice exists (dark when images carry
-the video, white when roles, processes and diagrams do), and draws each part of the script in
-whatever way suits it: an image, a diagram, line-art figures or generated characters. A mixed video can combine what the named
-styles keep apart. One on a dark canvas can use line-art figures for "the user" and "the server",
-which Photo Explainer leaves out. The agent uses generated characters only for a character the
-viewer must recognise across scenes, and only while an OpenAI key is stored.
+1. It writes the idea: the opening, the picture that carries the middle, and the picture a viewer would remember.
+   It does this before it looks at any style.
+2. It removes the styles that cannot make the video at all: one this install cannot make, one that cannot show what the
+   video must show, one whose format the script cannot meet (a story that must end on a choice), and one the
+   domain's description rules out.
+3. It holds two to four styles against the idea and writes down what each one would lose. A style has a fixed set of
+   parts and room for so many things on screen, so a road full of cars does not fit a style that moves four.
+4. It picks a style that loses nothing. When every style loses something, it picks [free drawing](#free-drawing).
+
+For example, a topic about how a parcel reaches your door may be drawn in full by Isometric Infographic, and gets that style. A
+topic whose best picture is a whole country's traffic changing lanes at once is drawn freely.
+
+The idea and the comparison are saved as a comment on the video, so you can read what the agent wanted to show and why
+it chose as it did. The agent cannot record a choice without them, and Tubematic refuses a style the agent said cannot
+draw the idea.
+
+When two styles draw the idea equally well, the style that yields ties loses (Photo Explainer), then your hint in the
+domain's description wins, then the narrower style, then the one whose mood matches the topic. The number of images a style
+generates is not part of the comparison, so Auto may pick a style that costs more per video. It considers every style this
+install can make: Illustrated only while an OpenAI key is stored; Under the Hood, Case File Story, Editorial Collage and
+Storybook Reveal only while an OpenAI key is stored and the video has no mascot; Paper Diorama, Puppet History, Mid-century
+How-To and Low-Poly Skit only while the video has no mascot; Cartoon 3D only while a GPU is working and the video has no mascot.
+
+### Free drawing
+
+In a freely drawn video the agent writes every scene for that one topic, in code. There is no template, no list of parts
+and no house look, so two freely drawn videos can look nothing alike. The agent chooses the shapes, the colours, the pace, 2D or 3D,
+and how many scenes there are. It works for any kind of topic.
+
+Free drawing is part of Auto. It is not in the style picker, and you cannot set it for a domain.
+
+What stays the same as in every other video:
+
+- The script follows the same [formulas and rules](03-using-tubematic.md#script-formulas), and waits for your approval.
+- The captions are Tubematic's own, word by word. The agent chooses their look and cannot turn them off.
+- Before the video renders, its text is measured for overlaps and cut-off words, the picture is checked for standing still too
+  long, and two judges look at a frame of every sentence. A video that fails three rounds comes to you with what is
+  still wrong.
+
+Two things are different:
+
+- A freely drawn video can take longer to render than a template, most of all on a computer without a GPU. The agent is warned about
+  the drawing effects that cost the most time.
+- It uses no generated images unless the idea needs a real thing as it looks and an OpenAI key is stored.
+
+### When you pick the style
+
+A style you pick always stays. Auto does not run on that video, free drawing is never used, and the agent
+writes the script for the style you chose. This holds for a style you pick when you approve a topic or create a video, and for a
+domain's **Visual style**, which every curriculum topic of that domain starts with.
+A topic from another research mode in the same domain starts on Auto. You can change the style of any topic until you approve it.
+
+A template style you pick keeps its own limits. It can hold up to two short [custom scenes](#custom-scenes) for beats
+its parts cannot draw. To give the agent the freedom to draw the topic's best pictures, leave the topic, or the domain's default, on Auto.
+To keep Auto and steer the look, describe it in the domain's description.
 
 The video's window shows the choice under **Visual style**, after the word Auto: the picked style's
-name, or Mixed scenes with its canvas once chosen. Until the agent has chosen, it reads
+name, or Free drawing with its canvas (dark or light) once chosen. Until the agent has chosen, it reads
 "Auto (not yet chosen)". The **Why this style** row gives the agent's reason and the runner-up, the
 style that came second.
 

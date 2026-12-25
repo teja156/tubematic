@@ -26,12 +26,18 @@ To move an install to a newer version, follow [Upgrading](user-guide/07-upgradin
 3. Close and reopen any agent session you had open, because the list of styles and skills changed.
 4. Going back to an older version needs the database backup the upgrade took. Follow the
    [rollback policy](https://docs.tubematic.ai/user-guide/upgrading#rollback-policy).
-5. A video that is voiced but not in the render queue yet is judged again, with the new check, even if it
+5. A topic left on Auto can now be drawn freely, which can take longer to render than a template, most of all without a GPU.
+   Pick a style for the topic, or for the domain's curriculum topics, to keep a template.
+6. A video that is voiced but not in the render queue yet is judged again, with the new check, even if it
    had passed. Its style's new rules may refuse it too. The agent is told what to change, and it costs no
    voice credits.
 
 ### Added
 
+- Auto can draw a video freely. When no style can draw the best pictures for a topic, the agent writes every scene for that topic
+  alone. The script rules, the captions, the text and stillness checks and the frame judges apply as in any other video. It is
+  part of Auto, and the style picker has no separate choice for it. See
+  [Free drawing](https://docs.tubematic.ai/user-guide/visual-styles-and-mascots#free-drawing).
 - Tubematic now checks that the picture keeps changing before it renders a video. One whose screen
   stays the same for over 4 seconds, or that shows nothing new in its first 3, goes back to the agent
   with the seconds and the words spoken then. It counts as a round of the frame judges, so after three
@@ -40,6 +46,10 @@ To move an install to a newer version, follow [Upgrading](user-guide/07-upgradin
 
 ### Changed
 
+- Auto starts from the topic's pictures. It writes what the best video would show, then uses a style only when the style can draw it.
+  Before, it chose among the styles first and fitted the topic to one. The idea and the comparison are in the video's comments.
+  A style you pick yourself, or one a domain sets for its curriculum topics, works as before.
+- What the dashboard called Mixed scenes is now Free drawing.
 - Isometric Infographic videos move across their board. The camera goes to each place as it is
   named, follows the moving thing and draws back for the ending.
 - Code Walkthrough videos move with the narration. The camera goes in to the lines being read at a

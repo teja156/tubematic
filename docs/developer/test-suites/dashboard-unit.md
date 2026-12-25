@@ -967,14 +967,14 @@ Covers `lib/visualStyles.ts` ([Visual-style picker](../15-dashboard.md#visual-st
   steps through, and `previewUrls` names the served files, the relay route for an external style. An
   external style whose package the API reports broken cannot be picked and shows the API's reason.
 - `videoStyleId` names the style a frozen video's preview plays: the chosen one, Auto's pick or
-  Cartoon 3D, and none before Auto has picked or under mixed scenes.
+  Cartoon 3D, and none before Auto has picked or under free drawing.
 - `illustratedAvailable` reads the masked `openai_api_key`, where `""` means unset, so the key
   never reaches the browser.
 - `cartoon3dAvailable` is true only while the GPU probe says working, and `styleGroups` tells an
   untested GPU apart from a missing one.
 - Before the list loads, a picker offers only the value it holds, and a label shows the raw id.
 - `videoStyleLabel` names the world an Auto video settled on, and marks a style Auto picked before
-  the script with the style's label, or Mixed scenes with its canvas, after the word Auto.
+  the script with the style's label, or Free drawing with its canvas, after the word Auto.
 
 `packStyles.ts` builds the style list from the real pack files in `tubematic_core/style_packs/`, and
 `vitest.setup.ts` makes `useVisualStyles()` return it in every test, so no test holds its own copy

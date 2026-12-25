@@ -15,7 +15,7 @@ case is:
 | `title`, `brief` | The topic as the agent sees it at `TOPIC_APPROVED`. The brief carries the facts a formula needs |
 | `expect` | The right formula, best first |
 | `ok` | Formulas that are acceptable but not the best |
-| `style` | Optional. The video's visual style, a style pack id. Without it the video is on mixed scenes |
+| `style` | Optional. The video's visual style, a style pack id. Without it the video is freely drawn |
 | `experimental` | Optional. `true` routes the case with `auto_experimental_formulas` on, and lets it expect an experimental formula |
 | `learned` | Optional. `{mode, points}`: the domain's watch figures as the server hands them over, with points per formula id. Without it the case is a domain with no figures |
 | `note` | Why the expectation is what it is, when that is not obvious |

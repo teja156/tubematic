@@ -141,7 +141,7 @@ Covers `tubematic_core/visual_styles.py` and the style packs it loads
   hosts inserts with a `dip` and excludes Code Scenes, and carries the Code Scenes captions and a sound block.
   `hosted_insert_styles` gives the insert styles each main style hosts, and `insert_candidates` lists only those.
 - Every pack says how it shows the opening, a turn, the payoff and the ending (`picture`), and
-  `agent_view` hands a copy of it to the agent, the mixed scenes' block under `auto`. Case File
+  `agent_view` hands a copy of it to the agent, the scene system's block under an undecided `auto`. Case File
   Story's ending is its choice card.
 - A malformed pack is refused with the field at fault, `auto` cannot be a pack, and every shipped
   pack passes. Every pack states what it cannot show (`routing.cannot_show`). The optional
@@ -768,7 +768,7 @@ Covers `0020`: `videos.style_pick`, `style_runner_up` and `style_reason`.
 - A second run changes nothing, and a new video starts at `''`.
 
 Trap: `''` means Auto has not decided, which is true of every video before the upgrade, so the
-migration has no backfill. A scripted `auto` video then finishes on the mixed scene system.
+migration has no backfill. A scripted `auto` video then finishes with the scene-config skill.
 
 ### `test_last_render_migration.py`
 
