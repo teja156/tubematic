@@ -39,7 +39,7 @@ To move an install to a newer version, follow [Upgrading](user-guide/07-upgradin
 
 ### Changed
 
-- Isometric Infographic videos no longer sit on one board. The camera goes to each place as it is
+- Isometric Infographic videos move across their board. The camera goes to each place as it is
   named, follows the moving thing and draws back for the ending.
 - Code Walkthrough videos move with the narration. The camera goes in to the lines being read at a
   size a phone can show, a marker follows what is named, values fly to where they are used, and output
@@ -49,7 +49,7 @@ To move an install to a newer version, follow [Upgrading](user-guide/07-upgradin
 - A Case File Story definition appears word by word as it is spoken.
 - A Paper Diorama video changes rooms at least every 15 seconds.
 - Scenes now cut straight to the next. A video rendered again loses the short fade between scenes.
-- The agent can no longer fill a quiet stretch with scenery or a camera move that goes nowhere in
+- The agent cannot fill a quiet stretch with scenery or a camera move that goes nowhere in
   Isometric Infographic, and Code Walkthrough and Night Signal may hold still for 4 seconds, down from 5.
 
 ### Fixed
