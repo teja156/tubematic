@@ -1,6 +1,6 @@
 ---
 name: tubematic-isometric-infographic
-description: Author an Isometric Infographic narrated Short as data — one thing's journey across a little isometric board of flat three-tone blocks — lay out 1 to 3 boards (ground areas, props on tiles, routes that draw ahead of movers, label pins, camera glides, lifts, cutaways, explodes), time them to the narration with a readout and a legend, build a prop of your own from the kit's solids when the library lacks one and look at it with render_style_parts, then write it with write_scene_config, validate and submit it
+description: Author an Isometric Infographic narrated Short as data — one thing's journey across a little isometric board of flat three-tone blocks — lay out 1 to 3 boards (ground areas, props on tiles, routes that draw ahead of movers, label pins, lifts, cutaways, explodes; the camera follows by itself), time them to the narration with a readout and a legend, build a prop of your own from the kit's solids when the library lacks one and look at it with render_style_parts, then write it with write_scene_config, validate and submit it
 ---
 
 # Tubematic Isometric Infographic authoring skill
@@ -19,12 +19,20 @@ from warehouse to door, a request from a phone to a data centre and back, water 
 tap. The world is one floating isometric **board** of 10 x 10 tiles on cream paper, drawn in flat
 three-tone blocks: forest, a river, a city of small blocks, and the **props** you place on it (buildings,
 vehicles, towers, billboard people). The followed thing travels a **route** that draws itself ahead of
-it; buildings drop in with a squash; **pins** name places with a big number; the camera **glides** in on
-one place and back out; a building **lifts** while everything else fades back; a wall **cuts away** to
-show what is inside; a stack **explodes** into its layers. A title and a **readout** (a big number with a
+it; buildings drop in with a squash; **pins** name places with a big number; a building **lifts** while
+everything else fades back; its upper floors rise and its front walls sink in a **cutaway** that shows what
+is inside; a stack **explodes** into its layers. A title and a **readout** (a big number with a
 row of small cubes counting it) sit at the top; a **legend** of colours can rise in at the foot to end
 the video. The engine fills free land with trees and free city with blocks, so a handful of props make
 a full board. Captions sit in a white card under the board.
+
+**The camera directs itself.** It opens on the whole board, sets off for the first place within a second, and
+goes to each thing just before its word: a pin, a landing, a lift, a cutaway or an explode, at a size a phone
+shows well (closer for what is inside). It follows a mover along its route, and draws back to the whole board
+at the legend, at a total with nothing else to show, and when the story rests on one place for long. When it
+goes on, a lifted building is set down and the rest gets its colours back. So most videos need no `camera` at
+all. What you decide is WHAT happens on each word: an event the narration does not name sends the camera to
+the wrong place.
 
 **You write data, never code.** The whole video is one installed scene, `IsometricInfographic`, and
 everything about it is its `props.isometric`. You never call `generate_image` or `generate_character`.
@@ -52,20 +60,28 @@ board and which field:
 - A mover sets off no earlier than its route starts to draw, `back` or not: the line leads every move.
 - A pin names a prop of its board and builds no earlier than that prop lands: a label of 1 to 12
   characters, a value of 1 to 8, a unit of up to 4.
-- A camera move centres on a prop (`focus`) or the whole board, at a zoom from 1 to 2, in order.
+- A camera move goes to a prop (`focus`) or the whole board, at a zoom from 1 to 3.5, in order.
 - A cutaway opens a building that has an inside (`house`, `office`, `factory`, `warehouse`, `data_centre`, `shop`, `bank`, `hospital`, `school`, `power_plant`), with 1 to 3 props shown inside; an
   explode separates a stack (`server_rack`, `container_stack`). Lifts, cutaways and explodes start no
   earlier than their prop lands, each list in time order.
 - The readout has 1 to 8 steps in order, red at most once; its cubes count one per `per` units (`per`
   1 or more), at most 12.
 - A board's last change has finished at least 20 frames before the board ends (a route draws for 20
-  frames, a mover travels 40, a pin builds 18, a glide 24, a lift 14, a cutaway or an explode 16), and
+  frames, a mover travels at least 40, a pin builds 18, a glide 24, a lift 14, a cutaway or an explode 16), and
   the readout (which rolls for 18 frames) and the legend (which rises for 12) have finished 20 frames
   before the video ends.
 - The legend has 1 to 5 entries of 1 to 12 characters and must fit the frame.
-- Nothing may sit still for more than 4 seconds: a prop, a route, a mover, a pin, a camera move, a lift,
-  a cutaway, an explode, a readout step or the legend must arrive on a word within every 4-second
-  stretch (the drift, the clouds and things already moving do not count).
+- Nothing may sit still for more than 4 seconds. Within every 4-second stretch, on a word, something of the
+  story that a viewer sees must change: a route, a mover, a pin, a lift, a cutaway, an explode, a prop landing, a
+  camera move, a readout step or the legend. These do not count, and the refusal names each one it skipped:
+  - a landing of a prop nothing else on the board names (a tree, a parked car: scenery). A prop is named by a
+    pin, a lift, a cutaway, an explode, a camera `focus`, or a route that ends at it;
+  - a landing, a lift, a cutaway or an explode on a prop that stands behind a taller one;
+  - a camera move to the view your last one left (`zoom` 1 when no move of yours has gone in), or a zoom
+    that changes by less than 0.2 on the same place;
+  - a lift, a cutaway or an explode given again to the prop that has it, and a readout step that changes
+    neither the number nor its colour;
+  - the drift, the clouds, things already moving, and the moves the camera makes by itself.
 - Your own props: at most 6 in `customProps`, each at most 16 solids.
 
 ## Step 0 — read
@@ -100,9 +116,17 @@ a cone and a pyramid `r`, `h`. Then look at it: `render_style_parts(video_id)` (
 ## Step 3 — pins, the camera and the readout
 
 - Pin a place when the narration names it, with its number when there is one.
-- Glide in (`focus`, `zoom` about 1.5) when the narration goes into one place, and back out (`zoom` 1, no
-  focus) before the next leg. A lift marks the stage the narration is at; a cutaway shows what happens
-  inside a building; an explode opens a stack.
+- Lift the stage the narration is at, cut a building away when it says what happens inside, and explode a stack
+  when it names its layers. A cutaway's one to three things stand on the ground floor, large: choose what the
+  sentence names (a `server_rack`, a `parcel`), never a filler.
+- Leave the camera alone unless the narration needs a place that nothing happens at. Then write
+  `{"at", "focus"}` on its word and leave `zoom` out: the camera takes the size that fits. Your own move is played
+  at its frame and held for two seconds, over whatever the camera would have done. `{"at", "zoom": 1}` draws back
+  to the whole board where the sentence is about all of it.
+- Never fill a quiet stretch with a tree, a repeated lift or a camera move that goes nowhere. Ask what the
+  sentence says there and show that: the place it names gets a pin, the thing it hands over sets off along a
+  route, the number it gives goes on the readout. If the sentence has nothing to show, the script is the problem:
+  say so in the handback.
 - The readout counts the running number the narration says aloud (hours, kilometres, milliseconds); put
   its last step in red when it is the total.
 
@@ -122,9 +146,10 @@ the video's strongest picture, and a segment with role `""` only its own brief. 
 - Opening: the board is on screen from frame 0 with the first sentence's place standing on it, named by a
   pin with `at` 0. The frame judges see frame 0 beside the first sentence, so a route or a lift that only
   starts there is not enough: give it `at` 0 too when the first words need it.
-- Turn or re-opening: a camera glide, a building dropping in, a cutaway or a route drawing on its first word.
+- Turn or re-opening: a building dropping in, a cutaway, a route drawing or a pin on its first word, at the place the
+  sentence turns to: the camera goes there with it.
 - Payoff: the stage the answer lives in lifted, with its pin and the readout.
-- Ending: the camera back on the whole board and the legend rising in.
+- Ending: the legend rising in, for which the camera draws back to the whole board.
 
 `validate_job` returns a warning (advisory, never blocking) when a `turn`, `reopen` or `payoff` segment
 has nothing new within about 0.4 s of its first word. Fix what is a real miss; say in the handback why
@@ -149,11 +174,11 @@ and lettering, a video takes at most two, and what this section says about the t
 1. `write_scene_config(video_id, config)` with `totalFrames` from the timeline, `"canvas": "light"` (or
    leave it out), the one scene and any `inserts`. Fix every problem it reports.
 2. `validate_job(video_id)`: fix its errors, then read its `warnings`. The text audit measures the pins,
-   the title and the readout in a browser; an overlap is a measurement, so move a pin to its other
-   `side`, shorten its text or glide the camera.
+   the title and the readout in a browser; an overlap is a measurement, so shorten a pin's text or move
+   its prop.
 3. **Look before you submit.** Call `preview_frames(video_id, frames)`, as the **tubematic-scene-config** skill's
-   *Look before you submit* step says: frame 0, the first words of the turn and the payoff, and the way in and out of any
-   insert. Fix what you see and look again. `submit_render` refuses with `preview_not_taken` until the current config
+   *Look before you submit* step says: frame 0, the first words of the turn and the payoff, each cutaway once it is open, the middle of each mover's trip, and
+   the way in and out of any insert. Check that the camera is on what the words name. Fix what you see and look again. `submit_render` refuses with `preview_not_taken` until the current config
    has been looked at, and a config rewritten after the look needs a new look.
 4. **Have it judged.** Call `judge_frames(video_id)`. It draws stills across the video and returns `judge_prompt`.
    Start a fresh subagent whose whole prompt is that text, verbatim: it reads the stills and records its own answers.

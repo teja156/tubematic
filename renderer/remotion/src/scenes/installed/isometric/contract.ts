@@ -25,6 +25,8 @@ export const PROP_NAMES = Object.keys(PROPS);
 export const ROOMS = PROP_NAMES.filter((n) => PROPS[n].room);
 export const STACKS = PROP_NAMES.filter((n) => PROPS[n].layers);
 export const MOVERS = ["cube", "parcel", "truck", "van", "car", "bus", "ship", "plane", "train", "person", "coin"];
+/** Props that only dress the board: the camera never goes to one landing, unless the config names it. */
+export const DECOR = ["tree", "cloud"];
 export const SOLIDS = ["box", "cyl", "cone", "pyr", "gable"] as const;
 
 export const LIMITS = {
@@ -59,7 +61,8 @@ export const TIMING = {
   snap: 2,
   // A prop that arrives drops in with a squash over this many frames.
   drop: 12,
-  // A route draws ahead over this many frames; a mover takes `move` to travel it.
+  // A route draws ahead over this many frames; a mover takes at least `move` to travel it, and longer
+  // when nothing else is due (story.ts::travelOf).
   draw: 20,
   move: 40,
   // A pin builds (dot, leader, rule, text) over this many frames.
@@ -82,10 +85,12 @@ export const GEOMETRY = {
   cx: 540,
   cy: 650,
   slab: 1.05,
-  zoomMax: 2,
+  zoomMax: 3.5,
   // The band the board is drawn in: under the readout, above the caption card.
   bandTop: 590,
   bandBottom: 1335,
+  // A camera that has moved in lets the board run on under the caption card, down to here.
+  bandLow: 1800,
   titleTop: 236,
   readoutTop: 330,
   legendTop: 1640,
@@ -142,6 +147,7 @@ export interface CameraMove {
   at: number;
   /** A prop id to centre on; absent, the whole board. */
   focus?: string;
+  /** Absent, the size that makes the prop fill the band (or 1 for the whole board). */
   zoom?: number;
 }
 

@@ -28,7 +28,7 @@
   "messages": {
     "mascot": "Mascots are not available in the Isometric Infographic style: its board is a tiny world drawn to scale, and a mascot would stand over it at the wrong size. Choose another visual style, or no mascot."
   },
-  "review": "- This video is an Isometric Infographic, and the following are its intended, approved look: one floating board seen in true isometric on cream paper with a faint dot lattice, its cut edges showing layers of earth; flat outline-free blocks in three tones (forest, a river, a city of small blocks, buildings, vehicles, faceless billboard people); trees and city blocks filling the free ground; a dashed coloured route that draws itself ahead of a small moving thing; buildings that drop in with a little squash; a building lifting while everything else, the other places' pins included, fades back; a wall fading away to show small things inside; label pins (a dot, a thin vertical leader, a rule and caps text with a big number); a title and a large readout number near the top with a row of small cubes counting it; the camera gliding in on one part of the board and back out, the board then running off the sides of the frame and fading softly into the paper under the readout and above the captions; small clouds swaying at the edge of the board; a legend of coloured diamonds at the foot; captions in a warm white card with a small cube chip. Do NOT report any of these as defects, and do not suggest photographs, real places, faces or perspective: their absence is the style.\n- Do report: a pin's text overlapping another pin, the title or the readout, text cut off at the frame edge, text too small to read on a phone, a number on screen that differs from the narration, a route that runs through a building, a moving thing going somewhere the narration does not say, a prop floating off the board, and a stretch of more than about four seconds where nothing new happens.\n",
+  "review": "- This video is an Isometric Infographic, and the following are its intended, approved look: one floating board seen in true isometric on cream paper with a faint dot lattice, its cut edges showing layers of earth; flat outline-free blocks in three tones (forest, a river, a city of small blocks, buildings, vehicles, faceless billboard people); trees and city blocks filling the free ground; a dashed coloured route that draws itself ahead of a small moving thing; buildings that drop in with a little squash; a building lifting while everything else, the other places' pins included, fades back; a building cut away, its roof or upper floors raised on thin guides and its front walls sunk to a low sill, showing things inside larger than life; label pins (a dot, a thin vertical leader, a rule and caps text with a big number); a title and a large readout number near the top with a row of small cubes counting it; the camera going to each place as it is named, travelling with the moving thing and drawing back to the whole board, the board of a close view running off the sides of the frame, on behind the caption card, and fading softly into the paper under the readout and near the foot; labels thinning out as their place leaves the picture; small clouds swaying at the edge of the board; a legend of coloured diamonds at the foot; captions in a warm white card with a small cube chip. Do NOT report any of these as defects, and do not suggest photographs, real places, faces or perspective: their absence is the style.\n- Do report: a pin's text overlapping another pin, the title or the readout, text cut off at the frame edge, text too small to read on a phone, a number on screen that differs from the narration, a route that runs through a building, a moving thing going somewhere the narration does not say, a prop floating off the board, the camera on a place the narration is not talking about, and a stretch of more than about four seconds where nothing new happens.\n",
   "captions": {
     "background": "card",
     "position": 0.73,
@@ -37,12 +37,12 @@
     "fontSize": 54,
     "maxWords": 5
   },
-  "script": "Every beat's `visual` is a **board** brief: which place on the board the narration is at (a warehouse, a depot, a data centre, a house), what moves between places along a route, and the one number shown on a pin or the readout (hours, kilometres, milliseconds, a count). The video is one small world, so a role is a building or a billboard person, never a character.\n\nThe narration follows ONE thing on its journey through a system of places: name where it starts, each station it passes in order, what happens at each, and where it ends. Give each leg one sentence, and say the running number aloud as it grows (\"a day\", \"thirty six hours\"), since the readout counts it. Inside a building, say what happens there in one sentence (the wall cuts away to show it). End on the arrival and the total. Never write a beat that needs a photograph, a real named place or a person's face: this style has none.",
+  "script": "Every beat's `visual` is a **board** brief: which place on the board the narration is at (a warehouse, a depot, a data centre, a house), what moves between places along a route, and the one number shown on a pin or the readout (hours, kilometres, milliseconds, a count). The video is one small world, so a role is a building or a billboard person, never a character.\n\nThe narration follows ONE thing on its journey through a system of places: name where it starts, each station it passes in order, what happens at each, and where it ends. Give each leg one sentence, and say the running number aloud as it grows (\"a day\", \"thirty six hours\"), since the readout counts it. Inside a building, say what happens there in one sentence (the building opens to show it). The camera goes wherever something happens, so every sentence names a place, a thing that moves or a number: a sentence with none of them leaves the picture standing still. End on the arrival and the total. Never write a beat that needs a photograph, a real named place or a person's face: this style has none.",
   "picture": {
-    "opening": "Board 1 is on screen from frame 0, whole, with the first sentence's place standing on it (a prop with no `enter`) and named by a pin with `at` 0. A pin, a lift, a cutaway, an explode and a route given frame 0 are drawn finished on the first frame; a mover given frame 0 sets off from there. Never an empty or unnamed board.",
-    "turn": "A camera glide to the place a turn names, a building dropping in, a cutaway or a route drawing ahead, on the turn's first word.",
+    "opening": "Board 1 is on screen from frame 0, whole, with the first sentence's place standing on it (a prop with no `enter`) and named by a pin with `at` 0. A pin, a lift, a cutaway, an explode and a route given frame 0 are drawn finished on the first frame; a mover given frame 0 sets off from there. Never an empty or unnamed board. The camera sets off for that place within a second.",
+    "turn": "A building dropping in, a pin, a cutaway or a route drawing ahead at the place the turn names, on the turn's first word: the camera goes there by itself.",
     "payoff": "The stage the answer lives in lifted, with its pin and the readout's number, red if it is the total.",
-    "ending": "The camera back on the whole board, the legend rising in at the foot: that is this style's ending. Nothing after it."
+    "ending": "The legend rising in at the foot, for which the camera draws back to the whole board: that is this style's ending. Nothing after it."
   },
   "custom_scene": {
     "background": "#F1E8D8",
@@ -190,6 +190,10 @@
       "pyr",
       "gable"
     ],
+    "decor": [
+      "tree",
+      "cloud"
+    ],
     "footprints": {
       "house": 0.41,
       "office": 0.41,
@@ -232,6 +236,49 @@
       "coin": 0.22,
       "dam": 0.8,
       "silo": 0.3
+    },
+    "heights": {
+      "house": 0.95,
+      "office": 2.2,
+      "tower_block": 3,
+      "factory": 1.9,
+      "warehouse": 0.9,
+      "data_centre": 1.2,
+      "server_rack": 1.1,
+      "cell_tower": 2.3,
+      "dish": 1,
+      "router": 0.6,
+      "phone": 0.6,
+      "laptop": 0.4,
+      "shop": 0.9,
+      "bank": 1.2,
+      "hospital": 1.4,
+      "school": 1.2,
+      "power_plant": 1.6,
+      "wind_turbine": 2.3,
+      "solar_panel": 0.4,
+      "water_tower": 1.6,
+      "tank": 0.8,
+      "pipe": 0.3,
+      "truck": 0.6,
+      "van": 0.5,
+      "car": 0.4,
+      "bus": 0.55,
+      "train": 0.55,
+      "ship": 0.9,
+      "plane": 0.5,
+      "crane": 2.2,
+      "container_stack": 0.9,
+      "conveyor": 0.4,
+      "tree": 0.8,
+      "cloud": 2.6,
+      "person": 0.7,
+      "crowd": 0.7,
+      "parcel": 0.35,
+      "cube": 0.35,
+      "coin": 0.2,
+      "dam": 0.9,
+      "silo": 1.5
     }
   },
   "sound": {

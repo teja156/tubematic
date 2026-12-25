@@ -180,30 +180,19 @@
        ],
        "camera": [
         {
-         "at": 179,
-         "focus": "warehouse",
-         "zoom": 1.4
-        },
-        {
-         "at": 284,
-         "zoom": 1
-        },
-        {
-         "at": 498,
-         "focus": "depot",
-         "zoom": 1.6
-        },
-        {
          "at": 767,
-         "zoom": 1
-        },
-        {
-         "at": 802,
-         "focus": "db",
-         "zoom": 1.5
+         "focus": "home"
         }
        ],
        "cutaways": [
+        {
+         "prop": "warehouse",
+         "at": 179,
+         "inside": [
+          "container_stack",
+          "parcel"
+         ]
+        },
         {
          "prop": "depot",
          "at": 537,
@@ -323,12 +312,6 @@
          "value": "36",
          "unit": "h",
          "at": 1324
-        }
-       ],
-       "camera": [
-        {
-         "at": 1216,
-         "zoom": 1
         }
        ]
       }

@@ -1148,8 +1148,8 @@ It checks:
 - An `isometric_infographic` video holds the one installed `IsometricInfographic` scene, and its boards
   pass `mcp/isometric_infographic.py` (boards and events on word starts, props on the board and apart,
   routes that lead their movers, pins on props of their board, camera moves, cutaways and explodes of
-  buildings that have them, the video's own props from the kit's solids, no still stretch over 4
-  seconds). No other style may use `IsometricInfographic`. The style pack's caption settings, with the
+  buildings that have them, the video's own props from the kit's solids, no stretch over 4 seconds in which a
+  viewer sees nothing new of the story: scenery and camera moves that go nowhere do not count). No other style may use `IsometricInfographic`. The style pack's caption settings, with the
   `card` background, fill every `subtitles` key the config leaves out. The rules are in
   [Isometric Infographic](10-scene-authoring.md#isometric-infographic).
 - A `code_walkthrough` video holds the one installed `CodeScenes` scene, and its cards pass

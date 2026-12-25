@@ -1,12 +1,11 @@
 /*
- * What the Isometric Infographic scene shows at a frame: which board, where
- * the camera is, how far each prop has dropped in, each route has drawn, each
- * mover has travelled, each pin has built, what is lifted, cut away or
- * exploded, and what the readout reads. Pure functions, so vitest can pin them
- * without a browser; mcp/isometric_infographic.py mirrors the ones the checks
- * need.
+ * What the Isometric Infographic scene shows at a frame: which board, the
+ * projection a view of the camera gives, how far each prop has dropped in,
+ * what is cut away or exploded, and what the readout reads. Where the camera
+ * looks is director.ts's. Pure functions, so vitest can pin them without a
+ * browser.
  */
-import { BOARD, GEOMETRY, TIMING, eventFrames, type Board, type IsometricData, type PropItem } from "./contract";
+import { BOARD, GEOMETRY, LIMITS, TIMING, type IsometricData, type PropItem } from "./contract";
 
 export const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
 export const easeInOut = (t: number) => {
@@ -42,26 +41,6 @@ export type View = { x: number; y: number; zoom: number };
 /** The whole board's centre, in tiles. */
 export const WHOLE: View = { x: BOARD / 2, y: BOARD / 2, zoom: 1 };
 
-const lerpView = (a: View, b: View, k: number): View => ({
-  x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k, zoom: a.zoom + (b.zoom - a.zoom) * k,
-});
-
-/** Where the camera looks at a frame: each move eases over TIMING.glide frames from wherever the camera is when it starts. */
-export function viewAt(b: Board, frame: number): View {
-  const moves = (b.camera ?? []).filter((c) => c.at <= frame);
-  let from: View = WHOLE;
-  let cur: View = WHOLE;
-  let at = b.start;
-  for (const m of moves) {
-    // a move that starts while the last one still glides starts from the view on screen, so the camera never jumps
-    from = lerpView(from, cur, easeInOut(ramp(m.at, at, TIMING.glide)));
-    const p = m.focus ? b.props.find((q) => q.id === m.focus) : undefined;
-    cur = p ? { x: p.at[0], y: p.at[1], zoom: m.zoom ?? 1.5 } : { ...WHOLE, zoom: m.zoom ?? 1 };
-    at = m.at;
-  }
-  return lerpView(from, cur, easeInOut(ramp(frame, at, TIMING.glide)));
-}
-
 /** The projection a view gives: tile size and the screen point of tile (0, 0). */
 export function projAt(v: View): { k: number; cx: number; cy: number } {
   const G = GEOMETRY;
@@ -79,8 +58,29 @@ export function projAt(v: View): { k: number; cx: number; cy: number } {
  */
 export const featherAt = (zoom: number) => clamp01((zoom - 1) / 0.1);
 
-/** The pixels over which the board fades out at each edge of its band. */
+/** The pixels over which the board fades out at the top of its band. */
 export const FEATHER = 72;
+
+/** Where the board ends at the top: a tall building at the back of the whole board stands higher than the band a close view keeps to. */
+export const headAt = (zoom: number) => GEOMETRY.bandTop - 120 * (1 - featherAt(zoom));
+
+/**
+ * Where the board ends at the foot and over how many pixels it fades there. The whole board ends above the
+ * caption card; one the camera has moved in on runs on behind the card and fades out below it, unless the
+ * legend stands there (`legend` 0..1).
+ */
+export function footAt(zoom: number, legend: number): { y: number; feather: number } {
+  const G = GEOMETRY;
+  const low = clamp01((zoom - 1) / 0.4) * (1 - clamp01(legend));
+  // at rest the foot sits lower than the board's own shadow, so nothing is cut
+  return { y: 1420 + (G.bandLow - 1420) * low, feather: FEATHER + 180 * low };
+}
+
+/** The board's drift at rest, in pixels; a camera that has moved in holds still, so the board's edge never shows inside the frame. */
+export function driftAt(frame: number, zoom: number): { x: number; y: number } {
+  const a = 1 - featherAt(zoom);
+  return { x: Math.sin(frame / 95) * 5 * a, y: Math.sin(frame / 70 + 1) * 3.5 * a };
+}
 
 /**
  * How far a cloud has drifted sideways from its place at a frame, in pixels. It sways about its place at
@@ -109,19 +109,11 @@ export function dropAt(p: PropItem, frame: number): { lift: number; squash: numb
   return { lift: fall * fall * 2.4, squash, visible: true };
 }
 
-/** How far a lift, a cutaway or an explode on a prop has gone at a frame (0..1), or 0. */
+/** How far a cutaway or an explode on a prop has gone at a frame (0..1), or 0. */
 export function effectAt(list: { prop: string; at: number }[] | undefined, id: string, frame: number, frames: number): number {
   // the latest one that has started, whatever order the config lists them in
   const e = (list ?? []).filter((x) => x.prop === id && x.at <= frame).reduce<{ at: number } | undefined>((a, x) => (!a || x.at >= a.at ? x : a), undefined);
   return e ? easeInOut(ramp(frame, startOf(e.at, frames), frames)) : 0;
-}
-
-/** How far the stepping back of every other prop has gone: the strongest running lift. */
-export function dimAt(b: Board, frame: number): { prop: string | null; amount: number } {
-  // the latest lift that has started, whatever order the config lists them in
-  const last = (b.lifts ?? []).filter((l) => l.at <= frame).reduce<{ prop: string; at: number } | undefined>(
-    (a, l) => (!a || l.at >= a.at ? l : a), undefined);
-  return last ? { prop: last.prop, amount: easeInOut(ramp(frame, startOf(last.at, TIMING.lift), TIMING.lift)) } : { prop: null, amount: 0 };
 }
 
 /** A polyline's cumulative lengths. */
@@ -155,19 +147,9 @@ export function readoutAt(data: IsometricData, frame: number): { value: number; 
   return { value: from + (steps[i].value - from) * easeInOut(ramp(frame, steps[i].at, TIMING.roll)), red: !!steps[i].red, shown: true };
 }
 
-/**
- * The stretches in which nothing new happens apart from the drift and the
- * things already moving, as [from, to] frames: between a board's events (and
- * the readout steps and the legend that fall on it) and to its end.
- */
-export function quietSpans(data: IsometricData, total: number): [number, number][] {
-  const spans: [number, number][] = [];
-  const extra = [...(data.readout?.steps ?? []).map((s) => s.at), ...(data.legend ? [data.legend.at] : [])];
-  data.boards.forEach((b, i) => {
-    const end = boardEnd(data, i, total);
-    const frames = [...new Set([...eventFrames(b), ...extra.filter((f) => f >= b.start && f < end)])].sort((a, c) => a - c);
-    frames.push(end);
-    for (let k = 1; k < frames.length; k++) spans.push([frames[k - 1], frames[k]]);
-  });
-  return spans;
+/** How many cubes stand under the readout's number at a frame. */
+export function cubesAt(data: IsometricData, frame: number): number {
+  const ro = readoutAt(data, frame);
+  if (!data.readout?.cubes || !ro.shown) return 0;
+  return Math.min(LIMITS.maxCubes, Math.ceil(ro.value / Math.max(1, data.readout.cubes.per) - 1e-6));
 }

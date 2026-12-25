@@ -7,9 +7,8 @@
 import React, { useLayoutEffect, useRef, useState } from "react";
 import { AbsoluteFill, continueRender, delayRender } from "remotion";
 import { LIMITS, type CustomProp } from "./contract";
-import { colorOf } from "./draw";
 import { JOST, useIsometricFonts } from "./fonts";
-import { AREA_COLORS, PALETTE, PAPER, PROPS, drawSolid, poly, project, tones } from "./kit";
+import { AREA_COLORS, PALETTE, PAPER, PROPS, colorOf, drawSolid, poly, project, tones } from "./kit";
 
 export const IsometricPartsSheet: React.FC<{ parts: CustomProp[] }> = ({ parts }) => {
   const ready = useIsometricFonts("IsometricPartsSheet");

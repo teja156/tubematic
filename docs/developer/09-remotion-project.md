@@ -906,6 +906,7 @@ it; its helpers are in `isometric/`. It loads Jost (400, 500 and 600) from `publ
 first frame; the style's captions use it. The still part of a board (slab, areas, routes, scenery and
 settled props) is
 drawn once into a `BoardCache` and reused while nothing under it changes (`isometric/draw.ts::drawBoard`).
+The camera is worked out from the config by `isometric/director.ts`.
 `IsometricPartsSheet` renders a video's own props for `render_style_parts`, and
 `isometric-tools/sync-contract.mjs` rewrites the pack's `extra` and
 `mcp/tests/fixtures/isometric_infographic_contract.json`. The contract and the reasons for its drawing choices are

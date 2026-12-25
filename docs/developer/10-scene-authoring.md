@@ -2792,9 +2792,9 @@ the pack through `fixtures/flat_vector_science_contract.json`.
 An Isometric Infographic video is one installed scene, `IsometricInfographic`, that spans the whole
 video: one thing's journey through a system of places on a floating isometric board of 10 by 10 tiles
 on cream paper, drawn in flat three-tone blocks. The followed thing travels a route that draws itself
-ahead of it, buildings drop in with a squash, pins name places with a big number, the camera glides in
-on one place, a building lifts while the rest fades back, a wall cuts away to show what is inside and
-a stack explodes into layers. A title and a readout (a big number with a row of small cubes counting it)
+ahead of it, buildings drop in with a squash, pins name places with a big number, a building lifts while
+the rest fades back or is cut away to show what is inside, and a stack explodes into layers. The camera
+goes to each of these as it happens. A title and a readout (a big number with a row of small cubes counting it)
 sit at the top and a legend can rise in at the foot. The engine fills free land with trees and free
 city with blocks, so a handful of props make a full board. The captions are the shared caption layer on a
 warm-white card (the `card` background) under the board. The agent writes data. Its props carry
@@ -2818,33 +2818,71 @@ The renderer's side is `src/scenes/installed/IsometricInfographic.tsx` with `iso
 
 - `contract.ts` holds the limits, timings and geometry.
 - `kit.ts` holds the projection, the palette, the prop library and the solid painter.
-- `stage.ts` works out the view, the lifts, the dimming, the drops and the routes at a frame.
+- `stage.ts` works out the projection, the drops, the cutaways and the readout at a frame.
+- `story.ts` tells the story from the scenery: which props the config names (`namedProps`), which stand
+  behind another (`hiddenAt`), which changes a viewer sees (`changeFrames`) and how long each mover
+  takes (`travelsOf`).
+- `director.ts` decides where the camera looks (see [The camera](#the-isometric-camera)).
 - `draw.ts` paints a board on a Canvas 2D layer, and holds the `BoardCache`; the title, readout, pins
   and legend are DOM text, so the text audit can measure them.
-- The board is drawn inside its band, between the readout and the caption card. At zoom 1 the whole
-  board fits the band. A camera that has moved in pushes the board past it, and `draw.ts::featherBand`
-  then fades the board into the paper over `stage.ts::FEATHER` pixels at the band's top and foot
-  (`featherAt` gives the strength from the zoom), because a straight cut there reads as a rendering
-  fault to the frame judge.
+- The whole board stands between the readout and the caption card. A camera that has moved in pushes the
+  board past that band: it then runs on behind the caption card down to `GEOMETRY.bandLow`
+  (`stage.ts::footAt`; it makes way for the legend), and `draw.ts::featherBand` fades it into the paper at
+  its top and its foot, because a straight cut there reads as a rendering fault to the frame judge.
+- A cutaway keeps the building solid (`draw.ts::drawOpened`). Everything above the ground floor rises in one
+  piece, the front walls sink to a sill, and the things inside stand on the floor at a size that can be read.
+  `groundFloor` finds the walls from the prop's solids. A building faded to show its inside looked like a
+  bare spot on the board.
+- What moves or opens is drawn over the cached board, so everything that stands in front of it is drawn
+  again after it, in depth order.
 - The two clouds sway about a place at the edge of the board (`stage.ts::cloudSway`) and thin out
   as they near a prop or a mover (`cloudAlpha`), so a cloud never covers a thing the narration is
   about.
-- `pins.ts` lays a board's pins out once, in the order the config lists them, for the whole board in
-  view: a pin keeps its default (or `side`) place while that is free, then tries the other side, then
-  rises one label height at a time (up to 3), so labels of props that stand close never overlap. It
-  prefers a place inside the safe margins and off the title and readout, and keeps the last resort
-  for a clash with no clear place. Two leaders or rules that run together are not a clash. The
-  layout does not depend on the frame, so a label never moves when another pin builds or the camera
-  glides, and a zoom only spreads the props further apart than the layout assumed.
+- `pins.ts::pinLayout` places a board's pins once, for the whole board in view. It weighs every way to
+  place them (either side of the leader, up to 3 label heights up) and takes the one with the shortest
+  leaders in which no two labels touch and none leaves the safe margins; as far as there is room, none
+  stands on the title, the readout or another place that has a pin. Two leaders or rules that run together
+  are not a clash. The layout does not depend on the frame, so a label never jumps.
+- `pins.ts::pinsAt` gives each pin at a frame. A raised label comes down as the camera goes in, because the
+  props spread apart. A label thins out before it leaves the frame or touches the readout, a newer label or
+  the place the camera is on, so no text is ever cut. A pin's text has its own plate of paper.
 - `IsometricPartsSheet.tsx` is the `render_style_parts` sheet, and
   `isometric-tools/sync-contract.mjs` writes the pack's `extra` and the test fixture.
 
 A board is a few hundred flat faces, which as SVG paths cost about 1.7 times the reference scene, so the
 board is a canvas. Redrawing every face each frame still cost about twice the reference scene, so the still
 part (slab, areas, routes, scenery and settled props) is drawn once into a `BoardCache` and reused until
-the camera, a prop, a dimming or a route drawing on changes. Routes lie under the props and the movers. Routes are drawn as dashes segment by segment, never with `stroke-dasharray`.
-Measured on the CPU renderer over the whole example video, the style costs about 1.6 times System
-Flow's example.
+the camera, a prop, a dimming or a route drawing on changes. While the camera moves, the still part is painted
+straight onto the scene's canvas, with no copy kept. That canvas is only as tall as the board can ever reach
+(`draw.ts::STAGE`), and each pin is a layer of its own size, because every pixel of a changing layer is paid
+for on every frame. Routes lie under the props and the movers. Routes are drawn as dashes segment by segment, never with `stroke-dasharray`.
+
+### The Isometric camera
+
+The camera directs itself, so a config that never moves it still goes to each thing as the narration
+reaches it. `director.ts::planBoard` works out a board's shots once, from the config alone, and `viewAt` reads
+them at a frame, so any frame renders on its own.
+
+- Each pin, landing of a named prop, lift, cutaway, explode and mover asks for the camera `LEAD` frames
+  before it happens, so the viewer sees it happen. `viewOf` frames a prop with its pin in the band as large as
+  fits, up to a limit that is higher for a lift and highest for what is inside a building.
+- A mover is followed along its route (`followView`), a little ahead of it and with its corners rounded. The
+  journey lasts longer than the 40 frames the config's checks count when the route is long and nothing else
+  is due (`story.ts::travelsOf`), so the thing arrives as the next thing happens. It stops at the
+  walls of the prop its route ends at, and one that sets off again from where it stopped is one thing moving on.
+- The whole board is shown when a board opens, at the legend and at a red readout step with nothing beside
+  it. When the camera has rested for `REST` frames with nothing to go to, it draws back, on a
+  readout step if one falls there, and goes in again if the stretch lasts.
+- Two moves are at least `HOLD` frames apart. What happens while the camera is busy is gone to up to `LATE`
+  frames later, or skipped when something that matters more is due.
+- A move of the config's own is played at its frame and holds the camera for `HOLD` frames. One that asks for
+  the view the camera already has does nothing.
+- A move that starts while another still runs takes over from it while both run on, so the camera never jumps
+  or stops short. A pan between two far places draws back on the way.
+- A lifted building is set down once the camera goes on to something else, or at the legend, and the
+  board gets its colours back.
+
+### The Isometric checks
 
 `mcp/isometric_infographic.py` checks a config in `write_scene_config` and refuses it when:
 
@@ -2865,7 +2903,7 @@ Flow's example.
 - A mover sets off before its route starts to draw (going `back` or not), or names no route of the board.
 - A pin names no prop of its board or builds before that prop lands, or its label (1 to 12), value (1 to
   8) or unit (4) is over its limit.
-- A camera move's zoom is outside 1 to 2 or its focus is not a prop of the board, a cutaway opens a
+- A camera move's zoom is outside 1 to 3.5 or its focus is not a prop of the board, a cutaway opens a
   building with no inside or shows other than 1 to 3 props, an explode separates something that is
   not a stack, or a lift, cutaway or explode starts before its prop lands or out of time order.
 - The readout has more than 8 steps or turns red more than once, its cubes count fewer than 1 unit each
@@ -2875,14 +2913,20 @@ Flow's example.
   or an explode done) less than 20 frames before the board ends, or the readout finishes rolling or the
   legend finishes rising less than 20 frames before the video ends.
 - A custom prop breaks the solid, footprint (a solid's size counts, not only its centre) or count rules.
-- Nothing new arrives for more than 4 seconds. The drift, the clouds and things already moving do not
-  count.
+- A viewer sees nothing new of the story for more than 4 seconds. `changes` leaves out what only dresses the
+  board or changes nothing: a landing of a prop that no pin, lift, cutaway, explode, camera focus or route
+  end names; a landing, a lift, a cutaway or an explode on a prop at least seven tenths covered by taller ones
+  (`hidden_at`); a camera move to the view the config's last one left; a lift, a cutaway or an explode given
+  again to the same prop; and a readout step that changes neither the number nor its colour. The refusal
+  names each one it left out. The drift, the clouds, things already moving and the director's own moves do not
+  count either: the rule is about what the config shows, and the picture check on a beat's first word
+  (`picture_checks.py`) reads the same list.
 
 `write_scene_config` fills the pack's `captions` (the `card` background) into every `subtitles` key the
 config leaves out. The pack's `inserts.transition` is `push` and its canvas is `light`. The board is
 hidden while an insert plays, so nothing on the board, the readout or the legend changes inside a
 window. The text-layout audit samples each board once its text has arrived.
-`mcp/tests/test_isometric_infographic.py` pins `isometric_infographic.py` to `contract.ts`, `stage.ts`
+`mcp/tests/test_isometric_infographic.py` pins `isometric_infographic.py` to `contract.ts`, `story.ts`
 and the pack through `fixtures/isometric_infographic_contract.json`.
 
 ---
