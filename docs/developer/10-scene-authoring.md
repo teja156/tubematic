@@ -2420,7 +2420,7 @@ the reference scene.
   less than 20 frames before the scene ends.
 - A custom part has more than 40 shapes, leaves its box (a circle's radius and a line's width count), or
   the video has more than 6.
-- Nothing new arrives for more than 5 seconds. The small running loops (stars, a marching dotted line,
+- Nothing new arrives for more than 4 seconds. The small running loops (stars, a marching dotted line,
   the REC dot) do not count.
 
 `write_scene_config` fills the pack's `captions` into every `subtitles` key the config leaves out.

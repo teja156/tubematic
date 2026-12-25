@@ -1435,7 +1435,7 @@ audit's per-scene sampling and the `letterSpacing` caption key
   the threat; an item that steps before it appears; a text over its limit; a card cut before its last
   part has finished arriving and been read; a second green mark; a value of the wrong type (reported,
   never raised);
-  and a stretch with nothing new for over 5 seconds, where the small running loops do not count.
+  and a stretch with nothing new for over 4 seconds, where the small running loops do not count.
 - A custom part is refused for a bad shape, a tone, a box overflow (a circle's radius and a line's width
   count) or too many shapes, and can stand in a scene while it cannot reuse a library name.
 - With insert windows passed as `quiet`, nothing starts or lands inside a window, a scene may start on a

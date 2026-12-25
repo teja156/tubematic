@@ -65,7 +65,7 @@ which field:
   has finished arriving (a slash draws for 6 frames, a mark, a stamp or a step for 8; a phone's lines
   and a case's bars slide in over the card's first frames) before the next scene.
 - Green is used once: at most one `check` mark in a video.
-- Nothing may sit still for more than 5 seconds: some item, connector, bubble, mark, stamp or step must
+- Nothing may sit still for more than 4 seconds: some item, connector, bubble, mark, stamp or step must
   arrive on a word within every 5-second stretch (the small running loops do not count).
 - Your own parts: at most 6 in `customParts`, each at most 40 shapes inside its box.
 

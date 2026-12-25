@@ -9,6 +9,64 @@ To move an install to a newer version, follow [Upgrading](user-guide/07-upgradin
 
 ---
 
+## v2.5.0
+
+### Upgrade notes
+
+1. Process Cast, Comic Panels and Archive and Engraving are removed. When you upgrade:
+   - a domain that used one of them as its default style now uses Auto
+   - a video not yet voiced in one of them goes back to Auto, and its agent writes a new script for
+     the style Auto picks
+   - the upgrade stops while a voiced or rendered video that is not finished uses one of them, and
+     lists those videos. Publish or schedule each one, or delete it, then run the upgrade again. With
+     `--force` they go back to **Topic Approved** for a new script, and ElevenLabs charges for
+     voicing it again
+   - published and scheduled videos are not changed
+2. `--no-stop` is refused for this upgrade.
+3. Close and reopen any agent session you had open, because the list of styles and skills changed.
+4. Going back to an older version needs the database backup the upgrade took. Follow the
+   [rollback policy](https://docs.tubematic.ai/user-guide/upgrading#rollback-policy).
+5. A video that is voiced but not rendered yet may be refused by its style's new rules when its agent
+   next works on it. The agent is told what to change, and it costs no voice credits.
+
+### Added
+
+- Tubematic now checks that the picture keeps changing before it renders a video. One whose screen
+  stays the same for over 4 seconds, or that shows nothing new in its first 3, goes back to the agent
+  with the seconds and the words spoken then. It counts as a round of the frame judges, so after three
+  the video comes to you. The check runs on your machine and costs nothing. Cartoon 3D and Low-Poly Skit
+  are not included.
+
+### Changed
+
+- Isometric Infographic videos no longer sit on one board. The camera goes to each place as it is
+  named, follows the moving thing and draws back for the ending.
+- Code Walkthrough videos move with the narration. The camera goes in to the lines being read at a
+  size a phone can show, a marker follows what is named, values fly to where they are used, and output
+  drops out of the line that prints it.
+- Paper Diorama, Bean Explainer, Editorial Collage, Night Signal, Storybook Atlas and Puppet History
+  now move in on what the narrator is talking about.
+- A Case File Story definition appears word by word as it is spoken.
+- A Paper Diorama video changes rooms at least every 15 seconds.
+- Scenes now cut straight to the next. A video rendered again loses the short fade between scenes.
+- The agent can no longer fill a quiet stretch with scenery or a camera move that goes nowhere in
+  Isometric Infographic, and Code Walkthrough and Night Signal may hold still for 4 seconds, down from 5.
+
+### Fixed
+
+- Videos made of several scenes blinked through an empty frame at every scene change.
+- A building cut away to show its inside in an Isometric Infographic video faded to a near-invisible
+  ghost, and labels could run off the frame.
+- Several stamps in one Puppet History scene landed on top of each other.
+- A long Paper Diorama stamp was cut off at the frame edge.
+
+### Removed
+
+- The Process Cast, Comic Panels and Archive and Engraving styles. Their videos stood still for too
+  long. Auto sends their topics to other styles: the body and cells to Flat Vector Science, handshakes
+  and pairing to Paper Diorama, staged processes to Isometric Infographic, round-by-round contests to
+  Low-Poly Skit, and serious history to Editorial Collage or Storybook Atlas.
+
 ## v2.4.0
 
 ### Upgrade notes
