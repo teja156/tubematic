@@ -171,6 +171,7 @@ export function guideDrawing(pose: GuidePose, coat: GuideCoat): Drawing {
     key: `guide:${pose}:${coat}`,
     width: GUIDE_BOX.width,
     height: GUIDE_BOX.height,
+    density: 1.6, // the camera comes close
     render: () => (
       <g transform={`translate(${GUIDE_BOX.footX} ${GUIDE_BOX.footY})`}>
         <GuideFigure pose={pose} coat={coat} />

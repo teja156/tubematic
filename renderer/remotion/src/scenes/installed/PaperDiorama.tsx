@@ -16,26 +16,27 @@
  * Kept cheap on the CPU renderer (software GL): a room is one JPEG drawn once
  * onto a canvas; every prop and every critter pose is painted ONCE onto a
  * canvas (paint.ts) and copied onto a canvas of its own that only moves; no
- * <img>, SVG filter, blend mode, gradient or stroke-dasharray; the stage is
- * transformed only on the frames a snap zoom is running, and there is no slow
- * camera push (it made every prop redraw on every frame).
+ * <img>, SVG filter, blend mode, gradient or stroke-dasharray. The camera
+ * (./followCamera.ts) goes to what each event names and then rests: the stage
+ * is redrawn only on the frames of a move or a snap zoom, never drifted.
  *
  * Measured in CPU-seconds per frame over the whole skill example (956 frames,
  * rendered from a prebuilt bundle with software GL, concurrency 2): 0.44 here,
  * 0.23 for a plain DOM style's example on the same day by the same method (1.9x).
  * The detailed paper rooms are most of it, and the torn-tag captions about 0.1.
  */
-import React, { useEffect, useState } from "react";
-import { AbsoluteFill, cancelRender, continueRender, delayRender, staticFile, useCurrentFrame } from "remotion";
+import React, { useEffect, useMemo, useState } from "react";
+import { AbsoluteFill, cancelRender, continueRender, delayRender, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
 import {
   COLORS, H, SCALES, TIMING, W, ZONES,
   type Expression, type Item, type PaperDioramaData, type PaperSet, type PropDef,
 } from "./paperDiorama/contract";
+import { clearOfEdge, followAt, followTransform, onFrame, type Box } from "./followCamera";
 import { PAD, color, hashSeed, paintProp } from "./paperDiorama/paint";
 import { CRITTER_H, CRITTER_W, blinking, bob, critterDef } from "./paperDiorama/critter";
 import {
-  critterPose, drawProgress, itemPose, popScale, ringPoints, scaled, setIndexAt, slotBox, stageScale,
-  tearReveal, zoomOrigin,
+  CAMERA, bannerShown, critterPose, drawProgress, itemPose, labelSize, popScale, ringPoints, scaled, setCamera, setIndexAt, slotBox,
+  stageScale, stampSize, stampX, tearReveal, zoomOrigin,
 } from "./paperDiorama/stage";
 import { loadFonts, type FontFile } from "./paper/fonts";
 import LIBRARY from "./paperDiorama/props.json";
@@ -55,6 +56,9 @@ export interface PaperDioramaProps {
 
 export const propDef = (data: PaperDioramaData, name: string): PropDef | undefined =>
   data.customProps?.[name] ?? PROPS[name];
+
+// Props are painted this much larger than they stand, so a close framing shows paper, not pixels.
+const DENSITY = 1.6;
 
 const critterKey = (expr: string) => `critter:${expr}`;
 
@@ -82,12 +86,12 @@ function useSprites(data: PaperDioramaData): Map<string, HTMLCanvasElement> | nu
         const out = new Map<string, HTMLCanvasElement>();
         for (const n of names) {
           const def = propDef(data, n);
-          if (def) out.set(n, paintProp(def, hashSeed(n)));
+          if (def) out.set(n, paintProp(def, hashSeed(n), 5, DENSITY));
         }
         const body = data.critter?.color ?? "hero";
         const acc = data.critter?.acc ?? "none";
         for (const ex of exprs) {
-          out.set(critterKey(ex), paintProp(critterDef(body, acc, ex as Expression | "blink"), 4242, 5));
+          out.set(critterKey(ex), paintProp(critterDef(body, acc, ex as Expression | "blink"), 4242, 5, DENSITY));
         }
         setSprites(out);
         continueRender(handle);
@@ -101,14 +105,15 @@ export function bannerFontSize(text: string): number {
   return Math.max(34, Math.min(62, Math.floor(ZONES.bannerMaxWidth / Math.max(1, text.length * 0.74))));
 }
 
-const TapeBanner: React.FC<{ text: string; frame: number }> = ({ text, frame }) => {
+const TapeBanner: React.FC<{ text: string; frame: number; shown: number }> = ({ text, frame, shown }) => {
+  if (shown <= 0) return null;
   const size = bannerFontSize(text);
   // the paper boils on twos: the strip shifts a pixel, never the type inside it
   const step = Math.floor(frame / 2);
   const jx = ((step * 37) % 3) - 1, jy = ((step * 53) % 3) - 1;
   return (
     <div style={{
-      position: "absolute", left: "50%", top: (ZONES.bannerTop + ZONES.bannerBottom) / 2 + jy,
+      position: "absolute", left: "50%", top: (ZONES.bannerTop + ZONES.bannerBottom) / 2 + jy - (1 - shown) * (ZONES.bannerBottom + 60),
       transform: `translate(calc(-50% + ${jx}px), -50%) rotate(-1deg)`, maxWidth: ZONES.bannerMaxWidth + 60,
       background: COLORS.paper, padding: `${size * 0.32}px ${size * 0.62}px`,
       boxShadow: "2px 5px 0 rgba(0,0,0,0.22)", whiteSpace: "nowrap",
@@ -172,10 +177,10 @@ const Room: React.FC<{ room: string }> = ({ room }) => {
   return <canvas ref={ref} width={W} height={H} style={{ position: "absolute", left: 0, top: 0, width: W, height: H }} />;
 };
 
-const Stamp: React.FC<{ text: string; x: number; y: number; age: number; tint: string }> = ({ text, x, y, age, tint }) => (
+const Stamp: React.FC<{ text: string; x: number; y: number; age: number; tint: string; opacity: number }> = ({ text, x, y, age, tint, opacity }) => (
   <div style={{
     position: "absolute", left: x, top: y, transform: `translate(-50%, -50%) rotate(-12deg) scale(${(age < TIMING.stamp ? 1.5 - 0.5 * (age / TIMING.stamp) : 1).toFixed(3)})`,
-    border: `6px solid ${tint}`, borderRadius: 10, padding: 4, opacity: 0.94,
+    border: `6px solid ${tint}`, borderRadius: 10, padding: 4, opacity: 0.94 * opacity,
   }}>
     <div style={{
       border: `3px solid ${tint}`, borderRadius: 6, padding: "6px 22px", color: tint, whiteSpace: "nowrap",
@@ -184,9 +189,9 @@ const Stamp: React.FC<{ text: string; x: number; y: number; age: number; tint: s
   </div>
 );
 
-const Label: React.FC<{ text: string; x: number; y: number; age: number }> = ({ text, x, y, age }) => (
+const Label: React.FC<{ text: string; x: number; y: number; age: number; opacity: number }> = ({ text, x, y, age, opacity }) => (
   <div style={{
-    position: "absolute", left: x, top: y, transform: `translate(-50%, -100%) scale(${popScale(age, TIMING.label).toFixed(3)})`,
+    position: "absolute", opacity: opacity < 1 ? opacity : undefined, left: x, top: y, transform: `translate(-50%, -100%) scale(${popScale(age, TIMING.label).toFixed(3)})`,
     background: COLORS.ink, color: COLORS.paper, whiteSpace: "nowrap", borderRadius: 9, padding: "7px 18px 9px",
     fontFamily: "Inter, 'Helvetica Neue', Arial, sans-serif", fontWeight: 800, fontSize: 34, letterSpacing: "0.02em",
     boxShadow: "1px 3px 5px rgba(0,0,0,0.35)",
@@ -194,8 +199,10 @@ const Label: React.FC<{ text: string; x: number; y: number; age: number }> = ({ 
 );
 
 const SetLayer: React.FC<{
-  data: PaperDioramaData; set: PaperSet; frame: number; start: number; sprites: Map<string, HTMLCanvasElement>;
-}> = ({ data, set, frame, start, sprites }) => {
+  data: PaperDioramaData; i: number; frame: number; sprites: Map<string, HTMLCanvasElement>;
+}> = ({ data, i: index, frame, sprites }) => {
+  const set: PaperSet = data.sets[index], start = set.start;
+  const { durationInFrames: total } = useVideoConfig();
   const size = (it: Item): [number, number] => {
     const def = propDef(data, it.prop);
     return def ? scaled(def, it.scale) : [0, 0];
@@ -209,14 +216,22 @@ const SetLayer: React.FC<{
     const [w, h] = scaled(def, it.scale);
     return [pose.x - w / 2, pose.bottom - h, pose.x + w / 2, pose.bottom];
   };
-  const scale = stageScale(set, frame);
-  const [ox, oy] = scale !== 1 ? zoomOrigin(set, frame, size) : [540, 960];
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const plan = useMemo(() => setCamera(data.sets, index, total, size, [CRITTER_W, CRITTER_H]), [data, index, total]);
+  const cam = followAt(plan, frame);
+  const camera = followTransform(cam, CAMERA);
+  const seen = (b: Box) => clearOfEdge(b, cam, CAMERA);
+  // a snap zoom punches in on top of the framing, toward its target where the framing put it
+  const snap = stageScale(set, frame);
+  const [zx, zy] = snap !== 1 ? zoomOrigin(set, frame, size) : [540, 960];
+  const [ox, oy] = onFrame([zx, zy, zx, zy], cam, CAMERA);
   const cr = critterPose(set, frame, start);
   const crExpr = cr.expr === "idle" && blinking(frame) ? "blink" : cr.expr;
   const events = (set.events ?? []).filter((e) => e.at <= frame);
   return (
     <AbsoluteFill style={{ overflow: "hidden" }}>
-      <AbsoluteFill style={scale !== 1 ? { transform: `scale(${scale.toFixed(4)})`, transformOrigin: `${ox}px ${oy}px` } : undefined}>
+      <AbsoluteFill style={snap !== 1 ? { transform: `scale(${snap.toFixed(4)})`, transformOrigin: `${ox}px ${oy}px` } : undefined}>
+      <AbsoluteFill style={camera ? { transform: camera, transformOrigin: "0 0" } : undefined}>
         {/* Keyed by room: a new room mounts afresh and holds the render until it is painted. */}
         <Room key={set.room} room={set.room} />
         {events.filter((e) => e.do === "route").map((e, i) => {
@@ -244,7 +259,9 @@ const SetLayer: React.FC<{
           return (
             <React.Fragment key={it.id}>
               <Sprite src={sprites.get(pose.prop)} w={def.w * s} h={def.h * s} x={pose.x} bottom={pose.bottom} scale={pose.scale} dy={pose.dy} />
-              {pose.label && <Label text={pose.label} x={pose.x} y={pose.bottom - def.h * s - 14 + pose.dy} age={pose.labelAge} />}
+              {pose.label && <Label text={pose.label} x={pose.x} y={pose.bottom - def.h * s - 14 + pose.dy} age={pose.labelAge}
+                opacity={seen([pose.x - labelSize(pose.label)[0] / 2, pose.bottom - def.h * s - 14 - labelSize(pose.label)[1],
+                  pose.x + labelSize(pose.label)[0] / 2, pose.bottom - def.h * s - 14])} />}
             </React.Fragment>
           );
         })}
@@ -265,12 +282,15 @@ const SetLayer: React.FC<{
         })}
         {events.filter((e) => e.do === "stamp").map((e, i) => {
           const tgt = e.target ? box(e.target) : null;
-          const x = tgt ? (tgt[0] + tgt[2]) / 2 : 540;
+          const [sw, sh] = stampSize(e.text ?? "");
+          const x = tgt ? stampX((tgt[0] + tgt[2]) / 2, e.text ?? "") : 540;
           const y = tgt ? (tgt[1] + tgt[3]) / 2 : slotBox(set, "c", e.level ?? "shelf", 0, 0)[3] - 80;
-          return <Stamp key={`s${i}`} text={e.text ?? ""} x={x} y={y} age={frame - e.at} tint={color(e.color ?? "nogo")} />;
+          return <Stamp key={`s${i}`} text={e.text ?? ""} x={x} y={y} age={frame - e.at} tint={color(e.color ?? "nogo")}
+            opacity={seen([x - sw / 2, y - sh / 2, x + sw / 2, y + sh / 2])} />;
         })}
       </AbsoluteFill>
-      <TapeBanner text={set.banner} frame={frame} />
+      </AbsoluteFill>
+      <TapeBanner text={set.banner} frame={frame} shown={bannerShown(frame - start, cam.scale)} />
     </AbsoluteFill>
   );
 };
@@ -284,16 +304,15 @@ export default function PaperDiorama({ paperDiorama }: PaperDioramaProps) {
   const start = set?.start ?? 0;
   const tearing = set?.cut === "tear" && i > 0 && frame - start < TIMING.tear;
   if (!set || !sprites) return <AbsoluteFill style={{ background: COLORS.cream }} />;
-  const current = <SetLayer data={data} set={set} frame={frame} start={start} sprites={sprites} />;
+  const current = <SetLayer data={data} i={i} frame={frame} sprites={sprites} />;
   if (!tearing) return current;
-  const prev = data.sets[i - 1];
   const reveal = tearReveal(frame, start);
   // the new set is uncovered from the bottom up along a torn edge
   const edgeY = H * (1 - reveal);
   const teeth = Array.from({ length: 19 }, (_, k) => `${(k / 18) * 100}% ${(edgeY + ((k * 41) % 7) * 6 - 18).toFixed(1)}px`);
   return (
     <AbsoluteFill>
-      <SetLayer data={data} set={prev} frame={frame} start={prev.start} sprites={sprites} />
+      <SetLayer data={data} i={i - 1} frame={frame} sprites={sprites} />
       <AbsoluteFill style={{ clipPath: `polygon(${teeth.join(", ")}, 100% 100%, 0% 100%)` }}>{current}</AbsoluteFill>
     </AbsoluteFill>
   );

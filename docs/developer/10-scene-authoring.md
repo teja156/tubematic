@@ -1495,6 +1495,8 @@ The renderer's side is `src/scenes/installed/BeanExplainer.tsx` with `beanExplai
   box, text limit and acts).
 - `bean.tsx` is the rig: a two-bone arm and leg solver over a pose table, faces as lid, brow and mouth
   swaps.
+- `stage.ts::shotLooks` tells the camera ([`followCamera.ts`](09-remotion-project.md#followcamerats)) what each event is
+  about. The floor line stays above the captions in every framing, because they are dark text on the floor.
 - `sprite.tsx` draws each distinct look of the bean once, as a bitmap, and reuses it on every frame
   that looks the same.
 - `stage.ts` works out what is on stage at a frame, and `props/` holds the library.
@@ -1596,6 +1598,9 @@ The renderer's side is `src/scenes/installed/StorybookAtlas.tsx` with `storybook
   or a person is a bitmap, and a frame only moves, scales and fades bitmaps.
 - `plates.tsx` draws the three plates, `glyphs.ts` the constellation lettering (A to Z and 0 to 9 as
   polylines on a 4 by 6 grid).
+- `stage.ts::chapterLooks` tells the camera ([`followCamera.ts`](09-remotion-project.md#followcamerats)) what each
+  event is about. A chapter opens on the whole page under its plaque, and the camera is back on the whole page
+  under a plate and before a push, which has a camera of its own. In a close framing the plaque slides away.
 - `StorybookPropPreview.tsx` is the picture `render_storybook_props` returns.
 
 On the CPU renderer a frame costs in proportion to how much fine detail the whole frame holds, because
@@ -1798,6 +1803,10 @@ The renderer's side is `src/scenes/installed/CaseFileStory.tsx` with `caseFileSt
   dissolve, and how far a card has built.
 - `icons.ts` draws the count card's icons on one Canvas 2D layer.
 
+A term card shows its term large in the middle while it is named, over the last painting gone dark. The term
+moves up as the definition starts, and `stage.ts::definitionFrames` lands each word of the definition on the
+frame the narration says it. Words the narration does not say land between the ones it does.
+
 A still is an `<image>` in an SVG the size of the frame whose `viewBox` selects the part on screen.
 A scaled-up `<Img>` is dropped by the CPU renderer past about 3000 px a side, which a punch-in on a
 push reaches. The scene uses no SVG filter, gradient, pattern or `stroke-dasharray`: the threshold's
@@ -1825,6 +1834,8 @@ push: every frame is a new full-frame painting to capture and encode, which the 
   characters), an icon or a kind is not in the pack's list, a bar, a result, a
   payoff line, a definition, a stamp or a choice button is timed off a word or out of order, or a
   card's last part appears less than 20 frames before the beat ends.
+- A term card shows its term alone for more than 2 seconds, which leaves the viewer a bare title while the
+  narrator explains it.
 - More than 4 seconds pass between one part of a beat and the next, or between the last part and
   the beat's end, the stretch the AI review is told to report.
 
@@ -1982,7 +1993,9 @@ The renderer's side is `src/scenes/installed/PuppetHistory.tsx` with `puppetHist
 Every puppet look, prop, sign, stamp and decor piece is a [cached bitmap](#character-styles). A set's
 background is flat colour bands drawn as plain page boxes, plus decor pieces of at most about 640 by
 640 units, because a full-frame bitmap costs about 0.2 CPU-seconds per frame on the CPU renderer. The
-camera never moves, so a held shot repaints only what changes. Measured on the CPU renderer over the
+camera ([`followCamera.ts`](09-remotion-project.md#followcamerats)) goes to the puppet, card line or stamp an event
+names (`stage.ts::beatLooks`) and rests between moves, so a held shot repaints only what changes. A map is
+shown whole. Several stamps in one beat land side by side (`stampPlace`). Measured on the CPU renderer over the
 whole example video, it costs 0.26 CPU-seconds a frame, the same as the reference scene rendered
 under the same load. A card's title and lines, the name plates, the date and the map labels are page text, so the
 text-layout audit measures them; signs and stamps are pictures, sized by the validator.
@@ -2391,8 +2404,8 @@ The renderer's side is `src/scenes/installed/PaperDiorama.tsx` with `paperDioram
   darker or lighter strip, grain specks painted over the paper only, and one canvas shadow for the
   whole prop.
 - `critter.ts` builds the critter's pieces for each expression and accessory.
-- `stage.ts` works out where every prop and the critter stand at a frame, the stage's snap zoom,
-  and how far a ring, a route or the torn cut has drawn.
+- `stage.ts` works out where every prop and the critter stand at a frame, what the camera looks at
+  (`setLooks`), the stage's snap zoom, and how far a ring, a route or the torn cut has drawn.
 - `props.json` is the shipped prop library; the pack's `extra.props` lists each prop's size, which the
   server checks against.
 - `PaperPropSheet.tsx` paints props twelve to a page, for a person to approve the library and for
@@ -2403,8 +2416,10 @@ The rooms are the papercut-explainer kit's eight code-drawn sets, rendered once 
 pose is painted once onto a canvas and copied onto a canvas of its own that a frame only moves. The
 kit's live SVG displacement filters and CSS drop shadows cost 10 to 100 times more per frame on the
 CPU renderer, and the same picture as an `<img>` or Remotion's `<Img>` costs about twice a canvas.
-The stage is transformed only while a snap zoom runs, and there is no slow camera push, because
-scaling the stage makes every prop redraw on every frame. Measured on the CPU renderer over the
+The camera ([`followCamera.ts`](09-remotion-project.md#followcamerats)) goes to a prop as it enters or is
+marked and to the critter as its face changes, and rests in between: scaling the stage makes every prop
+redraw on every frame. A new room is shown whole first, a second set in the same room cuts to a close shot,
+and the banner slides away in one (`stage.ts::bannerShown`). Measured on the CPU renderer over the
 whole example video, the style costs about 1.9 times the reference scene on the same day: the
 detailed paper rooms are captured and encoded on every frame, and the torn-tag captions add about a
 tenth of a CPU-second a frame.
@@ -2426,6 +2441,8 @@ tenth of a CPU-second a frame.
   snap zooms.
 - A custom prop is over 520 x 620 pixels, has more than 60 pieces, a piece outside its box, a colour
   outside the palette, or text over 14 characters.
+- The story stays in one room for more than 15 seconds, over however many sets. The camera moves inside a
+  room, and only another room looks like another place.
 - More than 3 seconds pass in a set with nothing new: no cut, entrance or event. The critter's idle
   bob does not count, and a silent pause in the narration is not counted.
 - A set, an entrance or an event lands inside an insert window, where the stage is hidden.
@@ -2538,9 +2555,12 @@ video's own words, never a publication's name or masthead.
 The renderer's side is `src/scenes/installed/EditorialCollage.tsx` with `editorialCollage/`:
 `contract.ts` holds the zones, limits, timings, headline sizes and the hero and event kinds;
 `stage.ts` lays the desk out and works out the camera, the twelve-step motion, the headline layout,
-typing, counting and the string's sag; `paint.ts` paints every piece once onto a canvas. The desk
-layer is translated only while the camera glides, and the camera never scales, because a scaled
-layer redraws every piece on every frame. Measured on the CPU renderer over the whole example video,
+typing, counting and the string's sag; `paint.ts` paints every piece once onto a canvas. On a station the
+camera ([`followCamera.ts`](09-remotion-project.md#followcamerats)) pushes in on the headline when a word of it is
+marked, on the typed lines, on a figure as it counts and on the hero for a circle, a stamp or an arrow
+(`stage.ts::stationLooks`). The desk layer under the pieces is only translated, because its full-frame
+texture would be redrawn on every frame of a push. A figure shows a question mark until it counts, since a
+number waiting at zero states something false. Measured on the CPU renderer over the whole example video,
 the style costs about 2.2 times the reference scene on the same day; the detailed desk, captured and
 encoded on every frame, and the glides are most of it.
 
@@ -2661,7 +2681,11 @@ The renderer's side is `src/scenes/installed/NightSignal.tsx` with `nightSignal/
 - `contract.ts` holds the limits, timings and geometry.
 - `parts.ts` holds the pictogram library as shape lists.
 - `stage.ts` works out an item's position, the scene on screen, the redden and the tear at a frame.
-- `draw.ts` paints a scene on a Canvas 2D band of 1080 by 780 px.
+- `stage.ts::sceneLooks` tells the camera ([`followCamera.ts`](09-remotion-project.md#followcamerats)) where to go in a
+  tableau, on a phone and on a rule card. The other cards keep a slow push, because a closer framing would
+  cut their text.
+- `draw.ts` paints a scene on a Canvas 2D band of 1080 by 780 px, and fades a close framing out at the band's
+  top and bottom.
 - `NightSignalPartsSheet.tsx` is the `render_style_parts` sheet.
 - `nightsignal-tools/sync-contract.mjs` writes the pack's `extra` and the test fixture from the
   renderer's own library, so the validator reads the catalogues the renderer draws.

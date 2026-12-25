@@ -176,14 +176,16 @@ function drawPiece(g: CanvasRenderingContext2D, p: Piece, seed: number) {
   g.restore();
 }
 
-/** Paint `def` onto a new canvas of (w + 2 PAD) x (h + 2 PAD), the prop's
- *  top-left corner at (PAD, PAD). `lift` sets how far the shadow falls. */
-export function paintProp(def: PropDef, seed: number, lift = 5): HTMLCanvasElement {
+/** Paint `def` onto a new canvas of (w + 2 PAD) x (h + 2 PAD), times `density`,
+ *  the prop's top-left corner at (PAD, PAD). `lift` sets how far the shadow
+ *  falls. A density above 1 keeps the paper sharp when the camera is close. */
+export function paintProp(def: PropDef, seed: number, lift = 5, density = 1): HTMLCanvasElement {
   const w = Math.ceil(def.w + 2 * PAD), h = Math.ceil(def.h + 2 * PAD);
   const paper = document.createElement("canvas");
-  paper.width = w;
-  paper.height = h;
+  paper.width = Math.ceil(w * density);
+  paper.height = Math.ceil(h * density);
   const g = paper.getContext("2d")!;
+  g.scale(density, density);
   g.translate(PAD, PAD);
   def.pieces.forEach((p, i) => {
     if (p.shape !== "text") drawPiece(g, p, seed + i * 7919);
@@ -200,13 +202,13 @@ export function paintProp(def: PropDef, seed: number, lift = 5): HTMLCanvasEleme
     if (p.shape === "text") drawPiece(g, p, seed + i * 7919);
   });
   const out = document.createElement("canvas");
-  out.width = w;
-  out.height = h;
+  out.width = paper.width;
+  out.height = paper.height;
   const o = out.getContext("2d")!;
   o.shadowColor = "rgba(0,0,0,0.36)";
-  o.shadowBlur = lift * 2;
-  o.shadowOffsetX = lift * 0.5;
-  o.shadowOffsetY = lift;
+  o.shadowBlur = lift * 2 * density;
+  o.shadowOffsetX = lift * 0.5 * density;
+  o.shadowOffsetY = lift * density;
   o.drawImage(paper, 0, 0);
   return out;
 }

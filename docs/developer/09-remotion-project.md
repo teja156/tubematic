@@ -715,6 +715,31 @@ use Instrument Sans, which this scene loads. It decodes every still before the f
 still that does not load fails the render. The contract and the checks are in
 [Case File Story](10-scene-authoring.md#case-file-story).
 
+### `followCamera.ts`
+
+`followCamera.ts` is the camera of the flat stages: `PaperDiorama`, `BeanExplainer`, `NightSignal`,
+`EditorialCollage`, `StorybookAtlas` and `PuppetHistory`. It has no entry in a config. Each style's `stage.ts` turns the
+video's own events into looks (from this frame on, the words are about this box of the stage), and
+`planFollow` turns the looks into framings:
+
+- The camera pushes in on the box a look names and travels to the next one, over 15 frames.
+- It holds a framing for at least 48 frames. A look that comes sooner waits, or joins the framing when
+  both fit one close shot. A hit (`strong`, such as a stamp) waits half as long.
+- A second look at the same thing steps closer, and a third pulls back to the whole stage.
+- A close framing with nothing new for 80 frames gives the whole stage back.
+- A small beat (`weak`, such as a hop) moves it only after 75 frames at rest.
+- A framing stays inside the stage, keeps the subject inside the style's `view`, and avoids leaving
+  other things under the captions when a nearby framing does.
+
+Between moves the camera is at rest, because a moving stage makes the CPU renderer redraw every piece on every
+frame. Measured on the CPU renderer over whole videos, the moves add between nothing and a fifth to a style's
+CPU time. Text that a framing would cut at the frame's edge is faded out (`clearOfEdge`), since half a word
+reads as a mistake where half a prop reads as a close shot. Drawings the camera comes close to are painted at 1.5 or 1.6
+bitmap pixels per stage pixel.
+
+A plan is a pure function of the config, so a frame never depends on the frames rendered before it. The
+validators do not model it: an agent times events to words, and the camera follows them.
+
 ### `PaperDiorama`
 
 `PaperDiorama` draws a whole Paper Diorama video from `props.paperDiorama` (`critter`, `customProps`,
@@ -747,7 +772,7 @@ contract and the checks are in [Archive and Engraving](10-scene-authoring.md#arc
 
 `EditorialCollage` draws a whole Editorial Collage video from `props.collage` (`stations`): a paper desk
 larger than the frame, one station per idea (a headline over a hero) and a camera that rests on a
-station and glides to the next while a red string with a pin at each end draws between them. A
+station, pushes in on what is marked there ([`followCamera.ts`](#followcamerats)) and glides to the next while a red string with a pin at each end draws between them. A
 headline is a clipping, a label bar or a black card; a hero is a print, a sticker, an index card, a
 figure or a stack of small pictures. Red pen circles, underlines, strikes, highlights, stamps and
 arrows land on the narration. Its helpers are in `editorialCollage/`: `contract.ts` (the vocabulary,

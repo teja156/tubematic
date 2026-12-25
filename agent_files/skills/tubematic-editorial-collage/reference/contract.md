@@ -9,7 +9,9 @@ The video is a paper desk larger than the frame. The code lays the stations out 
 station 1 on the left, station 2 on the right and 1140 px lower, station 3 on the left again and lower
 still. The camera rests on a station and glides to the next for 36 frames (1.2 s) from the next
 station's start, along the diagonal, while a red string draws from the last station's hero to the new
-one. The camera only moves; it never zooms. You write no position, size or angle.
+one. On a station it pushes in on what your events point at: the headline when a word of it is marked, the
+typed lines as they are typed, a figure as it counts, the hero for a circle, a stamp or an arrow. You write
+no position, size or angle.
 
 While the camera rests on a station, the station fills the frame in fixed zones:
 

@@ -4,7 +4,8 @@
  * (actorAt), the chapter spans and the prop states to check a config; the
  * shared cases in mcp/tests/fixtures/storybook_atlas_contract.json pin them.
  */
-import { PLATE_EVENTS, STAGE, TIMING, W, type Chapter, type Facing, type PlateEvent, type PropSpec, type SAEvent, type StorybookAtlasData } from "./contract";
+import { planFollow, unionBox, type Box, type FollowOptions, type Framing, type Look } from "../followCamera";
+import { H, PLATE_EVENTS, STAGE, TIMING, W, type Chapter, type Facing, type PlateEvent, type PropSpec, type SAEvent, type StorybookAtlasData } from "./contract";
 import type { Act } from "./props/types";
 
 export const clamp01 = (t: number) => Math.max(0, Math.min(1, t));
@@ -231,6 +232,67 @@ export function actMotion(act: Act, t: number): { dx: number; dy: number; rot: n
     default:
       return { dx: 0, dy: 0, rot: 0, s: 1, pivot: "base" };
   }
+}
+
+// ── the camera ───────────────────────────────────────────────────────────────
+/** Between the page's top and the captions, the floor and the name tags under it kept above them. */
+export const CAMERA: FollowOptions = { view: [50, 200, 1030, 1440], stage: [W, H], maxScale: 1.7, fill: 0.62, floor: { y: STAGE.floor, lowest: 1350 } };
+
+/** The box a standing person fills, feet at x. */
+const personBox = (x: number): Box => [x - 130, STAGE.floor - 640, x + 130, STAGE.floor + 60];
+const guideBox = (x: number): Box => [x - 130, STAGE.floor - 300, x + 130, STAGE.floor];
+
+/**
+ * What a chapter's words are about, in order: a prop when it arrives, acts or
+ * is named; a person when they come in or take a pose; the guide only when
+ * nothing else has moved for a while. An open plate covers the stage, so the
+ * camera is back on the whole page under it.
+ */
+export function chapterLooks(chapter: Chapter, specs: Record<string, PropSpec>): Look[] {
+  const boxes = new Map<string, Box>();
+  const moves = movesOf(chapter.events);
+  const looks: Look[] = [];
+  for (const e of [...chapter.events].sort(eventOrder)) {
+    if (e.type === "prop") {
+      const spec = specs[e.prop];
+      if (!spec) continue;
+      const s = e.scale ?? 1, y = propBase(spec, e.y);
+      boxes.set(e.id, [e.x - (spec.box[0] * s) / 2, y - spec.box[1] * s, e.x + (spec.box[0] * s) / 2, y]);
+      looks.push({ at: e.at, box: boxes.get(e.id)! });
+    } else if (e.type === "act" || e.type === "tag") {
+      const box = boxes.get(e.type === "act" ? e.id : e.on);
+      if (!box) continue;
+      const half = e.type === "tag" ? e.text.length * 8 + 20 : 0, cx = (box[0] + box[2]) / 2;
+      looks.push({ at: e.at, box: half ? unionBox(box, [cx - half, box[3], cx + half, box[3] + 60]) : box });
+    } else if (e.type === "person") {
+      if (e.exit) looks.push({ at: e.at, box: null });
+      else looks.push({ at: e.at, box: personBox(actorAt((moves.people.get(e.who) ?? []).filter((m) => m.at <= e.at), e.at + 200, null).x) });
+    } else if (e.type === "guide") {
+      looks.push({ at: e.at, box: guideBox(actorAt(moves.guide.filter((m) => m.at <= e.at), e.at + 200, STAGE.guideHome).x), weak: true });
+    } else {
+      looks.push({ at: e.at, box: null, strong: true }, { at: e.until, box: null });
+    }
+  }
+  return looks;
+}
+
+/** Each chapter's framings. A chapter opens on the whole page, under its plaque;
+ *  one left by a push is back on the whole page before the push, which has a camera of its own. */
+export function chapterCameras(data: StorybookAtlasData, total: number, specs: Record<string, PropSpec>): Framing[][] {
+  return chapterSpans(data.chapters, total).map(([start, end], i) => {
+    const pushed = data.chapters[i + 1]?.enter === "push";
+    const back = end - TIMING.pushFrames - 16;
+    const plan = planFollow(chapterLooks(data.chapters[i], specs), start, pushed ? back : end, CAMERA);
+    if (!pushed) return plan;
+    const kept = plan.filter((f) => f.at < back - 16);
+    return [...kept, { at: back, scale: 1, x: (CAMERA.view[0] + CAMERA.view[2]) / 2, y: (CAMERA.view[1] + CAMERA.view[3]) / 2, glide: 15 }];
+  });
+}
+
+/** How much of the chapter's plaque shows: all of it while the chapter opens and
+ *  whenever the whole page is on screen; a close framing slides it off the top. */
+export function plaqueShown(age: number, scale: number): number {
+  return Math.max(1 - clamp01((age - 48) / 8), 1 - clamp01((scale - 1.02) / 0.1));
 }
 
 /** The plate open at `frame` in a chapter, with how far open it is (0..1), or null. */

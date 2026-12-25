@@ -5,7 +5,7 @@
  */
 import {
   CAMERA, GEOMETRY, TIMING, formatValue, partFrames, shotScale, shotView,
-  type BarsCard, type CaseFileData, type Choice, type CountCard, type Shot,
+  type BarsCard, type CaseFileData, type Choice, type CountCard, type Shot, type TermCard,
 } from "./contract";
 
 export const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
@@ -113,6 +113,38 @@ export function gridCellAt(i: number, total: number): [number, number] {
   const left = ((G.gridCols - inRow) * G.gridCell) / 2;
   const top = ((G.gridRows - rows) * G.gridCell) / 2;
   return [left + (i % G.gridCols) * G.gridCell + G.gridCell / 2, top + row * G.gridCell + G.gridCell / 2];
+}
+
+const plainWord = (w: string) => w.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
+
+/**
+ * The frame each word of a term card's definition lands on: the frame the
+ * narration says it, from the definition's frame on. Words the narration does
+ * not say land between the ones it does; when it says fewer than half of them,
+ * they are spread over the time up to the stamp.
+ */
+export function definitionFrames(card: TermCard, spoken: { word: string; startFrame: number }[]): number[] {
+  const [, from, stamp] = partFrames(card);
+  const words = card.definition.split(/\s+/).filter(Boolean);
+  const n = words.length, last = Math.max(from, stamp - 6);
+  const near = spoken.filter((w) => w.startFrame >= from - TIMING.snap && w.startFrame <= last);
+  const at: (number | null)[] = [];
+  let k = 0;
+  for (const w of words) {
+    const j = near.findIndex((s, i) => i >= k && plainWord(s.word) === plainWord(w));
+    at.push(j < 0 ? null : near[j].startFrame);
+    if (j >= 0) k = j + 1;
+  }
+  const said = at.filter((a) => a !== null).length;
+  if (said * 2 < n) return words.map((_, i) => Math.round(from + ((last - from) * i) / n));
+  const out: number[] = [];
+  for (let i = 0; i < n; i++) {
+    const next = at.findIndex((a, m) => m >= i && a !== null);
+    const before = i > 0 ? out[i - 1] : from;
+    if (at[i] !== null) out.push(Math.max(from, at[i]!));
+    else out.push(next < 0 ? Math.min(last, before + 5) : Math.round(before + (at[next]! - before) / (next - i + 1)));
+  }
+  return out;
 }
 
 /** How many bars of a bars card are up at a frame, and whether its payoff line is. */

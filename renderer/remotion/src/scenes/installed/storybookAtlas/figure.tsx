@@ -314,6 +314,7 @@ export function personDrawing(p: Person, pose: PersonPose): Drawing {
     key: `person:${personKey(p)}:${pose}`,
     width: PERSON_BOX.width,
     height: PERSON_BOX.height,
+    density: 1.6, // the camera comes close
     render: () => (
       <g transform={`translate(${PERSON_BOX.footX} ${PERSON_BOX.footY})`}>
         <PersonFigure p={p} pose={pose} />

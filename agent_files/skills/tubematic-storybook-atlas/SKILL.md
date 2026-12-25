@@ -167,6 +167,11 @@ book opened, a lock undone), `cycle` runs its drawings for 1.6 s (a telegraph ta
 flickering), `glow` puts a warm halo behind it, and `wobble`, `bounce`, `shake`, `spin`, `swing` and
 `pulse` move it once.
 
+**The camera goes where your events point.** A chapter opens on the whole page under its plaque; the camera
+then pushes in on a prop as it arrives, acts or is tagged and on a person as they come in or take a pose,
+and is back on the whole page under a plate and before a push. In a close picture the plaque slides away. You
+write nothing for it: put each event on the thing the words are about.
+
 **Plates.** Use one or two a video, on the story's high points: the constellation for the name the
 story ends on, the gauge for the one number the narration says, the morph for the moment a thing
 appears or is found. Time `until` to the end of the line that explains it. A plate must be closed (its

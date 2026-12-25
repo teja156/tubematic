@@ -15,6 +15,7 @@
  * drawing that cannot be rasterised fails the render.
  */
 import React, { useLayoutEffect, useReducer } from "react";
+import { flushSync } from "react-dom";
 import { renderToStaticMarkup } from "react-dom/server";
 import { Img, cancelRender, continueRender, delayRender } from "remotion";
 import { InkDefs } from "./ink";
@@ -82,7 +83,7 @@ export function useBitmap(d: Drawing | null): string | null {
     const handle = delayRender(`StorybookAtlas: drawing ${d.key}`);
     bitmapUrl(d)
       .then(() => {
-        rerender();
+        flushSync(rerender); // on the page before the frame is released
         continueRender(handle);
       })
       .catch((err) => cancelRender(err));

@@ -195,6 +195,23 @@ sizes and line counts equal `mcp/tests/fixtures/text_fit_contract.json`, which `
 runs too; wide letters count wider than narrow ones, the base size is kept when the text fits, a
 long wide line shrinks until its estimate fits, and the size never goes under the minimum.
 
+## The follow camera
+
+### `src/scenes/installed/followCamera.test.ts`
+
+Covers `followCamera.ts`, the camera Paper Diorama, Bean Explainer, Night Signal, Editorial Collage, Storybook Atlas and
+Puppet History share ([`followCamera.ts`](../09-remotion-project.md#followcamerats)).
+
+- A framing brings a small thing close, never shows past the stage's edge, is the whole stage when it would
+  barely be closer, keeps a floor line above the captions, and moves other things out from under them.
+- A plan opens on the whole stage or, when asked, on a close shot; it goes to each thing named with all of
+  it on the frame, holds a framing before it leaves and still goes to what was named meanwhile, changes the
+  shot size when the words stay on one thing, and gives the stage back when nothing new comes.
+- The camera rests between moves and never jumps, and text the frame's edge would cut is hidden.
+
+Trap: a camera that never rests repaints every piece on every frame, which costs the CPU renderer two and a
+half times a still stage.
+
 ## Storybook Atlas
 
 ### `src/scenes/installed/storybookAtlas/storybookAtlas.test.ts`
@@ -210,6 +227,8 @@ Covers `contract.ts`, `stage.ts`, the glyphs, the plates' gauge and the prop lib
 - Every library prop has a box, a place, at least one act, a second state when it can `switch` or
   `cycle`, and a portal inside its box; the door and the porthole have portals. Every glyph the
   contract allows can be lettered, and a nine-letter word fits its plate.
+- The camera goes to a prop as it arrives, takes its tag in, and is on the whole page under a plate and before
+  a push. The plaque stays while a chapter opens.
 - A `switch` shows the second drawing and stays there; a transform act runs for its length and stops;
   the gauge needle overshoots and settles on its value with no remainder; a plate opens, holds and closes; the
   example pushes out of its first chapter and wipes into its third; its events stay inside their
@@ -230,6 +249,9 @@ Covers `contract.ts`, `stage.ts`, the rig in `bean.tsx` and the prop library
   section change and holds that section's content until it ends. A pose swaps in two frames. A
   bean's marks clear at its next pose. A prop or label at frame 0 is at rest on the
   first frame, and a later one starts its entrance on its own frame.
+- The camera looks at a prop as it comes in, a label with the prop beside it and the face that reacts, opens a
+  section wide and cuts close in its later shots, and keeps the floor strip under the captions in every
+  framing.
 - The arm never reaches past its length, nothing squashes after the snap, a settled spring is
   1 with no remainder, and blinks are brief and rare.
 - The prop kit serves a video's own prop (drawing, box, acts) like a library prop, and a library prop
@@ -273,6 +295,8 @@ Covers `contract.ts`, `stage.ts` and the icon tables
 - The count grid and its counter finish together and the result lands on its frame; a count under
   forty shows that many icons, centred in the grid's box, with the counter level with the icons; each bar comes
   up on its own frame and the payoff line after the last.
+- Each word of a term's definition lands on the frame the narration says it; a word the narration leaves out
+  lands between its neighbours, and a definition the narration does not say is spread up to the stamp.
 - The worked example starts at frame 0, shows a term card before its closing choice and has no
   stretch over the stillness limit.
 - Under the `fill` caption look a word is grey until it is spoken, then the text colour, and a
@@ -289,6 +313,9 @@ Covers `contract.ts`, `stage.ts`, `paint.ts`, `critter.ts` and the shipped props
   computed as in the shared cases `mcp/tests/test_paper_diorama.py` runs.
 - An item is hidden before its frame, pops in, moves to another slot, swaps its prop and leaves on
   its events, and the critter changes its face on its event.
+- The camera goes to a prop as it is named, with its label in the picture, and to the critter as its face
+  changes; a hop is a small beat. A new room is shown whole and a room already seen opens close. The banner
+  stays while a set opens. A long stamp on a side slot stays inside the frame.
 - A torn reveal grows over its frames, and a ring is drawn partway when it is partly through.
 - A rounded rectangle's outline stays inside its box with a rough edge of about a pixel.
 - Every shipped prop uses the palette and keeps its pieces inside its box, the critter is drawn
@@ -315,11 +342,12 @@ Covers `contract.ts`, `stage.ts` and `emblems.ts` ([Archive and Engraving](../10
 
 Covers `contract.ts`, `stage.ts` and `paint.ts` ([Editorial Collage](../10-scene-authoring.md#editorial-collage)).
 
-- The stepped motion, the station layout, the camera, the headline layout, a typed index line, a
+- The stepped motion, the station layout, the headline layout, a typed index line, a
   figure's text and a cleaned headline word are computed as in the shared cases
   `mcp/tests/test_editorial_collage.py` runs.
-- Stations zig-zag down the desk, a column each side. The camera rests, then glides for
-  `TIMING.glide` frames from a station's start, and never scales.
+- Stations zig-zag down the desk, a column each side. The camera pushes in on a figure
+  as it counts and on the headline when a word of it is marked, then glides for `TIMING.glide` frames from that
+  framing to the whole of the next station without a jump.
 - Pieces move on twelve steps a second, the string sags below the straight line between its pins, the
   pen ellipse is an unclosed stroke, and a figure counts up from zero over `TIMING.count` frames.
 - Every hero kind, at every picture aspect, stays inside the station's zones.
@@ -359,6 +387,8 @@ Covers `contract.ts`, `stage.ts`, the library and the map
   edge and stops dead in its slot, a puppet in the right slot faces left, a swapped costume lasts
   into later beats, and a card line is struck out before the new value is scrawled. Beats change
   with a hard cut.
+- Several stamps in one beat land side by side, none on another. The camera goes to a card's line as it is
+  struck out, with the card's words clear of the captions at the top, and shows a map whole.
 - A sign's centre is pulled in from the frame's edges for a wide sign in a side slot (`signX`, the
   cases `mcp/tests/test_puppet_history.py` runs).
 - The map knows today's countries by `world-atlas`'s names and fits the focus countries by their
@@ -436,6 +466,9 @@ Covers `contract.ts`, `parts.ts` and `stage.ts`
 - The stage knows which scene is on screen, tears into a scene around its start and not at a hard
   cut, pushes in slowly and never past the camera's limit, pops an item in with an overshoot, walks it
   on its step and reddens the threat on its frame. A camera clock runs on through its minutes and hours.
+- The camera goes to an item as it pops in and to a bubble with whoever it hangs over, closes on a rule's ring as
+  it is struck with the words faded out whole, and never crops a card of text. A bubble hangs clear of the
+  head under it.
 
 ## Flat Vector Science
 

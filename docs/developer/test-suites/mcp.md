@@ -799,7 +799,8 @@ the style: the reference picture, the text added to the prompt and the cap on pi
   punch-in; a `set` or `panel` naming the wrong meter; card text over its limit; an unknown icon or
   kind; a bar, result, payoff line, stamp or button timed off a word or out of order; a card whose
   last part comes too late to read. A shot or a finished card that sits unchanged for over 4
-  seconds is refused, and a punch-in fixes the shot. More than 16 different stills is refused and a
+  seconds is refused, and a punch-in fixes the shot. A term left alone on its card for over 2 seconds is
+  refused and passes at 2. More than 16 different stills is refused and a
   reused one is free. A value of the wrong type gets a sentence back and raises nothing, and so does
   a broken beat whose own problem falls past the 12 that are reported.
 - The text audit samples each beat, a card from the frame its last part has appeared.
@@ -852,7 +853,8 @@ text audit's per-set sampling, the picture checks, and `render_paper_props`
 JSON `true` or `false` (Python reads `true` as 1); a field the event does not
   take, including a `camera` on a set. Events are read in frame order, so an event after its prop's
   exit is refused wherever the exit sits in the list, and the critter walking onto a prop is refused
-  like two props covering each other. Too many snap zooms are refused, a stage still for over 3 seconds is refused and an
+  like two props covering each other. Too many snap zooms are refused, a story that stays over 15 seconds in one room is
+  refused and another room in between fixes it, a stage still for over 3 seconds is refused and an
   event fixes it, and a custom prop is checked piece by piece (size, count, box, colour and text).
 - With insert windows passed as `quiet`, nothing may start inside a window, and a window over a still
   stretch does not count as still.
@@ -911,9 +913,9 @@ config, the text audit's per-station sampling, the picture checks, the cap on st
 
 - The limits, timings, zones, headline and hero kinds, events and notes equal the ones in the
   renderer's `contract.ts`, and the pack lists the same values. Both sides answer the shared cases in
-  `fixtures/editorial_collage_contract.json` (the stepped motion, the station layout, the camera, the
+  `fixtures/editorial_collage_contract.json` (the stepped motion, the station layout, the
   headline layout, the typed index line, a figure's text and a cleaned headline word).
-- The camera zig-zags down the desk, rests on each station and glides between them. The skill's
+- The stations zig-zag down the desk. The skill's
   worked example passes and shows every headline kind and every hero kind but the stack, and the
   pack's captions are the `highlight` look that the server accepts.
 - Each refusal names its station, headline, hero or event and cause. A face or portrait field is

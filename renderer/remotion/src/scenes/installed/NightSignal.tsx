@@ -24,10 +24,11 @@
  */
 import React, { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { AbsoluteFill, continueRender, delayRender, useCurrentFrame, useVideoConfig } from "remotion";
+import type { Framing } from "./followCamera";
 import { GEOMETRY, H, W, timecode, type NightSignalData } from "./nightSignal/contract";
 import { BH, BW, COLORS, FONT, drawScene, rng } from "./nightSignal/draw";
 import { useNightSignalFonts } from "./nightSignal/fonts";
-import { pushAt, sceneEnd, sceneIndexAt, squaresAt, tearAt } from "./nightSignal/stage";
+import { bandView, sceneCameras, sceneIndexAt, squaresAt, tearAt } from "./nightSignal/stage";
 
 const G = GEOMETRY;
 const SMALL = 4;
@@ -40,11 +41,11 @@ function makeCanvas(w: number, h: number): HTMLCanvasElement {
 }
 
 /** Scene `i` drawn on `target` (cleared first) as it looks at `frame`. */
-function paintScene(target: HTMLCanvasElement, data: NightSignalData, i: number, frame: number, fps: number, total: number) {
+function paintScene(target: HTMLCanvasElement, data: NightSignalData, plans: Framing[][], i: number, frame: number, fps: number, total: number) {
   const ctx = target.getContext("2d")!;
   ctx.clearRect(0, 0, BW, BH);
   const scene = data.scenes[i];
-  drawScene(ctx, data, scene, i, frame, fps, pushAt(scene.start, sceneEnd(data, i, total), frame));
+  drawScene(ctx, data, scene, i, frame, fps, bandView(data, plans, i, total, frame));
 }
 
 /** A silhouette of `src` in one colour, for a tear's colour fringes. */
@@ -70,7 +71,7 @@ interface Buffers {
   hum: HTMLCanvasElement;
 }
 
-function paintBand(out: CanvasRenderingContext2D, buf: Buffers, data: NightSignalData, frame: number, fps: number, total: number) {
+function paintBand(out: CanvasRenderingContext2D, buf: Buffers, data: NightSignalData, plans: Framing[][], frame: number, fps: number, total: number) {
   out.globalCompositeOperation = "source-over";
   out.globalAlpha = 1;
   out.fillStyle = COLORS.bg;
@@ -81,11 +82,11 @@ function paintBand(out: CanvasRenderingContext2D, buf: Buffers, data: NightSigna
     // straight onto the band: no copy through a buffer
     const i = sceneIndexAt(data, frame);
     const scene = data.scenes[i];
-    drawScene(out, data, scene, i, frame, fps, pushAt(scene.start, sceneEnd(data, i, total), frame));
+    drawScene(out, data, scene, i, frame, fps, bandView(data, plans, i, total, frame));
   } else {
     // Both scenes at once, in torn horizontal slices with colour fringes, seeded by the frame.
-    paintScene(buf.a, data, tear.into - 1, frame, fps, total);
-    paintScene(buf.b, data, tear.into, frame, fps, total);
+    paintScene(buf.a, data, plans, tear.into - 1, frame, fps, total);
+    paintScene(buf.b, data, plans, tear.into, frame, fps, total);
     tint(buf.ta, buf.a, "#ff2846");
     tint(buf.tb, buf.b, "#3cdcff");
     const r = rng(frame * 7919 + 17);
@@ -263,11 +264,12 @@ export default function NightSignal({ nightSignal }: NightSignalProps) {
 
   const band = useRef<HTMLCanvasElement>(null);
   const buf = useMemo<Buffers>(makeBuffers, []);
+  const plans = useMemo(() => sceneCameras(data, durationInFrames), [data, durationInFrames]);
 
   useLayoutEffect(() => {
     const ctx = band.current?.getContext("2d", { alpha: false });
     if (!ctx) return;
-    paintBand(ctx, buf, data, frame, fps, durationInFrames);
+    paintBand(ctx, buf, data, plans, frame, fps, durationInFrames);
     if (ready && !drawn.current) {
       drawn.current = true;
       continueRender(firstDraw);

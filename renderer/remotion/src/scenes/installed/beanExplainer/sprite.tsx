@@ -18,12 +18,16 @@
  * bitmap that cannot be drawn fails the render, never a frame with no bean.
  */
 import React, { useLayoutEffect, useReducer } from "react";
+import { flushSync } from "react-dom";
 import { renderToStaticMarkup } from "react-dom/server";
 import { Img, cancelRender, continueRender, delayRender } from "remotion";
 import { Bean, WAVE_FRAMES, blinkAt, type BeanProps } from "./bean";
 
 /** The sprite's box in body coordinates: wide enough for any reach, tall enough for any hat or raised hand. */
 export const SPRITE = { left: -380, top: -880, width: 760, height: 940 } as const;
+
+/** Bitmap pixels per stage pixel: the camera comes close, and a bitmap drawn at the stage's size would go soft. */
+const DENSITY = 1.6;
 
 const urls = new Map<string, string>();
 const pending = new Map<string, Promise<void>>();
@@ -61,9 +65,9 @@ async function rasterise(key: string, l: Look): Promise<void> {
   img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(markup(l))}`;
   await img.decode();
   const canvas = document.createElement("canvas");
-  canvas.width = img.naturalWidth;
-  canvas.height = img.naturalHeight;
-  canvas.getContext("2d")!.drawImage(img, 0, 0);
+  canvas.width = Math.ceil(img.naturalWidth * DENSITY);
+  canvas.height = Math.ceil(img.naturalHeight * DENSITY);
+  canvas.getContext("2d")!.drawImage(img, 0, 0, canvas.width, canvas.height);
   const blob = await new Promise<Blob | null>((ok) => canvas.toBlob(ok, "image/png"));
   if (!blob) throw new Error("BeanSprite: the canvas produced no image");
   urls.set(key, URL.createObjectURL(blob));
@@ -85,7 +89,7 @@ export const BeanSprite: React.FC<{ p: BeanProps; squash: [number, number] }> = 
     }
     job
       .then(() => {
-        rerender();
+        flushSync(rerender); // on the page before the frame is released
         continueRender(handle);
       })
       .catch((err) => cancelRender(err));

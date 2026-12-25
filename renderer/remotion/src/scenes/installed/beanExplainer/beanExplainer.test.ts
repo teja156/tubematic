@@ -6,8 +6,9 @@ import { describe, expect, it } from "vitest";
 import { POSES as POSE_TABLE, blendedPose, blinkAt, headPlace, ik, squashAt } from "./bean";
 import { POSES, PROPS, TIMING, beanBox, labelBox, propBox, wrapLabel, type BeanExplainerData, type PropId } from "./contract";
 import { DRAWINGS, WHOLE_PROP_ACTS, wholePropMotion } from "./props";
-import { enterClock, settled, stageAt, sectionContentStart } from "./stage";
+import { CAMERA, enterClock, headerShown, settled, shotCamera, shotLooks, stageAt, sectionContentStart } from "./stage";
 import { LIBRARY_KIT, makeKit } from "./kit";
+import { onFrame } from "../followCamera";
 
 const ROOT = path.resolve(__dirname, "../../../../../..");
 const CASES = JSON.parse(fs.readFileSync(path.join(ROOT, "mcp/tests/fixtures/bean_explainer_contract.json"), "utf8"));
@@ -86,6 +87,41 @@ describe("the stage", () => {
   it("clears a bean's marks at its next pose", () => {
     expect(stageAt(DATA, TOTAL, 240)!.beans[0].marks.map((m) => m.type)).toEqual(["sweat", "alarm"]);
     expect(stageAt(DATA, TOTAL, 260)!.beans[0].marks).toEqual([]);
+  });
+});
+
+describe("the camera", () => {
+  const data: BeanExplainerData = {
+    cast: [{ id: "narrator" }],
+    sections: [{ start: 0, header: "ONE", color: "red", badge: "coins" }],
+    shots: [
+      { start: 0, events: [
+        { type: "pose", frame: 0, who: "narrator", pose: "stand", face: "happy", x: 0.2 },
+        { type: "prop", frame: 60, prop: "chartup", x: 0.7, y: 0.45 },
+        { type: "label", frame: 90, text: "about $2,000", x: 0.7, y: 0.6 },
+        { type: "impact", frame: 130 },
+        { type: "pose", frame: 130, who: "narrator", pose: "panic", face: "shocked" },
+      ] },
+      { start: 200, events: [{ type: "pose", frame: 200, who: "narrator", pose: "stand", face: "sad", x: 0.2 }, { type: "prop", frame: 200, prop: "coins", x: 0.7, y: 0.45 }] },
+    ],
+  };
+  it("looks at a prop as it comes in, a label with the prop beside it, and the face that reacts", () => {
+    const looks = shotLooks(data, 0);
+    expect(looks.map((l) => l.at)).toEqual([60, 90, 130]);
+    expect(looks[1].box![1]).toBeLessThanOrEqual(looks[0].box![1]);
+    expect(looks[1].box![3]).toBeGreaterThan(looks[0].box![3]);
+    expect(looks[2]).toMatchObject({ strong: true });
+  });
+  it("opens a section on the whole stage under its header, and cuts close in the shots after", () => {
+    expect(shotCamera(data, 0, 400)[0].scale).toBe(1);
+    expect(shotCamera(data, 1, 400)[0].scale).toBeGreaterThan(1.15);
+    expect(headerShown(0, 1.8)).toBe(1);
+    expect(headerShown(100, 1.8)).toBe(0);
+  });
+  it("keeps the floor strip under the captions in every framing", () => {
+    for (const plan of [shotCamera(data, 0, 400), shotCamera(data, 1, 400)]) {
+      for (const f of plan) expect(onFrame([0, 1300, 0, 1300], f, CAMERA)[1]).toBeLessThanOrEqual(1345.01);
+    }
   });
 });
 
