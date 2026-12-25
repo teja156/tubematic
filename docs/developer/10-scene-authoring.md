@@ -1338,7 +1338,8 @@ another card.
 
 `CodeScenes.tsx` hands the cards and the narration's words to `codeScenes/Walkthrough.tsx`, which draws a
 frame of the plan `codeScenes/plan.ts` makes from them. The plan is a pure function of the cards and the
-words, so a config gets all of this without naming any of it:
+words, so a config gets all of this without naming any of it. The plan compares text and never works out what the
+code does: a value it got wrong would teach the viewer something false.
 
 - A card whose code is a version of the card before it (at least half of its pieces are in both) carries on:
   the camera stays in the editor and the code changes in place. Any other card is a cut: the old code fades
@@ -1350,13 +1351,8 @@ words, so a config gets all of this without naming any of it:
 - A marker boxes what the narration names, on the word that names it (`plan.ts::named`): an identifier, a
   number said as a word, a symbol by its name ("the percent sign"), a short name said in full ("password" for
   `pw`), a run of pieces, or "line two". Between names it reads on along the line.
-- A name whose value is certain is replaced by the value, which flies in from where it is written
-  (`values.ts::valuesFor`): `hash(key) % size` reads `hash(7) % 8` while the narration is on that call. It
-  covers Python, JavaScript and TypeScript, a name assigned one literal once at the top level, and the
-  arguments of the one call a step can mean. Everything else stays a name, because a wrong value on screen
-  would teach the viewer something false.
 - A change turns the old pieces red, glides what stays and types in what is new.
-- Output drops out of the line that prints it into a large pane. No value flies in that step.
+- Output drops out of the line that prints it into a large pane.
 
 The header row ends left of the watermark (`KEEP_OUT_X`) as in an insert, so the mark never sits on the tag or
 the step label. The insert keeps its own drawing in `CodeScenes.tsx`, because it shows one small card for a

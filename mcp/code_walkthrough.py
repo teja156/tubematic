@@ -97,8 +97,8 @@ def entries(config: dict) -> list[dict]:
     return out
 
 
-# Frames after a step starts that its change, a value flying to its place and the output pane take to settle
-# (codeScenes/plan.ts: CHANGE, FLY and the camera's move). The audit measures text at rest.
+# Frames after a step starts that its change, the camera's move and the lines dropping into the output pane take
+# to settle (codeScenes/plan.ts: CHANGE, MOVE and FALL). The audit measures text at rest.
 SETTLE_FRAMES = 44
 
 

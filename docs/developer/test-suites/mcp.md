@@ -1411,7 +1411,7 @@ text audit's per-step sampling and the picture checks
   refused with what the code printed; a run that could not happen refuses nothing; a config of ten
   cards costs at most six runs and the last card is run first.
 - The scene rule: only a Code Walkthrough video uses the one scene, and no other scene is allowed in it.
-- The text audit samples each step once its change, travelling values and pane have settled, and the picture checks read
+- The text audit samples each step once its change and pane have settled, and the picture checks read
   card starts and steps as changes and warn on an empty first card.
 - `write_scene_config` writes a sound config with the style's captions, writes nothing for a broken
   one, refuses a pane that is not what the code prints (the runner stubbed), and refuses the scene in

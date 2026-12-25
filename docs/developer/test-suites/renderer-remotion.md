@@ -185,23 +185,16 @@ Covers `codeScenes/contract.ts`, `tokens.ts` and `morph.ts`
 
 ### `src/scenes/installed/codeScenes/walkthrough.test.ts`
 
-Covers `codeScenes/values.ts` and `codeScenes/plan.ts`, which work out what a Code Walkthrough shows on each
+Covers `codeScenes/plan.ts`, which works out what a Code Walkthrough shows on each
 frame ([Code Walkthrough](../10-scene-authoring.md#code-walkthrough)).
 
-- A value travels only when it is certain. The refusals matter most here, because a wrong value on screen
-  teaches something false: a name written twice, a loop variable, an assignment inside a branch, two calls
-  with nothing to tell them apart, a parameter the function changes, a name inside a plain string, and a
-  language the reader does not cover.
-- A name counts as settled only when each use of it is plainly a read. The list of swaps, operators, loops,
-  destructurings and shadowings is there because an earlier version looked for known ways to change a name and
-  showed a wrong value for each one it did not know.
 - The marker finds what the narration names on its word (a number said as a word, a short name said in full,
   a run of pieces, "line two"), never a common word on its own, and never code outside the step's lines.
 - Wrapped lines keep every character, in order, inside the width, and a word too long to break brings the
   size down.
 - A card carries on from a version of its snippet and cuts to any other. The camera opens on the whole
   snippet and brings the highlighted line fully into the window at the close size or more.
-- A pane that does not change stays, and no value flies in the step that opens one.
+- An output pane that does not change stays where it is, and a new one drops in.
 - On the skill's worked example something changes at least every four seconds.
 
 ### `src/scenes/installed/formatPacks/formatPacks.test.ts`

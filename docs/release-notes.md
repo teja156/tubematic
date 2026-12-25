@@ -43,8 +43,8 @@ To move an install to a newer version, follow [Upgrading](user-guide/07-upgradin
 - Isometric Infographic videos move across their board. The camera goes to each place as it is
   named, follows the moving thing and draws back for the ending.
 - Code Walkthrough videos move with the narration. The camera goes in to the lines being read at a
-  size a phone can show, a marker follows what is named, values fly to where they are used, and output
-  drops out of the line that prints it.
+  size a phone can show, a marker follows what is named, and output drops out of the line that
+  prints it.
 - Paper Diorama, Bean Explainer, Editorial Collage, Night Signal, Storybook Atlas and Puppet History
   now move in on what the narrator is talking about.
 - A Case File Story definition appears word by word as it is spoken.

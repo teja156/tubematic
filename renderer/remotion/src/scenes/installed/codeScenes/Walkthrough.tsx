@@ -2,9 +2,8 @@
  * The Code Walkthrough video: one code editor that fills the frame above the
  * captions, and a camera that reads it. It opens on a whole snippet, goes in to
  * the lines the narration is about, and moves a marker to each thing as it is
- * named. A name is swapped for its value by the value itself, flying in from
- * where it is written. A change types in where the old code was, an error opens
- * under its line, and what the code prints drops out of the line that prints it.
+ * named. A change types in where the old code was, an error opens under its
+ * line, and what the code prints drops out of the line that prints it.
  *
  * plan.ts works all of that out from the cards and the words; this file draws
  * one frame of the plan.
@@ -16,11 +15,10 @@ import { fitFontSize } from "../fitText";
 import { MONO, SANS, useCodeFonts } from "./fonts";
 import { easeInOutCubic, matchPieces, type Pair } from "./morph";
 import {
-  CALLOUT, CHANGE, FALL, FLY, LINE, MOVE, OPEN, VIEW, cameraAt, gutterFor, plan,
-  type Group, type Layouts, type Mark, type Pane, type PlannedStep, type Word,
+  CALLOUT, CHANGE, FALL, LINE, MOVE, VIEW, cameraAt, gutterFor, plan,
+  type Group, type Layouts, type Mark, type Pane, type PlannedStep, type Span, type Word,
 } from "./plan";
 import { PALETTES, type Palette } from "./tokens";
-import type { Span } from "./values";
 
 export const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
 export const easeOut = (t: number) => 1 - Math.pow(1 - clamp01(t), 3);
@@ -82,22 +80,21 @@ function Editor({ group, frame, enter = false }: { group: Group; frame: number; 
   const adv = fs * ADVANCE;
   const codeLeft = VIEW.left + gutterFor(fs);
 
-  // Where a character is drawn: between the whole view's line and the wrapped one up close, between the code before a
-  // value lands and after, and between the last step's and this one's.
-  const landed = step.values.length > step.fresh ? easeOut((frame - step.land + 4) / OPEN) : 1;
+  // Where a character is drawn: between the whole view's line and the wrapped one up close, and between the last
+  // step's place and this one's.
   const came = easeInOutCubic(clamp01(since / MOVE));
   type Place = { row: number; col: number };
   const mix = (a: Place, b: Place, k: number): Place => ({ row: a.row + (b.row - a.row) * k, col: a.col + (b.col - a.col) * k });
   const inLayouts = (l: Layouts, row: number, col: number) => mix(l.wide.cells[row][col], l.close.cells[row][col], cam.zoom);
-  const now = (row: number, col: number) => mix(inLayouts(step.before, row, col), inLayouts(step.after, row, col), landed);
-  const old = (row: number, col: number) => inLayouts(prev!.after, row, col);
+  const now = (row: number, col: number) => inLayouts(step.laid, row, col);
+  const old = (row: number, col: number) => inLayouts(prev!.laid, row, col);
   const cell = (row: number, col: number) => (prev && !step.morph && came < 1 ? mix(old(row, col), now(row, col), came) : now(row, col));
   /** A line's first drawn line and how many it takes. */
   const extent = (row: number) => {
     const at = (l: Layouts, key: "from" | "count") => l.wide[key][row] + (l.close[key][row] - l.wide[key][row]) * cam.zoom;
     const both = (key: "from" | "count") => {
-      const v = at(step.before, key) + (at(step.after, key) - at(step.before, key)) * landed;
-      return prev && !step.morph ? at(prev.after, key) + (v - at(prev.after, key)) * came : v;
+      const v = at(step.laid, key);
+      return prev && !step.morph ? at(prev.laid, key) + (v - at(prev.laid, key)) * came : v;
     };
     return { from: both("from"), count: both("count") };
   };
@@ -131,8 +128,7 @@ function Editor({ group, frame, enter = false }: { group: Group; frame: number; 
   const typed = step.card.steps[0].reveal === "type" && si === 0 ? step.lines[0].length + since / TIMING.typePerChar : Infinity;
   const before = useMemo(() => step.lines.map((_, r) => step.lines.slice(0, r).join("").length), [step]);
 
-  const about = (s: PlannedStep | undefined, row: number) =>
-    !s?.focus || s.focus.includes(row) || s.values.some((v) => v.at.row === row) ? 1 : DIM;
+  const about = (s: PlannedStep, row: number) => (!s.focus || s.focus.includes(row) ? 1 : DIM);
   const kFocus = easeOut(since / TIMING.focus);
   // A snippet opens fully lit; the rest dims as the camera goes in.
   const light = (row: number) => (prev ? about(prev, row) * (1 - kFocus) + about(step, row) * kFocus
@@ -147,12 +143,6 @@ function Editor({ group, frame, enter = false }: { group: Group; frame: number; 
   const errRow = err ? err.line - 1 : 0;
   const errCol = err ? (step.error ? step : prev!).lines[errRow].indexOf(err.match) : -1;
   const errExtent = err && errRow < step.lines.length ? extent(errRow) : { from: 0, count: 1 };
-  // The values on show: this step's, and the last step's while they leave.
-  const gone = !step.morph && came < 1 ? (prev?.values ?? []).filter((o) => !step.values.some((v) => v.at.row === o.at.row && v.at.c0 === o.at.c0)) : [];
-  const chips = [
-    ...step.values.map((v, i) => ({ v, k: i < step.fresh ? 1 : landed, t: i < step.fresh ? 1 : (frame - step.land + FLY) / FLY })),
-    ...gone.map((v) => ({ v, k: 1 - came, t: 1 })),
-  ];
 
   return (
     <>
@@ -182,8 +172,7 @@ function Editor({ group, frame, enter = false }: { group: Group; frame: number; 
 
       {drawn.map((d) => {
         const y = top(d.place.row, d.line);
-        const chip = chips.find((c) => c.v.at.row === d.line && d.col >= c.v.at.c0 && d.col < c.v.at.c1);
-        const op = d.opacity * light(d.line) * arrived(d.line) * (chip ? 1 - chip.k : 1) * inView(y) * (before[d.line] + d.col < typed ? 1 : 0);
+        const op = d.opacity * light(d.line) * arrived(d.line) * inView(y) * (before[d.line] + d.col < typed ? 1 : 0);
         return op < 0.01 ? null : <Code key={d.key} left={left(d.place.col)} top={y} fs={fs} color={d.color} opacity={op} text={d.text} />;
       })}
 
@@ -198,19 +187,6 @@ function Editor({ group, frame, enter = false }: { group: Group; frame: number; 
           </div>
         </div>
       ) : null}
-
-      {chips.map(({ v, k, t }, i) => {
-        const to = cell(v.at.row, v.at.c0);
-        const y = top(to.row, v.at.row);
-        if (t >= 1) return <Chip key={i} left={left(to.col)} top={y} fs={fs} text={v.text} opacity={k * inView(y)} />;
-        const from = cell(v.src.row, v.src.c0);
-        const sy = Math.max(VIEW.top, Math.min(floor - fs, top(from.row, v.src.row)));
-        const e = clamp01(t) * clamp01(t) * (3 - 2 * clamp01(t));
-        return (
-          <Chip key={i} left={left(from.col + (to.col - from.col) * e)} top={sy + (y - sy) * e - Math.sin(Math.PI * e) * fs * 0.8} fs={fs}
-            text={v.text} opacity={clamp01((t + 0.35) / 0.25)} />
-        );
-      })}
 
       {pane && paneIn > 0.01 ? <Output pane={pane} top={floor} frame={step.pane ? frame : Infinity} from={(row) => {
         const { from, count } = extent(Math.min(row, step.lines.length - 1));
@@ -245,13 +221,6 @@ const Code: React.FC<{ left: number; top: number; fs: number; color: string; opa
 }) => (
   <div style={{ position: "absolute", left, top, fontFamily: MONO, fontWeight: 500, fontSize: fs, lineHeight: `${fs}px`,
     whiteSpace: "pre", color, opacity }}>{text}</div>
-);
-
-/** A value, on its way or in its name's place. */
-const Chip: React.FC<{ left: number; top: number; fs: number; text: string; opacity: number }> = ({ left, top, fs, text, opacity }) => (
-  <div style={{ position: "absolute", left: left - 4, top: top - fs * 0.14, padding: `${fs * 0.14}px 4px`, borderRadius: fs * 0.16,
-    background: "#F2C14E", color: "#1D1829", fontFamily: MONO, fontWeight: 500, fontSize: fs, lineHeight: `${fs}px`,
-    whiteSpace: "pre", opacity }}>{text}</div>
 );
 
 /** The box round the thing being read: it glides from one to the next, and lets go once the line is read. */

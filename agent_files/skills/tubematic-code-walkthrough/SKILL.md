@@ -1,6 +1,6 @@
 ---
 name: tubematic-code-walkthrough
-description: Author a Code Walkthrough narrated Short as data — a run of code cards, each one snippet read up close as the narration explains it (the camera goes to the line being read, values fly to where they are used, an error callout opens under a bug, the code changes into its fix, what it prints drops into a pane), ending on the final code with its output — then write it with write_scene_config, validate and submit it
+description: Author a Code Walkthrough narrated Short as data — a run of code cards, each one snippet read up close as the narration explains it (the camera goes to the line being read, a marker follows what is named, an error callout opens under a bug, the code changes into its fix, what it prints drops into a pane), ending on the final code with its output — then write it with write_scene_config, validate and submit it
 ---
 
 # Tubematic Code Walkthrough authoring skill
@@ -21,9 +21,6 @@ the rest from your data and the narration's words:
 - **Focus.** The camera goes in to the lines in `focus`, large enough to read on a phone, and the others dim.
   A line too long for the frame wraps. A marker boxes each thing on those lines as the narration names it: an
   identifier, a number, "the percent sign", "line two". Words that match the code are what make it move.
-- **Values.** When a line in `focus` uses a name whose value is certain (a literal assigned once at the top
-  level, or an argument of the one call in question), the value flies in from where it is written and takes
-  the name's place: `hash(key) % size` reads `hash(7) % 8`. Python, JavaScript and TypeScript only.
 - **An error.** A red squiggle draws under the characters at fault and a red-ruled callout opens under the
   line with a short message; the lines below slide down to make room.
 - **A change.** The old pieces turn red and go, what stays glides to its new place, and the new code types in.
@@ -104,8 +101,8 @@ Step 1 of a card is at the card's `start` and holds the code; when the first sen
 give it that `focus`.
 
 Focus the one or two lines a sentence is about, never the whole snippet: a small focus is what brings the
-camera in. When a call is explained, focus the line of the call, so its arguments fly into the function, and
-keep calls apart when each has its own values. Give the output its own step on the word that says it, and
+camera in. When a call is explained, focus the line of the call as its arguments are said, then the line that
+uses them: the camera goes from one to the other. Give the output its own step on the word that says it, and
 nothing else to read in that step: the pane is the event.
 
 ## Step 3: end on the payoff

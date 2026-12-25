@@ -670,8 +670,8 @@ Barlow from `public/fonts/` before the first frame. The contract is in
 
 Given `props.codeWalkthrough` (`{cards}`) instead, it draws a whole [Code Walkthrough](10-scene-authoring.md#code-walkthrough)
 video with `codeScenes/Walkthrough.tsx`: one editor from under the header to the captions, on the dark
-palette, and a camera. `codeScenes/plan.ts` works out the camera's moves, the marker's stops, the line wraps
-and the values that travel from the cards and the `words` prop. The code is positioned text whose font size
+palette, and a camera. `codeScenes/plan.ts` works out the camera's moves, the marker's stops and the line
+wraps from the cards and the `words` prop. The code is positioned text whose font size
 follows the camera. No layer is scaled, so the glyphs stay sharp and the text-layout audit measures them.
 
 ### `FormatPacks`

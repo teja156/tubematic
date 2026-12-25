@@ -1,7 +1,7 @@
 /*
  * What a Code Walkthrough shows when, worked out from its cards and the
  * narration's words: which cards carry on from the one before, what the marker
- * points at, which values travel, how the lines wrap and where the camera is.
+ * points at, how the lines wrap and where the camera is.
  * Pure: the same cards and words give the same plan, and Walkthrough.tsx draws
  * a frame of it.
  *
@@ -16,7 +16,6 @@ import {
 } from "./contract";
 import { easeInOutCubic, matchPieces } from "./morph";
 import { tokenize, type Piece } from "./tokens";
-import { valuesFor, type Span, type Value } from "./values";
 
 /** The code's window: under the title bar, above the captions. */
 export const VIEW = { left: 36, right: 1056, top: LAYOUT.cardY + LAYOUT.titleH + 14, bottom: BAND.bottom } as const;
@@ -28,12 +27,10 @@ export const CLOSE_MIN = 56;
 const CLOSE_MAX = 66;
 export const LINE = 1.5;
 export const CALLOUT = 92;
-/** Frames: a camera move, a value's flight, a code change, an output line's fall, a value or a line opening up. */
+/** Frames: a camera move, a code change, an output line's fall. */
 export const MOVE = 20;
-export const FLY = 22;
 export const CHANGE = 26;
 export const FALL = 16;
-export const OPEN = 10;
 /** Frames the marker rests on one thing before it reads on: at least, and at most. */
 const PACE = 26;
 const PACE_MAX = 54;
@@ -43,11 +40,13 @@ const REST = 56;
 const LEAST = 36;
 
 export type Word = { word: string; startFrame: number };
+/** A stretch of one line of the code. */
+export type Span = { row: number; c0: number; c1: number };
 export type Mark = { at: number; span: Span | null; tone: "read" | "error" | "change" };
 /** The camera: the code's size, `zoom` from the whole snippet's lines (0) to the wrapped ones (1), and drawn line `row`
  *  standing at `y` on the screen. */
 export type Shot = { at: number; fs: number; zoom: number; row: number; y: number };
-/** Where a line's characters are drawn: the drawn line and column of each, once values are in and long lines wrapped. */
+/** Where a line's characters are drawn: the drawn line and column of each, once long lines are wrapped. */
 export type Layout = { cells: { row: number; col: number }[][]; from: number[]; count: number[]; total: number };
 export type Layouts = { wide: Layout; close: Layout };
 export type Pane = CodeOutput & { at: number; top: number; height: number; fs: number; rows: number[] };
@@ -63,13 +62,7 @@ export type PlannedStep = {
   focus: number[] | null;
   error: (CodeError & { at: number }) | null;
   pane: Pane | null;
-  values: Value[];
-  /** When this step's new values land; the ones before `fresh` were there already. */
-  land: number;
-  fresh: number;
-  /** The code before the new values are in, and after. */
-  before: Layouts;
-  after: Layouts;
+  laid: Layouts;
   /** The code's size up close. */
   close: number;
   marks: Mark[];
@@ -87,8 +80,7 @@ export function sameSnippet(a: Piece[], b: Piece[]): boolean {
   return matchPieces(a, b).filter((p) => p.from && p.to).length * 2 >= Math.max(a.length, b.length);
 }
 
-/** Where a line of `text` breaks to stay within `cols`: after a space, else before a word. `text` has its values
- *  blanked to letters, so no value breaks. */
+/** Where a line of `text` breaks to stay within `cols`: after a space, else before a word. */
 function breaks(text: string, cols: number, hang: number): number[] {
   const starts = [0];
   for (;;) {
@@ -103,27 +95,12 @@ function breaks(text: string, cols: number, hang: number): number[] {
   }
 }
 
-export function layout(lines: string[], values: Value[], cols: number): Layout {
+export function layout(lines: string[], cols: number): Layout {
   const out: Layout = { cells: [], from: [], count: [], total: 0 };
-  lines.forEach((line, row) => {
-    // The line with its values in, and where each of the code's own columns went.
-    let text = "";
-    const to: number[] = [];
-    for (let c = 0; c < line.length; ) {
-      const v = values.find((x) => x.at.row === row && x.at.c0 === c);
-      if (!v) {
-        to.push(text.length);
-        text += line[c++];
-        continue;
-      }
-      const n = v.at.c1 - v.at.c0;
-      for (let i = 0; i < n; i++) to.push(text.length + (i === n - 1 ? v.text.length - 1 : Math.min(i, v.text.length - 1)));
-      text += "x".repeat(v.text.length);
-      c = v.at.c1;
-    }
+  lines.forEach((line) => {
     const hang = Math.min(8, Math.max(0, line.search(/\S/)) + 2);
-    const starts = breaks(text, cols, hang);
-    out.cells.push(to.map((i) => {
+    const starts = breaks(line, cols, hang);
+    out.cells.push(Array.from(line, (_, i) => {
       const r = starts.filter((s) => s <= i).length - 1;
       return { row: out.total + r, col: i - starts[r] + (r > 0 ? hang : 0) };
     }));
@@ -243,7 +220,7 @@ function marksFor(fixed: Mark[], hits: { at: number; span: Span }[], from: numbe
 
 /** The camera's place on `rows` up close, or on `span` alone when they do not all fit; `rows` null is the whole snippet. */
 function shot(at: number, step: PlannedStep, wide: number, rows: number[] | null, span: Span | null): Shot {
-  const drawn = rows ? step.after.close : step.after.wide;
+  const drawn = rows ? step.laid.close : step.laid.wide;
   const extra = step.error ? CALLOUT : 0;
   const floor = step.pane ? step.pane.top - 30 : VIEW.bottom;
   const area = floor - VIEW.top - extra;
@@ -259,7 +236,7 @@ function shot(at: number, step: PlannedStep, wide: number, rows: number[] | null
     return [drawn.from[lo], drawn.from[hi] + drawn.count[hi]];
   };
   let [lo, hi] = reach(rows ?? step.lines.map((_, i) => i));
-  if (hi - lo > seen) [lo, hi] = reach([(span ?? step.values[step.fresh]?.at ?? { row: rows?.[0] ?? 0 }).row]);
+  if (hi - lo > seen) [lo, hi] = reach([span?.row ?? rows?.[0] ?? 0]);
   return { at, fs, zoom: rows ? 1 : 0, row: clamp((lo + hi) / 2, seen / 2, n - seen / 2), y: VIEW.top + area / 2 };
 }
 
@@ -273,15 +250,15 @@ function paneFor(output: CodeOutput, at: number, rows: number[], count: number):
 }
 
 /** The size `rows` are read at up close. `word` is the longest run of characters that must stay on one drawn line. */
-export function closeSize(lines: string[], values: Value[], rows: number[], word: number): number {
-  const longest = Math.max(...rows.map((r) => layout(lines, values, Infinity).cells[r].reduce((m, c) => Math.max(m, c.col + 1), 0)));
+export function closeSize(lines: string[], rows: number[], word: number): number {
+  const longest = Math.max(...rows.map((r) => lines[r].length));
   let most: number = MAX;
   while (colsIn(most) < Math.min(word + 8, LIMITS.maxCols)) most--;
   let fs = most;
   while (fs > UNWRAPPED && colsIn(fs) < longest) fs--;
   if (colsIn(fs) >= longest) return fs;
   const taken = (size: number) => {
-    const l = layout(lines, values, colsIn(size));
+    const l = layout(lines, colsIn(size));
     return rows.reduce((n, r) => n + l.count[r], 0);
   };
   let best = Math.min(CLOSE_MAX, most);
@@ -312,19 +289,11 @@ export function plan(cards: CodeCard[], total: number, words: Word[]): Group[] {
       const morph = !!prev && !same;
       const settle = morph ? CHANGE : 8;
 
-      // Values already in place stay; the others fly in, unless output drops at the same time or the step is too short.
-      const all = focus ? valuesFor(lines, card.lang, s.focus!, !!pane) : [];
-      const stay = all.filter((v) => same && prev!.values.some((o) => o.at.row === v.at.row && o.at.c0 === v.at.c0 && o.text === v.text));
-      const land = at + settle + FLY;
-      const come = land < end - 15 && !(pane && pane !== held) ? all.filter((v) => !stay.includes(v)) : [];
+      const about = [...new Set([...rows, ...(s.error ? [s.error.line - 1] : [])])];
+      const size = closeSize(lines, about, Math.max(...pieces.map((p) => p.text.length)));
+      const laid = { wide: layout(lines, Infinity), close: layout(lines, colsIn(size)) };
 
-      const values = [...stay, ...come];
-      const about = [...new Set([...rows, ...(s.error ? [s.error.line - 1] : []), ...values.map((v) => v.at.row)])];
-      const size = closeSize(lines, values, about, Math.max(...pieces.map((p) => p.text.length), ...values.map((v) => v.text.length)));
-      const laid = (vs: Value[]) => ({ wide: layout(lines, vs, Infinity), close: layout(lines, vs, colsIn(size)) });
-
-      // The marker: the characters at fault, the change or the value that lands first, then what is named, then the
-      // line read on.
+      // The marker: the characters at fault or the change first, then what is named, then the line read on.
       const fixed: Mark[] = [];
       if (morph) {
         const added = matchPieces(prev!.pieces, pieces).filter((p) => !p.from).map((p) => p.to!);
@@ -336,15 +305,12 @@ export function plan(cards: CodeCard[], total: number, words: Word[]): Group[] {
         const c0 = lines[s.error.line - 1].indexOf(s.error.match);
         if (c0 >= 0) fixed.push({ at: at + 4, tone: "error", span: { row: s.error.line - 1, c0, c1: c0 + s.error.match.length } });
       }
-      const lead = come.length ? land : 0;
-      const from = Math.min(end, Math.max(at + settle, lead ? lead + 24 : 0));
-      const hits = named(words, at - 2, end - 8, pieces, rows, lines)
-        .map((h) => ({ ...h, at: Math.max(h.at, at + 2) })).filter((h) => !lead || h.at > lead + 8);
-      const marks = marksFor(fixed, hits, from, end - 6, rows.flatMap((r) => chunks(lines, r)), laid(values).close);
+      const from = Math.min(end, at + settle);
+      const hits = named(words, at - 2, end - 8, pieces, rows, lines).map((h) => ({ ...h, at: Math.max(h.at, at + 2) }));
+      const marks = marksFor(fixed, hits, from, end - 6, rows.flatMap((r) => chunks(lines, r)), laid.close);
 
       const step: PlannedStep = {
-        at, end, card, index: i, lines, pieces, morph, focus, pane, marks, land, values, fresh: stay.length,
-        before: laid(stay), after: laid(values), close: size, shots: [],
+        at, end, card, index: i, lines, pieces, morph, focus, pane, marks, laid, close: size, shots: [],
         error: s.error ? { ...s.error, at: sameError ? prev!.error!.at : at } : null,
       };
       if (prev) runs[runs.length - 1].push(step);
@@ -362,7 +328,7 @@ export function plan(cards: CodeCard[], total: number, words: Word[]): Group[] {
     // when they do not all fit.
     steps.forEach((step, i) => {
       const rows = step.focus || step.error ? [...new Set([...(step.focus ?? []),
-        ...(step.error ? [step.error.line - 1] : []), ...step.values.map((v) => v.at.row)])] : null;
+        ...(step.error ? [step.error.line - 1] : [])])] : null;
       if (i === 0) step.shots.push(shot(step.at, step, wide, null, null));
       step.shots.push(shot(i === 0 ? step.at + 12 : step.at, step, wide, rows, step.marks[0]?.span ?? null));
       for (const m of rows ? step.marks : []) {
