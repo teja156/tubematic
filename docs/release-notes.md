@@ -33,6 +33,12 @@ To move an install to a newer version, follow [Upgrading](user-guide/07-upgradin
   [Audio tags](https://docs.tubematic.ai/developer/scripting-and-voice#audio-tags-eleven_v3-eleven_v4)
   has the measurements behind the list.
 
+### Fixed
+
+- A script line with a square bracket that was never closed, such as `[Show Card` with no `]`, was
+  accepted, and the voice could read the words after it aloud. Such a line is now refused when the
+  agent writes the script.
+
 ## v2.4.0
 
 ### Upgrade notes

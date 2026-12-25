@@ -43,7 +43,8 @@ publish title and description, which the agent writes while it has the whole scr
 - a unique `id`, because scene authoring matches segments to the timeline by id
 - a `voice` that holds at least one word once its markup is removed (`visual` may be empty)
 - no bracketed text other than a pause tag or an [audio tag](#audio-tags-eleven_v3-eleven_v4),
-  because a stage direction such as `[SCENE]` would be spoken
+  and no square bracket with no partner, because a stage direction such as `[SCENE]` would be
+  spoken
 - no standalone punctuation word (`the catch ...`)
 - well-formed `<respell>` and `<ipa>` tags
 - a `beat`, when present, that is a non-empty string of at most `SEGMENT_BEAT_MAX_LEN` characters
@@ -724,11 +725,13 @@ The list is fixed because ElevenLabs takes any bracketed text as a tag, so a lis
 tell a tag from a stage direction. Probed on `eleven_v4`, `[B-roll: city at night]` and
 `[on screen: 5G]` were read aloud in some takes, `[music]` and `[applause]` played a sound, and
 `[awe]` added a spoken "Oh". `_validate_script_segments` refuses every bracketed run outside the
-pause tags and this list.
+pause tags and this list, a square bracket with no partner, and a bracket inside a `<respell>` or
+`<ipa>` pronunciation.
 
 Tubematic handles an audio tag as it handles a bracketed pause tag:
 
-- `_build_tts_text` leaves it in the text sent to ElevenLabs.
+- `_build_tts_text` leaves it in the text sent to ElevenLabs, and applies the lexicon between the
+  tags, so a lexicon term that is also a tag's word does not rewrite the tag.
 - `_strip_non_spoken` removes it, so `videos.script`, the captions and the per-segment word counts
   hold the words only.
 - `_voice_run` skips its characters when it builds `timeline.words`.

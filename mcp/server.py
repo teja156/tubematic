@@ -2526,7 +2526,15 @@ def _build_tts_text(joined: str, mode: str, lexicon: list[dict]) -> str:
     """
     tts_text = joined if mode == "phoneme" else _strip_phoneme_tags(joined)
     tts_text = _apply_ipa(_apply_respell(tts_text))
-    return _apply_lexicon(tts_text, lexicon)
+    # The lexicon runs between the bracketed tags, never inside one: a term
+    # that is also a tag's word ("serious") would turn the tag into a bracket
+    # ElevenLabs was never tested with.
+    out, pos = [], 0
+    for m in sorted([*_V3_PAUSE_TAG_RE.finditer(tts_text), *tvoice.AUDIO_TAG_RE.finditer(tts_text)],
+                    key=lambda m: m.start()):
+        out += [_apply_lexicon(tts_text[pos:m.start()], lexicon), m.group(0)]
+        pos = m.end()
+    return "".join(out) + _apply_lexicon(tts_text[pos:], lexicon)
 
 
 # Non-spoken pause markup permitted inside a segment's voice text (TMDEV-26).
@@ -2673,6 +2681,8 @@ def _validate_script_segments(segments: list) -> str | None:
       the audio tags in tvoice.AUDIO_TAGS. Any other [...] run is a stage
       direction that would be voiced aloud verbatim — this path never went
       through the legacy flat-script [...] strip.
+      A bracket with no partner is refused too, and so is one inside a
+      <respell> or <ipa> pronunciation.
     - No standalone punctuation-only word. Beyond being a prose smell, it is
       what makes break-marker tokens unambiguous when reading
       normalized_alignment (see _drop_break_marker_tokens).
@@ -2707,8 +2717,12 @@ def _validate_script_segments(segments: list) -> str | None:
             return f"script_segments[{i}].voice: {respell_err}"
         spoken = _strip_non_spoken(voice)
         if not _tokenize_on_word_boundaries(spoken):
-            return (f"script_segments[{i}].voice has no words after phoneme-tag "
-                    "and pause-markup stripping")
+            return (f"script_segments[{i}].voice has no words after phoneme-tag, "
+                    "pause-markup and audio-tag stripping")
+        for m in (*_RESPELL_TAG_RE.finditer(voice), *_IPA_TAG_RE.finditer(voice)):
+            if "[" in m.group(1) or "]" in m.group(1):
+                return (f"script_segments[{i}].voice has a square bracket inside a pronunciation "
+                        f"({m.group(1)!r}) — a tag is never part of how a word is said")
         leftover = _BRACKET_RE.search(_strip_pause_markup(voice))
         if leftover:
             return (f"script_segments[{i}].voice contains a bracketed stage direction "
@@ -2717,6 +2731,10 @@ def _validate_script_segments(segments: list) -> str | None:
                     "audio tag (eleven_v3 and eleven_v4), written exactly as here: [pause], "
                     "[short pause], [long pause], "
                     + ", ".join(f"[{t}]" for t in tvoice.AUDIO_TAGS) + ".")
+        if re.search(r"[\[\]]", _strip_pause_markup(voice)):
+            return (f"script_segments[{i}].voice has a square bracket with no partner — voice is "
+                    "spoken aloud verbatim, so the text after it would be read out. Close the "
+                    "tag, or remove the bracket.")
         for tok in _tokenize_on_word_boundaries(spoken):
             if _PUNCT_ONLY_RE.match(tok):
                 return (f"script_segments[{i}].voice has a standalone punctuation word "

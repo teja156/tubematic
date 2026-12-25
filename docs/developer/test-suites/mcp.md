@@ -229,7 +229,8 @@ refuses when a script is written ([Script segments](../08-scripting-and-voice.md
 
 Trap: ElevenLabs takes any bracketed text as a tag, so the refusal of a stage direction must
 outlive the audio tags. The cases cover a stage direction beside an accepted tag, a tag outside the
-list, and a listed tag in another spelling (a capital, padding, two tags in one bracket).
+list, a listed tag in another spelling (a capital, padding, two tags in one bracket), a bracket
+with no partner, and a tag written as a word's pronunciation.
 
 Trap: two values are refused that ElevenLabs accepts and gets wrong: a `<phoneme>` alphabet other
 than `cmu-arpabet` or `ipa` (the word is dropped from the audio) and a `<break>` time outside 0 to
@@ -286,7 +287,8 @@ it records ([Voicing](../08-scripting-and-voice.md#voicing)).
   `<phoneme>` tags, because that alignment expands numbers and would break the word count.
 - An audio tag is sent verbatim on `eleven_v3` and `eleven_v4` and adds no word to the timeline,
   including a tag that opens a segment and one that closes the script, where a wrong skip would
-  move a segment's first word. On another model it is refused before any request.
+  move a segment's first word. On another model it is refused before any request. A lexicon term
+  that is also a tag's word changes the spoken word and leaves the tag as written.
 - The model sets hold: `<phoneme>` tags go to `eleven_flash_v2` and `eleven_turbo_v2` alone
   ([Phoneme mode](../08-scripting-and-voice.md#phoneme-mode)), and `eleven_english_v1`, which
   ElevenLabs answers `model_not_found` for, stays out of the catalog.
@@ -362,7 +364,8 @@ Covers a voice per segment and a voice's speed in `generate_voice` and `update_v
   nothing. A failed later run keeps the credits already spent, writes no file and leaves the video
   at `VOICING`.
 - `update_video` keeps a segment's voice, drops one equal to the video's, refuses one off the roster,
-  and checks each segment's markup against its own voice. The roster reader keeps a valid speed.
+  and checks each segment's markup, an audio tag included, against its own voice. The roster
+  reader keeps a valid speed.
 - A pronunciation fix that resends the same words without any `voice_id` keeps the stored voices,
   and a rewrite with new words and no `voice_id` gives every line to the video's voice.
 - The real join, when an `ffmpeg` is found on the host, measures each run and keeps the total

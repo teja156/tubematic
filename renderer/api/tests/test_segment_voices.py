@@ -131,6 +131,13 @@ def test_a_voice_that_cannot_speak_the_segment_is_refused(client, db_path):
     assert "voice_id" not in _segments(db_path)[0]
 
 
+def test_a_voice_that_would_read_an_audio_tag_aloud_is_refused(client, db_path):
+    _scripted(db_path, [_seg("s1", "[curious] So why here?")])
+    r = _patch(client, {"segment_voices": {"s1": "r1"}})
+    assert r.status_code == 409 and json.loads(r.data)["voice_conflict"] is True
+    assert "voice_id" not in _segments(db_path)[0]
+
+
 def test_a_script_written_in_between_is_not_overwritten(client, db_path, monkeypatch):
     _scripted(db_path, [_seg("s1", "Hello.")])
     real = pipeline.tvoice.normalize_segment_voices

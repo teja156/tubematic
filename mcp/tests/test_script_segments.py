@@ -481,6 +481,42 @@ def test_update_video_still_rejects_brackets_outside_the_tag_list(job_db, bracke
     assert "[curious]" in result["error"], "the refusal lists what is allowed"
 
 
+@pytest.mark.parametrize("voice", [
+    "[Show Card [laughs] hi there.",       # the tag closes the run, the direction is left open
+    "Here is [the catch.",
+    "Here is the catch] again.",
+])
+def test_update_video_rejects_a_bracket_left_open(job_db, voice):
+    """A bracket with no partner is no bracketed run, so the stage-direction
+    check alone lets it through and ElevenLabs reads "[Show Card" aloud."""
+    _set_install_model("eleven_v4")
+    job_db("vid_at5")
+
+    result = server.update_video("vid_at5", script_segments=[{"id": "s1", "voice": voice, "visual": ""}],
+                                 **PUBLISH)
+
+    assert "error" in result
+    assert "bracket" in result["error"]
+
+
+@pytest.mark.parametrize("voice", [
+    'Only <respell as="[laughs]">Vhagar</respell> could match it.',
+    'Only <ipa ph="[sighs]">Vhagar</ipa> could match it.',
+    'Only <respell as="[pause]">Vhagar</respell> could match it.',
+])
+def test_update_video_rejects_a_tag_inside_a_pronunciation(job_db, voice):
+    """The spoken form would be a tag, which is skipped in the alignment: the
+    word would lose its timing and the voicing would fail after it was paid for."""
+    _set_install_model("eleven_v4")
+    job_db("vid_at6")
+
+    result = server.update_video("vid_at6", script_segments=[{"id": "s1", "voice": voice, "visual": ""}],
+                                 **PUBLISH)
+
+    assert "error" in result
+    assert "bracket" in result["error"]
+
+
 def test_update_video_rejects_an_audio_tag_on_a_model_that_reads_it_aloud(job_db):
     job_db("vid_at3")                      # the default voice model: eleven_multilingual_v2
     segments = [{"id": "s1", "voice": "Wait. [whispers] Go.", "visual": ""}]
