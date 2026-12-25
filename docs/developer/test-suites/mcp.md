@@ -1403,13 +1403,13 @@ text audit's per-step sampling and the picture checks
   on card 1, and a payoff with no highlight or no output pane (an inherited pane counts, a pane cleared
   by a code change does not). A value of the wrong type is reported, never raised.
 - A card is checked as an insert: its step limits, character set and header fit come from
-  `code_scenes.check_insert`, with the walkthrough's longer stillness limit. A voiced pause and an
+  `code_scenes.check_insert`, with the walkthrough's own stillness limit. A voiced pause and an
   insert window are not stillness, and no card or step may start inside an insert window.
 - The output panes are run through a fake runner: the last pane of each card is run and a difference is
   refused with what the code printed; a run that could not happen refuses nothing; a config of ten
   cards costs at most six runs and the last card is run first.
 - The scene rule: only a Code Walkthrough video uses the one scene, and no other scene is allowed in it.
-- The text audit samples each step once its morph and pane have settled, and the picture checks read
+- The text audit samples each step once its change, travelling values and pane have settled, and the picture checks read
   card starts and steps as changes and warn on an empty first card.
 - `write_scene_config` writes a sound config with the style's captions, writes nothing for a broken
   one, refuses a pane that is not what the code prints (the runner stubbed), and refuses the scene in

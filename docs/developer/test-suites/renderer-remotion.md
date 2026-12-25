@@ -159,15 +159,31 @@ Covers `codeScenes/contract.ts`, `tokens.ts` and `morph.ts`
 - The languages, limits, timings and band equal `mcp/tests/fixtures/code_scenes_contract.json`, and
   the fixture's font sizes, typing frames and output panes come out the same as in
   `mcp/code_scenes.py`.
-- The walkthrough limits (`WALKTHROUGH`) equal the fixture's `walkthrough` entry. A Code Walkthrough's
-  cards play to the next card's start and the last to the video's end with no gap, and a card followed by
-  another holds its last frame for the fade under it (`cardWindows`).
+- The walkthrough limits (`WALKTHROUGH`) equal the fixture's `walkthrough` entry.
 - The largest code the limits allow, a callout and a full output pane fit inside the band at 32 px
   or more.
 - Every language colours without throwing, pieces keep their columns, and keywords take a colour of
   their own.
 - The morph keeps unchanged pieces still, moves the pieces a new line pushes down, fades new pieces
   in and removed ones out.
+
+### `src/scenes/installed/codeScenes/walkthrough.test.ts`
+
+Covers `codeScenes/values.ts` and `codeScenes/plan.ts`, which work out what a Code Walkthrough shows on each
+frame ([Code Walkthrough](../10-scene-authoring.md#code-walkthrough)).
+
+- A value travels only when it is certain. The refusals matter most here, because a wrong value on screen
+  teaches something false: a name written twice, a loop variable, an assignment inside a branch, two calls
+  with nothing to tell them apart, a parameter the function changes, a name inside a plain string, and a
+  language the reader does not cover.
+- The marker finds what the narration names on its word (a number said as a word, a short name said in full,
+  a run of pieces, "line two"), never a common word on its own, and never code outside the step's lines.
+- Wrapped lines keep every character, in order, inside the width, and a word too long to break brings the
+  size down.
+- A card carries on from a version of its snippet and cuts to any other. The camera opens on the whole
+  snippet and brings the highlighted line fully into the window at the close size or more.
+- A pane that does not change stays, and no value flies in the step that opens one.
+- On the skill's worked example something changes at least every four seconds.
 
 ### `src/scenes/installed/formatPacks/formatPacks.test.ts`
 

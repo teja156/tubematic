@@ -1321,14 +1321,12 @@ samples each step as if it were a scene.
 
 ## Code Walkthrough
 
-A Code Walkthrough video is one installed scene, `CodeScenes`, that spans the whole video: a run of code
-cards, each one snippet read on screen as the narration explains it. The scene is the component of the
+A Code Walkthrough video is one installed scene, `CodeScenes`, that spans the whole video: one code editor
+and a camera that reads it as the narration explains it. The scene is the component of the
 [Code Scenes](#code-scenes) insert. Its props carry `codeWalkthrough: {cards}`, and a card holds the
 data of one insert (`lang`, `file`, `tag`, `steps`) plus `start`, the frame it starts on. A card changes over
-its steps like an insert does: the highlight moves, an error callout opens, the code morphs into its next
-version, a small output pane shows what it prints. The video hard-cuts to the next card when the
-subject changes, with a fade of `WALKTHROUGH.fade` frames. The captions are the shared caption layer, in the
-look Code Scenes uses. The agent writes data, with the `tubematic-code-walkthrough` skill, whose
+its steps: the highlight moves, an error callout opens, the code changes into its next version, an output
+pane shows what it prints. The captions are the shared caption layer, in the look Code Scenes uses. The agent writes data, with the `tubematic-code-walkthrough` skill, whose
 `reference/contract.md` documents every field and whose `reference/example-config.json` is the worked
 example. The style needs no OpenAI key and no GPU, takes no mascot and draws no pictures.
 
@@ -1337,12 +1335,31 @@ highlighted, with its output pane, held to the last frame. The pack hosts Format
 Code Scenes ([Main styles and inserts](#main-styles-and-inserts)): a code insert inside a card video is
 another card.
 
-`CodeScenes.tsx` runs each card in a `Sequence` that starts at the card's `start`, with the same card
-body the insert uses and an insert-shaped context (`origin` the card's start, no lead, the dark palette,
-no shift). A card is followed by its fade: the card before keeps its last frame for `WALKTHROUGH.fade`
-frames under the next card as that one fades in (`contract.ts::cardWindows`), so a cut is a short
-dissolve with nothing empty in between. The header row ends left of the watermark (`KEEP_OUT_X`) as in an
-insert, so the mark never sits on the tag or the step label.
+`CodeScenes.tsx` hands the cards and the narration's words to `codeScenes/Walkthrough.tsx`, which draws a
+frame of the plan `codeScenes/plan.ts` makes from them. The plan is a pure function of the cards and the
+words, so a config gets all of this without naming any of it:
+
+- A card whose code is a version of the card before it (at least half of its pieces are in both) carries on:
+  the camera stays in the editor and the code changes in place. Any other card is a cut: the old code fades
+  over `WALKTHROUGH.fade` frames and the new lines arrive one after another.
+- The camera opens a new snippet on the whole of it, then goes in to the lines the step is about, at 52 to
+  72 px for most code. A line too long for that size wraps, as in an editor, so no character leaves the
+  frame. Only a word too long to break brings the size down. When the highlighted lines do not all fit, the
+  camera follows the one being read. After a long rest it steps back to the whole snippet.
+- A marker boxes what the narration names, on the word that names it (`plan.ts::named`): an identifier, a
+  number said as a word, a symbol by its name ("the percent sign"), a short name said in full ("password" for
+  `pw`), a run of pieces, or "line two". Between names it reads on along the line.
+- A name whose value is certain is replaced by the value, which flies in from where it is written
+  (`values.ts::valuesFor`): `hash(key) % size` reads `hash(7) % 8` while the narration is on that call. It
+  covers Python, JavaScript and TypeScript, a name assigned one literal once at the top level, and the
+  arguments of the one call a step can mean. Everything else stays a name, because a wrong value on screen
+  would teach the viewer something false.
+- A change turns the old pieces red, glides what stays and types in what is new.
+- Output drops out of the line that prints it into a large pane. No value flies in that step.
+
+The header row ends left of the watermark (`KEEP_OUT_X`) as in an insert, so the mark never sits on the tag or
+the step label. The insert keeps its own drawing in `CodeScenes.tsx`, because it shows one small card for a
+few seconds beside another style's captions.
 
 `mcp/code_walkthrough.py` checks a config in `write_scene_config` and refuses it when:
 
@@ -1356,7 +1373,7 @@ insert, so the mark never sits on the tag or the step label.
 - A card breaks any rule of an insert: the check builds an insert-shaped entry for each card and calls
   `code_scenes.check_insert`, so the limits (14 lines, 40 characters, 4 steps, 45 frames between steps, the
   last step 30 frames before the card ends, the character set, the callout and header fit) are the ones
-  of [Code Scenes](#code-scenes). The stillness limit is 5 seconds instead of 3, and a voiced pause or an insert
+  of [Code Scenes](#code-scenes). The stillness limit is 4 seconds instead of 3, and a voiced pause or an insert
   window is not stillness (the config's insert windows and the narration's silent windows,
   `quiet_windows.silent_windows`, are taken out).
 - The last card's last step has no `focus` of its own, or no output pane with at least one line (its own, or

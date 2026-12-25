@@ -491,7 +491,7 @@ start. An Under the Hood video's plate
 by plate, ending before a zoom-through takes a plate's labels away, and a Case File Story video's
 beat by beat, from the frame a card's last part has appeared. A Paper Diorama video's one scene is sampled once in each set, at the windows `mcp/paper_diorama.py::beat_windows` gives. An Editorial Collage video's one scene is sampled once in each beat, at the windows `mcp/editorial_collage.py::beat_windows` gives. A Storybook Reveal video's one scene is sampled once in each page, at the windows `mcp/storybook_reveal.py::page_windows` gives. A Puppet History video's one scene is sampled beat by beat once the entrances have landed, and a Mid-century How-To video's shot by shot from the frame its step header and entrances have settled (`character_styles.py` lists the styles sampled this way). A Night Signal video's scenes, a Flat Vector
 Science video's shots and an Isometric Infographic video's boards are each sampled once their text has
-arrived, with the same per-window logic. A Code Walkthrough video's steps are each sampled once their morph and output pane have settled (`mcp/code_walkthrough.py::scene_windows`). A Storybook Atlas video's one
+arrived, with the same per-window logic. A Code Walkthrough video's steps are each sampled once their change, travelling values and output pane have settled (`mcp/code_walkthrough.py::scene_windows`). A Storybook Atlas video's one
 scene is sampled once in each stretch between two of its events (twice in a long one), after things
 have arrived, and never during a push or a wipe between chapters.
 

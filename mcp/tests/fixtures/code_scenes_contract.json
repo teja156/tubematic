@@ -188,7 +188,7 @@
   "walkthrough": {
     "maxCards": 10,
     "minCardFrames": 90,
-    "maxStillSeconds": 5,
+    "maxStillSeconds": 4,
     "fade": 6
   }
 }
