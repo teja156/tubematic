@@ -230,7 +230,7 @@ refuses when a script is written ([Script segments](../08-scripting-and-voice.md
 Trap: ElevenLabs takes any bracketed text as a tag, so the refusal of a stage direction must
 outlive the audio tags. The cases cover a stage direction beside an accepted tag, a tag outside the
 list, a listed tag in another spelling (a capital, padding, two tags in one bracket), a bracket
-with no partner, and a tag written as a word's pronunciation.
+with no partner, and a tag inside a pronunciation tag, as its spoken form or as the word it wraps.
 
 Trap: two values are refused that ElevenLabs accepts and gets wrong: a `<phoneme>` alphabet other
 than `cmu-arpabet` or `ipa` (the word is dropped from the audio) and a `<break>` time outside 0 to

@@ -2681,8 +2681,8 @@ def _validate_script_segments(segments: list) -> str | None:
       the audio tags in tvoice.AUDIO_TAGS. Any other [...] run is a stage
       direction that would be voiced aloud verbatim — this path never went
       through the legacy flat-script [...] strip.
-      A bracket with no partner is refused too, and so is one inside a
-      <respell> or <ipa> pronunciation.
+      A bracket with no partner is refused too, and so is one anywhere
+      inside a <respell>, <ipa> or <phoneme> tag.
     - No standalone punctuation-only word. Beyond being a prose smell, it is
       what makes break-marker tokens unambiguous when reading
       normalized_alignment (see _drop_break_marker_tokens).
@@ -2719,10 +2719,12 @@ def _validate_script_segments(segments: list) -> str | None:
         if not _tokenize_on_word_boundaries(spoken):
             return (f"script_segments[{i}].voice has no words after phoneme-tag, "
                     "pause-markup and audio-tag stripping")
-        for m in (*_RESPELL_TAG_RE.finditer(voice), *_IPA_TAG_RE.finditer(voice)):
-            if "[" in m.group(1) or "]" in m.group(1):
+        for m in (*_RESPELL_TAG_RE.finditer(voice), *_IPA_TAG_RE.finditer(voice),
+                  *_PHONEME_TAG_RE.finditer(voice)):
+            if "[" in m.group(0) or "]" in m.group(0):
                 return (f"script_segments[{i}].voice has a square bracket inside a pronunciation "
-                        f"({m.group(1)!r}) — a tag is never part of how a word is said")
+                        f"tag ({m.group(0)!r}) — a tag is never the word a pronunciation wraps, "
+                        "nor part of how it is said")
         leftover = _BRACKET_RE.search(_strip_pause_markup(voice))
         if leftover:
             return (f"script_segments[{i}].voice contains a bracketed stage direction "

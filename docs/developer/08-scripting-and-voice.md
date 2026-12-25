@@ -725,8 +725,8 @@ The list is fixed because ElevenLabs takes any bracketed text as a tag, so a lis
 tell a tag from a stage direction. Probed on `eleven_v4`, `[B-roll: city at night]` and
 `[on screen: 5G]` were read aloud in some takes, `[music]` and `[applause]` played a sound, and
 `[awe]` added a spoken "Oh". `_validate_script_segments` refuses every bracketed run outside the
-pause tags and this list, a square bracket with no partner, and a bracket inside a `<respell>` or
-`<ipa>` pronunciation.
+pause tags and this list, a square bracket with no partner, and a bracket anywhere inside a
+`<respell>`, `<ipa>` or `<phoneme>` tag.
 
 Tubematic handles an audio tag as it handles a bracketed pause tag:
 

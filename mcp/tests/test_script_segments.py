@@ -503,11 +503,16 @@ def test_update_video_rejects_a_bracket_left_open(job_db, voice):
     'Only <respell as="[laughs]">Vhagar</respell> could match it.',
     'Only <ipa ph="[sighs]">Vhagar</ipa> could match it.',
     'Only <respell as="[pause]">Vhagar</respell> could match it.',
+    'Only <respell as="Vaygar">[sighs]</respell> could match it.',
+    'Only <ipa ph="vɑːˈɡɑːr">[laughs]</ipa> could match it.',
+    'Only <phoneme alphabet="ipa" ph="vɑːˈɡɑːr">[sighs]</phoneme> could match it.',
 ])
 def test_update_video_rejects_a_tag_inside_a_pronunciation(job_db, voice):
-    """The spoken form would be a tag, which is skipped in the alignment: the
-    word would lose its timing and the voicing would fail after it was paid for."""
-    _set_install_model("eleven_v4")
+    """As the spoken form, a tag is skipped in the alignment and the word
+    loses its timing; as the wrapped word, it is stripped from the captions
+    while its pronunciation is still spoken. Either way the word counts differ
+    and the voicing fails after it was paid for."""
+    _set_install_model("eleven_flash_v2" if "<phoneme" in voice else "eleven_v4")
     job_db("vid_at6")
 
     result = server.update_video("vid_at6", script_segments=[{"id": "s1", "voice": voice, "visual": ""}],
