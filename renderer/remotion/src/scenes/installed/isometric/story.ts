@@ -171,8 +171,9 @@ export function travelsOf(data: IsometricData, b: Board, end: number): (Travel |
       const n = travels[j];
       if (!t || !n || n.at <= t.at || m.what !== movers[i].what || m.color !== movers[i].color) return;
       if (Math.hypot(n.pts[0][0] - x, n.pts[0][1] - y) >= 1.5 && !(t.to && t.to === startsAt(m))) return;
-      t.gone = Math.min(t.gone, n.at);
-      t.end = Math.min(t.end, Math.max(t.at + 1, t.gone));    // it is there when the next leg starts, however soon that is
+      // it is there when the next leg starts, at half its usual time for the way at the least: a truck never darts
+      t.gone = Math.min(t.gone, Math.max(n.at, t.at + TIMING.move / 2));
+      t.end = Math.min(t.end, t.gone);
     });
   });
   return travels;

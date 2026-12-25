@@ -58,6 +58,9 @@ def test_the_opening_has_three_seconds():
 def test_a_stretch_that_goes_on_past_the_opening_one_is_said_to_its_end():
     lengths = [8, 10, 9, 9, 9, 20] + [3] * 30      # the opening holds to 3.7 s, and from 1.7 s the picture holds to 8.3 s
     assert st.still_stretches(lengths, 3) == [(1 / 3, 11 / 3), (11 / 3, 25 / 3)]
+    # and never hides a longer one that follows
+    ends = [12] * 2 + [17] * 11 + [27] * 14 + [28 + i for i in range(20)]
+    assert (13 / 3, 9.0) in st.still_stretches([e - i for i, e in enumerate(ends)], 3)
     # the same three seconds later in the video are fine
     assert st.still_stretches(_runs(3, 10, 5), RATE) == []
 

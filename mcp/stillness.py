@@ -111,7 +111,7 @@ def still_stretches(lengths: list[int], rate: float) -> list[tuple[float, float]
         return (lengths[i] - 1) / rate
 
     taken: list[tuple[int, int]] = []
-    first = None
+    first = rest = None
     opening = max((i for i in range(len(lengths)) if i / rate <= SETTLE_SECS), key=lambda i: i + lengths[i], default=None)
     if opening is not None and opening / rate + seen(opening) >= OPENING_SECS:
         first = (opening, opening + lengths[opening])
@@ -120,10 +120,14 @@ def still_stretches(lengths: list[int], rate: float) -> list[tuple[float, float]
         if seen(i) < STILL_SECS:
             break
         a, b = i, i + lengths[i]
-        if first and first[0] <= a < first[1] and b - first[1] >= rate:
-            a = first[1]    # it began inside the opening one and went on: what is left of it is said too
+        if first and first[0] <= a < first[1] < b:
+            rest = rest or (first[1], b)    # began inside the opening one and went on
+            continue
         if all(b <= x or a >= y for x, y in taken):
             taken.append((a, b))
+    # what is left of that one, when no longer stretch says it already
+    if rest and rest[1] - rest[0] >= rate and all(rest[1] <= x or rest[0] >= y for x, y in taken):
+        taken.append(rest)
     return [(a / rate, b / rate) for a, b in sorted(taken)]
 
 

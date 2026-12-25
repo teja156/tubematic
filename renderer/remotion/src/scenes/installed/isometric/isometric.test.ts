@@ -223,6 +223,8 @@ describe("the camera on a config that never moves it", () => {
     expect(Math.hypot(second!.pts[0][0] - first!.pts[first!.pts.length - 1][0], 0)).toBeGreaterThan(1.5);   // opposite walls
     expect(first!.gone).toBe(90);
     expect(first!.end).toBe(90);
+    b.movers![1].at = 75;
+    expect(travelsOf({ title: "t", boards: [b] } as IsometricData, b, 400)[0]!.end).toBe(70 + TIMING.move / 2);
   });
 
   it("stops a mover at the walls of the place it goes to, not inside them", () => {
