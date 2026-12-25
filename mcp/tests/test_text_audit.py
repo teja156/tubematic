@@ -424,24 +424,19 @@ def test_first_scene_has_no_fade_in_but_still_skips_the_entrance():
     assert not degenerate
 
 
-def test_middle_scene_excludes_default_fades_on_both_sides():
+def test_scenes_hard_cut_so_only_the_entrance_is_left_out():
     scenes = [_scene(0, 300), _scene(300, 300), _scene(600, 300)]
     start, end, _ = text_audit.settled_window(scenes, 1)
-    # fade-in (8) is smaller than the entrance allowance, so the allowance wins
     assert start == 300 + text_audit.ENTRANCE_ALLOWANCE_FRAMES
-    assert end == 599 - text_audit.DEFAULT_FADE_FRAMES
+    assert end == 599
 
 
-def test_explicit_transition_overrides_the_default_fade():
-    scenes = [_scene(0, 300, {"durationInFrames": 12}), _scene(300, 300)]
-    start, end, _ = text_audit.settled_window(scenes, 0)
-    assert end == 299 - 12
-
-
-def test_hard_cut_transition_of_zero_removes_the_fade_out():
-    scenes = [_scene(0, 300, {"durationInFrames": 0}), _scene(300, 300)]
-    _, end, _ = text_audit.settled_window(scenes, 0)
-    assert end == 299
+def test_a_crossfade_never_shortens_the_scene_that_leaves():
+    """The next scene fades in over it from its own first frame, so this one
+    is fully on screen to its last."""
+    for transition in ({"durationInFrames": 12}, {"durationInFrames": 0}, {}):
+        scenes = [_scene(0, 300, transition), _scene(300, 300)]
+        assert text_audit.settled_window(scenes, 0)[1] == 299
 
 
 def test_long_fade_in_beats_the_entrance_allowance():

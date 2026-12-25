@@ -133,6 +133,20 @@ every set builds and poses on every frame of its shots, every camera is finite, 
 shot that says so is blurred. A skill example that stops running sends an agent into a copy of the
 fault.
 
+## Scene changes
+
+### `src/sceneChanges.test.ts`
+
+Covers `src/sceneChanges.ts` ([Scene changes](../09-remotion-project.md#scene-changes)).
+
+- Scenes hard-cut unless one asks for a crossfade.
+- The scene that leaves is kept for the whole of the next one's fade, a gap between them included.
+- A crossfade is never longer than the next scene, and there is none out of the last scene or beside a
+  `TextReveal` entry.
+
+Trap: two scenes that each fade against the canvas pass through an empty frame at every cut, and a viewer sees
+the video blink.
+
 ## Insert scenes
 
 ### `src/inserts/transitions.test.ts`

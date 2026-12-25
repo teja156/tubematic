@@ -10,7 +10,7 @@ import { loadFont as loadMontserrat } from "@remotion/google-fonts/Montserrat";
 // NOT a scene. CompositionBuilder renders this above every scene from the
 // top-level `subtitles` key in scene-config.json, for the same reason `canvas`
 // lives there: it is a property of the whole video, not of a beat. As a scene
-// entry it would be crossfaded by SceneWithFades, would have to be ordered
+// entry it would be crossfaded by SceneLayer, would have to be ordered
 // last to sit on top, and would count against the four-scene minimum.
 //
 // It reads `timeline.words`, which CompositionBuilder already threads to every

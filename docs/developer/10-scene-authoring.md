@@ -990,7 +990,7 @@ The default is one script segment, one scene. The agent deviates only to:
 1. Merge a very short segment into an adjacent one, when their visual briefs compose and the merge
    does not hide the start of a turn, a re-opening or the payoff inside a running scene.
 2. Split a segment whose brief names distinct sub-beats, or whose one visual idea cannot carry the
-   span. Sub-scenes of one segment hard-cut (`transitionToNext` of 0).
+   span. Sub-scenes of one segment hard-cut (no `transitionToNext`).
 3. Reach the minimum of four `generated` entries. This is the only count-driven split. An installed
    scene counts toward it. A Cartoon 3D video is exempt, because it has one scene.
 

@@ -1648,8 +1648,8 @@ Covers `mcp/text_audit.py`, the decision layer of the text-layout audit
 
 - On the fixtures, real collisions and safe-zone breaches are reported once with the worst frame,
   and nested, rotated, faint and boundary cases are not.
-- Sampling takes several frames per scene, inside a window that leaves out the entrance and both
-  crossfades.
+- Sampling takes several frames per scene, inside a window that leaves out the entrance and the
+  fade-in over the scene before.
 - The driver's result is read from a file, because Remotion writes browser console lines to its
   own stdout.
 - Every failure of the subprocess returns a warning and does not raise. A timeout kills the

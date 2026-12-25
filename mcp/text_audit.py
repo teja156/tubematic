@@ -78,10 +78,6 @@ import picture_checks  # which style drew a config, for the mixed-scenes first-f
 # guaranteed false positive.
 ENTRANCE_ALLOWANCE_FRAMES = 45
 
-# Crossfade length when a scene doesn't specify one.
-# Keep in sync with DEFAULT_FADE in renderer/remotion/src/CompositionBuilder.tsx.
-DEFAULT_FADE_FRAMES = 8
-
 # Frames sampled per scene, spread across its settled window. More than one
 # because no single settled frame fits every scene type: StepFlowDiagram is laid
 # out fully at frame 0, but an ImageFX scene with a project() overlay moves
@@ -173,24 +169,22 @@ _DRIVER_REL = Path("audit") / "run-text-layout-audit.mjs"
 
 # ── Frame planning (pure) ───────────────────────────────────────────────────
 
-def _fade_out_frames(scene: dict) -> int:
-    transition = scene.get("transitionToNext") or {}
-    value = transition.get("durationInFrames")
-    return DEFAULT_FADE_FRAMES if value is None else int(value)
+def _crossfade_frames(scene: dict) -> int:
+    """Frames the scene after this one fades in over it: 0, a hard cut, unless it asks for a crossfade."""
+    return int((scene.get("transitionToNext") or {}).get("durationInFrames") or 0)
 
 
 def settled_window(scenes: list[dict], index: int) -> tuple[int, int, bool]:
-    """Frame range of scene `index` with entrance and fade-out excluded.
+    """Frame range of scene `index` with its entrance and fade-in excluded.
 
     Returns (start, end, degenerate). `degenerate` is True when the scene is too
     short to have a settled window at all, in which case (start, end) collapses
     to its midpoint — a short scene still gets looked at, it just gets one
     sample and a note instead of being skipped silently.
 
-    The fade arithmetic mirrors CompositionBuilder.tsx's: a scene's fade-IN
-    length comes from the PREVIOUS scene's transitionToNext (they share the
-    overlap window), its fade-OUT from its own, and the last scene has no
-    fade-out. Keep in sync.
+    The fade arithmetic mirrors renderer/remotion/src/sceneChanges.ts: a scene
+    fades in over the previous one for that scene's transitionToNext, and never
+    fades out, because the next one covers it. Keep in sync.
     """
     scene = scenes[index]
     start = int(scene.get("startFrame", 0))
@@ -198,11 +192,10 @@ def settled_window(scenes: list[dict], index: int) -> tuple[int, int, bool]:
     last_frame = start + max(0, duration - 1)
 
     prev = scenes[index - 1] if index > 0 else None
-    fade_in = _fade_out_frames(prev) if prev is not None else 0
-    fade_out = _fade_out_frames(scene) if index < len(scenes) - 1 else 0
+    fade_in = _crossfade_frames(prev) if prev is not None else 0
 
     window_start = start + max(fade_in, ENTRANCE_ALLOWANCE_FRAMES)
-    window_end = last_frame - fade_out
+    window_end = last_frame
 
     if window_start > window_end:
         midpoint = start + max(0, duration // 2)
