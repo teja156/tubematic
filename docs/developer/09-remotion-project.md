@@ -42,7 +42,7 @@ Every composition runs at 30 fps, so frame 30 is one second in. Two rules follow
 | `Composition` | `CompositionBuilder` | 1080×1920, duration read from `timeline.json` |
 | `TextLayoutAudit` | `CompositionBuilder` plus `TextLayoutProbe` | The same |
 | `MascotSheet` | `MascotSheet` | One frame, sized per sheet |
-| `BeanPropSheet`, `StorybookSheet`, `PresenterSheet`, `PuppetHistorySheet`, `MidcenturySheet`, `ComicPanelsSheet`, `ProcessCastSheet` | A style's model sheet | 1080×1920, one frame per page |
+| `BeanPropSheet`, `StorybookSheet`, `PresenterSheet`, `PuppetHistorySheet`, `MidcenturySheet` | A style's model sheet | 1080×1920, one frame per page |
 | `Placeholder` | A static placeholder | 1080×1920, 90 frames |
 
 A renderer turns `Composition` into a video with `npx remotion render Composition`.
@@ -276,7 +276,7 @@ With `look` set to `"fill"`, the whole phrase is on screen from its first frame,
 fade. The words still to come are grey, and each turns to the text colour over 2 frames as it is
 spoken and stays there. The Case File Story style uses this look. On a `chip` background
 (`background: "chip"`) the phrase sits on a cream paper chip, and an `emphasis` word turns to
-`accent` (red by default) once spoken; the Archive and Engraving style uses the two together.
+`accent` (red by default) once spoken.
 
 With `look` set to `"tags"` (`Subtitles.tsx::TagLine`), each word is a torn paper tag that pops in as
 it is spoken: scale 0.6 up to 1.08 and back to 1 over 4 frames (`tagScale`), then still. Each tag's
@@ -459,9 +459,6 @@ the whole render, because Remotion's `<Img>` retries twice and then cancels it.
 - A Paper Diorama video has the one `PaperDiorama` scene and its sets pass the Paper Diorama checks;
   no other video uses `PaperDiorama`
   ([Scene Authoring](10-scene-authoring.md#paper-diorama)).
-- An Archive and Engraving video has the one `ArchiveEngraving` scene and its header and beats pass
-  the Archive and Engraving checks; no other video uses `ArchiveEngraving`
-  ([Scene Authoring](10-scene-authoring.md#archive-and-engraving)).
 - An Editorial Collage video has the one `EditorialCollage` scene and its stations pass the Editorial
   Collage checks; no other video uses `EditorialCollage`
   ([Scene Authoring](10-scene-authoring.md#editorial-collage)).
@@ -474,12 +471,6 @@ the whole render, because Remotion's `<Img>` retries twice and then cancels it.
 - A Mid-century How-To video has the one `MidcenturyHowTo` scene and its steps and shots pass the
   Mid-century How-To checks; no other video uses `MidcenturyHowTo`
   ([Scene Authoring](10-scene-authoring.md#mid-century-how-to)).
-- A Comic Panels video has the one `ComicPanels` scene and its cast, pages and panels pass the Comic
-  Panels checks; no other video uses `ComicPanels`
-  ([Scene Authoring](10-scene-authoring.md#comic-panels)).
-- A Process Cast video has the one `ProcessCast` scene and its cast, stations and events pass the
-  Process Cast checks; no other video uses `ProcessCast`
-  ([Scene Authoring](10-scene-authoring.md#process-cast)).
 - A Night Signal video has the one `NightSignal` scene and its scenes pass the Night Signal checks; no
   other video uses `NightSignal` ([Scene Authoring](10-scene-authoring.md#night-signal)).
 - A Flat Vector Science video has the one `FlatVectorScience` scene and its shots pass the Flat Vector
@@ -502,7 +493,7 @@ The tool refuses the write while another session holds the
 is queued or rendering (`status_mismatch`).
 
 `canvas` is the only default the tool writes into most files, besides each insert's `src`, `palette`
-and `shift` and the `insertTransition`, which the agent never writes. A Bean Explainer, Storybook Atlas, Under the Hood, Case File Story, Paper Diorama, Archive and Engraving, Editorial Collage, Storybook Reveal, Puppet History, Mid-century How-To, Comic Panels, Process Cast, Night Signal, Flat Vector
+and `shift` and the `insertTransition`, which the agent never writes. A Bean Explainer, Storybook Atlas, Under the Hood, Case File Story, Paper Diorama, Editorial Collage, Storybook Reveal, Puppet History, Mid-century How-To, Night Signal, Flat Vector
 Science, Isometric Infographic or Code Walkthrough config gets them under whatever
 `subtitles` keys it sets, so a config that sets only `emphasis` keeps the look. An Under the Hood config
 also gets each plate's `aspect`, read from its photograph. The
@@ -556,9 +547,8 @@ rules are on [Scene Authoring](10-scene-authoring.md#mascots).
 
 `renderer/remotion/src/scenes/installed/` is the committed library. A config entry can reference
 `KenBurnsImage`, `PanelImage` and `StepFlowDiagram` directly, with `"source": "installed"`.
-`BeanExplainer`, `StorybookAtlas`, `UnderTheHood`, `CaseFileStory`, `PaperDiorama`, `ArchiveEngraving`, `EditorialCollage`, `StorybookReveal`, `PuppetHistory`, `MidcenturyHowTo`,
-`ComicPanels` and `ProcessCast` are referenced the same way, by
-videos of their own style only. `CodeScenes` and `FormatPacks` are insert scenes,
+`BeanExplainer`, `StorybookAtlas`, `UnderTheHood`, `CaseFileStory`, `PaperDiorama`, `EditorialCollage`, `StorybookReveal`, `PuppetHistory` and `MidcenturyHowTo`
+are referenced the same way, by videos of their own style only. `CodeScenes` and `FormatPacks` are insert scenes,
 drawn from the `inserts` list ([insert scenes](#insert-scenes)), and `write_scene_config` refuses them in `scenes`,
 except `CodeScenes` in a Code Walkthrough video, where it is the one scene. The other
 files are wrappers and helpers that a scene imports. The directory's `README.md` is the catalogue the
@@ -728,21 +718,6 @@ composition paints a video's own `customProps` for a person or an agent to check
 renders it for the `render_paper_props` tool, from a bundle entry it writes per call. The contract and
 the checks are in [Paper Diorama](10-scene-authoring.md#paper-diorama).
 
-### `ArchiveEngraving`
-
-`ArchiveEngraving` draws a whole Archive and Engraving video from `props.archive` (`header`, `beats`):
-a parchment page with a running header, a dated serif title, one museum card (a plate or chart
-engraving, a name card for a person or a row of them, or a lined document) and an optional timeline
-ruler, with events (`strike`, `stamp`, `magnify`, `route`, `timeline`, `underline`) that land on the
-narration. Its helpers are in `archiveEngraving/`: `contract.ts` (the vocabulary, limits and page
-zones), `stage.ts` (title layout, the plate's push and crop, the ruler's scale and the event
-timing) and `emblems.ts` (the engraved roundel emblems for name cards). Its engravings are
-generated stills baked with `treat_image(..., "engraving")`. The renderer draws the "Illustration"
-footnote under a plate or chart and "Recreation" under a document, and a person has no picture
-field. It loads Cormorant Upright, Bodoni Moda SC, EB Garamond, Inter and Kalam from `public/fonts/`
-before the first frame. The style's captions use the `fill` look on the `chip` background. The
-contract and the checks are in [Archive and Engraving](10-scene-authoring.md#archive-and-engraving).
-
 ### `EditorialCollage`
 
 `EditorialCollage` draws a whole Editorial Collage video from `props.collage` (`stations`): a paper desk
@@ -829,49 +804,6 @@ pack's `extra` and `mcp/tests/fixtures/midcentury_howto_contract.json` from the 
 (the font loader, and `fontFaceCss` for text inside a sprite), `geometry.ts` (seeded randomness, easing
 and shape helpers) and `customProps.ts`. The contract and the checks are in
 [Mid-century How-To](10-scene-authoring.md#mid-century-how-to).
-
-### `ComicPanels`
-
-`ComicPanels` draws a whole Comic Panels video from `props.comicPanels`: the pages with their title
-bars, each panel's border, tone and halftone, the cast framed from the waist up, the props, the
-balloons, caption boxes and drawn sound effects, the speed and focus lines, and the camera reading
-from panel to panel. Its helpers and libraries are in `comicPanels/`: `contract.ts` (limits, timings,
-the five page layouts and the `PROPS` catalogue), `stage.ts` (the camera, how far a panel has inked in
-and what has appeared at a frame), `cast.tsx` (the hero, the invented people and the villain),
-`ink.tsx` (the palette, the halftone `Dots`, burst stars, speed lines and drawn lettering), `props/`
-and `fonts.ts`. It loads Bangers (400) and Comic Neue (700) from `public/fonts/` before the first
-frame; the style's captions use Comic Neue, which this scene loads. The `ComicPanelsSheet`
-composition renders the cast's poses, faces and knobs, then the prop library with each prop's box
-outlined in red, one page per frame: `npx remotion still src/index.ts ComicPanelsSheet out.png
---frame=<page>`.
-
-A Comic Panels video can also use props its agent drew, in `generated/<video_id>/prop-*.tsx`,
-imported through `characterKit/customProps.ts`. `character-tools/render-props.mjs` renders them for
-the `render_style_props` tool on the `ComicPanelsPropPreview` component, and
-`character-tools/sync-contract.mjs` rewrites the style pack's `extra` and
-`mcp/tests/fixtures/comic_panels_contract.json` from the renderer's code. The contract and the checks
-are in [Comic Panels](10-scene-authoring.md#comic-panels).
-
-### `ProcessCast`
-
-`ProcessCast` draws a whole Process Cast video from `props.processCast`: the paper, the ground line,
-each station's furniture and hanging sign, the cast with their name tags, task cards and marks, the
-props, the cards handed between characters, and the camera travelling along the line. Its helpers
-and libraries are in `processCast/`: `contract.ts` (limits, timings, geometry and the `STATIONS` and
-`PROPS` catalogues), `stage.ts` (what is on stage at a frame), `actor.tsx` (the bodies and faces),
-`ink.tsx` (the palette, the seeded wobbly ink and the pencil hatching), `stations.tsx` (the
-furniture, the signs and the ground), `props/` and `fonts.ts`. It loads JetBrains Mono (700) and
-Nunito (800) from `public/fonts/` before the first frame; the style's captions use Nunito, which this
-scene loads. The `ProcessCastSheet` composition renders the bodies, tints, faces and marks, then the
-stations, then the prop library with each prop's box outlined in red, one page per frame:
-`npx remotion still src/index.ts ProcessCastSheet out.png --frame=<page>`.
-
-A Process Cast video can also use props its agent drew, in `generated/<video_id>/prop-*.tsx`,
-imported through `characterKit/customProps.ts`. `character-tools/render-props.mjs` renders them for
-the `render_style_props` tool on the `ProcessCastPropPreview` component, and
-`character-tools/sync-contract.mjs` rewrites the style pack's `extra` and
-`mcp/tests/fixtures/process_cast_contract.json` from the renderer's code. The contract and the checks
-are in [Process Cast](10-scene-authoring.md#process-cast).
 
 ### `NightSignal`
 
@@ -1100,8 +1032,6 @@ license, kept beside them as `LICENSE-papercut-explainer.txt`). Its critter and 
 drawings. Its fonts are the Archivo Black, Fraunces and Inter files in `public/fonts/`, each under the
 SIL Open Font License 1.1, with the license beside them.
 
-`ArchiveEngraving`'s emblems and roundels are original drawings. Its fonts are the Cormorant Upright, Bodoni Moda SC, EB Garamond, Inter and Kalam files in `public/fonts/`, each under the SIL Open Font License 1.1 (`OFL-CormorantUpright.txt` and `OFL-BodoniModaSC.txt` sit beside the new ones). Its engravings are generated for each video.
-
 `EditorialCollage`'s pieces are original drawings and its prints and cut-outs are generated for each
 video. Its fonts are Source Serif 4 and Bricolage Grotesque (SIL Open Font License 1.1, with
 `OFL-SourceSerif4.txt` and `OFL-BricolageGrotesque.txt` beside them) and Special Elite (Apache License
@@ -1118,11 +1048,4 @@ are Natural Earth data in the public domain, with `d3-geo` (ISC) and `topojson-c
 
 `MidcenturyHowTo`'s presenter and objects are original drawings. Its fonts in `public/fonts/` are
 Alfa Slab One, Oleo Script and Jost, each under the SIL Open Font License 1.1, with the license beside
-them.
-
-`ComicPanels`' cast and props are original drawings. Its fonts are the Bangers and Comic Neue files in
-`public/fonts/`, each under the SIL Open Font License 1.1, with the license beside them.
-
-`ProcessCast`'s cast, furniture and props are original drawings. Its fonts are the JetBrains Mono and
-Nunito files in `public/fonts/`, each under the SIL Open Font License 1.1, with the license beside
 them.

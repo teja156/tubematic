@@ -55,7 +55,7 @@ style looks like.
 For the scene styles, a style is a set of permissions: which canvas, and which kinds of figure. It
 does not decide any beat's treatment. `cartoon_3d`, `bean_explainer`,
 `storybook_atlas`, `under_the_hood`, `case_file_story`, `paper_diorama`, `editorial_collage`,
-`archive_engraving`, `storybook_reveal`, `puppet_history`, `midcentury_howto`, `comic_panels`, `process_cast`, `flat_vector_science`,
+`storybook_reveal`, `puppet_history`, `midcentury_howto`, `flat_vector_science`,
 `isometric_infographic`, `night_signal` and `code_walkthrough` replace the scene system with one whole-video scene of
 their own. `code_scenes` and `format_packs` are insert styles: they draw short
 scenes inside another style's video and are never a video's style
@@ -71,13 +71,10 @@ scenes inside another style's video and are never a video's style
 | `under_the_hood` | `dark` | Its own presenter | No | No |
 | `case_file_story` | `dark` | Its own lead, painted into the stills | No | No |
 | `paper_diorama` | `light`, painted over by its own rooms | Its own critter | No | No |
-| `archive_engraving` | `light`, painted over by its own parchment | Unnamed figures inside its engravings; people are name cards | No | No |
 | `editorial_collage` | `light`, painted over by its own desk | Small unnamed figures inside its prints; people are named in text | No | No |
 | `storybook_reveal` | `light`, painted over by its own page | Its own hero, painted into every page | No | No |
 | `puppet_history` | `light`, painted over by its own sets | Its own cast | No | No |
 | `midcentury_howto` | `light`, painted over by its step grounds | Its own presenter | No | No |
-| `comic_panels` | `light`, painted over by its own newsprint | Its own cast | No | No |
-| `process_cast` | `light`, painted over by its own paper | Its own cast | No | No |
 | `flat_vector_science` | `dark` | Its own subjects | No | No |
 | `isometric_infographic` | `light` | Its own billboard people | No | No |
 | `night_signal` | `dark` | Its own pictograms | No | No |
@@ -94,17 +91,14 @@ against the look it was meant to have. `cartoon_3d` replaces the scene system wi
 `bean_explainer` with one cartoon-bean scene ([Bean Explainer](#bean-explainer)), `storybook_atlas`
 with one picture-book scene ([Storybook Atlas](#storybook-atlas)), `under_the_hood` with one scene of annotated close-up
 photographs ([Under the Hood](#under-the-hood)), `case_file_story` with one scene of painted
-stills, meters and number cards ([Case File Story](#case-file-story)), and `paper_diorama` with one
-scene of paper rooms, props and a critter ([Paper Diorama](#paper-diorama)), and `archive_engraving`
-with one scene of engraved plates and museum cards ([Archive and Engraving](#archive-and-engraving)),
+stills, meters and number cards ([Case File Story](#case-file-story)), `paper_diorama` with one
+scene of paper rooms, props and a critter ([Paper Diorama](#paper-diorama)),
 `editorial_collage` with one evidence-desk scene ([Editorial Collage](#editorial-collage)),
 `storybook_reveal` with one picture-book scene ([Storybook Reveal](#storybook-reveal)), `puppet_history` with one
 scene of puppets in era costumes acting out beats on sets, cards and maps
 ([Puppet History](#puppet-history)), `midcentury_howto` with
 one scene of a cartoon presenter walking through numbered steps
-([Mid-century How-To](#mid-century-how-to)), `comic_panels` with one scene of comic pages read
-panel by panel ([Comic Panels](#comic-panels)), and `process_cast` with one scene of a drawn cast
-acting out a process at stations ([Process Cast](#process-cast)), `flat_vector_science` with one
+([Mid-century How-To](#mid-century-how-to)), `flat_vector_science` with one
 scene of flat props, pills and scale shots ([Flat Vector Science](#flat-vector-science)),
 `isometric_infographic` with one isometric board scene ([Isometric Infographic](#isometric-infographic))
 `night_signal` with one scene of pictograms and cards ([Night Signal](#night-signal)) and `code_walkthrough` with
@@ -112,15 +106,13 @@ one scene of code cards ([Code Walkthrough](#code-walkthrough)). These last four
 need neither an OpenAI key nor a GPU and take no mascot (`visual_styles.py::NO_MASCOT_STYLES`).
 
 The API and `update_video` refuse a style whose pack needs something the install lacks, where it is
-chosen. Seven styles have a need:
+chosen. Six styles have a need:
 
 - `illustrated` needs a stored OpenAI key, because an OpenAI image model draws its characters
   (`ILLUSTRATED_NEEDS_OPENAI_KEY`).
 - `under_the_hood` needs a stored OpenAI key, because its plates are generated photographs. The
   refusal text is its pack's `messages.openai_key`.
 - `case_file_story` needs a stored OpenAI key, because its shots are generated paintings. The
-  refusal text is its pack's `messages.openai_key`.
-- `archive_engraving` needs a stored OpenAI key, because its plates are generated engravings. The
   refusal text is its pack's `messages.openai_key`.
 - `editorial_collage` and `storybook_reveal` need a stored OpenAI key, because their prints, stickers
   and pages are generated. The refusal text is each pack's `messages.openai_key`.
@@ -132,7 +124,7 @@ chosen. Seven styles have a need:
   that costs about 0.24 CPU-seconds a frame, and later sections give each style's cost as a multiple of it.
 
 `get_video` reports the two conditions to the agent as `illustrated_available` (true when an
-OpenAI key is stored, which Under the Hood, Case File Story, Editorial Collage, Archive and Engraving
+OpenAI key is stored, which Under the Hood, Case File Story, Editorial Collage
 and Storybook Reveal need too) and
 `cartoon_3d_available`, and gives the video's own style as `style`: its label, canvas, permissions
 and `authoring_skill`.
@@ -165,7 +157,7 @@ style.
 | `custom_scene` | Optional, on a template style that hosts inserts. `{background, ink, accents, font, look}`: what a [custom scene](#custom-scenes) is drawn with. `visual_styles._check_pack` holds the shape |
 | `script` | Optional. How to write the narration and each segment's `visual` brief for this style; `get_video` returns it as `style.script` and the script-writing skill follows it |
 | `picture` | `{opening, turn, payoff, ending}`: how the style shows the first frame, a turn or re-opening, the payoff, and how a video in it ends. `get_video` returns it as `style.picture`; [The opening and the beats](#the-opening-and-the-beats) says how it is used |
-| `extra` | Style-specific data, such as Bean Explainer's and Storybook Atlas's cast and prop catalogues, Puppet History's catalogues, Mid-century How-To's object library, Comic Panels' layout, cast and prop catalogues, or Process Cast's body, station and prop catalogues |
+| `extra` | Style-specific data, such as Bean Explainer's and Storybook Atlas's cast and prop catalogues, Puppet History's catalogues, or Mid-century How-To's object library |
 | `role` | `main` for a style that carries a whole video, `insert` for one that draws only insert scenes ([Main styles and inserts](#main-styles-and-inserts)) |
 | `inserts` | A main style only: `{host, transition}`, whether it takes insert scenes and how it goes into one |
 | `insert` | An insert style only: `{max_seconds, palettes, props_key, component, review}` |
@@ -856,8 +848,8 @@ outside `tubematic_core/sfx_bank_ids.json` is refused, which keeps sound files o
 package holds code and text that a reviewer can read.
 
 Night Signal, Paper Diorama and Format Packs carry full event blocks. Every other installed main
-style except Process Cast carries one event, a `scene_change` at each of its internal scenes, since
-each of them draws the whole video as one top-level scene. Process Cast has no timed scene list.
+style carries one event, a `scene_change` at each of its internal scenes, since
+each of them draws the whole video as one top-level scene.
 `tubematic_core/tests/test_sound.py` checks every built-in event path against that style's example
 configs.
 
@@ -1024,7 +1016,7 @@ steps. Mixed scenes take theirs from `visual_styles.py::SCENES_PICTURE`.
 
 The voice starts a few frames into the video, so a picture on frame 0 cannot sit on a word. The
 styles that time events to words accept an event at frame 0 for that reason: Bean Explainer,
-Storybook Atlas, Puppet History, Mid-century How-To, Comic Panels and Process Cast take any event there.
+Storybook Atlas, Puppet History and Mid-century How-To take any event there.
 
 ---
 
@@ -1131,10 +1123,6 @@ with `FIRST_FRAME_WINDOW` as the early limit):
   start at frame 0 (`puppet_history.py::first_frame_problem`).
 - Mid-century How-To: the title card has no object on stage by frame 3
   (`midcentury_howto.py::first_frame_problem`).
-- Comic Panels: page 1, panel 1 has no character or prop by frame 3 or does not start at frame 0
-  (`comic_panels.py::first_frame_problem`).
-- Process Cast: no character enters by frame 3 (`process_cast.py::first_frame_problem`). Its
-  validator already refuses a config where nothing enters at frame 0.
 - Flat Vector Science: shot 1 is a `subject` with no item on screen by frame 3. A ladder, zoom, descent or
   stages shot shows its first picture from its start, so it never opens empty.
 - Code Walkthrough: card 1 has no code on its first step or types it in (`mcp/code_walkthrough.py::first_frame_problem`).
@@ -1144,7 +1132,7 @@ frame 0, Isometric Infographic's requires board 1 at frame 0, and Cartoon 3D is 
 
 A change is a scene start in a mixed-scenes video, and in a data-driven style a unit start or an
 event that changes the picture (`picture_checks.py::change_frames`). Events that change too little,
-such as a Bean label, a Comic Panels caption box or a Process Cast look, do not count. A Cartoon 3D video is not checked: its
+such as a Bean label, do not count. A Cartoon 3D video is not checked: its
 cuts live in its own TypeScript. Both checks are advisory for the same reason as the audit: a
 picture is a judgement, and a warning that blocked a render would stop it on a false positive.
 
@@ -1835,7 +1823,7 @@ each beat as if it were a scene, from the frame its last part has appeared.
 ## Character styles
 
 A character style draws its whole video from data with a cast and objects drawn in code, and lets
-the agent draw an object the library lacks. They are Puppet History, Mid-century How-To, Comic Panels and Process Cast;
+the agent draw an object the library lacks. They are Puppet History and Mid-century How-To;
 `mcp/character_styles.py` lists them (`STYLES`, by pack order). Each has its own section below, and
 they share this machinery.
 
@@ -1845,8 +1833,7 @@ On the renderer's side the shared parts are in `src/scenes/installed/characterKi
   rasterises it to a PNG and reuses it on every frame that looks the same. A live SVG character cost
   about 0.3 CPU-seconds a frame on the CPU renderer (measured for Bean Explainer), and a cached bitmap
   costs nothing measurable. Mid-century How-To's wobble steps through three fixed phases on twos,
-  so a held picture has three looks to cache, Process Cast's wobble is seeded once per drawing,
-  so a held picture has one, and Comic Panels draws a character once per pose, face and blink; motion that changes every frame (a pop, a slide, a press) is a
+  so a held picture has three looks to cache; motion that changes every frame (a pop, a slide, a press) is a
   transform on the bitmap. A cache miss holds the frame with `delayRender`, and a drawing that cannot
   be rasterised fails the render. The cache key holds the drawing's box as well as its id and scale,
   so two looks that share an id but need different boxes never share a bitmap.
@@ -1868,7 +1855,7 @@ On the MCP side:
   looks for the bare word: a name split from its call by a comment or a bracket must not slip past. A
   drawing is rasterised outside the render's React tree, so a hook has no frame or state there; it
   draws from the props it is given (`phase`, `act`, `actT` and `text` in Mid-century How-To, `text`
-  alone in Comic Panels and Process Cast). Each style names the imports it
+  alone in Puppet History). Each style names the imports it
   allows. The rules read the raw file, comments included.
 - Each style's module exposes the same names (`STYLE_ID`, `SCENE_SRC`, `PROPS_KEY`, `check`,
   `check_scene_use`, `custom_prop_errors`, `audit_windows`, `change_frames`, `first_frame_problem`,
@@ -2111,246 +2098,6 @@ as if it were a scene, from the frame its header and entrances have settled. A M
 video takes no mascot (`"mascot": false`), because its presenter holds the stage a mascot would
 take. Its pack hosts inserts with a `wipe` transition.
 
-## Comic Panels
-
-A Comic Panels video is one installed scene, `ComicPanels`, that spans the whole video: the topic told
-as a comic. A page of cream newsprint under a title bar holds 3 or 4 panels with thick black borders,
-flat colour and halftone dots. A panel inks in on the word that starts it (its border draws, the art
-wipes in, then the tone lands), and the camera reads the page one panel at a time, then pulls back to
-show the whole finished page. The captions are the shared caption layer in its `label` look, in
-capitals, in Comic Neue. The agent writes no scene code. Its props carry
-`comicPanels: {cast, pages, splash, customProps}`, written with the `tubematic-comic-panels` skill,
-whose `reference/contract.md` documents every field and catalogue, and whose
-`reference/example-config.json` is the worked example.
-
-The characters are the style's own cast, made for each video, and have nothing to do with the
-install's [mascots](#mascots).
-
-- `cast` lists 1 to 4 characters, each `{id, kind, hair, outfit, skin}`. `kind` is `hero` (the house
-  hero: a big round head and spiky black hair, at most one a video), `person` (an invented person
-  built from the hair, outfit and skin knobs) or `villain` (a hooded silhouette with a grin). The
-  knobs apply to a `person` only. A character is drawn from the waist up, because panels frame people
-  that way, and never as a likeness of anyone real.
-- `pages` lists 1 to 3 pages in order, each `{start, layout, title, panels}`. A `layout` is `stack3`,
-  `stack4`, `2+1`, `1+2` or `2+2` (`contract.ts::LAYOUTS`), which fixes the number of panels and their
-  rectangles on the 1000 by 1700 page; `title` is at most 28 characters. The first page starts at
-  frame 0.
-- A panel is `{start, tone, items}`. A panel or item that starts at frame 0 is drawn finished at
-  frame 0, so the video never opens on an empty page. It starts on a word, is read for at least 1.5 seconds and holds
-  at most 8 items. `tone` is `cream`, `pink`, `blue`, `yellow`, `green` or `dark`.
-- `splash` is optional: a frame on the last page, at least 1.5 seconds before the end, where the camera
-  pulls back to the whole page over 20 frames.
-
-| Item | What the scene draws |
-|---|---|
-| `actor` | A cast member in a pose (`stand`, `point`, `panic`, `cheer`, `think`, `type`, `shrug`, `facepalm`) with a face (`neutral`, `happy`, `shocked`, `worried`, `angry`, `smug`, `sad`, `grin`) at `x`, `y`, optionally scaled 0.5 to 1.6 and flipped |
-| `prop` | A prop from the library or the video's own at `x`, `y`, optionally scaled 0.5 to 1.6 and with text of up to the prop's text limit |
-| `balloon` | A `speech`, `thought` or `shout` balloon of up to 40 characters with a tail to the character or prop named in `to` |
-| `caption` | A yellow caption box of up to 40 characters in the panel's top-left corner, for the scene or the time |
-| `sfx` | A sound word of up to 10 characters, slammed in as burst-shaped lettering |
-| `lines` | Speed lines (action) or focus lines (a shock) |
-| `hit` | The camera punches in and shakes for 8 frames |
-
-`x` and `y` are fractions of the panel. Every item has a `frame`, the items of a panel are listed in
-frame order, and a panel's items appear on words. A balloon is a short line a character says or
-thinks, and never repeats the narration (no 5 narration words in a row): the captions already carry
-the narrator's words, so a balloon that echoed them would say everything twice. The narrator is off
-screen and no character is presented as speaking the narration.
-
-The camera holds still on each panel and moves only between panels, on a hit and at the splash,
-because a push-in on every frame cost about half as much CPU again. A panel in a page's top row is
-framed together with the title bar across the page's whole width (`stage.ts::readRect`), because
-framing a half-width top panel alone cut the page title off at the frame edges. The two top panels of
-a `2+2` or `2+1` page therefore share one framing, and the change between them is the ink-in with no
-camera move. A panel that has not been read yet
-is blank paper, because drawing a pencil sketch of every panel to come cost more still.
-
-Its `routing` gives Auto a fight or a showdown told round by round (a defender against an invader, an
-arms race, a rivalry), and a short punchy story of an invented hero and villain carried by dialogue
-and sound effects. A process with no fight in it, its parts passing work along, stays with Process
-Cast. A scam or a
-money dilemma stays with Case File Story, a calm story about an invented hero with Illustrated and a list of
-named items with Bean Explainer. The `incident-file` and `normal-world-exploit` formulas list the
-style.
-
-The library holds 22 props (`contract.ts::PROPS`, each with its box and text limit), checked by a
-person on the `ComicPanelsSheet` composition. For a prop the viewer must recognise and the library
-lacks, the agent draws its own as `generated/<video_id>/prop-<name>.tsx`, modelled on
-`comicPanels/props/` and drawn with `ink.tsx`'s helpers, lists it in `customProps` with its box and
-text limit, and looks at it with [`render_style_props`](06-mcp-server.md#render_style_props) before it
-submits. A Comic Panels prop has no acts and draws from its `text` alone.
-
-The renderer's side is `src/scenes/installed/ComicPanels.tsx` with `comicPanels/`:
-
-- `contract.ts` holds the limits, timings, layouts, catalogues and the box helpers (a character is 260
-  by 300 units at scale 1 and its box grows per pose with `POSE_REACH`: a cheer's hands rise above the
-  hair, and a shrug or a point spreads past the shoulders. A balloon is sized from its text at about
-  16 characters a line, and a sound effect's box (`sfxSize`) covers both its capitals and the burst
-  behind them, centred on the item. A balloon or caption box sets smaller text when a line is longer
-  than the box takes).
-- `stage.ts` works out the camera at a frame (the panel it frames with `readRect`, its glide, a hit's punch and
-  shake, the splash), how far a panel has inked in and which items have appeared.
-- `cast.tsx` draws the hero, the invented people and the villain, `ink.tsx` the palette, the halftone
-  dots, the burst shapes, the speed and focus lines and the lettering, and `props/` the library.
-- `ComicPanelsSheet.tsx` holds the model sheet and `ComicPanelsPropPreview`, the picture
-  `render_style_props` returns.
-
-Every panel ground, character, prop, balloon, caption box and sound effect is a
-[cached bitmap](#character-styles), drawn at 1.2 pixels per page unit, and the camera is one
-transform on the page layer. The halftone dots sit on a fixed grid inside each bitmap, so a camera
-move never makes them crawl. A panel is clipped only while it wipes in. Measured on the CPU renderer
-over the whole example video, it costs 0.43 CPU-seconds a frame against the reference scene at 0.24
-the same day, and the camera layer is most of the difference. The page titles and the captions are
-page text, so the text-layout audit measures those; the balloons, caption boxes and sound effects are
-drawn inside bitmaps, so the validator sizes their boxes itself.
-
-`mcp/comic_panels.py` checks a config in `write_scene_config` and refuses it when:
-
-- A `comic_panels` video has anything but the one `ComicPanels` scene, from frame 0 for `totalFrames`,
-  or another style uses `ComicPanels`.
-- A count or a text runs past its limit above, a layout, tone, hair, outfit, skin, kind, pose, face,
-  balloon kind or lines kind is not in the catalogue, `layout` is not text, a cast id is repeated,
-  there is more than one hero, or a prop is not in the library or the video's `customProps`.
-- Pages or panels start out of order, a panel's start is not on a word, a layout has the wrong number
-  of panels, a panel is read for under 1.5 seconds, or the splash is not on the last page.
-- An item is out of frame order, outside the frames its panel is read, within 6 frames of the panel's
-  end, not within 2 frames of a word, or less than 4 frames after the item before it. Two hits on a
-  page within 8 frames blur into one shake, so the check spans the page's panels, as the shake does.
-- A character, with its hands and hair in its pose, reaches past its panel's top or sides, or a prop, balloon or sound effect reaches past
-  any edge. A character may be cut off at the bottom, because panels frame people from the waist up.
-- A balloon or sound effect overlaps another in its panel, because they are the panel's words and one
-  hidden behind another cannot be read. A balloon's `to` names nothing in its panel.
-- A balloon or caption box repeats the narration, or a panel has no character or prop.
-- A page, panel or item starts inside an insert window.
-- A custom prop breaks the [shared rules](#character-styles): at most 8 a video, a box of 60 to 500
-  units a side, a text slot of at most 24 characters, no acts, and imports of `react`, `remotion` and
-  the style's `ink` or `contract` only.
-- Nothing changes for more than 3 seconds. A caption box is not a change, and an insert window is not
-  counted as still.
-
-`mcp/tests/test_comic_panels.py` pins `comic_panels.py` to `contract.ts` and `stage.ts` through the
-shared cases in `fixtures/comic_panels_contract.json`, and to the pack. The pack's `captions` fill
-every `subtitles` key the config leaves out. The text-layout audit samples each panel from the frame
-the camera has arrived and the panel has inked in. A Comic Panels video takes no mascot
-(`"mascot": false`), because its whole cast is drawn characters and one more would be confused with
-them. Its pack hosts inserts with a `push` transition.
-
-## Process Cast
-
-A Process Cast video is one installed scene, `ProcessCast`, that spans the whole video: an invisible
-process acted out by a cast of little drawn parts with faces on warm grey paper. The parts stand at
-stations along one ground line, each station with a hanging sign and a piece of furniture or an open
-stage, and the camera shows one station at a time, gliding or cutting between them. Outlines are a
-thick wobbly ink and fills are coloured-pencil hatching. The captions are the shared caption layer
-with no background. The agent writes no scene code. Its props carry
-`processCast: {cast, stations, events, customProps}`, written with the `tubematic-process-cast`
-skill, whose `reference/contract.md` documents every field and catalogue, and whose
-`reference/example-config.json` is the worked example.
-
-The characters are the style's own cast, made for each video, and have nothing to do with the
-install's [mascots](#mascots). The style is named Process Cast so that it is never confused with the
-mascot feature.
-
-- `cast` lists 1 to 6 characters, each `{id, name, body, tint, units, accessory}`. `body` is `bean`,
-  `blob`, `block`, `gem` or `units`; a `units` body has `units`, 1 to 16 cubes in a near-square grid,
-  and is sized by its count. `name` is the tag over its head, at most 14 characters. An `id` does
-  not end in a digit, because a character's clones are named `<id>2` and `<id>3`.
-- `stations` lists 1 to 6 stations in order along the line, each `{id, kind, sign}`. `kind` is
-  `desk`, `board`, `door`, `shelf`, `machine`, `server`, `cell` or `stage`, and `sign` is at most 14
-  characters. A station has 3 slots to the left of its furniture; a `stage` has no furniture and 5
-  slots, where the characters are drawn at 0.9 size.
-- `events` lists at most 120 events in frame order, each with `type` and `frame`.
-
-| Event | What the scene draws |
-|---|---|
-| `enter` | A character pops, drops or slides into a slot at a station |
-| `move` | A hop to another slot at the same station (10 frames), or a trip to another station (20 frames) |
-| `exit` | The character leaves the stage |
-| `clone` | The character splits into 2 or 3 look-alikes in free slots at its station. They show as flat silhouettes for 2 frames before their outline and face pop on |
-| `merge` | The clones hop back into the original over 12 frames |
-| `join` | Two `units` bodies at one station become one, and the cubes add up |
-| `react` | A face, and optionally a mark beside the head for 45 frames |
-| `look` | The eyes turn to another character, a station or the viewer (`front`) |
-| `carry` | A task card of up to 18 characters over the character's head. `""` puts it down |
-| `hand` | The card flies to another character at the same station over 12 frames |
-| `prop` | A prop from the library or the video's own appears at a station, replacing the one there |
-| `focus` | One character grows and the others at its station shrink. `""` ends it |
-| `camera` | The camera glides (20 frames) or cuts to another station |
-
-A focus ends when its actor leaves, so the others at that station are not left shrunk. A station id
-that is not text is refused with a message that says so.
-
-A face shows a feeling and never moves to the words: the narrator is off screen. The camera starts
-at the first station, and everything happens at the station it shows. Slots are never shared, and no two bodies at a station, nor a body and the furniture,
-overlap (`process_cast.py::crowding`), so a wide `units` body needs the slot beside it free.
-
-Its `routing` gives Auto processes whose actors are things: units that add up, cells and organs, the
-parts of a system met one by one, a pipeline of named stages, a message handed from part to part. The
-`follow-the-flow` and `escalating-ladder` formulas list the style.
-
-The library holds 22 props (`contract.ts::PROPS`, each with its box and text limit) and 7 kinds of
-furniture (`contract.ts::STATIONS`), checked by a person on the `ProcessCastSheet` composition. For a
-prop the viewer must recognise and the library lacks, the agent draws its own as
-`generated/<video_id>/prop-<name>.tsx`, modelled on `processCast/props/` and drawn with `ink.tsx`'s
-`Inked` and `Hatches`, lists it in `customProps` with its box and text limit, and looks at it with
-[`render_style_props`](06-mcp-server.md#render_style_props) before it submits. A Process Cast prop
-has no acts and draws from its `text` alone.
-
-The renderer's side is `src/scenes/installed/ProcessCast.tsx` with `processCast/`:
-
-- `contract.ts` holds the limits, timings, geometry and catalogues.
-- `stage.ts` works out what is on stage at a frame: where the camera is, each character's station,
-  slot, hop, face, blink, mark, card and focus, the clones and joins, the props and the cards in
-  flight.
-- `actor.tsx` draws the bodies, faces and accessories, `ink.tsx` the palette, the seeded wobbly ink
-  and the hatching, `stations.tsx` the furniture, the signs and the ground, and `props/` the library.
-- `ProcessCastSheet.tsx` holds the model sheet and `ProcessCastPropPreview`, the picture
-  `render_style_props` returns.
-
-Every character, piece of furniture, sign, card, mark and prop is a
-[cached bitmap](#character-styles), and the camera moves the bitmaps by their position. Measured on
-the CPU renderer over the whole example video, it costs 0.21 CPU-seconds a frame against System
-Flow's example at 0.25 the same day. The paper is one flat colour, because a full-frame image layer
-of any kind cost about 0.2 CPU-seconds a frame more. The name tags, cards, signs and prop labels are
-drawn inside the bitmaps, so the text-layout audit measures only the captions in this style. A tag,
-card or sign is sized to its text, and a prop's label is fitted to its prop.
-
-`mcp/process_cast.py` checks a config in `write_scene_config` and refuses it when:
-
-- A `process_cast` video has anything but the one `ProcessCast` scene, from frame 0 for
-  `totalFrames`, or another style uses `ProcessCast`.
-- A count or a text runs past its limit above, a body, tint, accessory, station kind, face, mark,
-  entrance, camera move or prop is not in the catalogue or the video's `customProps`, `units` is set
-  on a body that is not `units`, or a station's id is also a cast id.
-- Nothing enters at frame 0, the events are out of frame order, an event is not within 2 frames of a
-  word or at frame 0, or an event starts less than 8 frames before the end.
-- The camera moves less than 1.5 seconds after its last move, or never shows one of the stations.
-- Anything happens at a station the camera does not show: an entrance, a prop, a hand-over, a focus
-  or anything a character does there. A trip is refused only when the camera shows neither end.
-- A slot is taken, or bodies overlap each other or the furniture by more than 12 px. A slot an
-  actor is leaving, an exit and its clones, stays taken until the exit's slide-out ends (`TIMING.enter`
-  frames). A body would reach past the frame's edge from an outer slot (`crowding`).
-- A character acts again while it is still entering, hopping, travelling, handing over, merging or
-  joining, or less than 6 frames after its last change. A reaction or a look may come sooner.
-- A card is handed by a character that holds none or between two stations, or to itself, a clone splits, a split
-  has too few free slots, a merge has no clones, or a join is not two `units` bodies at one station
-  of at most 16 cubes together.
-- An event starts inside an insert window.
-- A custom prop breaks the [shared rules](#character-styles): at most 8 a video, a box of 60 to 400
-  px a side, a text slot of at most 18 characters, no acts, and imports of `react`, `remotion` and
-  the style's `ink` or `contract` only.
-- Nothing changes for more than 3 seconds. A `look` is not a change, and an insert window is not
-  counted as still.
-
-`mcp/tests/test_process_cast.py` pins `process_cast.py` to `contract.ts` and `stage.ts` through the
-shared cases in `fixtures/process_cast_contract.json`, and to the pack. The pack's `captions` fill
-every `subtitles` key the config leaves out. The text-layout audit samples each stretch the camera
-holds a station, from the frame the glide and the entrances have settled. A Process Cast video takes
-no mascot (`"mascot": false`), because its whole cast is drawn characters and one more would be
-confused with them. Its pack hosts inserts with a `cut` transition.
-
----
-
 ## Paper Diorama
 
 A Paper Diorama video is one installed scene, `PaperDiorama`, that spans the whole video: a playful
@@ -2431,7 +2178,7 @@ tenth of a CPU-second a frame.
 - A set, an entrance or an event lands inside an insert window, where the stage is hidden.
 
 A silent pause (a gap of 24 frames or more between two words of the narration, such as a `[long pause]`)
-does not count as nothing happening, in this style and in Archive and Engraving, Editorial Collage and
+does not count as nothing happening, in this style and in Editorial Collage and
 Storybook Reveal. Every event sits on a word, so nothing can be placed inside a pause, and without this
 rule a pause longer than the style's stillness limit made the config impossible to write.
 `write_scene_config` reads the pauses from `timeline.json` (`server.py::_timeline_silences`, built by
@@ -2442,72 +2189,6 @@ they compare it with the limit, so a pause shortens what counts and a comma does
 shipped props. The pack's `captions` fill every `subtitles` key the config leaves out. The text-layout
 audit samples each set as if it were a scene, from the frame its last entrance or event has played
 out.
-
----
-
-## Archive and Engraving
-
-An Archive and Engraving video is one installed scene, `ArchiveEngraving`, that spans the whole
-video: a documentary page on warm parchment for the history of an idea, a dated biography, economic
-history or a voyage. Each beat has a serif title with one red word and one museum card: an
-engraved plate, an antique chart with a route, a person's name card, a row of name cards joined by
-red connectors, or a recreated document. On the stressed words a red line strikes a word of the title
-and a new italic word rises under it, a stamp lands, a magnifier roundel opens on a detail, a route
-draws across a chart, and a timeline ruler slides to the year. The captions are the shared caption
-layer in its `fill` look on a `chip` background. The agent writes no code for it. Its props carry
-`archive: {header, beats}`, written with the `tubematic-archive-engraving` skill, whose
-`reference/contract.md` documents every field and whose `reference/example-config.json` is the worked
-example.
-
-### The pictures and the people
-
-The plates are stills the agent makes with `generate_image` (at most 10 a video, the pack's
-`pictures` block) in an engraving style the pack adds to every prompt, then bakes with
-[`treat_image`](06-mcp-server.md#treat_image) `"engraving"`; the scene draws only the baked copy, and
-the validator refuses any other path. A real person never has a face. A person is a name card (name,
-dates, role) with an engraved emblem or their initials in a roundel, drawn in code, and the card has
-no field for a picture. The scene draws "Illustration" under every plate and chart and "Recreation"
-under every document, and the data has no way to turn either off, because a generated engraving could
-otherwise pass for a real archive print or a real record.
-
-### The scene and its checks
-
-The renderer's side is `src/scenes/installed/ArchiveEngraving.tsx` with `archiveEngraving/`:
-`contract.ts` holds the zones, limits, timings, the title sizes, the card kinds, emblems and events;
-`stage.ts` lays the title out, works out the plate's slow push and view, the timeline ruler, the
-route's dots and the magnifier; `emblems.ts` draws the roundel and its ten emblems. A plate is an
-`<image>` in an SVG whose `viewBox` selects the part on screen, as in Case File Story, and the
-parchment's grain and vignette are painted once on a canvas, under the page: laid over content that
-changes, a canvas is blended again on every frame. Measured on the CPU renderer over the whole
-example video, the style costs about 2.1 times the reference scene on the same day. Nearly all of
-that is the plate's slow push, a new picture on every frame; a beat with no plate costs about what
-the reference scene does.
-
-`mcp/archive_engraving.py` checks a config in `write_scene_config` and refuses it when:
-
-- An `archive_engraving` video has anything but the one `ArchiveEngraving` scene, from frame 0 for
-  `totalFrames`, or another style uses `ArchiveEngraving`.
-- The first beat does not start at frame 0, a later beat does not start within 2 frames of a word, a
-  beat lasts under 1.5 seconds, or the video has more than 32 beats.
-- A title is over 48 characters, does not fit two lines at the smallest size, or its red word is not
-  one of its words; the header, a date, a name, a note, a role, a document line or a stamp is over its
-  limit.
-- A plate or chart image is not this video's `images/treated/<name>.engraving.png`, the video uses
-  more than 10 engravings, or a focus, a magnifier point or a route point is off the part of the still
-  on screen.
-- A person card carries a picture or a face, or has neither an emblem from the list nor 1 to 3
-  initials; a card carries a footnote field or any field its kind does not take.
-- People or document lines arrive off a word or out of order, the first person of a people card
-  arrives more than 1.5 seconds after the beat starts (the card would sit empty), a chart has no route
-  event, or a beat has more than one strike, stamp or magnifier.
-- An event is off a word or less than 8 frames before its beat ends, or names a word that is not in
-  the title.
-- More than 3.5 seconds pass in a beat with nothing new (a silent pause is not counted).
-- A beat, a card part or an event lands inside an insert window, where the page is hidden.
-
-`mcp/tests/test_archive_engraving.py` pins `archive_engraving.py` to `contract.ts` and to the pack.
-The pack's `captions` fill every `subtitles` key the config leaves out. The text-layout audit samples
-each beat as if it were a scene.
 
 ---
 

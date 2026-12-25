@@ -190,7 +190,7 @@ def test_the_example_prop_passes_the_source_rules():
 @pytest.mark.parametrize("bad, fragment", [
     ("const f = useCurrentFrame();", "a React or Remotion hook"),
     ('<pattern id="p" />', "an SVG pattern"),
-    ('import x from "../../installed/comicPanels/ink";', "imports ../../installed/comicPanels/ink"),
+    ('import x from "../../installed/midcenturyHowTo/cel";', "imports ../../installed/midcenturyHowTo/cel"),
     # found in review: names split from their call by a comment, a comma or a bracket
     ('import/**/("https://x/y.js")', "an import other than a static"),
     ("const m = import.meta;", "an import other than a static"),

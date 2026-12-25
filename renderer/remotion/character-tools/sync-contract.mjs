@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 //
-// The code-drawn character styles (Mid-century How-To, Process Cast, Comic
-// Panels, Puppet History): rewrite the two files the Python side reads from
-// the renderer's own code, so they cannot drift by hand:
+// The code-drawn character styles (Mid-century How-To and Puppet History):
+// rewrite the two files the Python side reads from the renderer's own code, so
+// they cannot drift by hand:
 //
 //   tubematic_core/style_packs/<style>.json        its `extra` block (the
 //       catalogues the agent picks from)
@@ -54,49 +54,6 @@ globalThis.__out = { extra, fixture: {
   press_point: [["phone", "row2"], ["laptop", "row1"], ["window", "row3"], ["keypad", ""], ["lock", ""]].map(([o, a]) => ({ object: o, act: a, point: pressPoint(obj(o, 0.5, 0.5, 1.2), a) })),
   screen_lines: ["Settings|Profile|Security|Privacy", "A | B ||C|D|E", ""].map((t) => ({ text: t, lines: screenLines(t) })),
   blink: [0, 1, 50, 99, 100, 101, 300].map((f) => ({ frame: f, seed: 17, blink: blinkAt(f, 17) })),
-} };
-`,
-  },
-  process_cast: {
-    dir: "processCast",
-    entry: (D, about) => `
-import { ACCESSORIES, BODIES, CAMERA_MOVES, CUSTOM, ENTRANCES, EVENT_TYPES, FACES, GEOMETRY, LIMITS, MARKS, PROPS, STATIONS, TIMING, TINTS,
-  bodySize, cloneId, propCentre, slotCount, slotX } from "${D}/contract";
-import { blinkAt } from "${D}/stage";
-const extra = {
-  bodies: [...BODIES], tints: Object.keys(TINTS), accessories: [...ACCESSORIES], faces: [...FACES], marks: [...MARKS],
-  entrances: [...ENTRANCES], camera_moves: [...CAMERA_MOVES], stations: Object.keys(STATIONS),
-  props: Object.fromEntries(Object.entries(PROPS).map(([k, v]) => [k, { text: v.text, acts: [] }])),
-};
-globalThis.__out = { extra, fixture: {
-  _about: ${JSON.stringify(about)},
-  constants: { LIMITS, TIMING, GEOMETRY, BODIES, TINTS, ACCESSORIES, FACES, MARKS, ENTRANCES, CAMERA_MOVES, EVENT_TYPES, STATIONS, PROPS, CUSTOM },
-  body_size: [["bean", 1], ["units", 1], ["units", 4], ["units", 5], ["units", 8], ["units", 16]].map(([b, n]) => ({ body: b, units: n, size: bodySize(b, n) })),
-  slot_x: [[0, "desk", 0], [0, "desk", 2], [2, "stage", 4], [1, "cell", 1]].map(([i, k, s]) => ({ index: i, kind: k, slot: s, x: slotX(i, k, s) })),
-  slot_count: Object.keys(STATIONS).map((k) => ({ kind: k, n: slotCount(k) })),
-  prop_centre: [[0, "desk", "card"], [1, "board", "file"], [2, "stage", "coin"]].map(([i, k, p]) => ({ index: i, kind: k, prop: p, centre: propCentre(i, k, PROPS[p]) })),
-  clone_id: [["packet", 1], ["packet", 2]].map(([w, n]) => ({ who: w, n, id: cloneId(w, n) })),
-  blink: [0, 1, 50, 83, 84, 200].map((f) => ({ frame: f, seed: 41, blink: blinkAt(f, 41) })),
-} };
-`,
-  },
-  comic_panels: {
-    dir: "comicPanels",
-    entry: (D, about) => `
-import { ACTOR, BALLOONS, CAST_KINDS, CUSTOM, FACES, HAIRS, ITEM_TYPES, LAYOUTS, LIMITS, LINES, OUTFITS, PAGE, POSES, POSE_REACH, PROPS, SCALE, SKINS, TIMING, TONES,
-  actorBox, balloonSize, itemBox, sfxSize } from "${D}/contract";
-const extra = {
-  layouts: Object.keys(LAYOUTS), tones: Object.keys(TONES), cast_kinds: [...CAST_KINDS], hairs: [...HAIRS], outfits: [...OUTFITS], skins: [...SKINS],
-  poses: [...POSES], faces: [...FACES], balloons: [...BALLOONS], lines: [...LINES],
-  props: Object.fromEntries(Object.entries(PROPS).map(([k, v]) => [k, { text: v.text, acts: [] }])),
-};
-globalThis.__out = { extra, fixture: {
-  _about: ${JSON.stringify(about)},
-  constants: { LIMITS, TIMING, PAGE, LAYOUTS, TONES: Object.keys(TONES), CAST_KINDS, HAIRS, OUTFITS, SKINS, POSES, FACES, BALLOONS, LINES, ITEM_TYPES, PROPS, SCALE, CUSTOM, ACTOR, POSE_REACH },
-  actor_box: [["2+2", 0, 0.42, 0.62, "stand", 1], ["stack3", 1, 0.3, 0.6, "cheer", 1.2], ["1+2", 2, 0.5, 0.66, "shrug", 0.8]].map(([l, i, x, y, p, s]) => ({ layout: l, panel: i, x, y, pose: p, scale: s, box: actorBox(LAYOUTS[l][i], x, y, p, s) })),
-  item_box: [["2+2", 0, 0.5, 0.6, 260, 300, 1], ["stack3", 2, 0.2, 0.3, 150, 260, 0.8], ["1+2", 1, 0.9, 0.1, 420, 220, 1.4]].map(([l, i, x, y, w, h, s]) => ({ layout: l, panel: i, x, y, w, h, scale: s, box: itemBox(LAYOUTS[l][i], x, y, w, h, s) })),
-  balloon_size: ["Hi", "This is your bank!", "A bank never asks for that", "Read me the code we just sent you now!!"].map((t) => ({ text: t, size: balloonSize(t) })),
-  sfx_size: ["POW", "RING!", "KA-BOOOOOM", "Z"].map((t) => ({ text: t, size: sfxSize(t) })),
 } };
 `,
   },

@@ -7,8 +7,6 @@ import { MascotSheetComposition } from "./mascot/MascotSheet";
 import { BeanPropSheet, SHEET_PAGES } from "./scenes/installed/beanExplainer/BeanPropSheet";
 import { StorybookSheet, SHEET_PAGES as STORYBOOK_SHEET_PAGES } from "./scenes/installed/storybookAtlas/StorybookSheet";
 import { MidcenturySheet, SHEET_PAGES as MIDCENTURY_SHEET_PAGES } from "./scenes/installed/midcenturyHowTo/MidcenturySheet";
-import { ProcessCastSheet, SHEET_PAGES as PROCESS_CAST_SHEET_PAGES } from "./scenes/installed/processCast/ProcessCastSheet";
-import { ComicPanelsSheet, SHEET_PAGES as COMIC_PANELS_SHEET_PAGES } from "./scenes/installed/comicPanels/ComicPanelsSheet";
 import { PuppetHistorySheet, SHEET_PAGES as PUPPET_HISTORY_SHEET_PAGES } from "./scenes/installed/puppetHistory/PuppetHistorySheet";
 import { LowPolySheet, SHEET_PAGES as LOWPOLY_SHEET_PAGES } from "./cartoon3d/lowpoly/LowPolySheet";
 import { PresenterSheet } from "./scenes/installed/underTheHood/PresenterSheet";
@@ -149,32 +147,6 @@ export const RemotionRoot: React.FC = () => {
         id="MidcenturySheet"
         component={MidcenturySheet}
         durationInFrames={MIDCENTURY_SHEET_PAGES}
-        fps={30}
-        width={1080}
-        height={1920}
-        defaultProps={{}}
-      />
-
-      {/* The Process Cast model sheet: one page per frame (the cast's bodies,
-          tints and faces, then the stations, then the props), for a person to
-          approve the style's cast and kit. No video uses it. */}
-      <Composition
-        id="ProcessCastSheet"
-        component={ProcessCastSheet}
-        durationInFrames={PROCESS_CAST_SHEET_PAGES}
-        fps={30}
-        width={1080}
-        height={1920}
-        defaultProps={{}}
-      />
-
-      {/* The Comic Panels model sheet: one page per frame (the cast, poses and
-          faces, then the props), for a person to approve the style's cast and
-          kit. No video uses it. */}
-      <Composition
-        id="ComicPanelsSheet"
-        component={ComicPanelsSheet}
-        durationInFrames={COMIC_PANELS_SHEET_PAGES}
         fps={30}
         width={1080}
         height={1920}

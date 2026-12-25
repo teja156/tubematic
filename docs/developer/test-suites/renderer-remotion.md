@@ -6,13 +6,10 @@ The suite covers the pure TypeScript helpers of the Remotion project's
 [`UnderTheHood`](../09-remotion-project.md#underthehood),
 [`CaseFileStory`](../09-remotion-project.md#casefilestory),
 [`PaperDiorama`](../09-remotion-project.md#paperdiorama),
-[`ArchiveEngraving`](../09-remotion-project.md#archiveengraving),
 [`EditorialCollage`](../09-remotion-project.md#editorialcollage),
 [`StorybookReveal`](../09-remotion-project.md#storybookreveal),
-[`PuppetHistory`](../09-remotion-project.md#puppethistory),
-[`MidcenturyHowTo`](../09-remotion-project.md#midcenturyhowto),
-[`ComicPanels`](../09-remotion-project.md#comicpanels) and
-[`ProcessCast`](../09-remotion-project.md#processcast) scenes. Each test file sits beside the code
+[`PuppetHistory`](../09-remotion-project.md#puppethistory) and
+[`MidcenturyHowTo`](../09-remotion-project.md#midcenturyhowto) scenes. Each test file sits beside the code
 it covers as `*.test.ts`. The tests run under Node 22 with no browser, canvas or render, because the
 math and geometry classes of `three` work in Node without a DOM.
 
@@ -294,21 +291,6 @@ Covers `contract.ts`, `stage.ts`, `paint.ts`, `critter.ts` and the shipped props
 - Every shipped prop uses the palette and keeps its pieces inside its box, the critter is drawn
   inside its own box in every expression, and every room has its picture.
 
-## Archive and Engraving
-
-### `src/scenes/installed/archiveEngraving/archiveEngraving.test.ts`
-
-Covers `contract.ts`, `stage.ts` and `emblems.ts` ([Archive and Engraving](../10-scene-authoring.md#archive-and-engraving)).
-
-- Title layout, the plate's push and crop, a still's point on the page, the ruler's scale and a
-  cleaned title word are computed as in the shared cases `mcp/tests/test_archive_engraving.py` runs.
-- The renderer draws the "Illustration" and "Recreation" footnotes itself, and a person has no
-  picture, face or portrait field in the contract.
-- The ruler's marker slides from one year to the next, a document line writes on and a route is drawn
-  dot by dot, and the magnifier goes to the side away from its point.
-- Plates are numbered in Roman numerals.
-- Every emblem is drawn inside the roundel's field and the ring stays inside its box.
-
 ## Editorial Collage
 
 ### `src/scenes/installed/editorialCollage/editorialCollage.test.ts`
@@ -384,43 +366,6 @@ Covers `contract.ts`, `stage.ts`, the presenter's arm and the object library
 - A press lands on the row its act lights and uses the presenter's own hand within reach and the
   hose arm from the edge out of it; the hand pulls back before the press, holds, then returns. Each
   shot starts empty.
-
-## Comic Panels
-
-### `src/scenes/installed/comicPanels/comicPanels.test.ts`
-
-Covers `contract.ts`, `stage.ts` and the library
-([Comic Panels](../10-scene-authoring.md#comic-panels)).
-
-- The constants and the box helpers (balloon and sound-effect sizes, a character's box) agree with
-  the shared cases `mcp/tests/test_comic_panels.py` runs.
-- Running `character-tools/sync-contract.mjs` leaves the fixture and the style pack unchanged, so a
-  catalogue or limit changed without the sync fails here.
-- Every layout's panels lie on the page under the title bar, and the library draws every prop the
-  contract lists.
-- The stage opens on page 1, panel 1, framed and inked at frame 0. The camera glides to the next
-  panel over `TIMING.read` frames and then holds still (the two top panels of a page share one
-  framing with the title bar), pulls back to the whole page at the splash,
-  and punches in and shakes on a hit before it settles. An item pops in and lands on 1, so a
-  held picture never repaints, and a panel or item that starts at frame 0 is drawn finished.
-
-## Process Cast
-
-### `src/scenes/installed/processCast/processCast.test.ts`
-
-Covers `contract.ts`, `stage.ts` and the library
-([Process Cast](../10-scene-authoring.md#process-cast)).
-
-- The constants and the geometry (body sizes, slot positions and counts, where a prop sits, clone
-  ids, the blink) agree with the shared cases `mcp/tests/test_process_cast.py` runs.
-- Running `character-tools/sync-contract.mjs` leaves the fixture and the style pack unchanged, so a
-  catalogue or limit changed without the sync fails here.
-- The library draws every prop the contract and the pack list, and every kind of furniture.
-- The worked example brings its first character in at frame 0 at the first station with the camera
-  there; a split shows its clones as silhouettes for the first frames and a merge takes them back;
-  a join adds the cubes up and removes the other body; the camera glides to the next station while
-  the character makes the trip; a focus holds until it is cleared and ends when its actor leaves, so
-  the others at the station are not left shrunk.
 
 ## Night Signal
 

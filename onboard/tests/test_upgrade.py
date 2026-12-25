@@ -696,6 +696,90 @@ def test_the_stick_removal_constant_names_the_real_migration(upgrade):
     assert names[upgrade.STICK_REMOVAL_MIGRATION] == "remove_stick"
 
 
+# ── Process Cast, Comic Panels, Archive and Engraving are removed (TMDEV-265) ──
+
+STILL_STYLES = [("process_cast", "Process Cast"), ("comic_panels", "Comic Panels"),
+                ("archive_engraving", "Archive and Engraving")]
+
+
+def _before_still_styles(upgrade, env, *videos, applied=34):
+    con = sqlite3.connect(env.db_path)
+    con.execute("DELETE FROM schema_migrations WHERE version > ?", (applied,))
+    for vid, status, style, voiced in videos:
+        con.execute("INSERT INTO videos (id, topic, status, visual_style, voice_file_path, created_at, "
+                    "updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                    (vid, f"topic {vid}", status, style, "/jobs/a.mp3" if voiced else "", NOW, NOW))
+    con.commit()
+    con.close()
+
+
+@pytest.mark.parametrize("style, label", STILL_STYLES)
+def test_a_voiced_video_in_a_style_0035_removes_refuses_the_upgrade(upgrade, env, style, label):
+    _before_still_styles(upgrade, env, ("v", "VIDEO_READY", style, True))
+    code, order, rep = _run(upgrade, env)
+    assert code == 1
+    assert order == []
+    text = rep.text()
+    assert f"topic v (VIDEO_READY, {label})" in text and "--force" in text and "charged" in text
+    # 0032 has already run here, so its styles are not named as removed by this version
+    assert "Process Cast, Comic Panels and Archive and Engraving styles" in text and "Whiteboard" not in text
+
+
+def test_an_upgrade_past_both_removals_lists_every_video_once(upgrade, env):
+    _before_still_styles(upgrade, env, ("wb", "VOICE_READY", "whiteboard", True),
+                         ("pc", "VIDEO_READY", "process_cast", True), applied=31)
+    code, order, rep = _run(upgrade, env)
+    assert code == 1
+    assert order == []
+    text = rep.text()
+    assert text.count("topic wb (VOICE_READY, Whiteboard)") == 1
+    assert text.count("topic pc (VIDEO_READY, Process Cast)") == 1
+    assert "System Flow, Terminal Doc, Whiteboard, Process Cast, Comic Panels and Archive and Engraving" in text
+
+
+def test_force_goes_past_the_0035_gate_after_saying_what_it_costs(upgrade, env):
+    _before_still_styles(upgrade, env, ("v", "VOICE_READY", "comic_panels", True))
+    code, order, rep = _run(upgrade, env, force=True)
+    assert code == 0
+    assert "topic v (VOICE_READY, Comic Panels)" in rep.text() and "charged again by ElevenLabs" in rep.text()
+    assert _index(order, "docker compose stop") < _index(order, "docker compose up -d")
+
+
+def test_unvoiced_and_finished_videos_in_a_style_0035_removes_do_not_refuse(upgrade, env):
+    _before_still_styles(upgrade, env, ("script", "SCRIPT_READY", "process_cast", False),
+                         ("pub", "PUBLISHED", "archive_engraving", True),
+                         ("later", "SCHEDULED", "comic_panels", True))
+    code, _, rep = _run(upgrade, env)
+    assert code == 0
+    assert "--force" not in rep.text()
+
+
+def test_no_stop_is_refused_while_0035_is_pending(upgrade, env):
+    _before_still_styles(upgrade, env)
+    code, order, rep = _run(upgrade, env, no_stop=True)
+    assert code == 1
+    assert order == []
+    assert "--no-stop" in rep.text() and "Process Cast" in rep.text()
+
+
+def test_once_0035_has_run_nothing_is_checked(upgrade, env):
+    con = sqlite3.connect(env.db_path)
+    con.execute("INSERT INTO videos (id, topic, status, visual_style, voice_file_path, created_at, updated_at) "
+                "VALUES ('v', 't', 'VIDEO_READY', 'process_cast', '/a.mp3', ?, ?)", (NOW, NOW))
+    con.commit()
+    con.close()
+    code, _, _ = _run(upgrade, env, no_stop=True)
+    assert code == 0
+
+
+def test_every_gated_removal_is_a_real_migration_that_can_list_its_videos(upgrade):
+    from tubematic_core import db as tdb_real
+    migrations = {m.version: m for m in tdb_real.discover()}
+    assert migrations[upgrade.STILL_STYLES_MIGRATION].name == "remove_still_styles"
+    for version in upgrade.VOICED_REMOVALS:
+        assert "def voiced_videos(con)" in migrations[version].path.read_text(encoding="utf-8")
+
+
 def test_the_upgrade_creates_missing_tokens_before_up(upgrade, env):
     """Compose refuses to start a service whose token file is missing."""
     from tubematic_core import auth

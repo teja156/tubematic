@@ -26,8 +26,14 @@ topic's main expectation; it is expected as an insert in at least three topics, 
 topics expect no inserts, so the eval can see an insert added for variety
 ([Main styles and inserts](../10-scene-authoring.md#main-styles-and-inserts)).
 
-Low-Poly Skit takes four topics, the second-person what-if chains that climb in scale, with a pair probe
-where a crowd is on screen but the topic is a mechanism explained.
+Low-Poly Skit takes the second-person what-if chains that climb in scale, with a pair probe where a
+crowd is on screen but the topic is a mechanism explained, and the contests told round by round, such
+as a password against a guessing attack.
+
+An invisible process goes by its subject. Cells, organs and bacteria expect Flat Vector Science, two
+sides handing each other a key or a request expect Paper Diorama, and one thing passing named stages
+expects Isometric Infographic. Serious history told through its records expects Editorial Collage, and
+an overturned belief told as a story through time expects Storybook Atlas.
 
 Night Signal, Flat Vector Science and Isometric Infographic each take at least three topics, with
 pair probes against the styles they could be confused with (Case File Story and Bean Explainer for
@@ -51,7 +57,7 @@ around a number reads as a number story, so these topics check that the routing 
 question and each pack's `cannot_show` keep a text or diagram style from taking the story of a real
 rocket or company. Two negative controls keep the rule from reaching too far: the same number with no
 event in it expects mixed scenes, and a flaw in a piece of software with
-nothing to see beyond its code expects Process Cast with a Code Scenes insert for the faulty line.
+nothing to see beyond its code expects Paper Diorama with a Code Scenes insert for the faulty line.
 
 The insert probes check the insert step. Topics where a few lines of code are one beat of a larger
 explanation (a race condition, the left-pad package, the Heartbleed fix) expect a Code Scenes insert.

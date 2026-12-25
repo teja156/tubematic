@@ -165,7 +165,7 @@ vocabularies the video may draw from. `bean_explainer` makes the whole video one
 written as data, `storybook_atlas` one picture-book scene in chapters written as data,
 `under_the_hood` one scene of annotated
 close-up photographs written as data, and `case_file_story` one scene of painted stills with meters
-and number cards written as data (the last two need an OpenAI key), and `paper_diorama` one scene of cut-paper rooms with a clay critter written as data (it makes no pictures and needs no key), and `archive_engraving` one scene of engraved plates, name cards and charts on a parchment page written as data (it needs an OpenAI key), `editorial_collage` one scene of printed, cut-out cards on a light page written as data (it needs an OpenAI key), and `storybook_reveal` one scene of pencil-painted pages that reveal a story written as data (it needs an OpenAI key), `puppet_history` one scene of round-headed puppets in era costumes acting out beats on sets, cards and maps written as data, `midcentury_howto` one scene of a cartoon presenter and numbered steps written as data, `comic_panels` one scene of comic pages read panel by panel written as data, `process_cast` one scene of a drawn cast acting out a process at stations, written as data, and `flat_vector_science`, `isometric_infographic` and `night_signal` one scene each of glowing scale shots, an isometric board and pictogram warnings, written as data, and `code_walkthrough` one scene of code cards read step by step, written as data (none needs a key or a GPU). `cartoon_3d` selects a different renderer (one painted 3D world written as code for the
+and number cards written as data (the last two need an OpenAI key), and `paper_diorama` one scene of cut-paper rooms with a clay critter written as data (it makes no pictures and needs no key), `editorial_collage` one scene of printed, cut-out cards on a light page written as data (it needs an OpenAI key), and `storybook_reveal` one scene of pencil-painted pages that reveal a story written as data (it needs an OpenAI key), `puppet_history` one scene of round-headed puppets in era costumes acting out beats on sets, cards and maps written as data, `midcentury_howto` one scene of a cartoon presenter and numbered steps written as data, and `flat_vector_science`, `isometric_infographic` and `night_signal` one scene each of glowing scale shots, an isometric board and pictogram warnings, written as data, and `code_walkthrough` one scene of code cards read step by step, written as data (none needs a key or a GPU). `cartoon_3d` selects a different renderer (one painted 3D world written as code for the
 video) and needs a working GPU. `low_poly_skit` uses the same renderer with its own kit and needs no GPU.
 `auto` leaves the choice to the agent. The values are checked in
 code against the style packs, and the column has no CHECK constraint, so a new style needs no
@@ -784,6 +784,7 @@ only in the pre-migration backup.
 | `0032_retired_styles.py` | Moves every unfinished video and domain default off `whiteboard`, `system_flow` and `terminal_doc`, the styles this version removes. Details below | Yes |
 | `0033_frame_judge.sql` | Adds `videos.judge_verdict`, `''` on every existing video | No |
 | `0034_remove_stick.py` | Moves every unfinished video and domain default off `stick`, the style this version removes. Details below | Yes |
+| `0035_remove_still_styles.py` | Moves every unfinished video and domain default off `process_cast`, `comic_panels` and `archive_engraving`, the styles this version removes. Details below | Yes |
 
 `0001_baseline.py` is Python because SQLite has no `ADD COLUMN IF NOT EXISTS`, and a `.sql` file
 cannot express an `ALTER TABLE` guarded by a pragma check. Every statement in it is idempotent, so
@@ -870,7 +871,20 @@ calls it before the stop and refuses while the list is not empty, unless you pas
   notifications on the status and `updated_at`, so a new value would announce a ready video twice
 - adds a `human` comment to each video it changes
 
-While `0016`, `0019`, `0029`, `0032` or `0034` is pending, `upgrade.py` refuses `--no-stop`, because containers
+`0035_remove_still_styles.py` leaves the same finished and archived videos as `0032`, and it:
+
+- sets a domain's `default_visual_style` of a removed style to `auto`, and clears a
+  `style_runner_up` that names one
+- sends a video whose `visual_style` or `style_pick` is a removed style back to `auto` the way `0032`
+  does, and returns one that has a script to `TOPIC_APPROVED`
+- empties the voice, timeline, scene-config, video path and `judge_verdict` of a voiced or rendered
+  one, because the code that draws its scenes is gone. The files stay on disk
+- changes `updated_at` and the stuck counter only on a video whose status changes, as `0034` does
+- adds a `human` comment to each video it changes
+
+It has a `voiced_videos()` of its own, and the same `upgrade.py` check reads it.
+
+While `0016`, `0019`, `0029`, `0032`, `0034` or `0035` is pending, `upgrade.py` refuses `--no-stop`, because containers
 recreated one at a time would leave old code running against the new database. A row that was `RENDERING`
 when `0019` was applied keeps `renderer_id = ''`. The worker's lease sweep re-queues it, counts a
 retry and comments "Render interrupted by the upgrade".

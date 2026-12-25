@@ -53,7 +53,8 @@ def test_the_list_starts_with_auto_and_holds_every_pack():
             "bean_explainer", "storybook_atlas",
             "under_the_hood", "case_file_story"} <= set(tvs.VISUAL_STYLES)
     # the retired styles are no longer packs, so they are not styles
-    assert not {"system_flow", "terminal_doc", "whiteboard"} & set(tvs.VISUAL_STYLES)
+    assert not {"system_flow", "terminal_doc", "whiteboard", "process_cast", "comic_panels",
+                "archive_engraving"} & set(tvs.VISUAL_STYLES)
 
 
 def test_effective_canvas():
@@ -125,8 +126,7 @@ def test_under_the_hood():
     # its own presenter stands where a mascot would: no mascot, like Cartoon 3D
     assert p["mascot"] is False and "presenter" in p["messages"]["mascot"]
     assert set(tvs.NO_MASCOT_STYLES) == {"cartoon_3d", "under_the_hood", "case_file_story", "paper_diorama",
-                                         "archive_engraving", "editorial_collage", "storybook_reveal",
-                                         "midcentury_howto", "comic_panels", "process_cast", "puppet_history",
+                                         "editorial_collage", "storybook_reveal", "midcentury_howto", "puppet_history",
                                          "night_signal", "flat_vector_science", "isometric_infographic", "low_poly_skit",
                                          "code_walkthrough"}
     rows = {r["id"]: r for r in tvs.public_list(openai_key_set=True, gpu_status="working")}
@@ -148,31 +148,6 @@ def test_paper_diorama():
     assert "a list of separate tips" in " ".join(p["routing"]["avoid_for"])
     assert "acted out by generic roles" in " ".join(p["routing"]["avoid_for"])
     for phrase in ("room", "banner", "stressed word", "brand"):
-        assert phrase in p["script"], phrase
-
-
-def test_archive_engraving():
-    p = tvs.pack("archive_engraving")
-    assert p["renderer"] == "dom" and p["canvas"] == "light" and p["role"] == "main"
-    assert p["authoring_skill"] == "tubematic-archive-engraving"
-    assert p["experimental"] is True and p["order"] == 130 and p["dimension"] == "2d"
-    assert p["inserts"] == {"host": True, "transition": "dip"}
-    # built on generated engravings: refused without an OpenAI key, no GPU, no mascot
-    assert tvs.needs_openai_key("archive_engraving") is True and tvs.needs_gpu("archive_engraving") is False
-    assert "OpenAI" in tvs.openai_key_error("archive_engraving")
-    assert tvs.characters_allowed("archive_engraving") is False
-    assert "archive_engraving" in tvs.NO_MASCOT_STYLES and p["mascot"] is False
-    # ten engravings, each baked with the engraving treatment, every still tall
-    assert p["routing"]["images"] == 10
-    pics = p["pictures"]
-    assert pics["treatments"] == ["engraving"] and pics["still_aspect"] == "9:16"
-    assert "{count}" in pics["cap_message"] and "{cap}" in pics["cap_message"]
-    for phrase in ("engraving", "no detailed face", "No text"):
-        assert phrase in pics["still_style"], phrase
-    assert p["captions"]["look"] == "fill" and p["captions"]["background"] == "chip"
-    assert p["captions"]["position"] == 0.73 and p["captions"]["maxWords"] == 5
-    assert "face" in p["routing"]["cannot_show"]
-    for phrase in ("name card", "dates", "red", "brands"):
         assert phrase in p["script"], phrase
 
 
@@ -706,41 +681,6 @@ def test_midcentury_howto():
     assert rows["midcentury_howto"]["mascot"] is False and rows["midcentury_howto"]["available"] is True
     # the script names the steps by number, so each gets its own medallion
     assert "opened by its number" in p["script"] and "never invent a menu" in p["script"]
-
-
-def test_process_cast():
-    p = tvs.pack("process_cast")
-    assert p["renderer"] == "dom" and p["canvas"] == "light" and p["dimension"] == "2d"
-    assert p["authoring_skill"] == "tubematic-process-cast"
-    assert p["experimental"] is True and p["order"] == 180 and p["role"] == "main"
-    assert p["inserts"] == {"host": True, "transition": "cut"}
-    assert tvs.figures_allowed("process_cast") is True
-    assert tvs.line_art_allowed("process_cast") is False and tvs.characters_allowed("process_cast") is False
-    assert tvs.needs_openai_key("process_cast") is False and tvs.needs_gpu("process_cast") is False
-    assert p["routing"]["images"] == 0 and p["captions"]["background"] == "none"
-    # its cast are drawn characters; a mascot would be confused with them (user, 2026-11-12)
-    assert p["mascot"] is False and "cast" in p["messages"]["mascot"]
-    # told apart from the mascot feature: its label, tagline and routing never say "mascot" (user, 2026-11-12)
-    assert "mascot" not in (p["label"] + p["tagline"] + json.dumps(p["routing"])).lower()
-    # it hands processes acted out by generic people or roles to the styles built for them (user, 2026-11-12)
-    assert any("people or roles" in a for a in p["routing"]["avoid_for"])
-
-
-
-def test_comic_panels():
-    p = tvs.pack("comic_panels")
-    assert p["renderer"] == "dom" and p["canvas"] == "light" and p["dimension"] == "2d"
-    assert p["authoring_skill"] == "tubematic-comic-panels"
-    assert p["experimental"] is True and p["order"] == 170 and p["role"] == "main"
-    assert p["inserts"] == {"host": True, "transition": "push"}
-    assert tvs.figures_allowed("comic_panels") is True
-    assert tvs.line_art_allowed("comic_panels") is False and tvs.characters_allowed("comic_panels") is False
-    assert tvs.needs_openai_key("comic_panels") is False and tvs.needs_gpu("comic_panels") is False
-    assert p["routing"]["images"] == 0 and p["captions"]["background"] == "label"
-    # its own comic cast; a mascot would be one character too many (user, 2026-11-12)
-    assert p["mascot"] is False and "cast" in p["messages"]["mascot"]
-    # a balloon is a character's line, never the narration read twice
-    assert "never reads a balloon aloud" in p["script"]
 
 
 def test_puppet_history():
