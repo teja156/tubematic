@@ -2010,10 +2010,11 @@ def create_video(
     default voice (list_projects' default_voice_id). When the project has
     none, the voice stays open: the script writer picks it from the roster's
     descriptions (get_video's voice_pick), and it is the install default when
-    no voice has a description. /tubematic-submit-new-job asks which voice to
-    use — list the roster (marking the default, with each description) and
-    pass the chosen voice_id here. Each voice carries its own ElevenLabs model, and the model decides
-    which pronunciation and pause markup the script may use.
+    the roster gives it nothing to choose by (fewer than two voices, or no
+    description). /tubematic-submit-new-job asks which voice to use — list the
+    roster (marking the default, with each description) and pass the chosen
+    voice_id here. Each voice carries its own ElevenLabs model, and the model
+    decides which pronunciation and pause markup the script may use.
     The human will see TOPIC_PROPOSED cards in the dashboard and approve/reject.
 
     The result carries the video's agent_id, agent_model and agent_effort. The

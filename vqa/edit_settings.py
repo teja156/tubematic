@@ -114,6 +114,8 @@ def _describe_setting(key: str, typ: str, default: str, pipeline) -> list:
             'JSON: [{"name": "Rachel", "voice_id": "21m00Tcm4TlvDq8ikWAM",',
             '        "model_id": "eleven_multilingual_v2"}]',
             f"the voice roster; at most {pipeline.MAX_VOICES} entries, each with its own model",
+            'optional per voice: "speed" (0.7 to 1.2) and "description" (what the voice suits;',
+            "  the agent picks a video's voice and each character's voice by it)",
             f"model_id one of: {', '.join(sorted(pipeline.DICTIONARY_COMPATIBLE_MODELS))}",
             f"also enables <phoneme> tags: {', '.join(phoneme)}",
             f"also enables <ipa> tags: {', '.join(sorted(pipeline.IPA_COMPATIBLE_MODELS))}",

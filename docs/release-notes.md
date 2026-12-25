@@ -20,7 +20,8 @@ To move an install to a newer version, follow [Upgrading](user-guide/07-upgradin
 2. Going back to 2.4.x: a voice list in which any voice has a description reads as empty on 2.4.x,
    and videos then have no voice. Restore the database backup the upgrade took, as the
    [rollback policy](https://docs.tubematic.ai/user-guide/upgrading#rollback-policy) says, or
-   clear every description before you go back.
+   clear every description before you go back. For the same reason, write descriptions only once
+   the upgrade has finished: a service still running 2.4.x cannot read a voice list that has one.
 
 ### Added
 
@@ -32,7 +33,7 @@ To move an install to a newer version, follow [Upgrading](user-guide/07-upgradin
   and one of them has a description, the agent chooses the voice of every video that nobody picked
   a voice for: the voice whose description fits the topic, or your default voice when none fits
   better. A voice you picked for a video, and a domain's own voice, are kept. Until you describe a
-  voice, nothing changes and those videos use your default voice.
+  voice, such a video uses your default voice, as before.
 - **Agent picks** in the voice pickers. Where the agent will choose the voice, the picker on a
   proposed topic, the **Voice** choice on the New Video page and a domain's **Default voice** say
   so. Pick a voice there to choose it yourself.
