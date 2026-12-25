@@ -38,9 +38,23 @@ def test_the_constants_and_cases_match_the_renderer():
     assert iso.LIMITS == c["LIMITS"] and iso.TIMING == c["TIMING"] and iso.GEOMETRY == c["GEOMETRY"]
     data = CASES["data"]
     assert [iso.event_frames(b) for b in data["boards"]] == CASES["event_frames"]
-    assert iso.quiet_spans(data, CASES["total"]) == CASES["quiet_spans"]
+    assert iso.quiet_spans(data, CASES["total"], EXTRA) == CASES["quiet_spans"]
     for case in CASES["grouped"]:
         assert iso.grouped(case["n"]) == case["text"]
+
+
+def test_what_a_viewer_sees_change_matches_the_renderer():
+    """The camera follows the renderer's list (story.ts) and the stillness rule reads this one."""
+    story = CASES["story"]
+    data, b = story["data"], story["data"]["boards"][0]
+    assert sorted(iso.named_props(data, b, EXTRA)) == story["named"]
+    for case in story["hidden"]:
+        prop = next(p for p in b["props"] if p["id"] == case["id"])
+        assert iso.hidden_at(data, b, prop, 200, EXTRA) is case["hidden"], case["id"]
+    seen, skipped = iso.changes(data, b, EXTRA)
+    assert seen == story["changes"]
+    assert sorted(f for f, _ in skipped) == [60, 70, 80, 160, 180, 220, 230]
+    assert iso.quiet_spans(data, CASES["total"], EXTRA) == story["quiet_spans"]
 
 
 def test_the_pack_carries_the_catalogues():
@@ -116,12 +130,54 @@ def test_a_mover_never_leaves_before_its_route_draws():
     assert any("the line leads every move" in p for p in problems), problems
 
 
+def _without_the_database(d):
+    """The example with nothing on board 1 after the depot's lift at 673: over 9 seconds of the same picture."""
+    _b(d).pop("explodes")
+    _b(d).pop("camera")
+    _b(d)["props"] = [p for p in _b(d)["props"] if p["id"] != "db"]
+
+
 def test_a_long_stretch_with_nothing_new_is_refused():
-    def still(d):
-        _b(d).pop("explodes")
-        _b(d)["camera"] = [c for c in _b(d)["camera"] if c.get("focus") != "db"]
-        _b(d)["props"] = [p for p in _b(d)["props"] if p["id"] != "db"]
-    assert any("nothing new happens" in p for p in _check(_with(still)))
+    assert any("sees nothing new of the story from frame 673 to 957" in p for p in _check(_with(_without_the_database)))
+
+
+@pytest.mark.parametrize("pad, why", [
+    # a tree on a word, as a finished video had six of
+    (lambda b: b["props"].append({"id": "oak", "what": "tree", "at": [1.5, 9], "enter": 767}), "oak lands at 767, but nothing else"),
+    # any other prop nobody speaks of
+    (lambda b: b["props"].append({"id": "parked", "what": "car", "at": [1.5, 9], "enter": 767}), "so it is scenery"),
+    # a camera move to the view the board has had all along
+    (lambda b: b.update(camera=[{"at": 767, "zoom": 1}]), "the camera move at 767 asks for the view"),
+    # the lift it has already
+    (lambda b: b["lifts"].append({"prop": "depot", "at": 767}), "given again to depot"),
+])
+def test_padding_does_not_count_as_a_change(pad, why):
+    def padded(d):
+        _without_the_database(d)
+        pad(_b(d))
+    problems = _check(_with(padded))
+    assert any("sees nothing new" in p and why in p for p in problems), problems
+
+
+def test_a_prop_that_lands_behind_a_tower_does_not_count():
+    def hidden(d):
+        _without_the_database(d)
+        b = _b(d)
+        b["props"] += [{"id": "tower", "what": "tower_block", "at": [2.6, 8.4]},
+                       {"id": "desk", "what": "laptop", "at": [1.2, 7.2], "enter": 767}]
+        b["camera"] = [{"at": 881, "focus": "desk"}]
+    problems = _check(_with(hidden))
+    assert any("desk lands at 767 behind a taller prop" in p for p in problems), problems
+
+
+def test_a_camera_move_to_a_place_and_a_landing_the_board_names_count():
+    def shown(d):
+        _without_the_database(d)
+        b = _b(d)
+        b["camera"] = [{"at": 767, "focus": "home"}]
+        b["props"].append({"id": "shop", "what": "shop", "at": [1.5, 9], "enter": 867})
+        b["pins"].append({"on": "shop", "label": "Shop", "at": 881})
+    assert _check(_with(shown)) == []
 
 
 @pytest.mark.parametrize("part, fragment", [

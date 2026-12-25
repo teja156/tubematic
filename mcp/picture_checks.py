@@ -38,6 +38,7 @@ import isometric_infographic
 import storybook_atlas
 import under_the_hood
 from tubematic_core import formulas as tformulas
+from tubematic_core import visual_styles as tvs
 
 # A first frame counts as showing something when a picture element starts by
 # this frame: a few frames into an entrance it is already on screen and moving.
@@ -306,19 +307,16 @@ def _change_frames(style: str, config: dict) -> list[int]:
                 frames.append(beat.get("start"))
         return _ints(frames)
     if style == isometric_infographic.STYLE_ID:
+        data = _props(config, isometric_infographic)
+        extra = tvs.pack(isometric_infographic.STYLE_ID)["extra"]
         frames = []
-        for board in _list(_props(config, isometric_infographic), "boards"):
+        for board in _list(data, "boards"):
             try:
-                frames += isometric_infographic.event_frames(board)
-            except (KeyError, TypeError):
+                frames += isometric_infographic.changes(data, board, extra)[0]
+            except (KeyError, TypeError, IndexError, AttributeError):
                 frames.append(board.get("start"))
         # the readout rolling to a new value and the legend rising are changes on screen too
-        data = _props(config, isometric_infographic)
-        ro = data.get("readout") if isinstance(data, dict) and isinstance(data.get("readout"), dict) else {}
-        frames += [s.get("at") for s in _list(ro, "steps")]
-        leg = data.get("legend") if isinstance(data, dict) else None
-        frames += [leg.get("at")] if isinstance(leg, dict) else []
-        return _ints(frames)
+        return _ints(frames + (isometric_infographic.count_frames(data) if isinstance(data, dict) else []))
     if style == flat_vector_science.STYLE_ID:
         frames = []
         for shot in _list(_props(config, flat_vector_science), "shots"):

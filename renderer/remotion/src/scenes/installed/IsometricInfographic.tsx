@@ -8,7 +8,8 @@
  * pins name what matters with a big number, a readout counts with a row of
  * Isotype cubes, and the video can end on the whole board with its legend.
  * The engine fills free land with trees and free city with blocks, so a few
- * props make a full board. Captions are the shared Subtitles layer's `card`.
+ * props make a full board. The camera goes to each thing as it happens and back
+ * out by itself (./isometric/director.ts), around the config's own moves. Captions are the shared Subtitles layer's `card`.
  *
  * The agent never writes this file's kind of code: it writes `props.isometric`
  * (boards, props on tile coordinates, routes, movers, pins and camera moves
@@ -21,46 +22,42 @@
  */
 import React, { useLayoutEffect, useMemo, useRef } from "react";
 import { AbsoluteFill, useCurrentFrame, useVideoConfig } from "remotion";
-import { GEOMETRY, H, LIMITS, TIMING, W, grouped, type IsometricData, type Pin } from "./isometric/contract";
-import { colorOf, drawBoard, featherBand, makeBoardCache, paintPaper, pinAnchor } from "./isometric/draw";
-import { PIN, pinLayout, type PinSlot } from "./isometric/pins";
+import { GEOMETRY, H, TIMING, W, grouped, type IsometricData, type Pin } from "./isometric/contract";
+import { planBoard, viewAt } from "./isometric/director";
+import { STAGE, drawBoard, featherBand, makeBoardCache, paintPaper } from "./isometric/draw";
+import { pinLayout, pinsAt, type PinState } from "./isometric/pins";
 import { JOST, useIsometricFonts } from "./isometric/fonts";
-import { INK, PALETTE, miniCube } from "./isometric/kit";
-import { boardIndexAt, easeInOut, easeOutBack, featherAt, ramp, readoutAt, startOf, viewAt } from "./isometric/stage";
+import { INK, PALETTE, WARM_WHITE, colorOf, miniCube } from "./isometric/kit";
+import { boardIndexAt, cubesAt, easeInOut, easeOutBack, footAt, headAt, ramp, readoutAt } from "./isometric/stage";
 
 const G = GEOMETRY;
+/** The paper behind a pin's text, so it reads over trees and blocks: WARM_WHITE, a little of the board through it. */
+const LABEL_PAPER = `${WARM_WHITE}D9`;
 
-const PinView: React.FC<{ data: IsometricData; boardIndex: number; pin: Pin; slot: PinSlot; frame: number; dim: number }> = ({ data, boardIndex, pin, slot, frame, dim }) => {
-  const b = data.boards[boardIndex];
-  const prop = b.props.find((p) => p.id === pin.on);
-  if (!prop || frame < pin.at) return null;
-  const p = ramp(frame, startOf(pin.at, TIMING.pin), TIMING.pin);
-  const [ax, ay] = pinAnchor(data, b, prop, frame);
-  // a pin whose thing the camera has moved out of the band is not shown
-  if (ay < G.bandTop || ay > G.bandBottom || ax < G.safeLeft || ax > G.safeRight) return null;
-  const up = PIN.up + slot.lane * PIN.laneStep, rule = PIN.rule;
+const PinView: React.FC<{ pin: Pin; state: PinState }> = ({ pin, state }) => {
+  const { x: ax, y: ay, up, rule, right, built: p, alpha } = state;
+  if (alpha <= 0.01) return null;
   const dot = easeOutBack(Math.min(1, p / 0.18));
   const lead = easeInOut((p - 0.12) / 0.33);
   const ru = easeInOut((p - 0.4) / 0.25);
   const tx = easeInOut((p - 0.6) / 0.4);
-  const right = slot.right;
-  const topY = ay - up * lead;
-  const textLeft = right ? ax + 14 : ax - rule;
+  // drawn in a box of its own around the prop's top (x, y): a layer the size of the frame for each pin costs CPU
+  const x = rule + 12, y = up + 12;
   return (
-    <div style={{ position: "absolute", left: 0, top: 0, width: W, height: H, opacity: dim }}>
-      <svg width={W} height={H} style={{ position: "absolute", left: 0, top: 0 }}>
-        <line x1={ax} y1={ay} x2={ax} y2={topY} stroke={INK} strokeWidth={2.5} />
-        {ru > 0 ? <line x1={ax} y1={ay - up} x2={ax + (right ? 1 : -1) * rule * ru} y2={ay - up} stroke={INK} strokeWidth={2.5} /> : null}
-        <circle cx={ax} cy={ay} r={9 * dot} fill="#FFF8EC" stroke={INK} strokeWidth={3} />
-        <circle cx={ax} cy={ay} r={3.2 * dot} fill={INK} />
+    <div style={{ position: "absolute", left: ax - rule - 12, top: ay - up - 12, width: 2 * rule + 24, height: up + 24, opacity: alpha }}>
+      <svg width={2 * rule + 24} height={up + 24} style={{ position: "absolute", left: 0, top: 0 }}>
+        <line x1={x} y1={y} x2={x} y2={y - up * lead} stroke={INK} strokeWidth={2.5} />
+        {ru > 0 ? <line x1={x} y1={12} x2={x + (right ? 1 : -1) * rule * ru} y2={12} stroke={INK} strokeWidth={2.5} /> : null}
+        <circle cx={x} cy={y} r={9 * dot} fill="#FFF8EC" stroke={INK} strokeWidth={3} />
+        <circle cx={x} cy={y} r={3.2 * dot} fill={INK} />
       </svg>
       <div style={{
-        position: "absolute", left: textLeft, top: ay - up + 4, width: rule, color: INK, fontFamily: JOST,
-        opacity: tx, transform: `translateY(${((1 - tx) * 10).toFixed(1)}px)`, whiteSpace: "nowrap",
+        position: "absolute", ...(right ? { left: x + 6 } : { right: rule + 18 }), top: 17, color: INK, fontFamily: JOST,
+        padding: "0 8px", background: LABEL_PAPER, opacity: tx, transform: `translateY(${((1 - tx) * 10).toFixed(1)}px)`, whiteSpace: "nowrap",
       }}>
         <div style={{ fontWeight: 600, fontSize: 40, letterSpacing: 3, lineHeight: "48px" }}>{pin.label.toUpperCase()}</div>
         {pin.value ? (
-          <div style={{ fontWeight: 400, fontSize: 64, lineHeight: "70px" }}>
+          <div style={{ fontWeight: 400, fontSize: 64, lineHeight: "78px" }}>
             {pin.value}
             {pin.unit ? <span style={{ fontSize: 40, marginLeft: 8 }}>{pin.unit}</span> : null}
           </div>
@@ -95,7 +92,10 @@ export default function IsometricInfographic({ isometric }: IsometricInfographic
   const cache = useMemo(makeBoardCache, []);
   const bi = boardIndexAt(data, frame);
   const board = data.boards[bi];
+  const plan = useMemo(() => (board ? planBoard(data, bi, durationInFrames) : null), [isometric, bi, durationInFrames]); // eslint-disable-line react-hooks/exhaustive-deps
   const layout = useMemo(() => (board ? pinLayout(data, board) : []), [isometric, board]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const legendP = data.legend && frame >= data.legend.at ? easeOutBack(ramp(frame, data.legend.at, TIMING.legend)) : 0;
 
   useLayoutEffect(() => {
     if (paper.current) paintPaper(paper.current);
@@ -103,31 +103,29 @@ export default function IsometricInfographic({ isometric }: IsometricInfographic
   useLayoutEffect(() => {
     const ctx = world.current?.getContext("2d");
     if (!ctx) return;
-    ctx.clearRect(0, 0, W, H);
-    if (!board) return;
-    // the board stays in its band, under the title and readout and above the caption card, however far the camera zooms
+    ctx.setTransform(1, 0, 0, 1, 0, -STAGE.top);
+    ctx.clearRect(0, STAGE.top, W, STAGE.height);
+    if (!plan) return;
+    // the board stays in its band, under the title and the readout; one the camera has moved in on runs on
+    // behind the caption card, and ends in the paper, never at a straight cut
+    const { zoom } = viewAt(plan, frame);
     ctx.save();
     ctx.beginPath();
-    ctx.rect(0, G.bandTop, W, G.bandBottom - G.bandTop);
+    ctx.rect(0, headAt(zoom), W, footAt(zoom, legendP).y - headAt(zoom));
     ctx.clip();
-    drawBoard(ctx, data, board, bi, frame, cache);
-    // a board the camera has moved in on ends in the paper, never at a straight cut
-    featherBand(ctx, featherAt(viewAt(board, frame).zoom));
+    drawBoard(ctx, data, plan, bi, frame, cache);
+    featherBand(ctx, zoom, legendP);
     ctx.restore();
   });
 
   const ro = readoutAt(data, frame);
-  const cubes = data.readout?.cubes && ro.shown ? Math.min(LIMITS.maxCubes, Math.ceil(ro.value / Math.max(1, data.readout.cubes.per) - 1e-6)) : 0;
-  const dimProp = (board?.lifts ?? []).filter((l) => l.at <= frame).pop()?.prop;
-  const legendP = data.legend && frame >= data.legend.at ? easeOutBack(ramp(frame, data.legend.at, TIMING.legend)) : 0;
-  void durationInFrames;
+  const cubes = cubesAt(data, frame);
+  const pins = plan ? pinsAt(data, plan, layout, frame) : [];
   return (
     <AbsoluteFill style={{ width: W, height: H, overflow: "hidden", color: INK, fontFamily: JOST }}>
       <canvas ref={paper} width={W} height={H} style={{ position: "absolute", left: 0, top: 0 }} />
-      <canvas ref={world} width={W} height={H} style={{ position: "absolute", left: 0, top: 0 }} />
-      {board ? (board.pins ?? []).map((pin, i) => (
-        <PinView key={i} data={data} boardIndex={bi} pin={pin} slot={layout[i]} frame={frame} dim={dimProp && dimProp !== pin.on ? 0.45 : 1} />
-      )) : null}
+      <canvas ref={world} width={W} height={STAGE.height} style={{ position: "absolute", left: 0, top: STAGE.top }} />
+      {pins.map((state, i) => (state ? <PinView key={i} pin={board.pins![i]} state={state} /> : null))}
       <div style={{ position: "absolute", left: G.safeLeft, top: G.titleTop, fontWeight: 600, fontSize: 60, letterSpacing: 5, lineHeight: 1, whiteSpace: "nowrap" }}>
         {data.title.toUpperCase()}
       </div>

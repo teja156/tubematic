@@ -431,27 +431,40 @@ Covers `contract.ts`, `props.tsx` and `stage.ts`
 
 ### `src/scenes/installed/isometric/isometric.test.ts`
 
-Covers `contract.ts`, `kit.ts` and `stage.ts`
+Covers `contract.ts`, `kit.ts`, `stage.ts`, `story.ts`, `director.ts`, `pins.ts` and the ground floors in `draw.ts`
 ([Isometric Infographic](../10-scene-authoring.md#isometric-infographic)).
 
 - The constants and the shared cases the validator runs
-  (`mcp/tests/test_isometric_infographic.py`) agree (the footprint of a set of solids included), and the
+  (`mcp/tests/test_isometric_infographic.py`) agree (the footprint of a set of solids and the changes a viewer sees included), and the
   pack lists what the kit draws and nothing else.
 - The projection is true isometric and shades three tones from one colour, a solid named with a palette
   colour shades too; the whole board is in view at zoom 1 and every prop's solids stand on its footprint.
-- A camera move that starts while another still glides starts from the view on screen, so it never jumps.
+- On a finished config with no camera move at all, the camera leaves the whole board within two seconds, is
+  at each pin, landing, lift and cutaway as it happens at a size a phone shows, keeps each mover in the band
+  along its route, never goes to a tree, never holds one picture for four seconds and ends on the whole
+  board. No two frames in a row are further apart than a fast glide. This config stands for the videos that
+  sat on one board from start to end.
+- A config's own camera move is played at its frame and zoom with nothing of the director's close before or
+  after it, takes the size that fits when it gives no zoom, and changes nothing when the camera is there.
+- A lifted building is set down once the camera has gone on, and a mover stops at the walls of the place its
+  route ends at and leaves when the same thing sets off on its next leg.
+- The pin of the place the camera is on is shown whole, and at no frame does a visible label run past the
+  frame, over the title or over another label.
+- Every building that can be cut away has a ground floor to open and keeps something standing over it.
 - A prop drops in from above with a squash, and one with no `enter` stays where it is.
 - A pin, a route, a lift, a cutaway or an explode given frame 0 is finished on the first frame, and one
   given a later frame builds from nothing. The frame judge reads the opening frame beside the first
   sentence, so what the config places at frame 0 has to be visible on it.
 - The board fades out at its band only once the camera has moved in, and the fade is shorter than
-  the gap above the board at zoom 1, so a whole board is never faded. A cloud stays near its place
+  the gap above the board at zoom 1, so a whole board is never faded; a tall building at its back and its
+  shadow at the foot fit uncut. A close view runs on under the caption card, makes way for the legend and does
+  not drift. A cloud stays near its place
   however long the video is, thins out as it nears a prop or a mover and is gone before it covers
   one. The frame judge fails a board cut at a straight line and a cloud over a building or a label.
-- The pin layout leaves a lone pin and pins far apart at their default place, moves the second of two
-  close pins to the other side or up a lane (up a lane only when `side` fixes the side or the other side
-  would leave the frame), never puts a label outside the safe margins when a clear place exists, and gives
-  the same answer every time it is asked.
+- The pin layout leaves a lone pin and pins far apart at their default place, moves one of two close pins to
+  the other side or up a lane (up a lane when `side` fixes the side or the other side would leave the
+  frame), gives up a `side` that would run a label out of the frame, and gives the same answer every time
+  it is asked.
 
 ## Cartoon 3D
 

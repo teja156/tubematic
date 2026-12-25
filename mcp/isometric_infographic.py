@@ -1,7 +1,8 @@
 """Isometric Infographic (TMDEV-237): the checks an Isometric Infographic
 scene-config must pass before it is written, so an unattended agent cannot
 ship a board with props stacked on one tile, a prop off the board, a route
-that leaves it, a pin on nothing, a still board, or a part of its own that is
+that leaves it, a pin on nothing, a still board (one kept alive only by scenery
+or by camera moves that go nowhere counts as still), or a part of its own that is
 not built from the kit's solids.
 
 An Isometric Infographic video is one installed `IsometricInfographic` scene
@@ -14,7 +15,7 @@ renderer's side of this contract is
 renderer/remotion/src/scenes/installed/isometric/contract.ts.
 
 Keep in sync: LIMITS, TIMING and GEOMETRY mirror contract.ts and the helpers
-mirror contract.ts and stage.ts. The catalogues are read from the pack's
+mirror contract.ts, stage.ts and story.ts. The catalogues are read from the pack's
 `extra`, which renderer/remotion/isometric-tools/sync-contract.mjs writes, with
 the shared cases in tests/fixtures/isometric_infographic_contract.json.
 
@@ -78,9 +79,10 @@ GEOMETRY = {
     "cx": 540,
     "cy": 650,
     "slab": 1.05,
-    "zoomMax": 2,
+    "zoomMax": 3.5,
     "bandTop": 590,
     "bandBottom": 1335,
+    "bandLow": 1800,
     "titleTop": 236,
     "readoutTop": 330,
     "legendTop": 1640,
@@ -152,18 +154,124 @@ def settle_frames(b: dict) -> list[int]:
     return out
 
 
-def quiet_spans(data: dict, total: int) -> list[list[int]]:
-    boards = data["boards"]
+# How far past a prop's walls a route may end and still lead to it, and the share of a prop's outline that
+# hides it once it is covered (story.ts::propAt, hiddenAt).
+_NEAR = 0.7
+_COVERED = 0.7
+
+
+def _sizes(data: dict, p: dict, extra: dict) -> tuple[float, float]:
+    """Half a prop's footprint and its height, in tiles at its scale (story.ts::sizeOf)."""
+    own = next((c for c in _seq(data.get("customProps")) if c["id"] == p["what"]), None)
+    half = footprint(own["solids"]) if own else extra["footprints"].get(p["what"], 0.4)
+    height = own["height"] if own else extra["heights"].get(p["what"], 1)
+    sc = p.get("scale", 1)
+    return half * sc, height * sc
+
+
+def named_props(data: dict, b: dict, extra: dict) -> set[str]:
+    """The props a board makes part of the story: pinned, lifted, cut away, exploded, focused by the camera, or
+    at a route's end (story.ts::namedProps). Any other prop only dresses the board."""
+    out = {p["on"] for p in _seq(b.get("pins"))}
+    out |= {e["prop"] for key in ("lifts", "cutaways", "explodes") for e in _seq(b.get(key))}
+    out |= {c["focus"] for c in _seq(b.get("camera")) if c.get("focus")}
+    for r in _seq(b.get("routes")):
+        for end in (r["points"][0], r["points"][-1]):
+            near = []
+            for p in b["props"]:
+                if p["what"] in extra["decor"]:
+                    continue
+                d = max(abs(p["at"][0] - end[0]), abs(p["at"][1] - end[1])) - _sizes(data, p, extra)[0]
+                if d <= _NEAR:
+                    near.append((d, len(near), p["id"]))
+            if near:
+                out.add(min(near)[2])
+    return out
+
+
+def hidden_at(data: dict, b: dict, p: dict, frame: int, extra: dict) -> bool:
+    """Whether a prop stands behind taller ones at a frame, most of its outline covered (story.ts::hiddenAt)."""
+    def block(q):
+        half, height = _sizes(data, q, extra)
+        return q["at"][0] - q["at"][1], (q["at"][0] + q["at"][1]) / 2, half, height
+
+    def inside(u, v, o):
+        du = abs(u - o[0])
+        return du <= 2 * o[2] and -o[3] - o[2] + du / 2 <= v - o[1] <= o[2] - du / 2
+
+    me = block(p)
+    u0, v0, h, height = me
+    front = [block(q) for q in b["props"]
+             if q["id"] != p["id"] and q.get("enter", 0) <= frame and sum(q["at"]) > sum(p["at"])]
+    seen = covered = 0
+    for i in range(9):
+        for j in range(9):
+            u, v = u0 + (i / 4 - 1) * 2 * h, v0 + h - (j / 8) * (height + 2 * h)
+            if inside(u, v, me):
+                seen += 1
+                covered += any(inside(u, v, o) for o in front)
+    return seen > 0 and covered / seen >= _COVERED
+
+
+def changes(data: dict, b: dict, extra: dict) -> tuple[list[int], list[tuple[int, str]]]:
+    """The frames at which a viewer sees something of the story change on a board, sorted, from its start
+    (story.ts::changeFrames), and the ones that do not count, each with the reason."""
+    out, not_seen = [b["start"]], []
+    named = named_props(data, b, extra)
+    ids = {p["id"]: p for p in b["props"]}
+    for p in b["props"]:
+        if "enter" not in p:
+            continue
+        if p["id"] not in named:
+            not_seen.append((p["enter"], f"{p['id']} lands at {p['enter']}, but nothing else on the board names it, so it is scenery"))
+        elif hidden_at(data, b, p, p["enter"], extra):
+            not_seen.append((p["enter"], f"{p['id']} lands at {p['enter']} behind a taller prop, where nobody sees it"))
+        else:
+            out.append(p["enter"])
+    for key in ("routes", "movers", "pins"):
+        out += [x["at"] for x in _seq(b.get(key))]
+    focus, zoom = "", 1
+    for c in _seq(b.get("camera")):
+        f = c.get("focus", "")
+        z = c.get("zoom", 0 if f else 1)
+        if f != focus or abs(z - zoom) >= 0.2:
+            out.append(c["at"])
+        else:
+            not_seen.append((c["at"], f"the camera move at {c['at']} asks for the view the board already has"))
+        focus, zoom = f, z
+    for key in ("lifts", "cutaways", "explodes"):
+        lst = _seq(b.get(key))
+        for i, e in enumerate(lst):
+            if i and lst[i - 1]["prop"] == e["prop"]:
+                not_seen.append((e["at"], f"the {key[:-1]} at {e['at']} is given again to {e['prop']}, which has it already"))
+            elif hidden_at(data, b, ids[e["prop"]], e["at"], extra):
+                not_seen.append((e["at"], f"the {key[:-1]} at {e['at']} is on {e['prop']}, behind a taller prop"))
+            else:
+                out.append(e["at"])
+    return sorted(set(out)), not_seen
+
+
+def count_frames(data: dict) -> list[int]:
+    """The frames the readout changes its number or its colour, and the one the legend rises on."""
     ro = data.get("readout") if isinstance(data.get("readout"), dict) else {}
-    steps = ro.get("steps") if isinstance(ro.get("steps"), list) else []
-    extra = [s["at"] for s in steps if isinstance(s, dict) and _int(s.get("at"))]
+    out, last = [], None
+    for s in _seq(ro.get("steps")):
+        now = (s.get("value"), bool(s.get("red"))) if isinstance(s, dict) else None
+        if now and now != last and _int(s.get("at")):
+            out.append(s["at"])
+        last = now or last
     leg = data.get("legend")
-    if isinstance(leg, dict) and _int(leg.get("at")):
-        extra.append(leg["at"])
+    return out + ([leg["at"]] if isinstance(leg, dict) and _int(leg.get("at")) else [])
+
+
+def quiet_spans(data: dict, total: int, extra: dict) -> list[list[int]]:
+    """The stretches in which a viewer sees nothing new (story.ts::quietSpans)."""
+    boards = data["boards"]
+    counts = count_frames(data)
     spans = []
     for i, b in enumerate(boards):
         end = boards[i + 1]["start"] if i + 1 < len(boards) else total
-        frames = sorted(set(event_frames(b) + [f for f in extra if b["start"] <= f < end]))
+        frames = sorted(set(changes(data, b, extra)[0] + [f for f in counts if b["start"] <= f < end]))
         frames.append(end)
         spans.extend([a, c] for a, c in zip(frames, frames[1:]))
     return spans
@@ -436,13 +544,16 @@ def _check_unguarded(config: dict, fps: int, word_starts: list[int], extra: dict
 
     if all(sound) and not cerrs:
         still = round(LIMITS["maxStillSeconds"] * fps)
-        for a, c in quiet_spans(data, total):
+        for a, c in quiet_spans(data, total, extra):
             for x, y in uncovered(a, c, quiet):
                 if y - x > still:
                     i = max(k for k, st in enumerate(starts) if st <= x)
-                    err(f"Board {i + 1}: nothing new happens from frame {x} to {y} ({(y - x) / fps:.1f} s); the longest "
-                        f"stretch allowed is {LIMITS['maxStillSeconds']} s. Time a prop, a route, a mover, a pin, a "
-                        "camera move, a lift, a cutaway or a readout step to a word in between.")
+                    skipped = [why for f, why in changes(data, boards[i], extra)[1] if x <= f < y]
+                    err(f"Board {i + 1}: a viewer sees nothing new of the story from frame {x} to {y} "
+                        f"({(y - x) / fps:.1f} s); the longest stretch allowed is {LIMITS['maxStillSeconds']} s. "
+                        + (f"Not counted: {'; '.join(skipped)}. " if skipped else "")
+                        + "Show what is said there: a pin, a route, a mover, a lift, a cutaway, an explode, a landing "
+                          "of a prop the board names, a camera move to another place or a readout step, on a word in between.")
     return errors
 
 

@@ -1485,10 +1485,14 @@ Infographic config, and `render_style_parts` for the style
   hanging off it at its scale, two big props on each other's ground, a route off the board, a pin on no
   prop of its board or built before its prop lands, a camera move out of range, a cutaway of a building
   with no inside, a lift, cutaway or explode before its prop lands or out of time order, a readout that is not an object, turns red twice, has a `red` or `back` that is not
-  true or false, or counts cubes under 1 unit each, a legend that does not fit, and a stretch with
-  nothing new for over 4 seconds. A mover that sets off before its route draws is refused, going `back`
+  true or false, or counts cubes under 1 unit each, a legend that does not fit, and a stretch in which a viewer
+  sees nothing new for over 4 seconds. A mover that sets off before its route draws is refused, going `back`
   or not.
-- A board's last change must have finished 20 frames before the board ends (a mover's whole trip
+- The stillness rule counts only what a viewer sees and the story is about. Trees and other props nothing
+  names, a landing behind a tower, camera moves to the view the board has, a lift given twice and a readout step
+  that changes nothing leave a stretch still, and the refusal says why each did not count. Finished videos had
+  passed the old rule on these while their picture stood still.
+- A board's last change must have finished 20 frames before the board ends (a mover's shortest trip
   counts), and the readout and the legend must have finished rolling or rising 20 frames before the
   end, each by its own length. A value of the wrong type is reported, never raised.
 - The first board needs a pin at frame 0, and frame 0 is accepted when the narration starts later.
