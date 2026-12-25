@@ -283,6 +283,8 @@ def _ask_voices(current_value: str) -> str | None:
         for ev in existing:
             speed = f", speed {ev['speed']}" if "speed" in ev else ""
             rail(f"  - {ev['name']} ({ev['voice_id']}, {ev['model_id']}{speed})")
+            if _voice_models.voice_description(ev):
+                rail(f"    {_voice_models.voice_description(ev)}")
     voices = []
     while len(voices) < MAX_VOICES:
         finish_hint = "keep the list above unchanged" if not voices and existing else "finish"
@@ -323,6 +325,12 @@ def _ask_voices(current_value: str) -> str | None:
                       if ev["voice_id"] == voice_id and "speed" in ev), None)
         if speed is not None and not _voice_models.speed_error(speed):
             entry["speed"] = speed
+        # Nor for a description (TMDEV-268): the one written on the dashboard
+        # stays with its voice.
+        description = next((_voice_models.voice_description(ev) for ev in existing
+                            if ev["voice_id"] == voice_id), "")
+        if description:
+            entry["description"] = description
         voices.append(entry)
     if not voices:
         return current_value if existing else None

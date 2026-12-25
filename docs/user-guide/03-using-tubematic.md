@@ -34,7 +34,10 @@ Before you approve, set the choices that are fixed from then on:
 - the **visual style** and, optionally, a **mascot**
   (see [Visual Styles and Mascots](13-visual-styles-and-mascots.md)),
 - the **voice**, if you want one that uses a different ElevenLabs model. The agent writes the script
-  for the voice's model, so this is the time to switch.
+  for the voice's model, so this is the time to switch. The picker reads **Agent picks** when
+  nobody picked a voice for the video and your voices have descriptions: the agent then chooses
+  the voice with the script. Pick a voice here to choose it yourself. See
+  [Descriptions](05-settings.md#descriptions).
 
 Leave a picker alone to keep what the video already has.
 
@@ -73,9 +76,12 @@ press **Revise** and name the voice in your comment. The agent rewrites the scri
 
 When your voice list has two or more voices, each segment on the **Script** tab has its own voice
 picker. **Video voice** speaks the segment in the video's voice. Pick another voice to have that
-segment spoken by it, for example an objection in a second voice. The change is saved at once, and
-a voice that cannot speak the segment as written is greyed out. Splitting a script across two voices
-costs no extra credits.
+segment spoken by it. The change is saved at once, and a voice that cannot speak the segment as
+written is greyed out. Splitting a script across several voices costs no extra credits.
+
+In a dialogue the agent has already given each character a voice, and the pickers show it line by
+line. A character's lines each have their own picker, so change every one of them to move the
+character to another voice.
 
 ### 4. Watch and approve videos
 

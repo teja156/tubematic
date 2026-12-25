@@ -163,6 +163,42 @@ describe("VideoModal — reject vs. revise", () => {
     expect(select.value).toBe("abc123");
   });
 
+  // TMDEV-268: a topic nobody picked a voice for is the agent's to voice once a
+  // voice in the roster is described, and the window says so.
+  it("TOPIC_PROPOSED: the voice select starts on Agent picks when a voice is described", async () => {
+    const video = makeVideo("TOPIC_PROPOSED");
+    mockFetchFor(video);
+    const voices = [
+      { name: "Narrator", voice_id: "abc123", model_id: "eleven_multilingual_v2" },
+      { name: "Deep", voice_id: "def456", model_id: "eleven_multilingual_v2", description: "Horror stories." },
+    ];
+    render(
+      <VideoModal video={video} onClose={() => {}} onAction={() => {}}
+        voices={voices} defaultVoiceId="abc123" />,
+    );
+
+    const select = await screen.findByTestId("video-modal-voice-select") as HTMLSelectElement;
+    expect(select.value).toBe("");
+    expect(select.options[0].textContent).toBe("Agent picks");
+    expect([...select.options].some((o) => o.textContent === "No voice set")).toBe(false);
+  });
+
+  it("SCRIPT_READY: the voice select never offers Agent picks", async () => {
+    const video = { ...makeVideo("SCRIPT_READY"), voice_id: "abc123" };
+    mockFetchFor(video);
+    const voices = [
+      { name: "Narrator", voice_id: "abc123", model_id: "eleven_multilingual_v2" },
+      { name: "Deep", voice_id: "def456", model_id: "eleven_multilingual_v2", description: "Horror stories." },
+    ];
+    render(
+      <VideoModal video={video} onClose={() => {}} onAction={() => {}}
+        voices={voices} defaultVoiceId="abc123" />,
+    );
+
+    const select = await screen.findByTestId("video-modal-voice-select") as HTMLSelectElement;
+    expect([...select.options].map((o) => o.textContent)).not.toContain("Agent picks");
+  });
+
   it("SCRIPT_READY: Approve Script sends the selected voice_id as the fourth onAction argument", async () => {
     const onAction = vi.fn();
     const video = makeVideo("SCRIPT_READY");

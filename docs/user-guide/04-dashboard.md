@@ -279,7 +279,8 @@ Pickers beside the buttons set how the next stage is done.
   rewritten (see [Script formulas](03-using-tubematic.md#changing-the-formula-at-script-ready)).
 - You can change the voice at Topic Proposed and at Script Ready. At Script Ready, a voice whose
   model cannot speak the script is greyed out. Each voice is labelled with its model. The **▶**
-  button beside the picker plays a sample.
+  button beside the picker plays a sample. At Topic Proposed the picker reads **Agent picks** when
+  the agent will choose the voice (see [Descriptions](05-settings.md#descriptions)).
 - You can change the agent, model and effort at each of the three statuses. Picking another agent
   resets the model to that agent's default.
 

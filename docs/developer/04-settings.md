@@ -195,7 +195,7 @@ makes no more Gemini calls than that in one run
 
 | Key | Type | Default | Bounds | Read by |
 |---|---|---|---|---|
-| `elevenlabs_voices` | voice_list | `[]` | At most 10 entries of `{name, voice_id, model_id}` with an optional `speed`. Names and ids are unique and non-empty. `model_id` is a supported ElevenLabs model | Voice generation, voice previews, and every check of a video's or domain's voice |
+| `elevenlabs_voices` | voice_list | `[]` | At most 10 entries of `{name, voice_id, model_id}` with an optional `speed` and an optional `description` of at most 300 characters. Names and ids are unique and non-empty. `model_id` is a supported ElevenLabs model | Voice generation, voice previews, and every check of a video's or domain's voice |
 | `elevenlabs_voice_id` | str | `""` | `""` or a roster voice. See [above](#the-default-voice-invariant-is-enforced-on-read) | Voice generation, for a video with no voice of its own |
 | `pronunciation_lexicon` | lexicon | `[]` | At most 500 `{term, respell}` entries. `term` is unique. `respell` has no whitespace | The MCP `generate_voice` tool, when it builds the text to speak |
 

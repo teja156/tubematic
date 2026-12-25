@@ -83,7 +83,8 @@ For each voice you set:
 - a name, which is what the pickers show,
 - the voice's ElevenLabs ID, from your ElevenLabs voice library,
 - the ElevenLabs model it speaks with,
-- its speed, from 0.70x to 1.20x. 1.00x is ElevenLabs' normal pace.
+- its speed, from 0.70x to 1.20x. 1.00x is ElevenLabs' normal pace,
+- a description, in the box under the voice. It is optional and holds up to 300 characters.
 
 Mark one voice as **default**. Videos use it unless their domain or you choose another. The **▶**
 button plays a sample, which spends a few ElevenLabs credits the first time you play it for a voice,
@@ -98,9 +99,29 @@ A voice's speed is where each video starts. The agent picks a speed for every vi
 from 0.90x to 1.25x, and you can change it when you approve the script. See
 [Read and approve scripts](03-using-tubematic.md#3-read-and-approve-scripts).
 
-A script can give some of its lines to a second voice from this list, for example a viewer's
-objection spoken aloud. You need at least two voices for that. See
+### Descriptions
+
+A description says what a voice suits, in your own words. For example: "Deep, slow male voice.
+Horror stories and true crime." or "Bright young woman. Upbeat explainers, a teenager in a
+dialogue." The agent reads the descriptions and chooses by them in two places.
+
+The first is the voice of a video. When your list has at least two voices and one of them has a
+description, the agent picks the voice of every video that nobody picked a voice for. It picks the
+voice whose description fits the topic, and it uses your default voice when no description fits
+better. A video keeps the voice you picked for it, and the voice of its domain when the domain has
+one. The voice pickers show **Agent picks** where the choice is the agent's. See
+[Decide on topics](03-using-tubematic.md#2-decide-on-topics).
+
+The second is the voice of each speaker. When a script is a dialogue, for example a skit between
+two characters, the agent gives each character its own voice from this list, chosen by
+description, and the character keeps that voice on every line. Say who a voice could play (age,
+gender, temper) to help it cast well. A script with one speaker keeps one voice. You need at least
+two voices for a dialogue in more than one voice, and it costs no extra credits. At Script Ready
+you can change the voice of any line. See
 [Read and approve scripts](03-using-tubematic.md#3-read-and-approve-scripts).
+
+To keep a voice for one kind of video, say so in its description ("only for horror stories").
+Without any description, every video nobody picked a voice for uses your default voice.
 
 You can have up to 10 voices.
 

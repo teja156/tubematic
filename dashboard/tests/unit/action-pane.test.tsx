@@ -328,6 +328,78 @@ describe("ActionPane — voice at TOPIC_PROPOSED", () => {
     expect(extra.voice_id).toBe("v3voice");
     vi.useRealTimers();
   });
+
+  // ── the agent picks the voice (TMDEV-268) ──────────────────────────────────
+  // With a description in the roster, a topic nobody picked a voice for shows
+  // "Agent picks", because that is what will happen: showing the install
+  // default there would name a voice the video may never get.
+
+  const DESCRIBED = [
+    VOICES[0],
+    { ...VOICES[1], description: "Deep and slow. Horror stories." },
+  ];
+
+  function voiceOptions(videoId: string) {
+    return [...(screen.getByTestId(`voice-select-${videoId}`) as HTMLSelectElement).options]
+      .map((o) => o.textContent);
+  }
+
+  it("a topic with no voice shows Agent picks when a voice is described", () => {
+    const video = makeVideo("TOPIC_PROPOSED");
+    render(<ActionPane videos={[video]} onAction={() => {}} onOpenModal={() => {}}
+      voices={DESCRIBED} defaultVoiceId="abc123" />);
+    expect((screen.getByTestId(`voice-select-${video.id}`) as HTMLSelectElement).value).toBe("");
+    expect(voiceOptions(video.id)).toEqual(
+      ["Agent picks", "Narrator · eleven_multilingual_v2", "Expressive · eleven_v3"]);
+  });
+
+  it("approving it untouched sends no voice, so the agent picks", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout"] });
+    const onAction = vi.fn();
+    const video = makeVideo("TOPIC_PROPOSED");
+    render(<ActionPane videos={[video]} onAction={onAction} onOpenModal={() => {}}
+      voices={DESCRIBED} defaultVoiceId="abc123" />);
+    const extra = await approve(onAction);
+    expect(extra).not.toHaveProperty("voice_id");
+    vi.useRealTimers();
+  });
+
+  it("a person can still pick a voice, and hand it back to the agent", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout"] });
+    const onAction = vi.fn();
+    const video = makeVideo("TOPIC_PROPOSED");
+    render(<ActionPane videos={[video]} onAction={onAction} onOpenModal={() => {}}
+      voices={DESCRIBED} defaultVoiceId="abc123" />);
+    const select = screen.getByTestId(`voice-select-${video.id}`);
+    fireEvent.change(select, { target: { value: "v3voice" } });
+    fireEvent.change(select, { target: { value: "" } });
+    const extra = await approve(onAction);
+    expect(extra.voice_id).toBe("");
+    vi.useRealTimers();
+  });
+
+  it("a topic with its own voice shows it and offers no Agent picks", () => {
+    const video = { ...makeVideo("TOPIC_PROPOSED"), voice_id: "v3voice" };
+    render(<ActionPane videos={[video]} onAction={() => {}} onOpenModal={() => {}}
+      voices={DESCRIBED} defaultVoiceId="abc123" />);
+    expect((screen.getByTestId(`voice-select-${video.id}`) as HTMLSelectElement).value).toBe("v3voice");
+    expect(voiceOptions(video.id)).not.toContain("Agent picks");
+  });
+
+  it("a roster nobody described shows the install default, as before", () => {
+    const video = makeVideo("TOPIC_PROPOSED");
+    render(<ActionPane videos={[video]} onAction={() => {}} onOpenModal={() => {}}
+      voices={VOICES} defaultVoiceId="abc123" />);
+    expect((screen.getByTestId(`voice-select-${video.id}`) as HTMLSelectElement).value).toBe("abc123");
+    expect(voiceOptions(video.id)).not.toContain("Agent picks");
+  });
+
+  it("Script Ready never offers Agent picks: the script was written for its voice", () => {
+    const video = { ...makeVideo("SCRIPT_READY"), voice_id: "abc123" };
+    render(<ActionPane videos={[video]} onAction={() => {}} onOpenModal={() => {}}
+      voices={DESCRIBED} defaultVoiceId="abc123" />);
+    expect(voiceOptions(video.id)).not.toContain("Agent picks");
+  });
 });
 
 // ── The shown voice follows /settings (TMDEV-127) ────────────────────────────

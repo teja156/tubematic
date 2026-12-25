@@ -250,9 +250,10 @@ def _parse_voices(raw: str | None) -> list:
     if not isinstance(parsed, list) or len(parsed) > MAX_VOICES:
         return []
     for entry in parsed:
-        # Shape, model and an optional speed (TMDEV-216): the rules all three
-        # roster readers share. Onboarding never asks for a speed, but keeps
-        # one a person set on the dashboard.
+        # Shape, model, an optional speed (TMDEV-216) and an optional
+        # description (TMDEV-268): the rules all three roster readers share.
+        # Onboarding asks for neither, but keeps what a person set on the
+        # dashboard.
         if _voice_models.roster_entry_error(entry):
             return []
         if not isinstance(entry["name"], str) or not entry["name"].strip():

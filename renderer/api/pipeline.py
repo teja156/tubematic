@@ -1010,9 +1010,8 @@ def _coerce_setting(key: str, raw) -> tuple:
             raise ValueError(f"{key} allows at most {MAX_VOICES} voices, got {len(parsed)}")
         names, ids = set(), set()
         for entry in parsed:
-            # Shape, model and speed (TMDEV-216): the rules every roster
-            # reader shares. A speed on a model that ignores it is refused
-            # here, so a stored speed always changes the audio.
+            # Shape, model, speed (TMDEV-216) and description (TMDEV-268):
+            # the rules every roster reader shares.
             err = tvoice.roster_entry_error(entry)
             if err:
                 raise ValueError(f"{key}: {err}")
@@ -1027,8 +1026,9 @@ def _coerce_setting(key: str, raw) -> tuple:
                 raise ValueError(f"Duplicate voice_id {voice_id!r} in {key}")
             names.add(name)
             ids.add(voice_id)
-        # A speed of 1.0 is never stored: a roster nobody gave a speed keeps
-        # the exact shape older versions read, so a rollback still finds it.
+        # A speed of 1.0 and a blank description are never stored: a roster
+        # nobody gave either keeps the exact shape older versions read, so a
+        # rollback still finds it.
         parsed = [tvoice.normalize_roster_entry(e) for e in parsed]
         return (parsed, _json.dumps(parsed))
 

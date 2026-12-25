@@ -8,7 +8,7 @@ import {
   domainModelOptions, type DomainDefaultValues, type DomainLists,
 } from "@/lib/domains";
 import { mascotGate, mascotGateNote, mascotOptions } from "@/lib/mascots";
-import { voiceLabel } from "@/lib/voices";
+import { AGENT_PICKS_LABEL, agentPicksVoice, voiceLabel } from "@/lib/voices";
 import { illustratedAvailable } from "@/lib/visualStyles";
 import { StylePicker } from "@/components/StylePicker";
 import { codePoints } from "@/lib/utils";
@@ -73,7 +73,9 @@ function DomainVoiceSelect({ testId, value, voices, onChange }: {
       title="Voice every new video in this domain starts with"
       style={pickerStyle}
     >
-      <option value="">Install default voice</option>
+      {/* No domain voice: the agent picks one per video when the roster has
+          descriptions to choose by (TMDEV-268), else the install default. */}
+      <option value="">{agentPicksVoice(voices) ? AGENT_PICKS_LABEL : "Install default voice"}</option>
       {stale && <option value={value}>{value} (removed)</option>}
       {voices.map((v) => <option key={v.voice_id} value={v.voice_id}>{voiceLabel(v)}</option>)}
     </select>

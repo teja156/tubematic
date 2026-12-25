@@ -147,7 +147,7 @@ authorized exactly as if a human had moved it — its comment thread says which 
   If a human explicitly asks you to approve a `SCRIPT_READY` video, first pick the voice: call
   `get_pipeline_status` and read `elevenlabs_voices` (the named roster, each voice with its own
   ElevenLabs `model_id`) and `elevenlabs_voice_id` (the default), and `get_video` for the voice the
-  video already has. If the roster has 2 or more entries, list the names with their models (marking
+  video already has. If the roster has 2 or more entries, list the names with their models and descriptions (marking
   the video's current voice) and ask which to use; with 0 or 1 entries there's no real choice, so
   skip the question. If a voice was chosen, call `update_video(video_id, voice_id=<chosen_voice_id>)`
   before advancing status. The script's pronunciation and pause markup was written for its voice's

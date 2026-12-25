@@ -333,6 +333,27 @@ Trap: a re-voice with nothing changed is how a person asks for a new take of a b
 the kept recording is used only when a speed changed. Reusing it there would hand back the same
 audio.
 
+### `test_voice_descriptions.py`
+
+Covers a voice's description, the agent's pick of a video's voice, and a script cast across
+several voices ([Descriptions](../08-scripting-and-voice.md#descriptions),
+[Which voice a video uses](../08-scripting-and-voice.md#which-voice-a-video-uses)).
+
+- The roster reader keeps a description and reads a roster with a bad one as empty.
+  `get_pipeline_status` returns each description, which is all the agent has to choose by.
+- `get_video`'s `voice_pick` is `agent` for a video with no voice on a described roster, also
+  when it was filed into a domain with no voice. It is `set` for a video with a voice, for a
+  video seeded with its domain's voice, and on a roster nobody described.
+- The pick arrives with the script in one `update_video` call, and the script is checked against
+  the picked voice's model: markup the install default would refuse is accepted. A script written
+  without a pick records the install default. Either way `voice_pick` is `set` afterwards.
+- A script may give its lines to three voices on three models. `generate_voice` voices one run
+  per change of speaker, each with its own voice and model, and the timeline holds every segment.
+
+Trap: `test_the_agents_pick_arrives_with_the_script_and_is_then_set` first writes the same script
+with no `voice_id` and expects a refusal. Without that control the test would pass if the script
+were checked against the wrong voice.
+
 ### `test_voice_segments.py`
 
 Covers a voice per segment and a voice's speed in `generate_voice` and `update_video`

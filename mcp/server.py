@@ -1312,6 +1312,12 @@ def get_video(video_id: str) -> dict:
     pronunciation_mode ("respell", "phoneme" or "ipa") follow from that
     voice's model. Write the script for THEM: which pronunciation and pause
     markup is allowed depends on the model, and each voice has its own.
+    voice_pick says who picks the video's voice: "agent" when nobody chose one
+    (no pick on the video, no domain voice, no script written for one yet) and
+    the roster has a second voice and at least one description to choose by:
+    the script writer then picks from get_pipeline_status's elevenlabs_voices
+    by their description and passes voice_id with the script. "set" otherwise:
+    write for `voice` and leave voice_id alone.
 
     voice_speed is the video's own speed (null = none set), and
     effective_voice_speed the speed its next voicing uses: voice_speed, else
@@ -1408,6 +1414,10 @@ def get_video(video_id: str) -> dict:
     video["voice"] = voice
     video["elevenlabs_model_id"] = model_id
     video["pronunciation_mode"] = _pronunciation_mode_for_model(model_id)
+    # Who picks the voice (TMDEV-268): the agent, from the descriptions, only
+    # while nobody has chosen one.
+    video["voice_pick"] = ("agent" if tvoice.agent_picks_voice(video["voice_id"] or "", _get_voices())
+                           else "set")
     # The speed the next voicing uses (TMDEV-227): the video's own, else the
     # resolved voice's roster speed.
     video["effective_voice_speed"] = (tvoice.effective_speed(video.get("voice_speed"), voice)
@@ -1997,10 +2007,12 @@ def create_video(
     topics below this threshold; return an error instead.
     voice_id: optional, must be a voice_id from get_pipeline_status's
     elevenlabs_voices roster. Leave blank and the video gets its project's
-    default voice (list_projects' default_voice_id), or the install default
-    when the project has none. /tubematic-submit-new-job asks which voice to
-    use — list the roster (marking the default) and pass the chosen voice_id
-    here. Each voice carries its own ElevenLabs model, and the model decides
+    default voice (list_projects' default_voice_id). When the project has
+    none, the voice stays open: the script writer picks it from the roster's
+    descriptions (get_video's voice_pick), and it is the install default when
+    no voice has a description. /tubematic-submit-new-job asks which voice to
+    use — list the roster (marking the default, with each description) and
+    pass the chosen voice_id here. Each voice carries its own ElevenLabs model, and the model decides
     which pronunciation and pause markup the script may use.
     The human will see TOPIC_PROPOSED cards in the dashboard and approve/reject.
 
@@ -2907,9 +2919,12 @@ def update_video(
     roster, or "" to fall back to the install default. Use this at the
     SCRIPT_READY checkpoint when a human picks (or changes) which voice to
     use before approving — set it before calling set_video_status → VOICING.
+    The script writer also passes it with the script when get_video's
+    voice_pick is "agent": the voice it picked by description.
     A segment of script_segments may carry its own "voice_id" (a roster
     voice_id) to be spoken by that voice instead of the video's; one equal to
-    the video's voice is dropped. Each segment's markup must suit the model of
+    the video's voice is dropped. A script may use as many roster voices as it
+    has speakers (a character keeps one voice on every line). Each segment's markup must suit the model of
     the voice that speaks it (get_pipeline_status's elevenlabs_voices gives
     each voice's model_id and pronunciation_mode).
     Each voice has its own ElevenLabs model, and a script's markup is written
@@ -6681,10 +6696,14 @@ def get_pipeline_status() -> dict:
     unnecessary inline <respell> tag.
     elevenlabs_voices is the named voice roster (list of {name, voice_id,
     model_id, pronunciation_mode}, plus speed on a voice whose speed is not
-    1.0), elevenlabs_voice_id is the install default
+    1.0 and description on a voice that has one), elevenlabs_voice_id is the
+    install default
     ("" when unset) — list the roster (marking the default, with each voice's
-    model) whenever a human needs to pick a voice (job creation, script
-    approval). A voice's pronunciation_mode is the one get_video would report
+    model and description) whenever a human needs to pick a voice (job
+    creation, script approval). A description is a person's note on what the
+    voice suits (a calm narrator, horror stories, a gruff older man): the
+    script writer picks a video's voice by it when get_video's voice_pick is
+    "agent", and the voice of each speaking character in a dialogue. A voice's pronunciation_mode is the one get_video would report
     for a video on that voice: read it here when writing a script for a voice
     the video does not have yet (a revision that changes the voice).
     session_owner identifies this MCP session — matches

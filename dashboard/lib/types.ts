@@ -109,6 +109,9 @@ export interface Voice {
   /** ElevenLabs speed (TMDEV-216). Absent means 1.0; only models in
    *  NATIVE_SPEED_MODELS honour it natively; on any other model the recording is stretched to it. */
   speed?: number;
+  /** What the voice suits, in a person's words (TMDEV-268). The agent picks a
+   *  video's voice and each character's voice by it. Absent means none. */
+  description?: string;
 }
 
 export interface VoiceInfo {

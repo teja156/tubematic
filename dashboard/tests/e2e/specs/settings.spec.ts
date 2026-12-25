@@ -314,6 +314,45 @@ test.describe("Settings page", () => {
     }
   });
 
+  test("a voice's description persists, and clearing it removes it (TMDEV-268)", async ({ page }) => {
+    await setSettings({
+      elevenlabs_voices: [
+        { name: "Narrator", voice_id: "voice-abc123", model_id: "eleven_multilingual_v2" },
+        { name: "Teja", voice_id: "voice-t1", model_id: "eleven_v4" },
+      ],
+    });
+    try {
+      await gotoTab(page, "voice");
+      const box = page.getByTestId("voice-description-1");
+      await expect(box).toBeVisible({ timeout: 10_000 });
+      await expect(box).toHaveValue("");
+
+      await box.fill("Deep and slow. Horror stories.");
+      await box.blur();
+      await settled(page);
+      expect((await getSettings()).elevenlabs_voices).toEqual([
+        { name: "Narrator", voice_id: "voice-abc123", model_id: "eleven_multilingual_v2" },
+        { name: "Teja", voice_id: "voice-t1", model_id: "eleven_v4",
+          description: "Deep and slow. Horror stories." },
+      ]);
+
+      await page.reload();
+      await gotoTab(page, "voice");
+      await expect(page.getByTestId("voice-description-1")).toHaveValue("Deep and slow. Horror stories.");
+
+      // A blank description is not stored: the roster goes back to its old shape.
+      await page.getByTestId("voice-description-1").fill("");
+      await page.getByTestId("voice-description-1").blur();
+      await settled(page);
+      expect((await getSettings()).elevenlabs_voices).toEqual([
+        { name: "Narrator", voice_id: "voice-abc123", model_id: "eleven_multilingual_v2" },
+        { name: "Teja", voice_id: "voice-t1", model_id: "eleven_v4" },
+      ]);
+    } finally {
+      await setSettings({ elevenlabs_voices: [], elevenlabs_voice_id: "" });
+    }
+  });
+
   test("the Images tab offers the OpenAI catalog and no provider", async ({ page }) => {
     await setSettings({ image_model: "gpt-image-2.5-flare" });
     await gotoTab(page, "images");

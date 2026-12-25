@@ -539,6 +539,22 @@ Covers a voice's speed in `POST /settings` and in voice previews, and a video's 
 Trap: older versions read a roster with any key they do not know as empty. Keeping `speed` out of
 a roster nobody changed is what lets a rollback still read it.
 
+### `test_voice_descriptions.py`
+
+Covers a voice's description in `POST /settings`, and an empty `voice_id` on a video
+([Descriptions](../08-scripting-and-voice.md#descriptions)).
+
+- A description is saved with its voice, on one line, beside a speed. A blank one is never stored,
+  clearing one removes the key, and a roster without descriptions round-trips unchanged.
+- A description over 300 characters or one that is not text is a `400`, and the stored roster
+  stays as it was.
+- A new video with no voice picked, in a domain with no voice, keeps an empty `voice_id`. A
+  `PATCH` with an empty `voice_id` at `TOPIC_PROPOSED` is stored, and so is a person's pick.
+
+Trap: the MCP server reads an empty `voice_id` as "nobody chose", which is what lets the agent
+pick. A creation path that wrote the install default onto the row would turn the agent's pick off
+for every video.
+
 ### `test_segment_voices.py`
 
 Covers a voice per segment on the API

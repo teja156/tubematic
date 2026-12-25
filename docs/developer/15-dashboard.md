@@ -264,7 +264,9 @@ because a sentence cannot be stored without its kind. A typed sentence with no k
   disabled while no agent is picked.
 - Once an agent is picked, its default model is pinned, as approving a topic pins it.
 - The voice picker's **Default** names the voice the API will give the video: the Manual Videos
-  domain's default voice while it is on the roster, otherwise the install default.
+  domain's default voice while it is on the roster, otherwise the install default. It reads
+  **Agent picks** when the domain has no voice on the roster and `voices.ts::agentPicksVoice`
+  holds, because the API then leaves the voice empty for the script writer to pick.
 - The **Formula** picker defaults to **Auto**, which sends an empty `formula_choice`. The API then
   gives the video the Manual Videos domain's default formula when it has one.
 - The **Inserts** picker shows the Manual Videos domain's setting until a person changes it, and
@@ -445,6 +447,13 @@ a script is written for its voice's model.
   disabled, so the select cannot display a different voice from the one in force.
 - The Pipeline and Projects pages pass the roster to the video window. Library does not.
 - A voice with a speed other than 1.0 is labelled with it ("1.15x").
+- At `TOPIC_PROPOSED`, a video with an empty `voice_id` starts on an **Agent picks** option with
+  an empty value while `voices.ts::voiceOpen` holds: the roster has a second voice and a
+  description (see
+  [Which voice a video uses](08-scripting-and-voice.md#which-voice-a-video-uses)). Approving with
+  it untouched sends no voice. Picking a voice and then **Agent picks** again sends an empty
+  `voice_id`, which the API stores. The option is not offered at `SCRIPT_READY`, where the script
+  is already written for its voice.
 
 On the Script tab at `SCRIPT_READY`, when the roster has a second voice, each segment has its own
 voice select. Its first option is the video's voice, and a voice listed in the video's
@@ -919,6 +928,8 @@ page body clips horizontal overflow.
   back into the roster as it is then, so a voice added since stays. It is the default again only if
   no other voice became the default meanwhile. A new id on the default voice moves the default with
   it. The add row empties only once a new voice is stored, so a refused one keeps what was typed.
+- Each voice has a description box under its row, saved when it loses focus. A blank description
+  is left out of the roster, as a speed of 1.00 is.
 - Turning Publishing on opens a confirmation: with Auto Pilot on, it starts scheduling posts that
   nobody approves one by one. The dialog reads `GET /autopilot` when it opens, because Auto Pilot
   saves through its own route and the settings loaded with the page can be out of date about it.

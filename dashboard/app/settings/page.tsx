@@ -73,10 +73,21 @@ const NATIVE_SPEED_MODELS = [
 // 0.70 to 1.20 in steps of 0.05: ElevenLabs' range, on the step the API takes.
 const SPEED_OPTIONS = Array.from({ length: 11 }, (_, i) => Math.round((0.7 + i * 0.05) * 100) / 100);
 
-// A roster entry as the API stores it: no speed at 1.0.
-function withSpeed(voice: Voice): Voice {
-  const { speed, ...rest } = voice;
-  return speed !== undefined && speed !== 1 ? { ...rest, speed } : rest;
+// A voice's description is at most this long (TMDEV-268). Keep in sync with
+// tubematic_core/voice_models.py DESCRIPTION_MAX_LEN.
+const VOICE_DESCRIPTION_MAX_LEN = 300;
+const VOICE_DESCRIPTION_PLACEHOLDER =
+  "What this voice suits, for the agent (optional). For example: deep, slow male voice for horror stories";
+
+// A roster entry as the API stores it: no speed at 1.0, no blank description.
+function asStored(voice: Voice): Voice {
+  const { speed, description, ...rest } = voice;
+  const text = (description ?? "").trim();
+  return {
+    ...rest,
+    ...(speed !== undefined && speed !== 1 ? { speed } : {}),
+    ...(text ? { description: text } : {}),
+  };
 }
 
 function SpeedSelect({ testId, model, speed, onChange, inputStyle }: {
@@ -1141,7 +1152,8 @@ function SettingsBody() {
       <div style={{ marginBottom: 8, fontFamily: "var(--mono)", fontSize: 10, color: "var(--mute)", letterSpacing: "0.04em" }}>
         Named ElevenLabs voices available for TTS (up to {MAX_VOICES}), each with the model it
         speaks with. Mark one as the default — used whenever a video doesn&apos;t have its own voice
-        picked.
+        picked. Describe what a voice suits and the agent chooses by it: the voice of a video
+        nobody picked one for, and the voice of each character in a dialogue.
       </div>
       <VoicesEditor
         voices={val("elevenlabs_voices")}
@@ -1739,12 +1751,15 @@ function VoiceRow({
 }) {
   const [name, setName] = useState(voice.name);
   const [voiceId, setVoiceId] = useState(voice.voice_id);
+  const [description, setDescription] = useState(voice.description ?? "");
 
   useEffect(() => { setName(voice.name); }, [voice.name]);
   useEffect(() => { setVoiceId(voice.voice_id); }, [voice.voice_id]);
+  useEffect(() => { setDescription(voice.description ?? ""); }, [voice.description]);
 
   return (
-    <div data-testid={`voice-row-${index}`} style={{ display: "flex", gap: 8, alignItems: "center" }}>
+    <div data-testid={`voice-row-${index}`} style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+    <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
       <input
         data-testid={`voice-name-${index}`}
         type="text"
@@ -1805,6 +1820,23 @@ function VoiceRow({
         Remove
       </button>
     </div>
+      <input
+        data-testid={`voice-description-${index}`}
+        type="text"
+        aria-label={`What ${voice.name} suits`}
+        value={description}
+        maxLength={VOICE_DESCRIPTION_MAX_LEN}
+        placeholder={VOICE_DESCRIPTION_PLACEHOLDER}
+        title="The agent reads this to pick the voice of a video, and of each character in a dialogue."
+        onChange={(e) => setDescription(e.target.value)}
+        onBlur={() => {
+          if (description.trim() !== (voice.description ?? "")) onCommit({ description: description.trim() });
+          else setDescription(voice.description ?? "");
+        }}
+        onKeyDown={(e) => { if (e.key === "Enter") (e.target as HTMLInputElement).blur(); }}
+        style={{ ...inputStyle, width: "100%", maxWidth: 760 }}
+      />
+    </div>
   );
 }
 
@@ -1826,13 +1858,14 @@ function VoicesEditor({
   const [newId, setNewId] = useState("");
   const [newModel, setNewModel] = useState(DICTIONARY_COMPATIBLE_MODELS[0]);
   const [newSpeed, setNewSpeed] = useState(1);
+  const [newDescription, setNewDescription] = useState("");
 
   function commitRow(index: number, patch: Partial<Voice>) {
     // A new voice id on the default voice moves the default with it, or the
     // default would point at an id no longer in the roster and read as none.
     const wasDefault = voices[index].voice_id === defaultVoiceId;
     const nextDefault = wasDefault && patch.voice_id ? patch.voice_id : defaultVoiceId;
-    onSave(voices.map((v, i) => (i === index ? withSpeed({ ...v, ...patch }) : v)), nextDefault);
+    onSave(voices.map((v, i) => (i === index ? asStored({ ...v, ...patch }) : v)), nextDefault);
   }
 
   function removeRow(index: number) {
@@ -1848,13 +1881,15 @@ function VoicesEditor({
     if (!newName.trim() || !newId.trim() || voices.length >= MAX_VOICES) return;
     // The row empties only once the voice is stored: refused, what you typed
     // (a long ElevenLabs id) is still there to correct.
-    void onSave([...voices, withSpeed({ name: newName.trim(), voice_id: newId.trim(),
-                                        model_id: newModel, speed: newSpeed })],
+    void onSave([...voices, asStored({ name: newName.trim(), voice_id: newId.trim(),
+                                       model_id: newModel, speed: newSpeed,
+                                       description: newDescription })],
                 defaultVoiceId).then((ok) => {
       if (!ok) return;
       setNewName("");
       setNewId("");
       setNewSpeed(1);
+      setNewDescription("");
     });
   }
 
@@ -1873,7 +1908,8 @@ function VoicesEditor({
         />
       ))}
       {voices.length < MAX_VOICES ? (
-        <div data-testid="voice-add-row" style={{ display: "flex", gap: 8, alignItems: "center" }}>
+        <div data-testid="voice-add-row" style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+        <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
           <input
             data-testid="voice-add-name"
             type="text"
@@ -1916,6 +1952,17 @@ function VoicesEditor({
           >
             Add
           </button>
+        </div>
+          <input
+            data-testid="voice-add-description"
+            type="text"
+            aria-label="What the new voice suits"
+            value={newDescription}
+            maxLength={VOICE_DESCRIPTION_MAX_LEN}
+            placeholder={VOICE_DESCRIPTION_PLACEHOLDER}
+            onChange={(e) => setNewDescription(e.target.value)}
+            style={{ ...inputStyle, width: "100%", maxWidth: 760 }}
+          />
         </div>
       ) : (
         <div data-testid="voice-cap-note" style={{ fontFamily: "var(--mono)", fontSize: 10, color: "var(--mute)" }}>

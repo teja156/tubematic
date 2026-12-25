@@ -1082,6 +1082,26 @@ Trap: a skill that named styles would prefer the ones it knew about, and a new p
 edit to be picked. The candidates are data for that reason. A skill that took a style out on one
 `avoid_for` match favoured the plain styles, which carry the fewest such lines.
 
+### `test_voice_casting_skills.py`
+
+Covers the agent's choice of voices from their descriptions
+([Descriptions](../08-scripting-and-voice.md#descriptions)).
+
+- The script-writing skill decides the voices in its Step 1b, before it drafts, from `get_video`'s
+  `voice_pick` and each voice's `description`.
+- It picks the video's voice only when `voice_pick` is `agent`. With `set`, or with no
+  `voice_pick` from an older tool server, it writes for the video's voice and passes no `voice_id`.
+- It keeps the install default when no description fits better, and sends a pick in the same
+  `update_video` call as the script.
+- A dialogue gives each speaker one voice on every line, one speaker per segment, and the skill
+  holds no limit of one extra voice.
+- A style's script text that has one narrator read every character does not stop the casting.
+- The hand-off reports the voices. The tool docstrings describe the fields the skill reads, both
+  copies of `/tubematic-submit-new-job` show descriptions, and the operator lists them when a
+  person picks a voice.
+- The dashboard's `agentPicksVoice` and the description length limit match
+  `tubematic_core/voice_models.py`.
+
 ### `test_domain_instructions_skills.py`
 
 Covers [Domain instructions](../07-agent-layer.md#domain-instructions): a domain's description is

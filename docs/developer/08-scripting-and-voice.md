@@ -477,6 +477,12 @@ because a run's own text holds respellings and, on `eleven_v3` and `eleven_v4`, 
 slashes, which another model would read as text. `eleven_v3` answers these fields
 with a 400 (`voice_models.py::CONTEXT_REFUSED_MODELS`), so a run on that model goes without them.
 
+A script may use as many roster voices as it has speakers. The script-writing skill casts a
+dialogue: the video's voice speaks the narrator, or with no narrator one of the characters, and
+every other speaker gets one roster voice, chosen by its [description](#descriptions), on each of
+its segments. A segment has one voice, so a change of speaker starts a new segment and a dialogue
+is voiced as one run per change of speaker.
+
 `_join_voice_audio` decodes each run to WAV, measures its length from the WAV's frame count, joins
 the WAVs and encodes one mp3. Each run's words are offset by the decoded length of the runs before
 it. The alignment's last time is not used for the offset, because on `eleven_v4` it can end about
@@ -713,7 +719,7 @@ different models.
 ### The roster
 
 The roster is the `elevenlabs_voices` setting, a list of `{name, voice_id, model_id}` with an
-optional `speed`. It holds at most 10 voices (`MAX_VOICES`, copied in onboarding, the API, the MCP
+optional `speed` and an optional `description`. It holds at most 10 voices (`MAX_VOICES`, copied in onboarding, the API, the MCP
 server and the Settings page). The API, the MCP server and onboarding read it with the same rules,
 `voice_models.py::roster_entry_error`, and read a roster with a malformed entry as empty.
 
@@ -722,7 +728,7 @@ server and the Settings page). The API, the MCP server and onboarding read it wi
 A voice speaks at one speed per video. It is the video's own `videos.voice_speed` when it has one,
 else the voice's roster `speed`, else 1.0 (`voice_models.py::effective_speed`). The agent picks the
 video's speed with the script (the script-writing skill's Step 9b), and a person may change it at
-Script Ready. Every voice in a two-voice script speaks at the video's speed.
+Script Ready. Every voice in a script with several voices speaks at the video's speed.
 
 | Speed | Range | Set by |
 |---|---|---|
@@ -770,6 +776,24 @@ A roster speed of 1.0 is never stored (`voice_models.py::normalize_roster_entry`
 no voice has a speed keeps the shape older versions read, and older versions read a roster with any
 other key as empty. Onboarding does not ask for a speed. It keeps one set on the dashboard.
 
+### Descriptions
+
+A voice's `description` is what a person wrote about it on **Settings → Voice**: what the voice
+suits and who it could play. It is at most `DESCRIPTION_MAX_LEN` 300 characters
+(`voice_models.py::description_error`), stored on one line, and a blank one is not stored, for the
+same reason a speed of 1.0 is not. Onboarding does not ask for a description. It lists the ones
+stored and keeps the description of a voice that is entered again.
+
+The agent reads each description in `get_pipeline_status`'s `elevenlabs_voices` and chooses by
+them in two places, both in the script-writing skill's Step 1b:
+
+- The video's voice, when `get_video`'s `voice_pick` is `agent`
+  (see [Which voice a video uses](#which-voice-a-video-uses)).
+- The voice of each speaker in a dialogue (see [A voice per segment](#a-voice-per-segment)).
+
+No code reads the text of a description. The skill does the matching, and a person sees the
+result at `SCRIPT_READY`, where every voice can still be changed.
+
 A fresh install starts with two voices, `tubematic_core/voice_models.py::DEFAULT_VOICES`: Bill on
 `eleven_v4` as the install default, and Adam on `eleven_v3`. Onboarding offers them as the default
 answers of its voice questions, which it asks under `--full-questionnaire`, and a default answer
@@ -785,6 +809,19 @@ video is created, on every creation path and for every `strategy`, and is not lo
 Changing a domain's default voice therefore does not affect videos already filed there, and the
 dashboard's pickers, which start from the video's `voice_id` or the install default, agree with the
 server.
+
+An empty `voice_id` means nobody chose the video's voice: no person picked one and its domain has
+none. `voice_models.py::agent_picks_voice` is true for such a video while the roster holds at least
+two voices and one of them has a [description](#descriptions). `get_video` then reports
+`voice_pick` as `agent`, and the script writer picks the voice whose description fits the video,
+or keeps the install default when none fits better. It sends the pick as `voice_id` in the same
+`update_video` call as the script, so the script is checked against the picked voice's model.
+Every other video reports `voice_pick` as `set`. The first script write records a voice on the
+row (see [Keeping a script and its voice together](#keeping-a-script-and-its-voice-together)), so
+a video's voice is picked once and a rewrite keeps it.
+
+The dashboard mirrors the rule in `dashboard/lib/voices.ts::agentPicksVoice`. While the rule holds,
+the empty option of a voice picker reads **Agent picks**. Otherwise it names the install default.
 
 ### Keeping a script and its voice together
 

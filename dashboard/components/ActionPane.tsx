@@ -4,7 +4,7 @@ import { useState } from "react";
 import type { Agent, GpuStatus, Mascot, ScriptProfile, Video, Voice } from "@/lib/types";
 import { useTimeZone } from "@/components/TimeZoneProvider";
 import { VoicePreviewButton } from "@/components/VoicePreviewButton";
-import { shownVoice, topicVoicePayload, voiceConflict, voiceLabel, voiceMissing } from "@/lib/voices";
+import { AGENT_PICKS_LABEL, shownVoice, topicVoicePayload, voiceConflict, voiceLabel, voiceMissing, voiceOpen } from "@/lib/voices";
 import { formatDateShort } from "@/lib/datetime";
 import { scoreLabel } from "@/lib/utils";
 import { angleKindLabel, angleScoreLabel, hasAngle } from "@/lib/angles";
@@ -167,7 +167,10 @@ function ActionButtons({ video, voices, defaultVoiceId, scriptProfiles = [], age
   // null = untouched: the shown voice is recomputed every render, so it follows
   // /settings when that answers after this row mounted (see lib/voices.ts).
   const [pickedVoice, setPickedVoice] = useState<string | null>(null);
-  const voice = shownVoice(pickedVoice, video, defaultVoiceId);
+  const voice = shownVoice(pickedVoice, video, defaultVoiceId, voices);
+  // Nobody picked a voice and the roster has descriptions: the agent picks it
+  // with the script (TMDEV-268), unless a person picks one here.
+  const agentVoice = voiceOpen(video, voices);
   // "" is a real choice, not an absence: it means the script-writing skill's
   // own generic style. So the picker shows whenever there is at least one
   // profile, and always carries the none option.
@@ -338,7 +341,10 @@ function ActionButtons({ video, voices, defaultVoiceId, scriptProfiles = [], age
             maxWidth: 220,
           }}
         >
-          {voiceMissing(voices, voice) && (
+          {agentVoice && (
+            <option value="" title="The agent picks the voice from the descriptions in Settings.">{AGENT_PICKS_LABEL}</option>
+          )}
+          {voiceMissing(voices, voice) && !(agentVoice && voice === "") && (
             <option value={voice} disabled>{voice ? `${voice} (not in roster)` : "No voice set"}</option>
           )}
           {/* A voice whose model cannot speak this script is shown but

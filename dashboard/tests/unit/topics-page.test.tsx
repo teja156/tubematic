@@ -446,7 +446,7 @@ describe("TopicsPage — default voice", () => {
     topic_cap: 300, topic_count: 12, expired: false, created_at: "2026-01-01T00:00:00Z",
   };
 
-  function mockDomains(domain: object = DOMAIN) {
+  function mockDomains(domain: object = DOMAIN, voices: object[] = VOICES) {
     return vi.spyOn(global, "fetch").mockImplementation((url: string | URL | Request, init?: RequestInit) => {
       const urlStr = url.toString();
       if (urlStr.endsWith("/projects") && !init?.method) {
@@ -454,7 +454,7 @@ describe("TopicsPage — default voice", () => {
       }
       if (urlStr.includes("/settings")) {
         return Promise.resolve({ ok: true, json: () => Promise.resolve({
-          elevenlabs_voices: VOICES, elevenlabs_voice_id: "r1", openai_api_key: "" }) } as Response);
+          elevenlabs_voices: voices, elevenlabs_voice_id: "r1", openai_api_key: "" }) } as Response);
       }
       if (urlStr.includes("/research/strategies")) {
         return Promise.resolve({ ok: true, json: () => Promise.resolve({ strategies: [] }) } as Response);
@@ -465,6 +465,26 @@ describe("TopicsPage — default voice", () => {
       return Promise.resolve({ ok: true, json: () => Promise.resolve([]) } as Response);
     });
   }
+
+  // TMDEV-268: a domain with no voice of its own leaves the voice to the
+  // agent once a voice is described, and the option says which of the two
+  // will happen.
+  it("a domain with no voice reads Install default voice on a roster nobody described", async () => {
+    mockDomains();
+    render(<TopicsPage />);
+    await openDefaults();
+    const select = await waitFor(() => screen.getByTestId("domain-voice-seed-1") as HTMLSelectElement);
+    expect(select.options[0].textContent).toBe("Install default voice");
+  });
+
+  it("a domain with no voice reads Agent picks once a voice is described", async () => {
+    mockDomains(DOMAIN, [VOICES[0], { ...VOICES[1], description: "Calm narrator." }]);
+    render(<TopicsPage />);
+    await openDefaults();
+    const select = await waitFor(() => screen.getByTestId("domain-voice-seed-1") as HTMLSelectElement);
+    await waitFor(() => expect(select.options[0].textContent).toBe("Agent picks"));
+    expect(select.options[0].value).toBe("");
+  });
 
   function postedProject(spy: ReturnType<typeof mockDomains>) {
     const call = spy.mock.calls.find(([u, i]) => u.toString().endsWith("/projects")

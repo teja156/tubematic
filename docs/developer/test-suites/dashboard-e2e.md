@@ -334,6 +334,8 @@ Covers [the settings page](../15-dashboard.md#the-settings-page) against the rea
   before any ElevenLabs call.
 - A voice's speed persists on every model, `eleven_v4` included, and the API refuses one past the
   roster range with a `400`.
+- A voice's description persists through a reload, and clearing it removes it from the stored
+  roster.
 - Auto Pilot: the stored switch stays off until the confirmation dialog is confirmed, and each
   change after it saves on its own. Switching the gap's unit shows the same gap in minutes.
 - The Renderers panel shows the built-in renderer's startup probe as CPU rendering with a

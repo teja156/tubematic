@@ -934,6 +934,25 @@ Covers the speed and segment-voice rules in `voice_models.py`
 - A change of the video's voice checks only the segments it speaks, and still refuses markup it
   cannot speak.
 
+### `test_voice_descriptions.py`
+
+Covers a roster voice's description and who picks a video's voice in `voice_models.py`
+([Descriptions](../08-scripting-and-voice.md#descriptions),
+[Which voice a video uses](../08-scripting-and-voice.md#which-voice-a-video-uses)).
+
+- A roster entry may carry a `description` beside its three keys and a speed. One that is not
+  text, or is longer than `DESCRIPTION_MAX_LEN` once it is on one line, is refused, and any other
+  extra key still is.
+- A description is stored on one line, and a blank one is not stored.
+- `agent_picks_voice` is true only for a video with no voice of its own on a roster with a second
+  voice and a description. A video with a voice, a roster nobody described and a roster of one
+  voice are all false.
+
+Trap: older versions read a roster with any key they do not know as empty, so a blank description
+must never be stored. The false cases of `agent_picks_voice` matter most: a voice a person or a
+domain chose must not be picked again, and an install with no descriptions must keep its install
+default.
+
 ### `test_audio_speed.py`
 
 Covers `audio_speed.py`, the pitch-keeping stretch of a voice recording

@@ -34,16 +34,38 @@ export function voiceConflict(video: Pick<Video, "voice_conflicts">, voiceId: st
   return video.voice_conflicts?.[voiceId] ?? "";
 }
 
-/** The voice a picker starts on: the video's own, else the install default. */
-export function initialVoice(video: Pick<Video, "voice_id">, defaultVoiceId: string): string {
+/** Whether the agent picks the voice of a video nobody picked one for
+ *  (TMDEV-268): the roster has a second voice and at least one description to
+ *  choose by. Without a description such a video gets the install default.
+ *  Keep in sync: tubematic_core/voice_models.py agent_picks_voice. */
+export function agentPicksVoice(voices: Voice[]): boolean {
+  return voices.length >= 2 && voices.some((v) => (v.description ?? "").trim() !== "");
+}
+
+/** The label of a picker's "no voice picked" option. */
+export const AGENT_PICKS_LABEL = "Agent picks";
+
+/** Whether this video's voice is still the agent's to pick: a topic nobody
+ *  picked a voice for. Once its script is written the voice is on the video. */
+export function voiceOpen(video: Pick<Video, "voice_id" | "status">, voices: Voice[]): boolean {
+  return video.status === "TOPIC_PROPOSED" && !video.voice_id && agentPicksVoice(voices);
+}
+
+/** The voice a picker starts on: the video's own, else the install default,
+ *  or "" (the agent picks) while the voice is open. */
+export function initialVoice(
+  video: Pick<Video, "voice_id" | "status">, defaultVoiceId: string, voices: Voice[] = [],
+): string {
+  if (voiceOpen(video, voices)) return "";
   return video.voice_id || defaultVoiceId;
 }
 
 /** The voice a picker shows: the human's pick, else the one the video starts on. */
 export function shownVoice(
-  picked: string | null, video: Pick<Video, "voice_id">, defaultVoiceId: string,
+  picked: string | null, video: Pick<Video, "voice_id" | "status">, defaultVoiceId: string,
+  voices: Voice[] = [],
 ): string {
-  return picked ?? initialVoice(video, defaultVoiceId);
+  return picked ?? initialVoice(video, defaultVoiceId, voices);
 }
 
 /** Whether the shown voice has no option of its own — a voice since removed
