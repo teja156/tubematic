@@ -6185,7 +6185,12 @@ def validate_job(video_id: str) -> dict:
     # when it is drawn again is an error, what would only make the render slow a warning.
     slow_scenes: list[str] = []
     if free_drawing:
-        for path in sorted(set(typecheck_files)):
+        # every file the video wrote, named by the config or imported by one that is
+        try:
+            own = [p for p in tjobs.scene_dir(SCENES_DIR, video_id).rglob("*.ts*") if p.is_file() and not p.is_symlink()]
+        except (tjobs.UnsafePath, OSError):
+            own = []
+        for path in sorted({*typecheck_files, *own}):
             try:
                 source = path.read_text(encoding="utf-8")
             except (OSError, ValueError) as e:

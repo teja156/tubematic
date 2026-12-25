@@ -97,6 +97,10 @@ def test_other_videos_may_still_turn_them_off(video):
     ('const remote = "HTTPS://example.com/a.png";', "network"),
     ('const remote = "//example.com/a.png";', "network"),
     ('const remote = "https://www.w3.org/assets/a.png";', "network"),
+    ('const remote = "http://www.w3.org/2000/svg/remote.png";', "network"),
+    ('const remote = "//localhost:4455/image";', "network"),
+    ('const remote = "//cdn/image";', "network"),
+    ('const remote = "//[::1]:4455/image";', "network"),
 ])
 def test_what_makes_a_frame_come_out_differently_is_an_error(line, why):
     found = scene_source.errors("Main", f"export default function Main() {{ {line} }}")
@@ -110,6 +114,8 @@ def test_what_makes_a_frame_come_out_differently_is_an_error(line, why):
     'const NS = "http://www.w3.org/2000/svg";',
     'const X = "http://www.w3.org/1999/xlink";',
     'const half = a //b.c',
+    '<text>{"http://"}</text>',
+    '<text>{"//comment"}</text>',
     "const url = `url(#${id})`;",
     "const transition = interpolate(frame, [0, 10], [0, 1]);",
     "const s = {transition: t * 2, animation: 3};",
@@ -135,7 +141,9 @@ def test_validate_job_reads_the_source_of_a_freely_drawn_video(video, monkeypatc
     (job / "scene-config.json").write_text(json.dumps(_config()))
     folder = server.SCENES_DIR / VID
     folder.mkdir(parents=True)
-    (folder / "Main.tsx").write_text("export default () => <b>{Math.random()}<feTurbulence /></b>")
+    # the entry only passes on a second file, which is where the faults are
+    (folder / "Main.tsx").write_text('export { default } from "./Picture"')
+    (folder / "Picture.tsx").write_text("export default () => <b>{Math.random()}<feTurbulence /></b>")
     config = _config()
     config["scenes"][0]["props"] = {"picture": {"from": "https://example.com/render-image"}}
     (job / "scene-config.json").write_text(json.dumps(config))
@@ -149,7 +157,7 @@ def test_validate_job_reads_the_source_of_a_freely_drawn_video(video, monkeypatc
 
 def test_a_web_address_handed_to_a_scene_in_the_config_is_an_error():
     assert "web address" in scene_source.addresses("Main", ["ok", "https://example.com/render-image"])[0]
-    assert scene_source.addresses("Main", ["/public/vid_1/images/a.png", "50 // 50", "a//b", "http:// is a prefix"][:3]) == []
+    assert scene_source.addresses("Main", ["/public/vid_1/images/a.png", "50 // 50", "a//b", "http:// is a prefix", "// a comment"]) == []
 
 
 # ── the picture checks and the judges ────────────────────────────────────────

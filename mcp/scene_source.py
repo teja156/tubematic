@@ -9,8 +9,11 @@ Text matching over the source with its comments taken out: it finds the usual sp
 """
 import re
 
-# Any web address, but for the names SVG and XML give their vocabularies.
-WEB_ADDRESS = (r"(?i:\b(?:https?|wss?)://(?!www\.w3\.org/(?:1999|2000|XML)/)|(?:^|[\"'`(])//[a-z0-9-]+(?:\.[a-z0-9-]+)+)")
+# Any web address, but for the exact names SVG and XML give their vocabularies. A bare "http://" on a drawn address bar
+# is not one, and neither is a drawn "//comment".
+_NAMESPACES = r"http://www\.w3\.org/(?:2000/svg|1999/xlink|1999/xhtml|2000/xmlns/|1998/Math/MathML|XML/1998/namespace)(?![\w./-])"
+WEB_ADDRESS = (r"(?i:(?!" + _NAMESPACES + r")\b(?:https?|wss?)://[\w\[]"
+               r"|(?:^|[\"'`(])//(?:\[|[\w-]+(?:\.[\w-]+|:\d+|/)))")
 _ADDRESS = re.compile(WEB_ADDRESS)
 _COMMENT = re.compile(r"/\*.*?\*/|(?<![:\"'`\w/])//[^\n]*", re.S)
 
