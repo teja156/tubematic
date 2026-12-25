@@ -39,6 +39,7 @@ sys.path.insert(0, str(REPO))
 
 from tubematic_core import formulas as tformulas  # noqa: E402
 from tubematic_core import script_checks as tchecks  # noqa: E402
+from tubematic_core import voice_models as tvoice  # noqa: E402
 
 SKILL_REL = "agent_files/skills/tubematic-script-writing-skill"
 SKILL_DIR = REPO / SKILL_REL
@@ -75,7 +76,7 @@ Use only the formula file for this video's formula.
 """
 
 # Markup a script's `voice` may carry, removed to get the words as spoken: a
-# tag is reduced to what it wraps, a pause tag to nothing.
+# tag is reduced to what it wraps, a pause tag or an audio tag to nothing.
 _TAG = re.compile(r"<[^>]+>")
 _PAUSE = re.compile(r"\[(?:short |long )?pause\]")
 
@@ -137,7 +138,8 @@ def parse_answer(text: str) -> dict | None:
 
 def spoken(text: str) -> str:
     """A `voice` text as it is spoken: markup removed, whitespace collapsed."""
-    return " ".join(_PAUSE.sub(" ", _TAG.sub("", text or "")).split())
+    text = tvoice.AUDIO_TAG_RE.sub(" ", _PAUSE.sub(" ", _TAG.sub("", text or "")))
+    return " ".join(text.split())
 
 
 def score(answer: dict) -> dict:

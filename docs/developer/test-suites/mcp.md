@@ -223,6 +223,13 @@ refuses when a script is written ([Script segments](../08-scripting-and-voice.md
 - Each segment needs a non-empty `voice`, a unique id, a `visual` key and one spoken word.
 - A `<respell>` or `<ipa>` tag must be closed and wrap one word. Pause markup and `<ipa>` must
   suit the voice's model, and a stage direction in brackets is refused.
+- Every [audio tag](../08-scripting-and-voice.md#audio-tags-eleven_v3-eleven_v4) is accepted on
+  `eleven_v3` and `eleven_v4` and kept out of the flat `script`. It is refused on a model that
+  reads it aloud. A segment holding only a tag is refused.
+
+Trap: ElevenLabs takes any bracketed text as a tag, so the refusal of a stage direction must
+outlive the audio tags. The cases cover a stage direction beside an accepted tag, a tag outside the
+list, and a listed tag in another spelling (a capital, padding, two tags in one bracket).
 
 Trap: two values are refused that ElevenLabs accepts and gets wrong: a `<phoneme>` alphabet other
 than `cmu-arpabet` or `ipa` (the word is dropped from the audio) and a `<break>` time outside 0 to
@@ -277,6 +284,9 @@ it records ([Voicing](../08-scripting-and-voice.md#voicing)).
   logs as a provider failure, since the `200` was billed.
 - `enable_ssml_parsing` is set, and the normalised alignment read, only for a script with
   `<phoneme>` tags, because that alignment expands numbers and would break the word count.
+- An audio tag is sent verbatim on `eleven_v3` and `eleven_v4` and adds no word to the timeline,
+  including a tag that opens a segment and one that closes the script, where a wrong skip would
+  move a segment's first word. On another model it is refused before any request.
 - The model sets hold: `<phoneme>` tags go to `eleven_flash_v2` and `eleven_turbo_v2` alone
   ([Phoneme mode](../08-scripting-and-voice.md#phoneme-mode)), and `eleven_english_v1`, which
   ElevenLabs answers `model_not_found` for, stays out of the catalog.

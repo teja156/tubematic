@@ -220,6 +220,15 @@ def test_no_formula_in_the_skill_needs_a_second_voice():
         assert "dialogue" not in path.read_text().lower(), path.name
 
 
+def test_the_delivery_tags_in_the_skill_are_the_ones_the_tools_accept():
+    """TMDEV-269. A tag the skill offers and update_video refuses costs the
+    agent a round, and one the tools accept and the skill leaves out is never
+    used. The skill's table is compared with the list the tools read."""
+    from tubematic_core import voice_models
+    rows = re.findall(r"^\| `\[([a-z ]+)\]` \|", _text(), re.M)
+    assert tuple(rows) == voice_models.AUDIO_TAGS
+
+
 # --- what the rewrite had to keep -------------------------------------------
 
 def test_the_steps_other_skills_and_tests_point_at_are_still_there():

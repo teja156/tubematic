@@ -75,6 +75,28 @@ def test_bracketed_pauses_need_v3_or_v4():
     assert "[pause]" in vm.markup_conflict(segs, "", "eleven_flash_v2_5")
 
 
+def test_audio_tags_need_v3_or_v4():
+    """Probed live (TMDEV-269): every v2 model reads a tag aloud ("Curious,
+    nobody knew..."), so a script that carries one cannot move to such a voice."""
+    segs = _segs("First. [curious] Second?")
+    assert vm.markup_conflict(segs, "", "eleven_v3") is None
+    assert vm.markup_conflict(segs, "", "eleven_v4") is None
+    for model in sorted(vm.BREAK_TAG_COMPATIBLE_MODELS):
+        err = vm.markup_conflict(segs, "", model, voice_label="Rachel")
+        assert err and "[curious]" in err and "Rachel" in err and "read" in err
+
+
+def test_the_audio_tag_pattern_matches_its_own_tags_and_nothing_else():
+    """The list is what was tested, written as tested: lower case, no padding.
+    Anything else in brackets stays a stage direction for the script check."""
+    for tag in vm.AUDIO_TAGS:
+        assert vm.AUDIO_TAG_RE.fullmatch(f"[{tag}]"), tag
+    for other in ("[Show Card]", "[Curious]", "[ curious ]", "[angry]", "[curious, excited]",
+                  "[pause]", "[whisper]", "curious"):
+        assert not vm.AUDIO_TAG_RE.search(other), other
+    assert not set(vm.AUDIO_TAGS) & {"pause", "short pause", "long pause"}
+
+
 def test_break_tags_are_refused_on_v3_and_v4_only():
     segs = _segs('First. <break time="0.6s" /> Second.')
     assert vm.markup_conflict(segs, "", "eleven_multilingual_v2") is None

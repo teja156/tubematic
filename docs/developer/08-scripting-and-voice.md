@@ -42,8 +42,8 @@ publish title and description, which the agent writes while it has the whole scr
 - a non-empty list of objects, each with `id`, `voice` and `visual`
 - a unique `id`, because scene authoring matches segments to the timeline by id
 - a `voice` that holds at least one word once its markup is removed (`visual` may be empty)
-- no bracketed text other than a pause tag, because a stage direction such as `[SCENE]` would be
-  spoken
+- no bracketed text other than a pause tag or an [audio tag](#audio-tags-eleven_v3-eleven_v4),
+  because a stage direction such as `[SCENE]` would be spoken
 - no standalone punctuation word (`the catch ...`)
 - well-formed `<respell>` and `<ipa>` tags
 - a `beat`, when present, that is a non-empty string of at most `SEGMENT_BEAT_MAX_LEN` characters
@@ -559,6 +559,7 @@ Two facts about the alignment shape the builder:
 - The plain `alignment` response carries `<break/>` and `[pause]` markup verbatim, as
   zero-duration characters at the end of the silence, and leaves the real words' timings literal.
   The builder skips markup by character index, and the silence stays as a gap between two words.
+  An audio tag is carried and skipped the same way.
 - `normalized_alignment` expands numbers and dates, which changes the word count. The builder
   reads it only when the text holds a `<phoneme` tag, which it collapses to one token. There a
   `<break/>` appears as a lone `.` token, which the builder drops.
@@ -579,7 +580,8 @@ The model of the video's voice decides which markup its script may carry.
 | `eleven_flash_v2`, `eleven_turbo_v2` | `phoneme` | yes | yes | refused | `<break time="0.6s" />` |
 | `eleven_v3`, `eleven_v4` | `ipa` | yes | refused | yes | `[pause]`, `[short pause]`, `[long pause]` |
 
-Every model also takes an ellipsis, at most three dots, attached to the preceding word.
+Every model also takes an ellipsis, at most three dots, attached to the preceding word. `eleven_v3`
+and `eleven_v4` also take the [audio tags](#audio-tags-eleven_v3-eleven_v4).
 
 The sets are constants in `tubematic_core/voice_models.py`, which the MCP server and the API both
 import. The dashboard keeps its own copy for the Settings notes, pinned by a cross-copy test.
@@ -703,6 +705,58 @@ How ElevenLabs treats the markup:
 
 ---
 
+## Audio tags (`eleven_v3`, `eleven_v4`)
+
+A segment's `voice` may carry these bracketed tags when the voice that speaks it is on `eleven_v3` or
+`eleven_v4`. The voice does not say a tag. A delivery tag changes how the words after it are said, and
+a sound tag makes a sound.
+
+| Kind | Tags | Constant |
+|---|---|---|
+| Delivery | `[curious]`, `[excited]`, `[surprised]`, `[serious]`, `[thoughtful]`, `[sarcastic]`, `[deadpan]`, `[emphasized]`, `[whispers]` | `DELIVERY_TAGS` |
+| Sound | `[sighs]`, `[chuckles]`, `[laughs]` | `SOUND_TAGS` |
+
+The list is `AUDIO_TAGS` in `tubematic_core/voice_models.py`, matched by `AUDIO_TAG_RE`. A tag is
+written in lower case with nothing else inside the brackets. The video window keeps a copy of the
+list to hide the tags from the script text, pinned by a cross-copy test.
+
+The list is fixed because ElevenLabs takes any bracketed text as a tag, so a list is the only way to
+tell a tag from a stage direction. Probed on `eleven_v4`, `[B-roll: city at night]` and
+`[on screen: 5G]` were read aloud in some takes, `[music]` and `[applause]` played a sound, and
+`[awe]` added a spoken "Oh". `_validate_script_segments` refuses every bracketed run outside the
+pause tags and this list.
+
+Tubematic handles an audio tag as it handles a bracketed pause tag:
+
+- `_build_tts_text` leaves it in the text sent to ElevenLabs.
+- `_strip_non_spoken` removes it, so `videos.script`, the captions and the per-segment word counts
+  hold the words only.
+- `_voice_run` skips its characters when it builds `timeline.words`.
+- `voice_models.pause_model_error` refuses it on any other model, in `update_video`, in
+  `generate_voice` before any spend, and on a voice change at `SCRIPT_READY`.
+
+What the probes measured, through `/with-timestamps` with the voice settings `generate_voice` sends
+and the two default voices:
+
+- Neither model spoke any tag of the list, in any take. Both carried every tag verbatim in the
+  alignment. The word after a tag keeps its real start time, within 0.05s on average.
+- On `eleven_v4` every tag of the list changed the delivery of the sentence after it by more than
+  the difference between two takes of an untagged sentence. `[whispers]` was about 10 dB quieter and
+  unvoiced, `[excited]` about 3 dB louder and 3 semitones higher, `[serious]` about 2 dB quieter and
+  4 semitones lower. A sound tag added 0.7 to 1.0s holding a sound that speech-to-text labelled as
+  that sound.
+- On `eleven_v3` only `[whispers]` and the sound tags had an effect larger than the difference
+  between takes, with either voice and at a stability of 0.5 or 0. The other tags pass without an
+  audible change, and each adds a gap of 0.3 to 0.6s.
+- A tag acts on the sentence after it, and the delivery drifts back over the next sentence. When a
+  second tag follows within two sentences, the first holds until it.
+- A tag may open the text, sit inside a sentence, or close the text.
+- ElevenLabs bills a tag's characters like any others.
+- `eleven_multilingual_v2`, `eleven_flash_v2_5`, `eleven_turbo_v2_5`, `eleven_flash_v2` and
+  `eleven_turbo_v2` read a tag aloud ("Curious, nobody knew who had sent it").
+
+The script-writing skill holds the guidance on where a tag helps and how many a script takes.
+
 ## The model follows the voice
 
 Tubematic has no install-wide ElevenLabs model. Every voice in the roster carries its own
@@ -820,7 +874,7 @@ own voice again. It has no exemption for a tag the current model also ignores. A
 in Settings the edited model is both the current one and the target, so such an exemption would
 let the edit through.
 
-A conflict is `<ipa>` or a `[pause]`-style tag on a model outside `eleven_v3` and `eleven_v4`,
+A conflict is `<ipa>`, a `[pause]`-style tag or an audio tag on a model outside `eleven_v3` and `eleven_v4`,
 `<break/>` on those two, or `<phoneme>` on a model outside the phoneme set. A legacy flat script
 counts `<ipa>` only, because the flat voicing path strips pause markup itself.
 

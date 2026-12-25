@@ -389,10 +389,12 @@ ElevenLabs TTS and would be read aloud verbatim. Visual and animation directions
 segment's `visual` field.
 
 **The only bracketed text ever allowed in `voice`** is a pause tag — exactly `[pause]`,
-`[short pause]` or `[long pause]`, and only when the model of the voice speaking that segment is `eleven_v3` or `eleven_v4`
-(Step 6).
+`[short pause]` or `[long pause]` — or one of the twelve delivery tags listed in Step 6
+(`[curious]`, `[whispers]`, `[sighs]` and the rest), and only when the model of the voice speaking
+that segment is `eleven_v3` or `eleven_v4` (Step 6).
 `update_video` rejects any other `[...]` run outright, so a stray stage direction fails loudly at
-authoring time instead of being voiced aloud.
+authoring time instead of being voiced aloud. This includes a tag you make up: ElevenLabs takes
+any bracketed text as a tag, and an untested one can be read aloud or played as a sound effect.
 
 ### Vocabulary rules
 
@@ -416,6 +418,9 @@ The script is read by a text-to-speech voice, which says exactly what is written
   "v3.2". A voice can misread the written form, and the captions show the words either way.
 - **About one deliberate pause every three or four sentences** (Step 6): after the hook when the
   picture needs a beat to land, and before the payoff. Never in the middle of an explanation.
+- **On an `eleven_v4` voice, a few delivery tags** (Step 6, *Delivery tags*) tell the voice how to
+  say a line: `[curious]` before the question the video asks, `[serious]` before the cost. The
+  words still carry the feeling; a tag only backs them up.
 - **Pace is the voice speed you pick for the video** (Step 9b). Do not cut pauses or cram words to
   sound faster.
 
@@ -568,10 +573,55 @@ Placement rules, each for a reason:
 - **Not a substitute for sentence structure.** If a sentence needs a break tag to be followable,
   shorten the sentence instead.
 
+### Delivery tags
+
+On `eleven_v3` and `eleven_v4`, `voice` may also carry these twelve tags. The voice never says a
+tag; it changes how the words after it are said, or makes a sound. Write each exactly as shown, in
+lower case. Any other bracketed text is rejected by `update_video`, and so is one of these on any
+other model, which would read it aloud.
+
+| Tag | What the voice does (measured on `eleven_v4`) |
+|---|---|
+| `[curious]` | Softer, with a rising, questioning end. For the question the video asks. |
+| `[excited]` | Louder and higher. For the payoff or a surprising number. |
+| `[surprised]` | Lifts sharply at the end of the line. For the fact that breaks the expectation. |
+| `[serious]` | Lower and quieter. For a cost, a risk, a warning. |
+| `[thoughtful]` | Quieter, reflective. For a line that steps back and weighs something. |
+| `[sarcastic]` | Lower, with a lift at the end. For a line that says the opposite of what it means. |
+| `[deadpan]` | Low and flat. For a punchline delivered straight. |
+| `[emphasized]` | Louder, stressed. For the one line the viewer must not miss. |
+| `[whispers]` | A real whisper, much quieter than the rest. For a secret, one short sentence. |
+| `[sighs]` | A sigh, about a second long, with no words. |
+| `[chuckles]` | A short chuckle, under a second, with no words. |
+| `[laughs]` | A laugh, under a second, with no words. |
+
+How they behave, each measured against ElevenLabs:
+
+- **The model decides what you can use.** On `eleven_v4` all twelve work. On `eleven_v3` only
+  `[whispers]`, `[sighs]`, `[chuckles]` and `[laughs]` are heard; the others pass but change nothing
+  and leave a short gap, so leave them out there. On every other model use none.
+- **Put the tag right before the sentence it colours**, with a space after it: `[curious] So why
+  does it do that?`. It may open a segment. It may sit inside a sentence, before the words that
+  change.
+- **A tag lasts about one sentence.** The delivery drifts back to the voice's own over the next
+  sentence without any closing tag. A later tag ends the earlier one at once, and when one follows
+  within two sentences the first holds until it. So tag the one line that needs it and leave the
+  next line bare.
+- **Use few: three to five in a whole video, never two on one sentence, never one on every
+  segment.** The narration's own voice is the baseline, and a tag stands out only against it.
+  Contrasting tags close together blur into each other.
+- **The tag must match the words.** `[excited]` on a flat sentence sounds false. Write the line so
+  it already reads that way, then add the tag. A tag never replaces a rewrite.
+- **A sound (`[sighs]`, `[chuckles]`, `[laughs]`) takes up to a second with nothing said.** Place it
+  as you place a pause: inside a segment, never first or last in it, at most two in a script, and
+  only where a person telling this would make that sound.
+- **Keep `[whispers]` to one short sentence.** A whispered line is much quieter than the lines
+  around it and is the first thing lost on a phone speaker.
+
 Markup never reaches the viewer: it is stripped from the flat `script`, excluded from the
 ElevenLabs cost estimate, skipped when building caption words, and hidden in the dashboard. The
 silence it produces survives as a gap between caption words, which is what should happen while
-nothing is being said.
+nothing is being said. ElevenLabs itself charges for a tag's characters like any others.
 
 ---
 

@@ -67,6 +67,24 @@ IPA_COMPATIBLE_MODELS = frozenset({"eleven_v3", "eleven_v4"})
 # added ~2s of silence, a [pause] right after a full stop only ~0.14s.
 V3_PAUSE_MODELS = frozenset({"eleven_v3", "eleven_v4"})
 
+# The bracketed audio tags a script may carry besides the pause tags, on the
+# same two models (TMDEV-269). ElevenLabs takes ANY bracketed text as a tag, so
+# this list is what tells a tag from a stage direction: probed live on v4,
+# "[B-roll: city at night]" and "[on screen: 5G]" were read aloud, "[music]"
+# and "[applause]" played a sound, and "[awe]" added a spoken "Oh". Every tag
+# here was probed on both models through /with-timestamps with the voice
+# settings generate_voice sends: never spoken, carried verbatim in the
+# alignment, and the word after it keeps its real start time. On eleven_v4
+# each one changes the delivery measurably; on eleven_v3 only [whispers] and
+# the three sounds do, and the rest pass without an audible effect. Every
+# model outside these two reads a tag aloud ("Curious, nobody knew...").
+# Add a tag only after probing it the same way.
+DELIVERY_TAGS = ("curious", "excited", "surprised", "serious", "thoughtful", "sarcastic",
+                 "deadpan", "emphasized", "whispers")
+# These three make a sound of their own, about 0.7 to 1 second long.
+SOUND_TAGS = ("sighs", "chuckles", "laughs")
+AUDIO_TAGS = DELIVERY_TAGS + SOUND_TAGS
+
 # Models that honor SSML <break time="..."/> tags: every model except the
 # bracketed-pause ones, which take no SSML at all.
 BREAK_TAG_COMPATIBLE_MODELS = DICTIONARY_COMPATIBLE_MODELS - V3_PAUSE_MODELS
@@ -133,6 +151,8 @@ IPA_OPEN_RE      = re.compile(r'<ipa\b', re.IGNORECASE)
 PHONEME_OPEN_RE  = re.compile(r'<phoneme\b[^>]*>', re.IGNORECASE)
 BREAK_TAG_RE     = re.compile(r'<break\b[^>]*>', re.IGNORECASE)
 V3_PAUSE_TAG_RE  = re.compile(r'\[\s*(?:short\s+|long\s+)?pause\s*\]', re.IGNORECASE)
+# Written as probed: lower case, nothing else inside the brackets.
+AUDIO_TAG_RE     = re.compile(r'\[(?:' + '|'.join(AUDIO_TAGS) + r')\]')
 
 
 def pronunciation_mode_for_model(model_id: str) -> str:
@@ -165,7 +185,7 @@ def ipa_model_error(text: str, model_id: str, voice_label: str = "") -> str | No
 
 
 def pause_model_error(text: str, model_id: str, voice_label: str = "") -> str | None:
-    """Error if the pause syntax doesn't match the model.
+    """Error if the pause syntax or an audio tag doesn't match the model.
 
     The two syntaxes are mutually exclusive by model: eleven_v3 and eleven_v4
     ignore SSML break tags, and every other model has no notion of the
@@ -181,6 +201,11 @@ def pause_model_error(text: str, model_id: str, voice_label: str = "") -> str | 
         return (f"voice text uses [pause]-style audio tags, which only "
                 f"{', '.join(sorted(V3_PAUSE_MODELS))} understand, but {_voice_phrase(voice_label, model_id)}. Use "
                 '<break time="0.6s" /> instead.')
+    tag = AUDIO_TAG_RE.search(text)
+    if tag and model_id not in V3_PAUSE_MODELS:
+        return (f"voice text uses audio tags such as {tag.group(0)}, which only "
+                f"{', '.join(sorted(V3_PAUSE_MODELS))} understand, but "
+                f"{_voice_phrase(voice_label, model_id)} — it would read them aloud. Remove them.")
     return None
 
 

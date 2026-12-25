@@ -2534,16 +2534,20 @@ def _build_tts_text(joined: str, mode: str, lexicon: list[dict]) -> str:
 # silence, so they strip to nothing rather than to a captured group.
 #   <break time="0.6s" />  — every model except eleven_v3 and eleven_v4
 #   [pause] / [short pause] / [long pause]  — eleven_v3 and eleven_v4 only
+# The same two models take the audio tags in tvoice.AUDIO_TAGS ([curious],
+# [whispers], [sighs] ...), which are handled as pause tags are everywhere:
+# sent verbatim, stripped from every display surface, skipped in the alignment.
 _BREAK_TAG_RE    = re.compile(r'<break\b[^>]*>', re.IGNORECASE)
 _V3_PAUSE_TAG_RE = re.compile(r'\[\s*(?:short\s+|long\s+)?pause\s*\]', re.IGNORECASE)
-# Any remaining bracketed run after the pause allowlist is a stage direction
+# Any remaining bracketed run after the pause and audio-tag allowlist is a stage direction
 # ([SCENE], [Show Card], ...) that would otherwise be voiced aloud verbatim.
 _BRACKET_RE      = re.compile(r'\[[^\]]*\]')
 _PUNCT_ONLY_RE   = re.compile(r'^[^\w]+$', re.UNICODE)
 
 
 def _strip_pause_markup(text: str) -> str:
-    """Strip pause markup and collapse the whitespace it leaves behind.
+    """Strip pause markup and audio tags (tvoice.AUDIO_TAGS, TMDEV-269) and
+    collapse the whitespace they leave behind.
 
     The collapse matters: removing a mid-sentence tag otherwise leaves a double
     space, which would show up in videos.script and in the dashboard's rendered
@@ -2551,6 +2555,7 @@ def _strip_pause_markup(text: str) -> str:
     """
     text = _BREAK_TAG_RE.sub(" ", text)
     text = _V3_PAUSE_TAG_RE.sub(" ", text)
+    text = tvoice.AUDIO_TAG_RE.sub(" ", text)
     return re.sub(r"\s{2,}", " ", text).strip()
 
 
@@ -2664,9 +2669,10 @@ def _validate_script_segments(segments: list) -> str | None:
     Markup rules (TMDEV-26), all enforced here so they fail at authoring time
     rather than after ElevenLabs has been billed:
 
-    - Bracketed text is allowed ONLY for the three bracketed pause tags. Any
-      other [...] run is a stage direction that would be voiced aloud verbatim
-      — this path never went through the legacy flat-script [...] strip.
+    - Bracketed text is allowed ONLY for the three bracketed pause tags and
+      the audio tags in tvoice.AUDIO_TAGS. Any other [...] run is a stage
+      direction that would be voiced aloud verbatim — this path never went
+      through the legacy flat-script [...] strip.
     - No standalone punctuation-only word. Beyond being a prose smell, it is
       what makes break-marker tokens unambiguous when reading
       normalized_alignment (see _drop_break_marker_tokens).
@@ -2707,8 +2713,10 @@ def _validate_script_segments(segments: list) -> str | None:
         if leftover:
             return (f"script_segments[{i}].voice contains a bracketed stage direction "
                     f"{leftover.group(0)!r} — voice is spoken aloud verbatim, so put it in "
-                    "'visual' instead. The only bracketed text allowed is a pause tag "
-                    "(eleven_v3 and eleven_v4): [pause], [short pause], [long pause].")
+                    "'visual' instead. The only bracketed text allowed is a pause tag or an "
+                    "audio tag (eleven_v3 and eleven_v4), written exactly as here: [pause], "
+                    "[short pause], [long pause], "
+                    + ", ".join(f"[{t}]" for t in tvoice.AUDIO_TAGS) + ".")
         for tok in _tokenize_on_word_boundaries(spoken):
             if _PUNCT_ONLY_RE.match(tok):
                 return (f"script_segments[{i}].voice has a standalone punctuation word "
@@ -3010,6 +3018,11 @@ def update_video(
       - pause markup: <break time="0.6s" /> on any model in
         BREAK_TAG_COMPATIBLE_MODELS, or [pause] / [short pause] /
         [long pause] on eleven_v3 and eleven_v4
+      - audio tags, on eleven_v3 and eleven_v4 only: a delivery tag
+        ([curious], [excited], [surprised], [serious], [thoughtful],
+        [sarcastic], [deadpan], [emphasized], [whispers]) before the sentence
+        it colours, or a sound ([sighs], [chuckles], [laughs]). Written
+        exactly so, lower case. They are never spoken and never shown.
     All of it must suit the model of the video's voice (get_video's
     elevenlabs_model_id and pronunciation_mode; a voice_id passed in the same
     call counts instead) — the wrong syntax for that model is rejected here
@@ -3017,14 +3030,15 @@ def update_video(
     was written for: a video with no voice of its own gets the one it resolved
     to, so a later change to the install default cannot swap the model under
     the script.
-    Bracketed text other than those three pause tags is rejected outright.
+    Bracketed text other than those pause tags and audio tags is rejected
+    outright: any other [...] run would be spoken or played as a sound.
     A <phoneme> alphabet other than "cmu-arpabet" or "ipa", and a <break>
     time not written in seconds or outside (0, 3s], are rejected too —
     ElevenLabs accepts both silently and gets them wrong.
 
     When script_segments is given, script is derived automatically (each
     segment's voice, trimmed, with phoneme, respell and ipa tags reduced to
-    their wrapped word and pause markup removed, joined by a single space) and both script and
+    their wrapped word and pause markup and audio tags removed, joined by a single space) and both script and
     script_segments are written together — this is the only write path for
     script_segments, so the two fields can never diverge. Passing script
     directly without script_segments keeps the legacy flat-script behavior
@@ -5251,13 +5265,13 @@ def _voice_run(run: dict, elevenlabs_key: str, video_id: str, context: dict) -> 
     char_start = alignment.get("character_start_times_seconds", [])
     char_end   = alignment.get("character_end_times_seconds", [])
 
-    # Character positions of any pause markup carried verbatim in the
-    # alignment stream. Matched against the alignment's own characters
+    # Character positions of any pause markup or audio tag carried verbatim
+    # in the alignment stream. Matched against the alignment's own characters
     # rather than tts_text, so this stays correct whichever field was
     # selected above.
     markup_char_indices: set[int] = set()
     aligned_text = "".join(chars)
-    for _rx in (_BREAK_TAG_RE, _V3_PAUSE_TAG_RE):
+    for _rx in (_BREAK_TAG_RE, _V3_PAUSE_TAG_RE, tvoice.AUDIO_TAG_RE):
         for _m in _rx.finditer(aligned_text):
             markup_char_indices.update(range(_m.start(), _m.end()))
 
@@ -5497,6 +5511,12 @@ def generate_voice(video_id: str, script: str) -> dict:
     building timeline.words — the silence it produces survives as a gap
     between adjacent words' frame spans. Using the wrong syntax for the
     voice's model is rejected before any spend.
+
+    Audio tags (tvoice.AUDIO_TAGS: [curious], [whispers], [sighs] ...) are
+    for eleven_v3 and eleven_v4 only and are handled as the bracketed pause
+    tags are: sent verbatim and skipped when building timeline.words. On any
+    other model they are rejected before any spend, since they would be read
+    aloud.
 
     Speed: every run speaks at the video's voice_speed when it has one, else at
     its voice's roster speed. A v2-family voice is asked for it (up to 1.2,

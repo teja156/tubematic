@@ -443,6 +443,66 @@ def test_update_video_rejects_v3_pause_tag_on_default_model(job_db):
     assert "eleven_v3" in result["error"]
 
 
+# ── TMDEV-269: ElevenLabs audio tags ([curious], [whispers], [sighs] ...) ────
+
+@pytest.mark.parametrize("model", ["eleven_v3", "eleven_v4"])
+def test_update_video_accepts_every_audio_tag_and_keeps_it_out_of_the_script(job_db, model):
+    """The tag is an instruction to the voice: it is stored in the segment and
+    never reaches videos.script, which the captions and the dashboard read."""
+    _set_install_model(model)
+    job_db("vid_at1")
+    voice = " ".join(f"[{tag}] Line {i} here." for i, tag in enumerate(server.tvoice.AUDIO_TAGS))
+    segments = [{"id": "s1", "voice": voice, "visual": ""}]
+
+    result = server.update_video("vid_at1", script_segments=segments, **PUBLISH)
+
+    assert "error" not in result
+    with server._conn() as con:
+        row = con.execute("SELECT script, script_segments FROM videos WHERE id = ?", ("vid_at1",)).fetchone()
+    assert row["script"] == " ".join(f"Line {i} here." for i in range(len(server.tvoice.AUDIO_TAGS)))
+    assert json.loads(row["script_segments"])[0]["voice"] == voice
+
+
+@pytest.mark.parametrize("bracket", ["[Show Card]", "[SCENE 2]", "[angry]", "[Curious]", "[ curious ]",
+                                     "[curious, excited]", "[music]"])
+def test_update_video_still_rejects_brackets_outside_the_tag_list(job_db, bracket):
+    """The protection TMDEV-26 added must keep working: ElevenLabs takes ANY
+    bracketed text as a tag, and probed live it read "[B-roll: city at night]"
+    aloud and played a sound for "[music]". Only the tested list passes."""
+    _set_install_model("eleven_v4")
+    job_db("vid_at2")
+    segments = [{"id": "s1", "voice": f"[curious] Here is the catch. {bracket} It never verifies.",
+                 "visual": ""}]
+
+    result = server.update_video("vid_at2", script_segments=segments, **PUBLISH)
+
+    assert "error" in result
+    assert bracket in result["error"]
+    assert "[curious]" in result["error"], "the refusal lists what is allowed"
+
+
+def test_update_video_rejects_an_audio_tag_on_a_model_that_reads_it_aloud(job_db):
+    job_db("vid_at3")                      # the default voice model: eleven_multilingual_v2
+    segments = [{"id": "s1", "voice": "Wait. [whispers] Go.", "visual": ""}]
+
+    result = server.update_video("vid_at3", script_segments=segments, **PUBLISH)
+
+    assert "error" in result
+    assert "eleven_v3" in result["error"] and "[whispers]" in result["error"]
+
+
+def test_update_video_rejects_a_segment_that_is_only_an_audio_tag(job_db):
+    _set_install_model("eleven_v4")
+    job_db("vid_at4")
+    segments = [{"id": "s1", "voice": "Real words here.", "visual": ""},
+                {"id": "s2", "voice": "[sighs]", "visual": ""}]
+
+    result = server.update_video("vid_at4", script_segments=segments, **PUBLISH)
+
+    assert "error" in result
+    assert "no words" in result["error"]
+
+
 # ── TMDEV-122: markup values ElevenLabs gets silently wrong ─────────────────
 # An unknown alphabet returns 200 with the word missing from the audio, and a
 # break past 3s is undocumented — both must fail here, at authoring time.

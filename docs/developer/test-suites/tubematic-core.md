@@ -904,6 +904,9 @@ speak ([The model follows the voice](../08-scripting-and-voice.md#the-model-foll
 - `markup_conflict` decides whether a scripted video may move to a voice on another model. A script
   with no markup fits every model, and a legacy flat script counts only `<ipa>`.
 - `phoneme_model_error` is the matching check when a script is written.
+- An [audio tag](../08-scripting-and-voice.md#audio-tags-eleven_v3-eleven_v4) conflicts with every
+  model outside `eleven_v3` and `eleven_v4`. `AUDIO_TAG_RE` matches each tag of `AUDIO_TAGS` as
+  written and no other bracketed text, and the list holds no pause tag.
 - `resolve_voice` uses the video's voice, then the install default.
 - `eleven_v4` sits in every model set `eleven_v3` is in and in no other.
 - `DEFAULT_VOICES` keep their order, `DEFAULT_VOICE_ID` is the first, and every entry is on an
