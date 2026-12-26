@@ -8535,19 +8535,9 @@ def write_scene_file(video_id: str, scene_name: str, tsx_content: str) -> dict:
     # The useful check. The path-traversal guard is the shape check at the
     # top (_video_id_error).
     with _conn() as con:
-        row = con.execute("SELECT id, visual_style, style_pick, allow_3d, drawn_in_3d FROM videos WHERE id = ?",
-                          (video_id,)).fetchone()
+        row = con.execute("SELECT id FROM videos WHERE id = ?", (video_id,)).fetchone()
     if not row:
         return {"error": f"Video not found: {video_id}"}
-    # A Freestyle video's scene is a 3D one only with its Allow 3D switch on and a GPU working, and it
-    # never mounts a 3D style's engine (TMDEV-272). Refused here, before anything is drawn against it.
-    freestyle = tvs.is_freestyle(row["visual_style"], row["style_pick"])
-    if freestyle:
-        view = tvs.three_d(row["visual_style"], row["style_pick"], row["allow_3d"], row["drawn_in_3d"],
-                           _gpu_probe_status())
-        refused = scene_source.three_d_errors(scene_name, tsx_content, view["reason"])
-        if refused:
-            return {"error": " ".join(refused)}
     dirname, stem, ext = split
     try:
         path = _source_path(video_id, dirname, stem, ext)
@@ -8563,6 +8553,19 @@ def write_scene_file(video_id: str, scene_name: str, tsx_content: str) -> dict:
         guard_err = _guard_scene_work(video_id)  # TMDEV-61
         if guard_err:
             return guard_err
+        # A Freestyle video's scene is a 3D one only with its Allow 3D switch on and a GPU working, and
+        # it never mounts a 3D style's engine (TMDEV-272). Read under the lock, like the status: whether
+        # the video already has a 3D scene is changed by the writes this lock orders.
+        with _conn() as con:
+            held = con.execute("SELECT visual_style, style_pick, allow_3d, drawn_in_3d FROM videos WHERE id = ?",
+                               (video_id,)).fetchone()
+        freestyle = bool(held) and tvs.is_freestyle(held["visual_style"], held["style_pick"])
+        if freestyle:
+            view = tvs.three_d(held["visual_style"], held["style_pick"], held["allow_3d"], held["drawn_in_3d"],
+                               _gpu_probe_status())
+            refused = scene_source.three_d_errors(scene_name, tsx_content, view["reason"])
+            if refused:
+                return {"error": " ".join(refused)}
         path.parent.mkdir(parents=True, exist_ok=True)
         # written beside the file and moved over it: a short write, a full disk or
         # a kill mid-write never leaves a truncated module where the last good one was
