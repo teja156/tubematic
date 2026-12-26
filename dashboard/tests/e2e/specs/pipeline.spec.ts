@@ -501,7 +501,7 @@ test.describe("Pipeline board", () => {
       await expect(actionCard).toBeVisible({ timeout: 10_000 });
 
       const stylePicker = actionCard.getByTestId(`style-select-${video.id}`);
-      await expect(stylePicker).toHaveAttribute("data-value", "auto");
+      await expect(stylePicker).toHaveAttribute("data-value", "freestyle");
       await stylePicker.click();
       await page.getByTestId(`style-select-${video.id}-option-motion_graphics`).click();
       await expect(stylePicker).toHaveAttribute("data-value", "motion_graphics");
@@ -624,7 +624,7 @@ test.describe("Pipeline board", () => {
       await expect(preview).toBeHidden();
       await expect(actionCard.getByTestId(id)).toHaveAttribute("data-value", "bean_explainer");
       // Nothing is sent until Approve.
-      expect((await getVideo(video.id)).visual_style).toBe("auto");
+      expect((await getVideo(video.id)).visual_style).toBe("freestyle");
     });
 
     test("the frozen register is shown read-only once the picker is gone", async ({ page }) => {

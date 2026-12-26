@@ -35,10 +35,11 @@ def job_db(tmp_path, monkeypatch):
     monkeypatch.setattr(server, "JOBS_DIR", tmp_path / "jobs")
 
     def make_video(video_id="vid_sub", status="VOICE_READY"):
+        # a mixed-scenes video: Freestyle videos keep their captions on (test_freestyle.py), these tests turn them off
         with server._conn() as con:
             con.execute(
-                "INSERT INTO videos (id, project_id, topic, status, created_at, updated_at) "
-                "VALUES (?, NULL, ?, ?, ?, ?)",
+                "INSERT INTO videos (id, project_id, topic, status, visual_style, style_pick, created_at, updated_at) "
+                "VALUES (?, NULL, ?, ?, 'freestyle', 'scenes', ?, ?)",
                 (video_id, "t", status, _now(), _now()),
             )
         return video_id

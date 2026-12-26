@@ -607,7 +607,7 @@ describe("VideoModal — script profile picker", () => {
     expect(select.value).toBe("");
     fireEvent.click(screen.getByText("Approve Topic"));
     expect(onAction).toHaveBeenCalledWith(video.id, "approve-topic", video,
-      { script_profile_id: "", agent_model: "", agent_effort: "", visual_style: "auto" });
+      { script_profile_id: "", agent_model: "", agent_effort: "", visual_style: "freestyle" });
 
     onAction.mockClear();
     render(<VideoModal video={video} scriptProfiles={PROFILES} onClose={() => {}} onAction={onAction} />);
@@ -615,7 +615,7 @@ describe("VideoModal — script profile picker", () => {
     fireEvent.change(selects[selects.length - 1], { target: { value: "p1" } });
     fireEvent.click(screen.getAllByText("Approve Topic").slice(-1)[0]);
     expect(onAction).toHaveBeenCalledWith(video.id, "approve-topic", video,
-      { script_profile_id: "p1", agent_model: "", agent_effort: "", visual_style: "auto" });
+      { script_profile_id: "p1", agent_model: "", agent_effort: "", visual_style: "freestyle" });
   });
 
   it("sends the selected agent model alongside the profile", async () => {
@@ -630,7 +630,7 @@ describe("VideoModal — script profile picker", () => {
     fireEvent.click(screen.getByText("Approve Topic"));
 
     expect(onAction).toHaveBeenCalledWith(video.id, "approve-topic", video,
-      { script_profile_id: "", agent_model: "opus", agent_effort: "", visual_style: "auto" });
+      { script_profile_id: "", agent_model: "opus", agent_effort: "", visual_style: "freestyle" });
   });
 
   it("pre-selects the profile the video already carries", async () => {
@@ -659,7 +659,7 @@ describe("VideoModal — script profile picker", () => {
     fireEvent.change(select, { target: { value: "" } });
     fireEvent.click(screen.getByText("Approve Topic"));
     expect(onAction).toHaveBeenCalledWith(video.id, "approve-topic", video,
-      { script_profile_id: "", agent_model: "", agent_effort: "", visual_style: "auto" });
+      { script_profile_id: "", agent_model: "", agent_effort: "", visual_style: "freestyle" });
   });
 });
 
@@ -708,7 +708,7 @@ describe("VideoModal — agent model picker", () => {
     expect(select.value).toBe("sonnet");
     fireEvent.click(screen.getByText("Approve Topic"));
     expect(onAction).toHaveBeenCalledWith(video.id, "approve-topic", video,
-      { script_profile_id: "", agent_model: "sonnet", agent_effort: "", visual_style: "auto" });
+      { script_profile_id: "", agent_model: "sonnet", agent_effort: "", visual_style: "freestyle" });
   });
 
   it("resolves a pinned agent_id over the live default", async () => {
@@ -735,7 +735,7 @@ describe("VideoModal — agent model picker", () => {
     expect(agentSelect.selectedOptions[0].disabled).toBe(true);
     fireEvent.click(screen.getByText("Approve Topic"));
     expect(onAction).toHaveBeenCalledWith(video.id, "approve-topic", video,
-      { script_profile_id: "", agent_model: "", agent_effort: "", visual_style: "auto" });
+      { script_profile_id: "", agent_model: "", agent_effort: "", visual_style: "freestyle" });
   });
 
   it("is disabled and hinted when no agent is installed", async () => {
@@ -760,7 +760,7 @@ describe("VideoModal — agent model picker", () => {
     expect(hint).not.toContain("not installed");
     fireEvent.click(screen.getByText("Approve Topic"));
     expect(onAction).toHaveBeenCalledWith(video.id, "approve-topic", video,
-      { script_profile_id: "", agent_model: "", agent_effort: "", visual_style: "auto" });
+      { script_profile_id: "", agent_model: "", agent_effort: "", visual_style: "freestyle" });
   });
 });
 
@@ -1398,7 +1398,7 @@ describe("VideoModal — agent effort picker", () => {
     fireEvent.click(screen.getByText("Approve Topic"));
     expect(onAction).toHaveBeenCalledWith(video.id, "approve-topic", video,
       { script_profile_id: "", agent_model: "sonnet", agent_effort: "xhigh",
-        visual_style: "auto" });
+        visual_style: "freestyle" });
   });
 
   it("shows the frozen choice read-only while work is in flight", async () => {
@@ -1448,7 +1448,7 @@ describe("VideoModal — picker labels", () => {
     expect(illustrated.textContent).toMatch(/needs an OpenAI key/);
   });
 
-  it("puts a preview eye beside a frozen style, and none before Auto has picked", async () => {
+  it("puts a preview eye beside a frozen style, and none for Freestyle", async () => {
     const video = { ...makeVideo("SCRIPT_READY"), visual_style: "bean_explainer" as const };
     mockFetchFor(video);
     const { unmount } = render(<VideoModal video={video} onClose={() => {}} onAction={() => {}} />);
@@ -1456,10 +1456,10 @@ describe("VideoModal — picker labels", () => {
     expect(screen.getByTestId("style-preview-title").textContent).toBe("Bean Explainer");
     expect(screen.queryByTestId("style-preview-use")).toBeNull();
     unmount();
-    const auto = { ...makeVideo("SCRIPT_READY"), visual_style: "auto" as const };
-    mockFetchFor(auto);
-    render(<VideoModal video={auto} onClose={() => {}} onAction={() => {}} />);
-    await screen.findAllByText(/Auto/);
+    const free = { ...makeVideo("SCRIPT_READY"), visual_style: "freestyle" as const };
+    mockFetchFor(free);
+    render(<VideoModal video={free} onClose={() => {}} onAction={() => {}} />);
+    await screen.findAllByText(/Freestyle/);
     expect(screen.queryByTestId("video-modal-style-preview")).toBeNull();
   });
 
@@ -1878,7 +1878,7 @@ describe("VideoModal — Inserts (TMDEV-224)", () => {
   } as never;
 
   it("offers the setting at the topic, starting on the video's, and sends nothing untouched", async () => {
-    const video = { ...makeVideo("TOPIC_PROPOSED"), insert_mode: "none" as const };
+    const video = { ...makeVideo("TOPIC_PROPOSED"), insert_mode: "none" as const, visual_style: "motion_graphics" };
     mockFetchFor(video);
     const onAction = vi.fn();
     render(<VideoModal video={video} onClose={() => {}} onAction={onAction} />);
@@ -1891,7 +1891,7 @@ describe("VideoModal — Inserts (TMDEV-224)", () => {
   });
 
   it("sends a changed setting with the approval", async () => {
-    const video = makeVideo("TOPIC_PROPOSED");
+    const video = { ...makeVideo("TOPIC_PROPOSED"), visual_style: "motion_graphics" };
     mockFetchFor(video);
     const onAction = vi.fn();
     render(<VideoModal video={video} onClose={() => {}} onAction={onAction} />);
@@ -1900,6 +1900,16 @@ describe("VideoModal — Inserts (TMDEV-224)", () => {
     fireEvent.change(select, { target: { value: "none" } });
     fireEvent.click(screen.getByText("Approve Topic"));
     expect(onAction.mock.calls[0][3]).toMatchObject({ insert_mode: "none" });
+  });
+
+  it("locks the picker to None for a Freestyle video, saying why", async () => {
+    const video = makeVideo("TOPIC_PROPOSED");
+    mockFetchFor(video);
+    render(<VideoModal video={video} onClose={() => {}} onAction={() => {}} />);
+    const select = (await screen.findByTestId("video-modal-inserts-select")) as HTMLSelectElement;
+    expect(select.disabled).toBe(true);
+    expect(select.value).toBe("none");
+    expect(select.title).toBe("Freestyle takes no insert scenes: the agent draws every scene itself.");
   });
 
   it("locks the picker to None, saying why, for a style that takes no inserts", async () => {

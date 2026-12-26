@@ -484,7 +484,7 @@ def test_regenerating_a_photograph_and_other_styles_are_not_capped(make_video, m
     images = server.JOBS_DIR / vid / "images"
     assert server._image_cap_error(vid, "p3", images) == ""          # a regeneration replaces p3
     assert "the most a video may use" in server._image_cap_error(vid, "p12", images)
-    other = make_video("vid_mixed", style="auto", images=[f"p{k}" for k in range(12)])
+    other = make_video("vid_mixed", style="freestyle", images=[f"p{k}" for k in range(12)])
     assert server._image_cap_error(other, "p12", server.JOBS_DIR / other / "images") == ""
 
 

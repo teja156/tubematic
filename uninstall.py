@@ -49,8 +49,8 @@ _TUBEMATIC_SKILLS = [
     "tubematic-flat-vector-science",
     "tubematic-isometric-infographic",
     "tubematic-code-walkthrough",
-    "tubematic-style-routing",
-    "tubematic-free-drawing",
+    "tubematic-video-idea",
+    "tubematic-freestyle",
     "tubematic-insert-routing",
     "tubematic-inserts",
     "tubematic-code-scenes",
@@ -65,7 +65,7 @@ _TUBEMATIC_SKILLS = [
 # onboard/agent_install.py RETIRED_SKILLS.
 _RETIRED_SKILLS = ["tubematic-gif-creator", "tubematic-system-flow", "tubematic-terminal-doc",
                    "tubematic-whiteboard", "tubematic-process-cast", "tubematic-comic-panels",
-                   "tubematic-archive-engraving"]
+                   "tubematic-archive-engraving", "tubematic-style-routing"]
 
 # Command file stems installed by onboard.py. Keep in sync with
 # agent_files/claude/commands/ (pinned by scripts/tests/test_uninstall_config.py).

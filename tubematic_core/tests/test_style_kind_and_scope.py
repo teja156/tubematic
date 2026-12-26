@@ -66,7 +66,7 @@ def test_the_picker_rows_carry_the_labels_and_notes():
     cf = rows["case_file_story"]
     assert (cf["kind"], cf["kind_label"], cf["scope"], cf["scope_label"]) == ("template", "Template", "narrow", "One format")
     assert cf["kind_note"] and cf["scope_note"] == "Works only for topics that fit its format."
-    assert rows["auto"]["kind"] is None and rows["auto"]["scope"] is None
+    assert rows["freestyle"]["kind"] is None and rows["freestyle"]["scope"] is None
     # an insert style is never a video's style, so it has neither
     assert rows["code_scenes"]["kind"] is None and "kind_label" not in rows["code_scenes"]
 
@@ -108,15 +108,3 @@ def test_a_pack_written_before_these_keys_still_loads():
     for key in ("scope", "custom_scene"):
         p.pop(key, None)
     assert tvs.style_scope(_check(p)) == tvs.DEFAULT_SCOPE
-
-
-def test_no_main_style_says_which_other_style_a_topic_should_go_to():
-    """Each avoid_for line used to end "(X fits it)". Auto read that as a verdict and sent the topic to
-    X, most often one of the plain general styles, without comparing the two videos. A style states
-    where it is weak; which style is stronger there is decided by the comparison."""
-    labels = [p["label"] for p in tvs.PACKS.values()] + [tvs.FREE_LABEL.lower(), "Motion Graphics"]
-    for sid, routing in [(s, p["routing"]) for s, p in tvs.MAIN_PACKS.items()] + [(tvs.FREE, tvs.FREE_ROUTING)]:
-        for line in routing["avoid_for"]:
-            assert "fits it" not in line and "fits them" not in line, (sid, line)
-            for label in labels:
-                assert label not in line, (sid, line)

@@ -37,8 +37,12 @@ describe("styleHostsInserts", () => {
     expect(styleHostsInserts("cartoon_3d", PACK_STYLES)).toBe(false);
   });
 
-  it("is true for Auto, for no style, for a style the list lacks, and before the list loads", () => {
-    expect(styleHostsInserts("auto", PACK_STYLES)).toBe(true);
+  it("is false for Freestyle, through its row's inserts.host (a pre-3.0 \"auto\" reads the same)", () => {
+    expect(styleHostsInserts("freestyle", PACK_STYLES)).toBe(false);
+    expect(styleHostsInserts("auto", PACK_STYLES)).toBe(false);
+  });
+
+  it("is true for no style, for a style the list lacks, and before the list loads", () => {
     expect(styleHostsInserts("", PACK_STYLES)).toBe(true);
     expect(styleHostsInserts("from_a_newer_api", PACK_STYLES)).toBe(true);
     expect(styleHostsInserts("cartoon_3d", null)).toBe(true);
@@ -47,6 +51,11 @@ describe("styleHostsInserts", () => {
   it("names the style when it locks the picker", () => {
     expect(insertsLockedReason("cartoon_3d", PACK_STYLES)).toBe("Cartoon 3D takes no inserts.");
     expect(insertsLockedReason("motion_graphics", PACK_STYLES)).toBe("");
+  });
+
+  it("explains Freestyle's lock in its own words", () => {
+    expect(insertsLockedReason("freestyle", PACK_STYLES))
+      .toBe("Freestyle takes no insert scenes: the agent draws every scene itself.");
   });
 });
 
@@ -74,10 +83,17 @@ describe("insertsRowText", () => {
       .toBe("None (turned off for this video)");
   });
 
-  it("says the main style takes none, Auto's pick included", () => {
+  it("says a Freestyle video takes none, and a mixed-scenes video from before 3.0 may", () => {
+    expect(insertsRowText(video({ visual_style: "freestyle" }), PACK_STYLES))
+      .toBe("None (Freestyle takes no inserts)");
+    expect(insertsRowText(video({ visual_style: "freestyle", style_pick: "scenes", status: "TOPIC_APPROVED" }), PACK_STYLES))
+      .toBe("Not decided yet");
+  });
+
+  it("says the main style takes none, a very old Cartoon 3D video included", () => {
     expect(insertsRowText(video({ visual_style: "cartoon_3d" }), PACK_STYLES))
       .toBe("None (Cartoon 3D takes no inserts)");
-    expect(insertsRowText(video({ visual_style: "auto", resolved_renderer: "cartoon_3d" }), PACK_STYLES))
+    expect(insertsRowText(video({ visual_style: "freestyle", resolved_renderer: "cartoon_3d" }), PACK_STYLES))
       .toBe("None (Cartoon 3D takes no inserts)");
   });
 

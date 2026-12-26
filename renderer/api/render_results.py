@@ -461,10 +461,10 @@ def finish_render(video_id: str) -> None:
             review_voices = _narration_voices(row) if row else []
             # TMDEV-101: the canvas the video was deliberately painted on, and
             # whether it may contain figures, so the reviewer judges it against
-            # its own intended look. The two are independent — an "auto" video
-            # can be dark AND full of held, discretely-posed figures — so they
+            # its own intended look. The two are independent — a video with no
+            # style can be dark AND full of held, discretely-posed figures — so they
             # are passed separately rather than as one register name. A blank
-            # canvas means "auto" never settled, which the prompt handles by
+            # canvas means it was never settled, which the prompt handles by
             # stating no contract at all rather than assuming one.
             raw_style = (row["visual_style"] if row else "") or ""
             canvas = pipeline.effective_canvas(
@@ -474,7 +474,7 @@ def finish_render(video_id: str) -> None:
             # generated artwork, so the reviewer must not be told that simple
             # line art is intended there.
             has_line_art = pipeline.line_art_allowed(raw_style)
-            # A Cartoon 3D video (chosen, or what "auto" settled on) is judged
+            # A Cartoon 3D video (chosen, or what an old video with no style settled on) is judged
             # against its own look: ink, blur and grading are the style.
             is_cartoon_3d = raw_style == "cartoon_3d" or (
                 (row["resolved_renderer"] if row else "") or "") == "cartoon_3d"
@@ -482,8 +482,8 @@ def finish_render(video_id: str) -> None:
             # against that description instead of the canvas blocks.
             style_pack = pipeline.tvs.pack(raw_style)
             style_block = (style_pack or {}).get("review", "")
-            if not style_block and pipeline.tvs.is_free_drawing(raw_style, (row["style_pick"] if row else "") or ""):
-                style_block = pipeline.tvs.FREE_REVIEW
+            if not style_block and pipeline.tvs.is_freestyle(raw_style, (row["style_pick"] if row else "") or ""):
+                style_block = pipeline.tvs.FREESTYLE_REVIEW
 
         over_cap = new_count > max_review_loops
 

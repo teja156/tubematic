@@ -503,7 +503,7 @@ describe("TopicsPage — default voice", () => {
     render(<TopicsPage />);
     await openDefaults();
     await waitFor(() => screen.getByTestId("domain-style-seed-1"));
-    pickStyle("domain-style-seed-1", "auto");
+    pickStyle("domain-style-seed-1", "freestyle");
     await waitFor(() => expect(postedProject(spy).default_voice_id).toBe("a1"));
   });
 
@@ -619,7 +619,7 @@ describe("TopicsPage — default script profile", () => {
     render(<TopicsPage />);
     await openDefaults();
     await waitFor(() => screen.getByTestId("domain-style-seed-1"));
-    pickStyle("domain-style-seed-1", "auto");
+    pickStyle("domain-style-seed-1", "freestyle");
     await waitFor(() => expect(postedProject(spy).default_script_profile_id).toBe("p-ready"));
   });
 
@@ -737,7 +737,7 @@ describe("TopicsPage — default mascot", () => {
     render(<TopicsPage />);
     await openDefaults();
     await waitFor(() => screen.getByTestId("domain-style-seed-1"));
-    pickStyle("domain-style-seed-1", "auto");
+    pickStyle("domain-style-seed-1", "freestyle");
     await waitFor(() => expect(postedProject(spy).default_mascot_id).toBe("tubi"));
   });
 
@@ -747,7 +747,7 @@ describe("TopicsPage — default mascot", () => {
     render(<TopicsPage />);
     await openDefaults();
     await waitFor(() => screen.getByTestId("domain-style-seed-1"));
-    pickStyle("domain-style-seed-1", "auto");
+    pickStyle("domain-style-seed-1", "freestyle");
     await waitFor(() => expect(postedProject(spy)).toHaveProperty("default_mascot_id", ""));
   });
 
@@ -786,7 +786,7 @@ describe("TopicsPage — default mascot", () => {
     const select = await waitFor(() => screen.getByTestId("domain-mascot-seed-1") as HTMLSelectElement);
     await waitFor(() => expect(select.value).toBe("tubi"));
     expect([...select.options].find((o) => o.value === "tubi")!.disabled).toBe(false);
-    pickStyle("domain-style-seed-1", "auto");
+    pickStyle("domain-style-seed-1", "freestyle");
     await waitFor(() => expect(postedProject(spy).default_mascot_id).toBe("tubi"));
   });
 
@@ -1883,7 +1883,7 @@ describe("TopicsPage — default formula", () => {
     render(<TopicsPage />);
     await openDefaults();
     await waitFor(() => screen.getByTestId("domain-style-seed-1"));
-    pickStyle("domain-style-seed-1", "auto");
+    pickStyle("domain-style-seed-1", "freestyle");
     await waitFor(() => expect(postedProject(spy).default_formula_id).toBe("scene-story"));
   });
 
@@ -1973,7 +1973,7 @@ describe("TopicsPage — default inserts", () => {
     render(<TopicsPage />);
     await openDefaults();
     await waitFor(() => screen.getByTestId("domain-style-seed-1"));
-    pickStyle("domain-style-seed-1", "auto");
+    pickStyle("domain-style-seed-1", "freestyle");
     await waitFor(() => expect(projectPosts(spy)[0]?.default_insert_mode).toBe("none"));
   });
 

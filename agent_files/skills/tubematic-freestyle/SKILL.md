@@ -1,20 +1,37 @@
 ---
-name: tubematic-free-drawing
-description: Draw a voiced video from nothing for its topic, when Auto found no visual style that can draw the idea (get_video's style.authoring_skill names this skill) — plan the picture on the narration's words, write the scenes as React code, look, fix, and hand back for the same checks every video gets
+name: tubematic-freestyle
+description: Draw a voiced Freestyle video from nothing for its topic (get_video's style.authoring_skill names this skill) — no visual style is looked at and none limits it. Plan the picture on the narration's words and the video's idea, write the scenes as React code, look, fix, and hand back for the judges, who check the pictures against the narration and the idea
 ---
 
-# Tubematic free drawing skill
+# Tubematic Freestyle skill
 
 **Invoke this skill when:** a video is at `VOICE_READY`, or its scenes are being revised, and
-`get_video(video_id).style.authoring_skill` is `tubematic-free-drawing`.
+`get_video(video_id).style.authoring_skill` is `tubematic-freestyle`.
 
-No template could draw this video's idea, so you draw it. There is no house look, no list of parts and
-no scene count. One picture that changes for a minute or forty cuts, flat shapes or a 3D world, quiet or
-loud: decide it for this topic. Put yourself in the place of a stranger scrolling past. Would they stop,
-stay, and tell a friend what they saw?
+This video has no style, so you draw it. There is no house look, no list of parts and no scene count. One
+picture that changes for a minute or forty cuts, flat shapes or a 3D scene, quiet or loud: decide it for
+this topic. Put yourself in the place of a stranger scrolling past. Would they stop, stay, and tell a
+friend what they saw?
 
-The comment that starts `Auto picked` holds the idea: its opening, middle and payoff. That is the plan. If
-you now see a better picture for a moment, draw the better one.
+Look at no visual style for it. Do not read another style's skill, copy a template's layout, or reach for
+a style's parts: this video is not held to any of them, and none of them was built for its topic.
+
+`get_video`'s `idea` holds the plan: the `opening`, `middle` and `payoff` pictures, written before the
+script. Draw them. The judges are given the idea and answer whether each of the three is on screen, so a
+picture left out, or shrunk to a word or a symbol of itself, fails the video. If you now see a picture that
+shows the same thing better, draw the better one: it counts. When `idea` is `null` (a video from before
+ideas were recorded), plan from the script alone.
+
+## Two things hold the video together
+
+A style used to keep a video's pictures on one track. Here only these do:
+
+1. **Every picture shows what is being said.** While the narrator names a thing, that thing is on screen,
+   doing what the sentence says. Never a title, an icon, a word in a box or a decorative background where
+   the subject should be. Read each sentence and ask what a viewer would point at.
+2. **The whole video shows its subject.** A thing the narration keeps returning to is seen, again and
+   again, as itself. If you could swap the narration for another script and the pictures would still fit,
+   they are the wrong pictures.
 
 ## What the machine needs
 
@@ -40,8 +57,9 @@ you now see a better picture for a moment, draw the better one.
   `shadow`, `outline`, `none`). Never draw the narration yourself, and keep what matters out from under them.
 - Phone buttons cover the bottom 170 px and the right edge. Keep words inside x 60 to 1020 and y 150 to 1750, and out
   of the top right corner (x above 900, y below 220), where the watermark sits. Pictures may run to every edge.
-- A segment marked with an `insert` in the timeline is shown by an insert: follow **tubematic-inserts** for it. When
-  `get_video`'s `mascot` is set, the config needs its cue track: the **tubematic-scene-config** skill, section *Mascot*.
+- A Freestyle video takes no insert scenes: every beat is a scene of your own. When `get_video`'s `mascot` is set,
+  the config needs its cue track: the **tubematic-scene-config** skill, section *Mascot* (read that section alone).
+- A 3D picture is a scene of your own with `@remotion/three`. The Cartoon 3D scene belongs to a style and is refused here.
 - Everything is drawn in code. Use `generate_image` only for a real, named thing the viewer must see as it
   looks, open it with `read_image` before you use it, and show it with
   `import ImageFX from "../../installed/ImageFX"`.
@@ -63,15 +81,21 @@ These are the faults freely drawn videos have had. Each one was visible in a sti
    and haze from a few flat or gradient shapes.
 5. **A picture that says something else.** The judges see a frame of every sentence with its words. Each one
    has to show what is being said.
+6. **The idea never drawn.** A video that passes frame by frame can still miss its own plan: the opening, the
+   middle or the payoff of `idea` is not there, or the pictures never show what the narration is about. The judges
+   answer both for the video as a whole.
 
 ## Steps
 
 1. Read the idea, the script and the timeline. Write down, for each segment, what is on screen and what
-   changes on which word. The first word of a `turn` or `reopen` changes the picture so that a viewer with the
-   sound off notices. The `payoff` gets the strongest picture, and it stays to the last frame.
+   changes on which word, and beside it the thing the sentence names. Mark which segments carry the idea's
+   opening, middle and payoff. The first word of a `turn` or `reopen` changes the picture so that a viewer with
+   the sound off notices. The `payoff` gets the idea's payoff picture, and it stays to the last frame.
 2. Write the scenes and the config, and call `validate_job`.
 3. Look with `preview_frames`: frame 0, the turn, the payoff, the last frame, and the frames you are least
    sure of. Fix what you see and look again. Do at least two rounds. The first drawing is never the best one.
+   Before you hand back, hold the stills against the idea: is the opening picture in frame 0, the middle picture
+   through the middle, the payoff picture at the end?
 4. Hand back to the operator, which has the video judged (`judge_frames`) and submits it. Say in one sentence what
    the video looks like and which canvas it is on.
 
@@ -80,6 +104,8 @@ If a call returns `scene_work_claimed`, another session is drawing this video: s
 ## Revising
 
 A revision edits the video that exists. Read it with `get_scene_config` and `read_scene_file`, change what the
-comment or the review named, write the scene back under the same name, and leave the rest as it was. Only when
+comment or the review named, write the scene back under the same name, and leave the rest as it was. When the judges
+said the pictures do not match the narration or the idea, the fix is a new picture for those sentences, drawn from the
+idea, and never a caption or a label that names what is missing. Only when
 `config.totalFrames` differs from the timeline's `total_frames` was the video voiced again: then time it to the new
 words, and keep the look.

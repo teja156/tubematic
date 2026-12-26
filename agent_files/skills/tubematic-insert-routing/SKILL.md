@@ -5,13 +5,13 @@ description: Decide whether a video's script will use short insert scenes (code 
 
 # Tubematic insert routing skill
 
-**Invoke this skill when:** a video is at `TOPIC_APPROVED`, its main style is decided
-(`get_video(video_id).style_routing.decided` is `true`), and `insert_routing.decided` is `false`.
-Run it once, after the style routing skill and before the formula routing skill. Then go back to the
-operator skill.
+**Invoke this skill when:** a video is at `TOPIC_APPROVED` and `get_video(video_id)` says
+`insert_routing.decided` is `false`. That is a video in a style a person chose, when that style takes
+inserts. Run it once, before the formula routing skill. Then go back to the operator skill.
 
 When `insert_routing.decided` is `true`, do not run this skill: inserts were chosen already, the
-video's Inserts setting is None, or its main style takes no inserts.
+video's Inserts setting is None, or its style takes no inserts. A Freestyle video takes none: its
+agent draws every scene itself.
 
 ---
 
@@ -39,9 +39,8 @@ fine; an insert added for variety is a defect.
 | `max_styles` | The most insert styles one video may use |
 | `limits` | The limits the scene check enforces: `target_seconds`, `max_seconds`, `max_share`, `min_main_gap_seconds` |
 
-Read the insert styles only from `candidates`. The main style's own `routing` is in
-`style_routing.candidates` (the entry whose `id` is the video's `visual_style`, or `scenes` when
-`visual_style` is `auto`); read its `best_for` too.
+Read the insert styles only from `candidates`. `insert_routing.main_best_for` is what the video's own
+style is made for (`[]` for a mixed-scenes video from before Freestyle); read it too.
 
 ## Step 1: list the beats
 
@@ -86,12 +85,8 @@ it is `null`, go to Step 5.
 
 **1. Name the beat the main style shows worst.**
 
-- When Auto picked the style, the video's `comments` hold one that starts `Auto picked`. The line
-  for the picked style ends with `Weakest beat:`. That is the beat, and the line says what was
-  planned to cover it.
-- When a person chose the style there is no such comment. Take the beat in your list that the main
-  style's `best_for` describes least.
-- The answer is `none` only when every beat in your list is one the style's `best_for` names.
+- Take the beat in your list that the main style's `main_best_for` describes least.
+- The answer is `none` only when every beat in your list is one `main_best_for` names.
 
 **2. Decide what will show it.** Picture the frame each of these would put on screen while the
 narration says the beat, then choose:

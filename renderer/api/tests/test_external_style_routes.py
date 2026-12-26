@@ -1,11 +1,12 @@
 """External styles through the HTTP API (TMDEV-252): an installed package is a
 style a person can choose for a video or a domain, a broken one is refused, and
-the Auto opt-in setting names installed styles only.
+the removed Auto opt-in setting is dropped without an error.
 
 Run from repo root: pytest renderer/api/tests/
 """
 import json
 import os
+import sqlite3
 
 import pytest
 
@@ -104,22 +105,18 @@ def test_the_style_list_carries_installed_styles(client):
     assert not by_id["ext_broken"]["available"]
 
 
-def test_the_auto_opt_in_names_installed_styles_only(client):
+def test_the_removed_auto_opt_in_is_dropped_and_stores_nothing(client):
+    """A caller written before Freestyle may still send external_styles_in_auto: it
+    gets a 200, a valid key beside it is saved, and nothing is stored for the dropped one."""
     r = client.post("/settings", json={"external_styles_in_auto": ["ext_good"]})
     assert r.status_code == 200, r.get_json()
-    assert client.get("/settings").get_json()["external_styles_in_auto"] == ["ext_good"]
-    for bad in (["ext_broken"], ["night_signal"], ["ext_absent"]):
-        r = client.post("/settings", json={"external_styles_in_auto": bad})
-        assert r.status_code == 400 and bad[0] in r.get_json()["error"]
-
-
-def test_an_unchanged_opt_in_list_saves_after_its_style_breaks(client, monkeypatch, tmp_path):
-    """Checked on change only, like the research agent: a package that broke
-    since must not block an unrelated save."""
-    assert client.post("/settings", json={"external_styles_in_auto": ["ext_good"]}).status_code == 200
-    monkeypatch.setattr(ext, "STYLES_DIR", tmp_path / "empty")
-    assert client.post("/settings", json={"external_styles_in_auto": ["ext_good"],
-                                          "pipeline_paused": True}).status_code == 200
+    r = client.post("/settings", json={"external_styles_in_auto": ["ext_good"], "pipeline_paused": True})
+    assert r.status_code == 200, r.get_json()
+    body = client.get("/settings").get_json()
+    assert body["pipeline_paused"] is True and "external_styles_in_auto" not in body
+    con = sqlite3.connect(os.environ["TUBEMATIC_DB"])
+    assert con.execute("SELECT COUNT(*) FROM settings WHERE key = 'external_styles_in_auto'").fetchone()[0] == 0
+    con.close()
 
 
 @pytest.mark.parametrize("ext_name, mimetype", [("mp4", "video/mp4"), ("webp", "image/webp")])

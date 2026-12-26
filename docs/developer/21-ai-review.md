@@ -89,7 +89,7 @@ derivation could produce an instruction that was not sent.
 The style flags come from `pipeline.py::effective_canvas`, `figures_allowed` and
 `line_art_allowed`. They are separate because they vary independently:
 
-- An `auto` video can be dark and full of held, discretely posed figures.
+- A Freestyle video can be dark and full of held, discretely posed figures.
 - The illustrated style has figures, but they are generated character artwork, and hand-drawn line
   art is what that style excludes.
 - `cartoon_3d` (the chosen style, or `videos.resolved_renderer`) replaces the other three.

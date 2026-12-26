@@ -1054,16 +1054,6 @@ def _response_json(resp) -> dict:
     return body if isinstance(body, dict) else {}
 
 
-def _auto_externals() -> list:
-    """The external styles a person opted into Auto (settings key
-    external_styles_in_auto). A malformed value opts none in."""
-    try:
-        value = json.loads(_get_setting("external_styles_in_auto", "[]") or "[]")
-    except ValueError:
-        return []
-    return [v for v in value if isinstance(v, str)] if isinstance(value, list) else []
-
-
 def _get_setting(key: str, default: str = "") -> str:
     with _conn() as con:
         row = con.execute("SELECT value FROM settings WHERE key = ?", (key,)).fetchone()
@@ -1321,13 +1311,12 @@ def get_video(video_id: str) -> dict:
 
     illustrated_available is true when an OpenAI key is stored (the key itself
     is never returned). generate_character needs one. Read it here under the
-    "auto" visual style before choosing generated character art; under
+    "freestyle" visual style before choosing generated character art; under
     "illustrated" the style itself is the permission and there is nothing to
     check first.
 
     cartoon_3d_available is true while at least one renderer's GPU test says
-    its GPU is working. Cartoon 3D renders on the GPU only; Auto reads the
-    same answer from style_routing.candidates when it picks a style.
+    its GPU is working. Cartoon 3D renders on the GPU only.
 
     mascot: the mascot this video has, {id, name, version}, or null for none.
     version is the version the video is pinned to once its scene-config has
@@ -1339,10 +1328,13 @@ def get_video(video_id: str) -> dict:
 
     style: what this video's visual_style means for the work, from its style
     pack: {id, label, renderer, canvas, authoring_skill, allows, script}. At
-    VOICE_READY invoke the skill named by authoring_skill. For a video Auto
-    sent to free drawing that is tubematic-free-drawing; for an "auto" video
-    from before it, tubematic-scene-config. Each settles the canvas; canvas is
-    null there until it does. script is the style's own guidance for writing
+    VOICE_READY invoke the skill named by authoring_skill. For a Freestyle
+    video (visual_style "freestyle": no style, you draw every scene) that is
+    tubematic-freestyle; for a mixed-scenes video from before 3.0,
+    tubematic-scene-config. Each settles the canvas; canvas is null there until
+    it does. A style a person chose is applied to the whole video: its skill
+    authors every scene, and you never leave it for another style or for
+    Freestyle. script is the style's own guidance for writing
     the narration and each segment's visual brief ("" when it has none).
 
     angle, angle_kind, angle_score: what this topic gives the video's opening
@@ -1351,19 +1343,19 @@ def get_video(video_id: str) -> dict:
     existed. angle_formula is the formula that kind is the first choice for
     ("" with no angle); the script-writing skill starts from it.
 
-    style_routing: Auto's style decision, made at TOPIC_APPROVED before the
-    script by the tubematic-style-routing skill: {decided, pick, runner_up,
-    reason, candidates, domain}. decided is true once Auto has picked (pick
-    is a style id, or "free_drawing" for free drawing, "scenes" on a video from before it) or when a person
-    chose the style, so there is nothing for Auto to do. candidates lists
-    every style Auto may pick, from the style packs, plus "free_drawing": each with
-    its routing data (best_for, avoid_for, cannot_show, holds, signals, moods, images) and whether
-    this install and this video can have it now (available,
-    unavailable_reason). domain is {name, description} of the video's domain.
-    Record a decision with choose_visual_style.
+    idea: a Freestyle video's idea, {opening, middle, payoff}: what a viewer
+    sees at the start, through the middle and at the end, one sentence each.
+    null until it is written, and always null on a video in a style a person
+    chose. The script and the scenes are written from it, and the frame judges
+    check the finished video against it. idea_owed is true while a Freestyle
+    video has none: at TOPIC_APPROVED the tubematic-video-idea skill writes it
+    with record_video_idea, before the formula and the script.
+
+    domain: {name, description} of the video's domain. The description is the
+    domain's standing instructions, written by a person.
 
     formula_routing: the script formula decision, made once at TOPIC_APPROVED
-    after the style and before the script by the tubematic-formula-routing
+    after the idea and before the script by the tubematic-formula-routing
     skill: {decided, pick, runner_up, reason, choice, candidates, recent,
     learned}.
     pick is the formula the script is written in ("" until decided); the
@@ -1415,12 +1407,12 @@ def get_video(video_id: str) -> dict:
                                       if voice else video.get("voice_speed"))
     video["voice_speed_source"] = "video" if video.get("voice_speed") is not None else "roster"
     video["illustrated_available"] = bool(_openai_key())
-    # Under "auto" the skill reads this before choosing the renderer, as it
-    # reads illustrated_available before choosing generated art.
     video["cartoon_3d_available"] = _gpu_probe_status() == "working"
     video["mascots_available"] = _gpu_probe_status() == "working"
     video["style"] = tvs.agent_view(video.get("visual_style") or "", video.get("style_pick") or "")
-    video["style_routing"] = _style_routing(video)
+    video["idea"] = tvs.parse_idea(video.get("idea"))
+    video["idea_owed"] = _idea_owed(video)
+    video["domain"] = _video_domain(video)
     video["insert_styles"] = tinserts.parse_styles(video.get("insert_styles"))
     video["insert_routing"] = _insert_routing(video)
     video["angle_formula"] = tangles.formula_for(video.get("angle_kind"))
@@ -1428,10 +1420,15 @@ def get_video(video_id: str) -> dict:
     return video
 
 
-def _style_routing(video: dict) -> dict:
-    """get_video's style_routing: Auto's decision so far and its candidates."""
-    chosen = (video.get("visual_style") or "").strip() or DEFAULT_VISUAL_STYLE
-    pick = video.get("style_pick") or ""
+def _idea_owed(video) -> bool:
+    """Whether a Freestyle video still has no idea on record. `video["idea"]` may be the stored text or the parsed idea."""
+    idea = video["idea"]
+    return tvs.is_freestyle(video["visual_style"] or "", video["style_pick"] or "") \
+        and not (idea if isinstance(idea, dict) else tvs.parse_idea(idea))
+
+
+def _video_domain(video: dict) -> dict:
+    """get_video's domain: the name and description of the video's domain."""
     domain = {"name": "", "description": ""}
     if video.get("project_id"):
         with _conn() as con:
@@ -1439,16 +1436,7 @@ def _style_routing(video: dict) -> dict:
                               (video["project_id"],)).fetchone()
         if row:
             domain = {"name": row["name"] or "", "description": row["description"] or ""}
-    return {
-        "decided": bool(pick) or chosen != DEFAULT_VISUAL_STYLE,
-        "pick": pick,
-        "runner_up": video.get("style_runner_up") or "",
-        "reason": video.get("style_reason") or "",
-        "candidates": tvs.routing_candidates(bool(_openai_key()), _gpu_probe_status(),
-                                             bool(video.get("mascot_id")),
-                                             auto_externals=_auto_externals()),
-        "domain": domain,
-    }
+    return domain
 
 
 def _insert_routing(video: dict) -> dict:
@@ -1474,7 +1462,10 @@ def _insert_routing(video: dict) -> dict:
         "limits": {"target_seconds": tinserts.TARGET_SECONDS, "max_seconds": tinserts.MAX_SECONDS,
                    "max_share": round(tinserts.MAX_SHARE, 3),
                    "min_main_gap_seconds": tinserts.MIN_MAIN_GAP_SECONDS},
-        "candidates": tvs.insert_candidates(bool(_openai_key()), _gpu_probe_status(), video.get("visual_style") or ""),
+        "candidates": tvs.insert_candidates(bool(_openai_key()), _gpu_probe_status(), video.get("visual_style") or "",
+                                            video.get("style_pick") or ""),
+        # What the video's own style is made for, so the insert-routing skill can tell which beat it shows worst.
+        "main_best_for": list(((tvs.pack(video.get("visual_style") or "") or {}).get("routing") or {}).get("best_for") or []),
     }
 
 
@@ -2069,7 +2060,7 @@ def create_video(
         # A project default seeds only its curriculum videos (TMDEV-101). The
         # register reads as a series identity, and curriculum is the one
         # strategy that produces a series; a trending or mining topic filed
-        # into the same domain is a one-off and starts at "auto" like any
+        # into the same domain is a one-off and starts at "freestyle" like any
         # other. Keep in sync: renderer/api/pipeline.py's create_video.
         visual_style = DEFAULT_VISUAL_STYLE
         if strategy == "curriculum":
@@ -2187,10 +2178,9 @@ def set_video_status(
     SCRIPT_READY, VOICING, VOICE_READY, RENDER_QUEUED, RENDERING, VIDEO_READY,
     REVISION_REQUESTED, VIDEO_APPROVED, SCHEDULED, PUBLISHING, PUBLISHED, FAILED.
 
-    Moving a video back to TOPIC_PROPOSED (a topic revision) gives a style Auto
-    picked back to Auto: visual_style returns to "auto" and the pick is
-    cleared, so the next approval routes the revised topic again. A style a
-    person chose is kept.
+    Moving a video back to TOPIC_PROPOSED (a topic revision) clears a Freestyle
+    video's idea, so it is written again for the revised topic once that is
+    approved. A style a person chose is kept.
 
     An archived video (deleted by a human or by retention — its files are
     gone) cannot be moved: returns {"error": "video_archived"}. Stop working
@@ -2208,11 +2198,10 @@ def set_video_status(
         return {"error": "human_only_status",
                 "detail": f"{new_status} is set only by a human on the dashboard. "
                           f"{HUMAN_ONLY_STATUSES[new_status]}"}
-    # Back to the topic (a topic revision): an Auto style pick goes back to
-    # Auto with it, and the formula picked for the old topic is dropped, to be
-    # picked again once the topic is approved. Keep in sync:
-    # renderer/api/pipeline.py's patch_video.
-    reset_sql = ((", " + tvs.AUTO_PICK_RESET_SET + ", " + tformulas.PICK_RESET_SET)
+    # Back to the topic (a topic revision): the idea written for the old topic
+    # and the formula picked for it are dropped, to be decided again once the
+    # topic is approved. Keep in sync: renderer/api/pipeline.py's patch_video.
+    reset_sql = ((", " + tvs.TOPIC_RESET_SET + ", " + tformulas.PICK_RESET_SET)
                  if new_status == "TOPIC_PROPOSED" else "")
     _init_db()
     with _conn() as con:
@@ -2927,8 +2916,9 @@ def update_video(
     checkpoint on the dashboard; set it here only when creating a video from a
     slash command, which has no dashboard gate before scripting.
 
-    visual_style: which vocabularies this video may draw from — "auto"
-    (everything, canvas your choice), "motion_graphics" (dark canvas, animation
+    visual_style: what the video is drawn in — "freestyle" (no style: you draw
+    every scene for this topic yourself, canvas your choice), or a style a
+    person chose, which the whole video is then made in: "motion_graphics" (dark canvas, animation
     and full-bleed imagery, no figures), "illustrated" (characters are generated
     illustrated assets; you pick both the drawing style and the canvas from the
     topic), "bean_explainer" (the whole video is one cartoon-bean scene written
@@ -2952,22 +2942,22 @@ def update_video(
     only from a slash command that creates a video, before flipping it to
     TOPIC_APPROVED. "illustrated", "under_the_hood", "case_file_story", "editorial_collage" and "storybook_reveal" are refused while no
     OpenAI key is stored (get_pipeline_status's illustrated_available is false) — offer the other
-    styles instead. Under "auto", Auto picks the style itself at
-    TOPIC_APPROVED with choose_visual_style, never with this field. A changed
-    value here clears Auto's earlier pick.
+    styles instead. "auto", the name versions before 3.0 used, is read as
+    "freestyle". Nothing picks a style for a video: a style is a person's
+    choice, and you never set one to make a topic easier to draw. A changed
+    value here clears the idea recorded for the video.
 
     resolved_visual_style: which canvas you settled on — "dark" or "light".
     Write it once, when you choose the canvas while authoring the scene config,
     and never again: a revision round must render on the canvas the video
     already uses. Writable only when the style does not already fix a canvas —
-    that is "auto" and "illustrated"; every other built-in style fixes its own
+    that is "freestyle" and "illustrated"; every other built-in style fixes its own
     (get_pipeline_status's visual_styles gives each style's canvas).
 
-    resolved_renderer: under "auto", which renderer the video uses — "dom"
-    (the scene components). Auto reaches Cartoon 3D by picking the cartoon_3d
-    style with choose_visual_style, so a video still at "auto" at
-    VOICE_READY is "dom". "cartoon_3d" remains valid only for a video that
-    recorded it before Auto picked styles. Write it BEFORE authoring any scene
+    resolved_renderer: for a mixed-scenes video from before 3.0, which renderer
+    the video uses — "dom" (the scene components). A 3D world is the cartoon_3d
+    style, which a person chooses, so "cartoon_3d" is refused here unless the
+    video already holds it (an old video). Write it BEFORE authoring any scene
     and never again: a revision round renders with the renderer the video
     already uses, and flipping it would discard every scene. "cartoon_3d" is
     refused while no renderer's GPU is working (get_video's
@@ -3131,7 +3121,7 @@ def update_video(
         with _conn() as con:
             vrow = con.execute("SELECT status, voice_id, script, script_segments, project_id, "
                                "formula_pick, formula_choice, insert_mode, insert_styles, "
-                               "visual_style, resolved_renderer FROM videos WHERE id = ?",
+                               "visual_style, style_pick, resolved_renderer FROM videos WHERE id = ?",
                                (video_id,)).fetchone()
         if vrow is None:
             return {"error": f"Video not found: {video_id}"}
@@ -3309,7 +3299,7 @@ def update_video(
             return {"error": f"script_profile_id {script_profile_id!r} is not a READY "
                              "script profile"}
     if visual_style is not None:
-        visual_style = visual_style.strip()
+        visual_style = tvs.normalize(visual_style)
         if tvs.external_style_error(visual_style):
             return {"error": tvs.external_style_error(visual_style)}
         if not tvs.is_known_style(visual_style):
@@ -3360,7 +3350,7 @@ def update_video(
         resolved_renderer = resolved_renderer.strip()
         if resolved_renderer not in RENDERERS:
             return {"error": f"Invalid resolved_renderer '{resolved_renderer}'. Must be one of: "
-                             f"{sorted(RENDERERS)} — it records which renderer 'auto' settled on"}
+                             f"{sorted(RENDERERS)} — it records which renderer a video with no style settled on"}
         gpu_err = _cartoon3d_gpu_error(resolved_renderer)
         if gpu_err:
             return {"error": gpu_err}
@@ -3369,7 +3359,7 @@ def update_video(
         if resolved_visual_style not in RESOLVED_VISUAL_STYLES:
             return {"error": f"Invalid resolved_visual_style '{resolved_visual_style}'. "
                              f"Must be one of: {sorted(RESOLVED_VISUAL_STYLES)} — it records the "
-                             "canvas 'auto' settled on, which is the only thing auto must fix "
+                             "canvas a video with no fixed one settled on, which must stay the same "
                              "for the life of the video"}
 
     fields = {k: v for k, v in {
@@ -3425,8 +3415,9 @@ def update_video(
     # none) starts unpinned. Keep in sync: renderer/api/pipeline.py's patch_video.
     if "mascot_id" in fields and fields["mascot_id"] != stored_mascot_id:
         set_sql.append("mascot_version = 0")
-    # A style chosen here replaces Auto's pick, so its record goes; the same
-    # value again keeps it. Keep in sync: renderer/api/pipeline.py's patch_video.
+    # A style chosen here replaces what was decided under the old one (the idea,
+    # a pick from before 3.0); the same value again keeps it. Keep in sync:
+    # renderer/api/pipeline.py's patch_video.
     if "visual_style" in fields:
         clear_sql, clear_params = tvs.style_change_clears_pick(fields["visual_style"])
         set_sql.append(clear_sql)
@@ -3566,18 +3557,19 @@ def update_video(
     if "resolved_renderer" in fields:
         with _conn() as con:
             row = con.execute(
-                "SELECT visual_style, resolved_renderer, mascot_id, style_pick FROM videos WHERE id = ?",
+                "SELECT visual_style, resolved_renderer, mascot_id FROM videos WHERE id = ?",
                 (video_id,)).fetchone()
         if not row:
             return {"error": f"Video not found: {video_id}"}
-        if fields["resolved_renderer"] == "cartoon_3d" and (row["style_pick"] or "") in (tvs.FREE, tvs.SCENES):
-            return {"error": f"Auto picked {tvs.route_label(row['style_pick']).lower()} for this video before its script, so it renders "
-                             "with the scene components ('dom'). A 3D world is the cartoon_3d style, "
-                             "which Auto picks with choose_visual_style before the script."}
+        # A 3D world is a style, and a style is a person's choice: a video with no style never becomes one.
+        # Only a video an old version already took there keeps the value (the same value again is not a change).
+        if fields["resolved_renderer"] == "cartoon_3d" and (row["resolved_renderer"] or "") != "cartoon_3d":
+            return {"error": "This video's scenes are drawn with the scene components ('dom'). A 3D world is "
+                             "the cartoon_3d style, which a person chooses at the topic."}
         if fields["resolved_renderer"] == "cartoon_3d" and (row["mascot_id"] or "") != "":
             return {"error": tmascots.MASCOT_NOT_ON_CARTOON_3D}
-        if (row["visual_style"] or DEFAULT_VISUAL_STYLE) != "auto":
-            return {"error": f"resolved_renderer records the renderer 'auto' settled on, but this "
+        if (row["visual_style"] or DEFAULT_VISUAL_STYLE) != DEFAULT_VISUAL_STYLE:
+            return {"error": f"resolved_renderer records the renderer a video with no style settled on, but this "
                              f"video's visual_style is {row['visual_style']!r}, which already names "
                              "it — there is nothing to resolve"}
         already = row["resolved_renderer"] or ""
@@ -3674,126 +3666,74 @@ def _angle_window_row(video_id: str):
                            "WHERE id = ?", (video_id,)).fetchone()
 
 
-def _style_choice_row(video_id: str):
-    """The row choose_visual_style checks before it writes."""
+def _idea_row(video_id: str):
+    """The row record_video_idea checks before it writes."""
     with _conn() as con:
-        return con.execute("SELECT status, visual_style, style_pick, mascot_id, archived_at "
+        return con.execute("SELECT status, visual_style, style_pick, idea, archived_at "
                            "FROM videos WHERE id = ?", (video_id,)).fetchone()
 
 
 @mcp.tool
-def choose_visual_style(video_id: str, style: str, reason: str, runner_up: str = "",
-                        treatments: list[dict] | None = None, idea: dict | None = None) -> dict:
-    """Record Auto's style decision for a video, before its script is written.
+def record_video_idea(video_id: str, idea: dict) -> dict:
+    """Record a Freestyle video's idea: its strongest pictures, before its script is written.
 
-    Call this from the tubematic-style-routing skill, once, at TOPIC_APPROVED,
-    for a video whose visual_style is "auto" and whose
-    get_video().style_routing.decided is false. It is the only way the style
-    changes after the topic checkpoint, and it can happen once.
-
-    style: the id of one of get_video().style_routing.candidates. A style
-    pack's id makes that the video's visual_style, so the script is written
-    for it and its own skill authors it at VOICE_READY. "free_drawing"
-    means no style draws the idea: visual_style stays "auto" and the agent draws every scene for the
-    video at VOICE_READY, with the tubematic-free-drawing skill.
+    Call this from the tubematic-video-idea skill, once, at TOPIC_APPROVED,
+    for a video whose get_video().idea_owed is true (its visual_style is
+    "freestyle" and no idea is recorded yet).
 
     idea: the best video of this topic in pictures, {"opening", "middle",
-    "payoff"}, one sentence each on what a viewer sees, written before the
-    styles are looked at. Refused without it. It goes to the video's comments,
-    where the script and the scenes are written from it.
+    "payoff"}, one sentence each (at most 240 characters) on what a viewer
+    sees. No style is looked at and none limits it: write what fits this
+    topic best. It is stored on the video and written to its comments. The
+    script and the scenes are written from it, and the frame judges check the
+    finished video against it, so write pictures you will draw.
 
-    reason: one sentence, at most 300 characters, saying what makes this
-    style's video of the topic the best one, and that the domain's
-    description asks for it when that is why it was picked. A person reads it
-    on the dashboard beside the choice.
-
-    treatments: what you compared before picking, two to four entries
-    [{"style", "opening", "payoff", "cannot_draw", "weakest"}], one for each
-    candidate you sketched, the picked style and the runner-up among them: how
-    it would show the idea's opening and payoff, what of the idea it cannot
-    draw ("" when it draws all of it), and the beat it shows worst with what
-    covers it (one sentence each). Refused without them. A style whose
-    cannot_draw is not empty cannot be picked: the idea decides the style. The
-    tool writes them to the video's comments.
-
-    runner_up: the candidate that came second, or "" when nothing else fit.
-    The dashboard offers it as a one-click switch at SCRIPT_READY.
-
-    Both style and runner_up must be available (candidates[].available); an
-    unavailable one is refused with the reason (no OpenAI key, no working GPU,
-    a mascot on a 3D-world style). Refused unless the video is at
-    TOPIC_APPROVED, its visual_style is "auto" and Auto has not decided yet.
-    Returns the video's new visual_style and its style ({authoring_skill,
-    script, ...}, as get_video gives it).
+    Refused unless the video is at TOPIC_APPROVED, it is a Freestyle video and
+    no idea is recorded. A video in a style a person chose takes no idea: the
+    whole video is made in that style. Returns the stored idea and the video's
+    style ({authoring_skill, script, ...}, as get_video gives it).
     """
-    style = (style or "").strip()
-    runner_up = (runner_up or "").strip()
-    reason = " ".join((reason or "").split())
-    choices = tvs.route_choices(_auto_externals())
-    if style not in choices:
-        return {"error": f"Invalid style {style!r}. Must be one of: {', '.join(choices)}"}
-    if runner_up and runner_up not in choices:
-        return {"error": f"Invalid runner_up {runner_up!r}. Must be one of: {', '.join(choices)}, "
-                         "or \"\" for none"}
-    if runner_up == style:
-        return {"error": "runner_up must be a different style from style, or \"\" for none"}
-    if not reason:
-        return {"error": "reason is required: one sentence on why this style fits this topic"}
-    if len(reason) > tvs.STYLE_REASON_MAX_CHARS:
-        return {"error": f"reason is {len(reason)} characters; the limit is "
-                         f"{tvs.STYLE_REASON_MAX_CHARS} (one sentence)"}
+    err = _video_id_error(video_id)
+    if err:
+        return err
+    idea_err = tvs.idea_errors(idea)
+    if idea_err:
+        return {"error": idea_err}
     _init_db()
-    row = _style_choice_row(video_id)
+    row = _idea_row(video_id)
     if not row:
         return {"error": f"Video not found: {video_id}"}
     if row["archived_at"]:
         return _archived_error(video_id, row["archived_at"])
-    current = (row["visual_style"] or "").strip() or DEFAULT_VISUAL_STYLE
-    if row["style_pick"]:
-        return {"error": f"Auto already picked {row['style_pick']!r} for this video; the choice "
-                         "is made once. Write the script for the video's visual_style."}
-    if current != DEFAULT_VISUAL_STYLE:
-        return {"error": f"This video's visual_style is {current!r}, chosen by a person, so "
-                         "there is nothing for Auto to decide. Write the script for it."}
+    style = (row["visual_style"] or "").strip() or DEFAULT_VISUAL_STYLE
+    if style != DEFAULT_VISUAL_STYLE:
+        return {"error": f"This video's visual_style is {style!r}, chosen by a person: the whole video is made in "
+                         "that style, and it takes no idea. Write the script for it."}
+    if not tvs.is_freestyle(style, row["style_pick"] or ""):
+        return {"error": "This is a mixed-scenes video from before Freestyle, and it takes no idea. Work on it "
+                         "with the skill get_video's style.authoring_skill names."}
+    if tvs.parse_idea(row["idea"]):
+        return {"error": "This video's idea is already recorded (get_video's idea); it is written once. Write "
+                         "the script from it."}
     if row["status"] != "TOPIC_APPROVED":
-        return {"error": f"Auto picks a style at TOPIC_APPROVED, before the script; this video "
-                         f"is at {row['status']}"}
-    new_style = DEFAULT_VISUAL_STYLE if style == tvs.FREE else style
+        return {"error": f"The idea is written at TOPIC_APPROVED, before the script; this video is at {row['status']}"}
+    stored = tvs.dump_idea(idea)
     with _conn() as con:
-        # The write lock first, then what the install can make: a key removed
-        # in Settings or a GPU probe result cannot commit between this check
-        # and the write, because its writer waits for this transaction. The
-        # row checks above are repeated in the UPDATE's WHERE, so a status,
-        # style or mascot written since the read finds nothing to overwrite.
-        con.execute("BEGIN IMMEDIATE")
-        candidates = {c["id"]: c for c in tvs.routing_candidates(
-            bool(_openai_key()), _gpu_probe_status(), bool(row["mascot_id"]),
-            auto_externals=_auto_externals())}
-        for role, sid in (("style", style), ("runner_up", runner_up)):
-            if sid and not candidates[sid]["available"]:
-                return {"error": f"{role} {sid!r} ({candidates[sid]['label']}) is not available "
-                                 f"for this video: {candidates[sid]['unavailable_reason']}. Pick "
-                                 "another candidate and say in the reason which style you wanted "
-                                 "and why it was unavailable."}
-        treat_err = tvs.idea_errors(idea) or tvs.treatment_errors(treatments, style, runner_up,
-                                         {sid for sid, c in candidates.items() if c["available"]})
-        if treat_err:
-            return {"error": treat_err}
+        # The row checks above are repeated in the UPDATE's WHERE, so a status or a style written since the read
+        # finds nothing to overwrite.
         cur = con.execute(
-            "UPDATE videos SET visual_style = ?, style_pick = ?, style_runner_up = ?, "
-            "style_reason = ?, " + tvs.NEW_STYLE_CLEARS_SET + ", updated_at = ? WHERE id = ? "
-            "AND archived_at IS NULL "
-            "AND status = 'TOPIC_APPROVED' AND COALESCE(NULLIF(visual_style, ''), 'auto') = 'auto' "
-            "AND COALESCE(style_pick, '') = '' AND NOT "
-            + tmascots.cartoon_mascot_clash_sql(style="?", renderer="''"),
-            (new_style, style, runner_up, reason, _now(), video_id, new_style))
+            "UPDATE videos SET idea = ?, updated_at = ? WHERE id = ? AND archived_at IS NULL "
+            "AND status = 'TOPIC_APPROVED' AND COALESCE(NULLIF(visual_style, ''), ?) = ? "
+            "AND COALESCE(style_pick, '') = ? AND COALESCE(idea, '') = ?",
+            (stored, _now(), video_id, DEFAULT_VISUAL_STYLE, DEFAULT_VISUAL_STYLE, row["style_pick"] or "",
+             row["idea"] or ""))
         if cur.rowcount == 0:
-            return {"error": "The video changed while the call was in flight (its status, style or "
-                             "mascot) — check get_video before deciding again"}
+            return {"error": "The video changed while the call was in flight (its status, style or idea) — check "
+                             "get_video before writing the idea again"}
         con.execute("INSERT INTO comments (video_id, author, content, created_at) VALUES (?, 'agent', ?, ?)",
-                    (video_id, tvs.treatments_comment(treatments, style, idea), _now()))
-    return {"video_id": video_id, "visual_style": new_style, "style_pick": style,
-            "style_runner_up": runner_up, "style": tvs.agent_view(new_style, style)}
+                    (video_id, tvs.idea_comment(idea), _now()))
+    return {"video_id": video_id, "idea": tvs.parse_idea(stored),
+            "style": tvs.agent_view(style, row["style_pick"] or "")}
 
 
 @mcp.tool
@@ -3801,8 +3741,9 @@ def choose_inserts(video_id: str, inserts: list[str], reason: str) -> dict:
     """Record which insert styles a video may use, before its script is written.
 
     Call this from the tubematic-insert-routing skill, once, at TOPIC_APPROVED,
-    after the main style is decided (a person's or Auto's) and before the
-    formula and the script, when get_video().insert_routing.decided is false.
+    before the formula and the script, when
+    get_video().insert_routing.decided is false. That is only ever a video in a
+    style a person chose that takes inserts: a Freestyle video takes none.
 
     inserts: the insert style ids the script may mark segments with, from
     get_video().insert_routing.candidates, at most insert_routing.max_styles;
@@ -3813,9 +3754,8 @@ def choose_inserts(video_id: str, inserts: list[str], reason: str) -> dict:
     insert shows best (a request's path, a password being hashed) or why none
     helps. A person reads it on the dashboard.
 
-    Refused unless the video is at TOPIC_APPROVED, its main style is decided,
-    its Inserts setting is Auto, its main style takes inserts, and nothing was
-    chosen yet. Returns the stored list.
+    Refused unless the video is at TOPIC_APPROVED, its Inserts setting is Auto,
+    its style takes inserts, and nothing was chosen yet. Returns the stored list.
     """
     err = _video_id_error(video_id)
     if err:
@@ -3846,9 +3786,7 @@ def choose_inserts(video_id: str, inserts: list[str], reason: str) -> dict:
         return {"error": f"Inserts are chosen at TOPIC_APPROVED, before the script; this video is at "
                          f"{video['status']}"}
     style = (video["visual_style"] or "").strip() or DEFAULT_VISUAL_STYLE
-    if style == DEFAULT_VISUAL_STYLE and not (video["style_pick"] or ""):
-        return {"error": "Pick the main style first (tubematic-style-routing, choose_visual_style), "
-                         "then the inserts."}
+    pick = video["style_pick"] or ""
     if (video["insert_mode"] or "") == "none":
         return {"error": "This video's Inserts setting is None: it takes no insert scenes, and there "
                          "is nothing to choose."}
@@ -3856,13 +3794,13 @@ def choose_inserts(video_id: str, inserts: list[str], reason: str) -> dict:
     if not host.get("host"):
         return {"error": why or "This video's style takes no insert scenes."}
     unavailable = {c["id"]: c["unavailable_reason"]
-                   for c in tvs.insert_candidates(bool(_openai_key()), _gpu_probe_status(), style)
+                   for c in tvs.insert_candidates(bool(_openai_key()), _gpu_probe_status(), style, pick)
                    if not c["available"]}
     for i in chosen:
-        if i not in tvs.hosted_insert_styles(style):
-            return {"error": f"{i!r} is not hosted by {tvs.pack(style)['label']}: that style already draws the same "
+        if i not in tvs.hosted_insert_styles(style, pick):
+            return {"error": f"{i!r} is not hosted by {tvs.route_label(style)}: that style already draws the same "
                              "look itself. Choose an insert style it hosts: "
-                             f"{', '.join(tvs.hosted_insert_styles(style)) or 'none'}"}
+                             f"{', '.join(tvs.hosted_insert_styles(style, pick)) or 'none'}"}
         if i in unavailable:
             return {"error": f"{i!r} is not available on this install: {unavailable[i]}"}
     with _conn() as con:
@@ -3883,8 +3821,8 @@ def choose_script_formula(video_id: str, formula: str, reason: str, runner_up: s
     """Record the script formula for a video, before its script is written.
 
     Call this from the tubematic-formula-routing skill, once, at
-    TOPIC_APPROVED, after the visual style is decided
-    (get_video().style_routing.decided is true) and while
+    TOPIC_APPROVED, after a Freestyle video's idea is written
+    (get_video().idea_owed is false) and while
     get_video().formula_routing.decided is false. The script is then written
     in the returned formula_pick, and update_video refuses another formula_id.
 
@@ -3892,7 +3830,7 @@ def choose_script_formula(video_id: str, formula: str, reason: str, runner_up: s
     get_video().formula_routing.candidates. Always your own best choice, also
     when a person chose a formula for the video (formula_routing.choice): the
     person's choice is what the script is written in, and yours is recorded
-    beside it as what Auto would have picked.
+    beside it as what would have been picked.
 
     reason: one sentence, at most 300 characters, saying why your formula
     fits this topic. A person reads it on the dashboard beside the choice.
@@ -3949,22 +3887,20 @@ def choose_script_formula(video_id: str, formula: str, reason: str, runner_up: s
     _init_db()
     with _conn() as con:
         row = con.execute(
-            "SELECT status, visual_style, style_pick, formula_choice, formula_pick, project_id, "
+            "SELECT status, visual_style, style_pick, idea, formula_choice, formula_pick, project_id, "
             "archived_at FROM videos WHERE id = ?", (video_id,)).fetchone()
     if not row:
         return {"error": f"Video not found: {video_id}"}
     if row["archived_at"]:
         return _archived_error(video_id, row["archived_at"])
     style = (row["visual_style"] or "").strip() or DEFAULT_VISUAL_STYLE
-    # At TOPIC_APPROVED the style is picked first, in the same session. A
-    # revision is past that point: a video scripted before Auto picked styles
-    # can be on "auto" with no style pick, and its formula is picked for the
-    # style it has.
-    if (row["status"] == "TOPIC_APPROVED" and style == DEFAULT_VISUAL_STYLE
-            and not row["style_pick"]):
-        return {"error": "This video's visual style is not decided yet "
-                         "(get_video().style_routing.decided is false). Pick the style first "
-                         "with choose_visual_style: the formula is chosen for the style."}
+    # At TOPIC_APPROVED a Freestyle video's idea is written first, in the same
+    # session: the formula is chosen for the pictures. A revision is past that
+    # point, and its formula is picked for the video as it is.
+    if row["status"] == "TOPIC_APPROVED" and _idea_owed(row):
+        return {"error": "This Freestyle video's idea is not written yet (get_video().idea_owed is true). "
+                         "Write it first with record_video_idea (the tubematic-video-idea skill): the formula "
+                         "is chosen for the pictures."}
     choice = _person_formula_choice(row)
     held_raw = row["formula_pick"] or ""
     held = _live_formula(held_raw)
@@ -4185,11 +4121,12 @@ def upsert_project(
         generates no curriculum sub-topics, and create_video refuses to file
         into it. Clearing is_curriculum_seed on a paused domain reactivates it.
     default_visual_style: which visual register this domain's *curriculum*
-        videos start in — "auto" or any main style get_pipeline_status lists
+        videos start in — "freestyle" or any main style get_pipeline_status lists
         in visual_styles (for example "bean_explainer", "code_walkthrough" or
         "cartoon_3d"); an insert style is refused.
         "" means the domain has no preference and every video starts at
-        "auto". Videos filed here by trending, mining or manual are unaffected.
+        "freestyle". "auto", the name before 3.0, is read as "freestyle".
+        Videos filed here by trending, mining or manual are unaffected.
         Changing it to "illustrated" is refused while no OpenAI key is stored.
     default_voice_id: the voice every new video filed into this domain starts
         with, whatever its sourcing mode — a voice_id from get_pipeline_status's
@@ -4251,7 +4188,7 @@ def upsert_project(
     _init_db()
     now = _now()
     if default_visual_style is not None:
-        default_visual_style = default_visual_style.strip()
+        default_visual_style = tvs.normalize(default_visual_style)
         if default_visual_style and not tvs.is_known_style(default_visual_style):
             return {"error": f"Invalid default_visual_style '{default_visual_style}'. Must be one "
                              f"of: {sorted(tvs.MAIN_STYLES)}, or \"\" for no default"}
@@ -5999,7 +5936,7 @@ def validate_job(video_id: str) -> dict:
         return {"passed": False, "errors": [str(e)], "warnings": []}
     raw_segments      = row["script_segments"]
     script_segments   = json.loads(raw_segments) if raw_segments else None
-    free_drawing      = tvs.is_free_drawing(row["visual_style"], row["style_pick"])
+    free_drawing      = tvs.is_freestyle(row["visual_style"], row["style_pick"])
     errors: list[str] = []
     # The generated scene files this video's config names, as resolved by the
     # existence check below: the typecheck covers these and the video's own
@@ -6420,7 +6357,8 @@ def _external_scene_errors(video_id: str, scene_config: dict) -> tuple[list[str]
 JUDGE_NOT_PASSED = (
     "The frame judges have not passed this video as it is now. Call judge_frames(video_id): it draws stills across "
     "the video and returns the prompt for the judges, who are fresh subagents (the status says how). Two must agree "
-    "that every frame shows what is being said and is free of defects, and the picture may not stand still for over "
+    "that every frame shows what is being said and is free of defects, and that the pictures as a whole match the "
+    "narration and, for a Freestyle video, its idea. The picture may not stand still for over "
     "4 s (3 s at the opening), which judge_frames measures. Fix what they find and judge again; a config, "
     "timeline or scene written after a verdict needs a new one. After {rounds} failed rounds the video is queued for "
     "a person to see instead. If the stills cannot be drawn, judge_frames records that and this check passes."
@@ -6434,7 +6372,7 @@ def _judge_look(video_id: str) -> str:
         row = con.execute("SELECT visual_style, style_pick FROM videos WHERE id = ?", (video_id,)).fetchone()
     style, pick = ((row["visual_style"] or "", row["style_pick"] or "") if row else ("", ""))
     look = (tvs.pack(style) or {}).get("review") or (
-        tvs.FREE_REVIEW if tvs.is_free_drawing(style, pick) else frame_judge.GENERIC_LOOK)
+        tvs.FREESTYLE_REVIEW if tvs.is_freestyle(style, pick) else frame_judge.GENERIC_LOOK)
     try:
         config = json.loads(tjobs.job_file(JOBS_DIR, video_id, tjobs.SCENE_CONFIG).read_text(encoding="utf-8"))
     except (tjobs.UnsafePath, OSError, ValueError):
@@ -6450,6 +6388,15 @@ def _judge_look(video_id: str) -> str:
         elif style in tvs.INSERT_PACKS:
             look += tvs.INSERT_PACKS[style]["insert"]["review"]
     return look
+
+
+def _judge_idea(video_id: str) -> dict | None:
+    """The idea the judges hold a Freestyle video to, or None when the video has none."""
+    with _conn() as con:
+        row = con.execute("SELECT visual_style, style_pick, idea FROM videos WHERE id = ?", (video_id,)).fetchone()
+    if not row or not tvs.is_freestyle(row["visual_style"] or "", row["style_pick"] or ""):
+        return None
+    return tvs.parse_idea(row["idea"])
 
 
 def _judge_block(video_id: str) -> tuple[dict | None, str, list[str]]:
@@ -6682,7 +6629,7 @@ def get_pipeline_status() -> dict:
     max_research_runs_per_day, research_window_resets_at, pronunciation_lexicon,
     elevenlabs_voices, elevenlabs_voice_id, agents, user_preferences,
     illustrated_available, cartoon_3d_available, mascots_available,
-    visual_styles (every style, "auto" first, with whether this install can
+    visual_styles (every style, "freestyle" first, with whether this install can
     produce it and why not).
     mascots_available is true while at least one renderer's GPU is working
     (a mascot is chosen by a human, so this is information only).
@@ -6692,7 +6639,7 @@ def get_pipeline_status() -> dict:
     is never returned). Generated character art needs it — OpenAI is the only
     provider with transparent output. When false, never choose the
     "illustrated" style and never call generate_character: characters are
-    hand-drawn StickFigure line art, including under "auto".
+    drawn in code, including under "freestyle".
     user_preferences is free text the human operator wrote in the dashboard:
     standing preferences for every video, "" when none are set. It mixes
     stages (topic research, scripting, voice, visuals, ...) — apply ONLY the
@@ -7516,7 +7463,7 @@ def _image_plan(style: str, video_id: str, image_name: str, prompt: str,
     if not sheet and reference:
         return {"error": "reference is only for a style painted from a reference sheet "
                          f"({', '.join(_sheet_styles())}): this video's visual_style is "
-                         f"{style or 'auto'!r}. Leave it out."}
+                         f"{style or DEFAULT_VISUAL_STYLE!r}. Leave it out."}
     # A pack that only caps its pictures (Under the Hood) sends the agent's
     # words as they are.
     if not pics or not (sheet or pics.get("still_style") or pics.get("still_aspect")):
@@ -7870,7 +7817,7 @@ def treat_image(video_id: str, image_name: str, treatment: str) -> dict:
     allowed = ((tvs.pack(style) or {}).get("pictures") or {}).get("treatments", [])
     if treatment not in allowed:
         if not allowed:
-            return {"error": f"This video's visual_style ({style or 'auto'!r}) takes no treatments."}
+            return {"error": f"This video's visual_style ({style or DEFAULT_VISUAL_STYLE!r}) takes no treatments."}
         return {"error": f"treatment {treatment!r} is not one this style uses: expected one of {allowed}."}
     err = _check_image_name(image_name, f".{max(allowed, key=len)}.png")
     if err:
@@ -8134,7 +8081,7 @@ def generate_character(video_id: str, character_name: str, prompt: str,
     if not characters_allowed(style):
         return {"error": f"This video's visual_style is {style!r}, which does not use generated "
                          "character art: 'motion_graphics' has no figures at all, and a style "
-                         "with its own scene draws its own. Only 'illustrated' and 'auto' may "
+                         "with its own scene draws its own. Only 'illustrated' and 'freestyle' may "
                          "call this. Change the style at the topic checkpoint if this video "
                          "needs generated characters."}
 
@@ -8597,7 +8544,7 @@ def write_scene_config(video_id: str, config: dict) -> dict:
             scene. It is a whole-video property, not a per-scene one: scenes
             that disagree flash. Omit it and it is filled in from the video's
             visual style; give one that contradicts that style and the call is
-            rejected. Under visual_style "auto" the canvas you pass is the
+            rejected. Under visual_style "freestyle" the canvas you pass is the
             choice, and is recorded as the video's resolved register.
 
     Writes to the video's job directory alongside audio.mp3/timeline.json
@@ -8855,7 +8802,7 @@ def render_style_props(video_id: str):
     mod = character_styles.BY_ID.get(row["visual_style"] or "")
     if mod is None:
         return {"error": "render_style_props is for Mid-century How-To and Puppet History "
-                         f"videos; this video's visual_style is {row['visual_style'] or 'auto'!r}."}
+                         f"videos; this video's visual_style is {row['visual_style'] or DEFAULT_VISUAL_STYLE!r}."}
     label = tvs.pack(mod.STYLE_ID)["label"]
     try:
         config = json.loads(tjobs.job_file(JOBS_DIR, video_id, tjobs.SCENE_CONFIG).read_text(encoding="utf-8"))
@@ -8923,7 +8870,7 @@ def render_bean_props(video_id: str):
         return {"error": f"Video not found: {video_id}"}
     if (row["visual_style"] or "") != bean_explainer.STYLE_ID:
         return {"error": "render_bean_props is for Bean Explainer videos; this video's visual_style is "
-                         f"{row['visual_style'] or 'auto'!r}."}
+                         f"{row['visual_style'] or DEFAULT_VISUAL_STYLE!r}."}
     try:
         config = json.loads(tjobs.job_file(JOBS_DIR, video_id, tjobs.SCENE_CONFIG).read_text(encoding="utf-8"))
         data = config["scenes"][0]["props"][bean_explainer.PROPS_KEY]
@@ -8995,7 +8942,7 @@ def render_storybook_props(video_id: str):
         return {"error": f"Video not found: {video_id}"}
     if (row["visual_style"] or "") != storybook_atlas.STYLE_ID:
         return {"error": "render_storybook_props is for Storybook Atlas videos; this video's visual_style is "
-                         f"{row['visual_style'] or 'auto'!r}."}
+                         f"{row['visual_style'] or DEFAULT_VISUAL_STYLE!r}."}
     try:
         config = json.loads(tjobs.job_file(JOBS_DIR, video_id, tjobs.SCENE_CONFIG).read_text(encoding="utf-8"))
         data = config["scenes"][0]["props"][storybook_atlas.PROPS_KEY]
@@ -9057,7 +9004,7 @@ def render_paper_props(video_id: str):
         return {"error": f"Video not found: {video_id}"}
     if (row["visual_style"] or "") != paper_diorama.STYLE_ID:
         return {"error": "render_paper_props is for Paper Diorama videos; this video's visual_style is "
-                         f"{row['visual_style'] or 'auto'!r}."}
+                         f"{row['visual_style'] or DEFAULT_VISUAL_STYLE!r}."}
     try:
         config = json.loads(tjobs.job_file(JOBS_DIR, video_id, tjobs.SCENE_CONFIG).read_text(encoding="utf-8"))
         data = config["scenes"][0]["props"][paper_diorama.PROPS_KEY]
@@ -9137,7 +9084,7 @@ def render_style_parts(video_id: str):
             isometric_infographic.STYLE_ID: (isometric_infographic.PROPS_KEY, "customProps")}
     if style not in keys:
         return {"error": "render_style_parts is for Night Signal, Flat Vector Science and Isometric Infographic "
-                         f"videos; this video's visual_style is {style or 'auto'!r}."}
+                         f"videos; this video's visual_style is {style or DEFAULT_VISUAL_STYLE!r}."}
     props_key, list_key = keys[style]
     try:
         config = json.loads(tjobs.job_file(JOBS_DIR, video_id, tjobs.SCENE_CONFIG).read_text(encoding="utf-8"))
@@ -9215,16 +9162,23 @@ _INSERT_CHECKS = {
 _INSERT_FIRST_FRAMES: dict = {}
 
 
+FREESTYLE_NO_INSERTS = ("A Freestyle video takes no insert scenes: an insert is a style's scene, and this video "
+                        "has no style. Draw the beat yourself, in a scene of your own.")
+
+
 def _insert_host(row) -> tuple[dict, str]:
     """The `inserts` block of the style a video's main scenes are drawn in,
-    and why it takes none (""). An "auto" video whose renderer settled on
-    Cartoon 3D is a 3D world, which takes none like the Cartoon 3D style."""
+    and why it takes none (""). A video with no style whose renderer settled on
+    Cartoon 3D is a 3D world, which takes none like the Cartoon 3D style. A
+    Freestyle video takes none: its agent draws every scene itself."""
     if (row["resolved_renderer"] or "") == "cartoon_3d":
         return {"host": False}, tvs.PACKS["cartoon_3d"]["messages"]["inserts"]
-    host = tvs.hosts_inserts(row["visual_style"] or "")
+    host = tvs.hosts_inserts(row["visual_style"] or "", row["style_pick"] or "")
     p = tvs.pack(row["visual_style"] or "") or {}
     if host["host"]:
         return host, ""
+    if tvs.is_freestyle(row["visual_style"] or "", row["style_pick"] or ""):
+        return host, FREESTYLE_NO_INSERTS
     return host, (p.get("messages") or {}).get("inserts", "")
 
 
@@ -9310,19 +9264,19 @@ def _write_scene_config_locked(video_id: str, config: dict) -> dict:
     settled = effective_canvas(row["visual_style"], row["resolved_visual_style"])
     if settled and canvas is not None and canvas != settled:
         return {"error": f"config.canvas is {canvas!r} but this video is painted on the "
-                         f"{settled!r} canvas — a forced visual_style fixes it, and once "
-                         "'auto' has settled it cannot move. A video cannot mix canvases: "
+                         f"{settled!r} canvas — a style can fix it, and once "
+                         "it is settled it cannot move. A video cannot mix canvases: "
                          "build the scenes for the canvas the video has."}
     if canvas is None:
         canvas = settled or DEFAULT_CANVAS
         config["canvas"] = canvas
 
-    # A freely drawn video keeps the renderer's captions (TMDEV-267): they are timed, readable and clear of the phone's
+    # A Freestyle video keeps the renderer's captions (TMDEV-267): they are timed, readable and clear of the phone's
     # buttons in every video, and captions drawn by hand were the most common fault of the freely drawn ones. The
     # stillness check leaves the renderer's out; words changing in a scene would hide a picture that stands still.
-    if tvs.is_free_drawing(row["visual_style"], row["style_pick"]) \
+    if tvs.is_freestyle(row["visual_style"], row["style_pick"]) \
             and isinstance(config.get("subtitles"), dict) and config["subtitles"].get("enabled") is False:
-        return {"error": "config.subtitles.enabled is false: a freely drawn video keeps the renderer's captions. Leave the "
+        return {"error": "config.subtitles.enabled is false: a Freestyle video keeps the renderer's captions. Leave the "
                          "key out, choose their look with the other subtitles keys, and draw no captions in your scenes."}
 
     # ── inserts (TMDEV-224) ──────────────────────────────────────────────────
@@ -9641,7 +9595,7 @@ def _write_scene_config_locked(video_id: str, config: dict) -> dict:
     staged = path.with_name(f"{path.name}.{os.getpid()}.tmp")
     staged.write_text(json.dumps(config, indent=2), encoding="utf-8")
 
-    # The renderer 'auto' settled on, recorded with the config that settled it
+    # The renderer a video with no style settled on, recorded with the config that settled it
     # and write-once from here on. The compare-and-set and the rename into
     # place share ONE transaction: a rename that fails rolls the row back
     # without touching what a concurrent writer may have recorded, and a row
@@ -9686,7 +9640,7 @@ def _write_scene_config_locked(video_id: str, config: dict) -> dict:
                 raise _WriteFailed(f"scene-config.json could not be written: {e}") from e
     except _RendererContradiction as c:
         staged.unlink(missing_ok=True)
-        return {"error": f"this video's 'auto' resolved to the {c.resolved!r} renderer while this config was being "
+        return {"error": f"this video resolved to the {c.resolved!r} renderer while this config was being "
                          f"checked; a {'Cartoon 3D' if resolve_renderer == 'cartoon_3d' else 'DOM'} scene-config "
                          f"cannot follow (written once)"}
     except _WriteFailed as w:
@@ -10396,15 +10350,14 @@ class _RendererContradiction(Exception):
 
 def _check_cartoon_renderer(row, scenes) -> tuple[str, str]:
     """The scene kind must agree with the video's renderer: a Cartoon 3D scene
-    only on a 3D-world style's video (cartoon_3d, low_poly_skit) or an auto video that resolved to cartoon_3d,
+    only on a 3D-world style's video (cartoon_3d, low_poly_skit) or an old video with no style that resolved to cartoon_3d,
     and never a DOM scene on a video whose renderer is cartoon_3d. Otherwise
     the worker and the AI review would read the video one way and the scenes
     another, and a revision could discard a half-built world.
 
     Returns (error, resolve_to): error is "" when the config may be written;
-    resolve_to names the renderer an unresolved 'auto' video settles on with
-    this config ("cartoon_3d" under the same GPU gate as update_video, "dom"
-    for DOM scenes, "" when nothing is to record). The caller records it only
+    resolve_to names the renderer an unresolved video with no style settles
+    on with this config ("dom" for DOM scenes, "" when nothing is to record). The caller records it only
     after the scene-work guard and the write have succeeded, so a refused call
     never freezes the renderer. Same backstop pattern as the canvas."""
     is_cartoon = any(_cartoon_props(sc) is not None for sc in scenes)
@@ -10413,30 +10366,21 @@ def _check_cartoon_renderer(row, scenes) -> tuple[str, str]:
                 "Cartoon 3D style: author it with the scene components instead"), ""
     style = row["visual_style"] or ""
     resolved = row["resolved_renderer"] or ""
-    unresolved_auto = style == "auto" and not resolved
+    no_style = (style.strip() or DEFAULT_VISUAL_STYLE) == DEFAULT_VISUAL_STYLE
     world_style = tvs.is_world_style(style)   # Cartoon 3D and every other pack that renders a generated 3D world
     if is_cartoon:
-        if style != "auto" and not world_style:
-            return (f"this video's visual_style is {style!r}, which renders DOM scenes; a Cartoon 3D scene "
-                    f"needs visual_style 'cartoon_3d' (or another 3D style: {', '.join(tvs.WORLD_STYLES)}), "
-                    f"or 'auto' resolved to cartoon_3d"), ""
-        if style == "auto" and resolved and resolved != "cartoon_3d":
-            return (f"this video's 'auto' resolved to the {resolved!r} renderer, which is written once; a "
-                    f"Cartoon 3D scene cannot follow (a revision renders with the renderer the video already uses)"), ""
-        if unresolved_auto and (row["style_pick"] or ""):
-            return (f"Auto picked {tvs.route_label(row['style_pick']).lower()} for this video before its script, so it is authored with "
-                    "the scene components; a Cartoon 3D scene needs the cartoon_3d style"), ""
-        if unresolved_auto:
-            gpu_err = _cartoon3d_gpu_error("cartoon_3d")
-            if gpu_err:
-                return gpu_err, ""
-            return "", "cartoon_3d"
+        if not world_style and not (no_style and resolved == "cartoon_3d"):
+            # A 3D world is a style, and a style is a person's choice: a Freestyle video never becomes one.
+            return (f"this video's visual_style is {style or DEFAULT_VISUAL_STYLE!r}, which renders DOM scenes; a "
+                    f"Cartoon 3D scene needs visual_style 'cartoon_3d' (or another 3D style: "
+                    f"{', '.join(tvs.WORLD_STYLES)}), which a person chooses at the topic. In a Freestyle video, "
+                    "draw a 3D picture in a scene of your own with @remotion/three"), ""
         return "", ""
     if world_style or resolved == "cartoon_3d":
-        return (f"this video renders as a 3D world ({'visual_style ' + repr(style) if world_style else 'auto resolved to cartoon_3d'}), "
+        return (f"this video renders as a 3D world ({'visual_style ' + repr(style) if world_style else 'it resolved to cartoon_3d'}), "
                 f"so its scene-config must be the single Cartoon 3D scene (its props carry "
                 f"{cartoon.CARTOON_PROPS}), not DOM scenes"), ""
-    return "", ("dom" if unresolved_auto else "")
+    return "", ("dom" if no_style and not resolved else "")
 
 
 # ── Group 9: Cartoon 3D authoring (TMDEV-185) ───────────────────────────────
@@ -10595,7 +10539,8 @@ def _judge_call(video_id: str, fn):
 @mcp.tool
 def judge_frames(video_id: str) -> dict:
     """The FRAME JUDGE: does every frame show what the narrator is saying,
-    free of defects? Call it after validate_job and your own look
+    free of defects, and do the pictures as a whole match the narration and
+    the video's idea? Call it after validate_job and your own look
     (preview_frames), before submit_render. It draws stills across the video
     as the render will show them (the opening frame, one late in every
     sentence, the middle of every insert and custom scene, the last frame; at
@@ -10603,7 +10548,11 @@ def judge_frames(video_id: str) -> dict:
 
     The judges are FRESH subagents with no other context, each given
     judge_prompt verbatim as its whole prompt. Two must agree on every frame;
-    a frame they split on goes to a third. Each judge reads the stills with
+    a frame they split on goes to a third. Each judge also answers for the
+    video as a whole, decided the same way: whether the pictures, taken
+    together, show what the narration is about, and, for a Freestyle video,
+    whether its idea (get_video's idea) is on screen. `fails` then lists
+    "narration" or "idea" after the frame numbers. Each judge reads the stills with
     judge_read_frame and records its own answers with judge_frames_record.
     Call this tool again after a judge finishes: the status says which judge
     is still owed (`need`), or the verdict.
@@ -10637,7 +10586,8 @@ def judge_frames(video_id: str) -> dict:
             code = _mascot_code(con, mascot["id"], mascot["version"]) if mascot and mascot["version"] else ""
         return frame_judge.judge(JOBS_DIR, video_id, _CARTOON_REMOTION, SCENES_DIR,
                                  watermark=_get_setting("watermark_enabled", "true").lower() == "true",
-                                 mascot_code=code or None, look=_judge_look(video_id))
+                                 mascot_code=code or None, look=_judge_look(video_id),
+                                 idea=_judge_idea(video_id))
     return _judge_call(video_id, run)
 
 

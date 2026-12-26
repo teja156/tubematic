@@ -113,7 +113,7 @@ def _comments(env, vid="vid-1"):
 
 
 def _seed(env, vid="vid-1", status="RENDER_QUEUED", project="proj-1", updated="2026-01-01T00:00:00Z",
-          visual_style="auto", mascot_id="", mascot_version=0, files=True, frames=90, scenes=None,
+          visual_style="freestyle", mascot_id="", mascot_version=0, files=True, frames=90, scenes=None,
           written="x", **cols):
     _sql(env, "INSERT INTO videos (id, project_id, topic, strategy, producibility_score, status, "
               "voice_file_path, timeline_path, scene_config_path, visual_style, mascot_id, mascot_version, "

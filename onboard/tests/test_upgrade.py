@@ -772,6 +772,42 @@ def test_once_0035_has_run_nothing_is_checked(upgrade, env):
     assert code == 0
 
 
+# ── Freestyle replaces Auto (TMDEV-270) ──────────────────────────────────────
+
+def test_no_stop_is_refused_while_the_freestyle_migration_is_pending(upgrade, env):
+    _before_still_styles(upgrade, env, applied=upgrade.FREESTYLE_MIGRATION - 1)
+    assert upgrade.FREESTYLE_MIGRATION == 36
+    code, order, rep = _run(upgrade, env, no_stop=True)
+    assert code == 1
+    assert order == []
+    assert "--no-stop" in rep.text() and "Freestyle" in rep.text()
+
+
+def test_a_normal_upgrade_over_a_pending_freestyle_migration_has_nothing_to_refuse(upgrade, env):
+    """The migration rewrites 'auto' and discards nothing paid for: no --force prompt."""
+    _before_still_styles(upgrade, env, ("v", "VOICE_READY", "auto", True), applied=upgrade.FREESTYLE_MIGRATION - 1)
+    code, order, rep = _run(upgrade, env)
+    assert code == 0
+    assert "--force" not in rep.text()
+    assert _index(order, "docker compose stop") < _index(order, "docker compose up -d")
+
+
+def test_no_stop_is_not_refused_for_freestyle_once_the_migration_has_run(upgrade, env):
+    con = sqlite3.connect(env.db_path)
+    applied = con.execute("SELECT MAX(version) FROM schema_migrations").fetchone()[0]
+    con.close()
+    assert applied >= upgrade.FREESTYLE_MIGRATION
+    code, _, rep = _run(upgrade, env, no_stop=True)
+    assert code == 0
+    assert "Freestyle" not in rep.text()
+
+
+def test_the_freestyle_constant_names_the_real_migration(upgrade):
+    from tubematic_core import db as tdb_real
+    names = {m.version: m.name for m in tdb_real.discover()}
+    assert names[upgrade.FREESTYLE_MIGRATION] == "freestyle"
+
+
 def test_every_gated_removal_is_a_real_migration_that_can_list_its_videos(upgrade):
     from tubematic_core import db as tdb_real
     migrations = {m.version: m for m in tdb_real.discover()}

@@ -36,15 +36,9 @@ def create_styles_blueprint(db_path: str, throttle) -> Blueprint:
     bp = Blueprint("external_styles", __name__)
 
     def settings(con) -> dict:
-        rows = {r[0]: r[1] for r in con.execute("SELECT key, value FROM settings WHERE key IN "
-                                                 "('external_styles_in_auto', 'style_gallery_url')")}
-        try:
-            auto = json.loads(rows.get("external_styles_in_auto") or "[]")
-        except ValueError:
-            auto = []
+        row = con.execute("SELECT value FROM settings WHERE key = 'style_gallery_url'").fetchone()
         from pipeline import SETTINGS_SPEC  # the default lives with the key
-        url = rows.get("style_gallery_url", SETTINGS_SPEC["style_gallery_url"][1])
-        return {"auto": auto if isinstance(auto, list) else [], "gallery_url": url}
+        return {"gallery_url": row[0] if row else SETTINGS_SPEC["style_gallery_url"][1]}
 
     def users(con, sid: str) -> dict:
         marks = ",".join("?" * len(FINISHED_STATUSES))
@@ -77,7 +71,6 @@ def create_styles_blueprint(db_path: str, throttle) -> Blueprint:
                     "needs_gpu": bool(((found.pack or {}).get("needs") or {}).get("gpu")),
                     "source": rec.get("source"), "reviewed": bool(rec.get("reviewed")),
                     "installed_at": rec.get("installed_at", ""),
-                    "in_auto": sid in conf["auto"],
                     "unfinished_videos": len(use["videos"]), "domains": use["domains"],
                 })
         return jsonify({"styles": out, "pending": tinstall.list_pending(), "gallery_url": conf["gallery_url"]})
@@ -194,10 +187,6 @@ def create_styles_blueprint(db_path: str, throttle) -> Blueprint:
                     parts.append("the domain(s) " + ", ".join(d["name"] for d in use["domains"]))
                 return _err(f"{sid} is still used by {' and '.join(parts)}. Finish those videos or switch "
                             "them and the domains to another style, then remove it.", 409)
-            conf = settings(con)
-            if sid in conf["auto"]:
-                con.execute("UPDATE settings SET value = ? WHERE key = 'external_styles_in_auto'",
-                            (json.dumps([s for s in conf["auto"] if s != sid]),))
         try:
             tinstall.remove(sid)
         except tinstall.InstallError as exc:

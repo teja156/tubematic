@@ -827,7 +827,7 @@ function AddDomainForm({ onAdded, lists, canIllustrate, gpu }: {
   const [description, setDescription] = useState("");
   const [isSeed, setIsSeed] = useState(true);
   // "" is a real choice in each default, not an absence: no style preference
-  // is not the same as pinning every video to "auto".
+  // is not the same as pinning every video to Freestyle.
   const [defaults, setDefaults] = useState<DomainDefaultValues>(NO_DOMAIN_DEFAULTS);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");

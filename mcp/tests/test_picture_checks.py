@@ -283,9 +283,9 @@ def test_validate_job_adds_the_picture_warnings_after_the_audit(tmp_path, monkey
                 {"id": "seg-2", "voice": "Four five six.", "visual": "y", "beat": "Wrong suspect 1"},
                 {"id": "seg-3", "voice": "Seven eight nine.", "visual": "z", "beat": "Root cause"}]
     with server._conn() as con:
-        con.execute("INSERT INTO videos (id, project_id, topic, status, created_at, updated_at, "
+        con.execute("INSERT INTO videos (id, project_id, topic, status, visual_style, style_pick, created_at, updated_at, "
                     "script_segments, formula_id, voice_file_path, timeline_path, scene_config_path) "
-                    "VALUES (?, NULL, 't', 'VOICE_READY', ?, ?, ?, ?, 'set', 'set', 'set')",
+                    "VALUES (?, NULL, 't', 'VOICE_READY', 'freestyle', 'scenes', ?, ?, ?, ?, 'set', 'set', 'set')",
                     (vid, _now(), _now(), json.dumps(segments), "broken-expectation"))
     (jobs / vid).mkdir(parents=True)
     timeline = {"totalFrames": 300, "fps": 30, "audioDurationSeconds": 10, "words": [],

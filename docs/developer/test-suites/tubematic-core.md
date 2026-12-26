@@ -90,7 +90,7 @@ Covers `tubematic_core/visual_styles.py` and the style packs it loads
 ([Style packs](../10-scene-authoring.md#style-packs)).
 
 - Every gate (figures, line art, generated characters, fixed canvas, OpenAI key, GPU) answers for
-  `motion_graphics`, `illustrated`, `cartoon_3d`, `auto`, a blank value and an unknown one
+  `motion_graphics`, `illustrated`, `cartoon_3d`, `freestyle`, a blank value and an unknown one
   as the table in the test says.
 - The refusal messages come from the packs, and the GPU gate passes only `working`.
 - `public_list` explains an unavailable style, and `agent_view` names the authoring skill.
@@ -141,16 +141,18 @@ Covers `tubematic_core/visual_styles.py` and the style packs it loads
   hosts inserts with a `dip` and excludes Code Scenes, and carries the Code Scenes captions and a sound block.
   `hosted_insert_styles` gives the insert styles each main style hosts, and `insert_candidates` lists only those.
 - Every pack says how it shows the opening, a turn, the payoff and the ending (`picture`), and
-  `agent_view` hands a copy of it to the agent, the scene system's block under an undecided `auto`. Case File
+  `agent_view` hands a copy of it to the agent: Freestyle's block (`FREESTYLE_PICTURE`) for Freestyle
+  and a blank style, the scene system's block for a Freestyle video marked as mixed scenes. Case File
   Story's ending is its choice card.
-- A malformed pack is refused with the field at fault, `auto` cannot be a pack, and every shipped
-  pack passes. Every pack states what it cannot show (`routing.cannot_show`). The optional
+- A malformed pack is refused with the field at fault, `freestyle` and the old `auto` cannot be a pack,
+  the names an older version stored (`scenes`, `free_drawing`) are refused as a pack id with a message
+  that says so, and every shipped pack passes. Every pack states what it cannot show (`routing.cannot_show`). The optional
   `routing.images`, `routing.moods` and `script` are checked when present, and a pack without them
   still loads.
 - Code Scenes and Format Packs are the insert styles and every other pack
   is a main style; a stored insert style still reads as a style, and choosing one as a video's style
   is refused with a reason.
-  Every main style hosts inserts except Cartoon 3D, whose pack says why, and every host names a
+  Every main pack hosts inserts except the 3D worlds, whose packs say why, and every host names a
   transition from `inserts.TRANSITIONS`. `public_list` and `agent_view` carry `role` and `inserts`.
   A malformed `role`, `inserts` or `insert` block is refused with the field at fault, including an
   `insert.block` that is not two whole pixel values, top above bottom, inside the frame. A main style's optional
@@ -166,8 +168,35 @@ Covers `tubematic_core/visual_styles.py` and the style packs it loads
   is `true`, and none of its picture duties asks for a diagram. A `yields_ties` that is not true or
   false is refused.
 - Every pack names its picker group (`dimension`), its preview stem and its tagline, and
-  `public_list` passes them on, `null` for Auto. Cartoon 3D is the 3D style and the one whose
+  `public_list` passes them on, `null` for Freestyle, whose tagline is `FREESTYLE_TAGLINE`. Cartoon 3D is the 3D style and the one whose
   `needs.gpu` gives the GPU tag.
+- `normalize` reads the old `auto` as `freestyle` in any case or spacing, leaves every other id
+  alone and returns a value that is not a string as it is. `is_freestyle` and `is_mixed_scenes` hold a
+  truth table: a blank or missing style is Freestyle, only the pick `scenes` marks mixed scenes, and a
+  pack a person chose is neither, whatever the pick says.
+- Freestyle is the default and the first main style. Its `agent_view` names the label Freestyle, the
+  skill `tubematic-freestyle`, no renderer or canvas and no inserts, and carries `FREESTYLE_PICTURE`
+  and `FREESTYLE_SCRIPT`. The same view for a Freestyle video marked `scenes` reads Mixed scenes with
+  the scene-config skill, the scene system's picture and inserts, and no script text. `route_label`
+  names a pack, Freestyle or Mixed scenes, and returns an unknown id as it is.
+- Insert hosting follows the pick. `hosts_inserts`, `hosted_insert_styles` and `insert_candidates` give
+  a Freestyle or blank style nothing, give it every insert style under the pick `scenes`, and ignore the
+  pick for a pack a person chose. Every insert pack is a candidate for a main style that hosts it, in pack
+  order with its routing block and its longest length, minus what the main style excludes (Code
+  Walkthrough hosts Format Packs only). A main style that hosts nothing gets no candidates, and the
+  list shares no state with the packs.
+- The first row of `public_list` is Freestyle: available, a main style, hosting no inserts, and listed
+  once whatever the key and GPU state.
+- `idea_errors` refuses an idea that is not a dict of the three keys `opening`, `middle` and `payoff`,
+  a blank or non-text value, and a value over the line limit once whitespace is collapsed. `dump_idea`
+  and `parse_idea` round-trip with the whitespace collapsed, and `parse_idea` returns `None` for
+  anything unreadable, drops unknown keys and keeps the key order. `idea_comment` names the three
+  pictures in order.
+- `TOPIC_RESET_SET` and `style_change_clears_pick` run as SQL on a real table. A return to the topic
+  sends a Freestyle, blank, pick-carrying or insert-style video to Freestyle and clears its idea, pick,
+  renderer, canvas and insert decision, and a pack a person chose keeps its renderer and canvas. A
+  changed style clears the idea and the choices recorded for the old scenes, and the same value sent
+  again keeps all of it.
 - Every pack's [preview](../10-scene-authoring.md#style-previews) exists as a loop and a poster in
   `dashboard/public/style-previews/`, each within its cap, and the folder stays within its budget.
   Every file there comes as a loop and a poster pair.
@@ -206,7 +235,6 @@ data folder:
   `is_world_style`, `fixed_canvas`, `hosts_inserts`, `public_list` (with `external` set and a broken
   package unavailable with its reason) and `agent_view` (the generic authoring skill and the
   `props_key`).
-- Auto routes to an installed style only once it is opted in, and never to a broken one.
 - A world style that needs a GPU is gated like Cartoon 3D, and every external style takes no
   mascot, including in the SQL clash condition.
 - Approval: a valid package with no record in `.installed.json` waits for review, and so does one
@@ -305,8 +333,8 @@ Covers migration `0032`, which moves what is unfinished off the removed Whiteboa
 Terminal Doc styles. It seeds a database at `0031` with a video in each status class, applies the
 migrations up to `0032` and no later one, and checks that:
 
-- a domain default and a runner-up in a removed style are cleared to Auto
-- a video in a removed style goes back to Auto, and one with a script or a voice goes back to
+- a domain default and a runner-up in a removed style are cleared to the `auto` value
+- a video in a removed style goes back to the `auto` value, and one with a script or a voice goes back to
   `TOPIC_APPROVED`, while a topic revision with no script stays put
 - a voiced or rendered video loses its voice, timeline, scene-config and render paths, and its
   comment says voicing is charged again
@@ -320,10 +348,11 @@ for a new voice without adding it to that list would charge a person who was nev
 ### `test_remove_stick_migration.py`
 
 Covers migration `0034`, which moves what is unfinished off the removed Stick Explainer style. It
-seeds a database at `0033` with a Stick video in each status class and checks that:
+seeds a database at `0033` with a Stick video in each status class, runs the migrations up to `0034`
+only, so a later one's rename of `auto` is not read as `0034`'s, and checks that:
 
 - a domain default and a runner-up of `stick` are cleared
-- a video not yet voiced goes back to Auto, one with a script returns to `TOPIC_APPROVED`, and a
+- a video not yet voiced goes back to the `auto` value, one with a script returns to `TOPIC_APPROVED`, and a
   topic revision with no script stays put
 - every other unfinished video, scheduled, publishing and failed ones included, keeps its script,
   voice, scenes, render and status and is recorded as a mixed-scenes video on the light canvas
@@ -341,15 +370,44 @@ Archive and Engraving styles. It seeds a database at `0034` with a video in each
 checks that:
 
 - a domain default and a runner-up in a removed style are cleared
-- a video not yet voiced goes back to Auto, one with a script returns to `TOPIC_APPROVED`, a topic
+- a video not yet voiced goes back to the `auto` value, one with a script returns to `TOPIC_APPROVED`, a topic
   revision with no script stays put, and `updated_at` changes only with the status
 - a voiced or rendered video returns to `TOPIC_APPROVED` without its voice, timeline, scene-config,
   render and judge verdict, and its comment says voicing is charged again
 - finished, archived and unrelated videos never move, and a second run changes nothing
 - `voiced_videos()` lists the voiced ones by the style's label and changes nothing
 - a `videos` table that lacks the later columns does not stop the migration
+- the comment on an unfinished video says the style was removed and the video has no style now
 
 The trap of `0032` applies: `upgrade.py` asks the person only about what `voiced_videos()` returns.
+
+### `test_freestyle_migration.py`
+
+Covers migration `0036`, which replaces the Auto style with Freestyle. It seeds a database at `0035`
+with a video in each class (scripted and unscripted, a pack a person chose, a pick Auto made, mixed
+scenes, Cartoon 3D, finished, archived) and a domain default of each kind, applies `0036` and checks
+that:
+
+- `videos.idea` exists and reads `''` on every row
+- `auto` becomes `freestyle` on every video, finished and archived ones included, and on a domain
+  default, while a blank style stays blank
+- the setting `external_styles_in_auto` is deleted and the other settings stay
+- a scripted video with no pick, or a blank style, is marked `style_pick` `scenes`, except one whose
+  renderer settled on Cartoon 3D. A video already marked keeps its mark, comments and every other
+  column, and a scripted video with a pick of its own keeps that pick
+- a scripted video whose pick is the style keeps its style, pick, renderer, canvas and inserts, and
+  gets no comment
+- an unfinished, unscripted video whose pick is its style goes back to Freestyle with the pick, the
+  runner-up, the reason, the renderer, the canvas and the insert decision cleared and one comment that
+  says the person can choose that style at the topic. Its status and topic stay
+- a finished or archived unscripted video changes only by the rename, a pick that is not the video's
+  own style is left alone, and a style a person chose is never touched
+- `updated_at` is the same on every row afterwards
+
+Trap: the worker announces a video when its status or `updated_at` changes, so a migration that stamped
+the rows it rewrote would announce each one a second time. A scripted video has a script written for
+its style, so only a video with nothing written yet may lose the pick, and a style a person chose
+carries no pick for the migration to touch.
 
 ### `test_formulas.py`
 
@@ -480,37 +538,13 @@ Covers the pack keys that say what a style is ([What a style is](../10-scene-aut
   from how the style is authored.
 - A style its validator holds to one format is `narrow` and says what it `requires`.
 - Every template style has `custom_scene` tokens, and the picker rows carry the labels and sentences.
+  The Freestyle row and the insert styles carry no kind or scope.
 - A bad `scope` or `custom_scene` block is refused, and `custom_scene` is only for a template style
   that hosts inserts. `requires` must be a list of sentences. A pack written without these keys still
   loads.
 
-Trap: the picker shows these fields and Auto reads them, so a pack that leaves one out or states it
-wrongly misleads both.
-
-### `test_style_routing.py`
-
-Covers the candidate list Auto's style routing reads (`visual_styles.py::routing_candidates`) and
-the fixed topic set in `tests/fixtures/style_routing_cases.json`
-([How Auto picks a style](../10-scene-authoring.md#how-auto-picks-a-style)).
-
-- Every main pack, then `free_drawing`, is a candidate in pack order, and a pack added at run time becomes
-  one with no other edit. An insert style is never a candidate for the main style; every insert pack
-  is an insert candidate, with its routing block and its longest length, except the ones the main style
-  excludes (Code Walkthrough's candidates are Format Packs only).
-- Each candidate, `free_drawing` included, carries its routing block (`cannot_show` too) and its image
-  count, and the list shares no state with the packs.
-- A candidate is unavailable for the same reasons that refuse the choice: no OpenAI key, a GPU that
-  is not working or not tested, a mascot on a style that takes none (a 3D world, Under the Hood, Case File Story, Paper Diorama,
-  Editorial Collage, Storybook Reveal, Puppet History, Mid-century How-To, Night Signal,
-  Flat Vector Science, Isometric Infographic, Code Walkthrough).
-  `free_drawing` is always available.
-- Every topic names only real outcomes, and every outcome is the first expectation of at least
-  three topics. No topic expects an insert style as its main style; every insert style is expected
-  as an insert in at least three topics (`inserts_expect`), and at least three topics expect none.
-
-Trap: the three-topic minimum fails CI for a new pack until its ticket adds topics for it. That is
-what keeps the topic set growing with the packs, so the hand-run eval
-([Style routing](style-routing.md)) measures every style.
+Trap: the picker shows these fields and the agent reads them through `agent_view`, so a pack that
+leaves one out or states it wrongly misleads both.
 
 ### `test_formula_routing.py`
 
@@ -523,7 +557,7 @@ topic set in `tests/fixtures/formula_routing_cases.json`
   with the loaded formulas.
 - An experimental formula is unavailable until the setting allows it. A person's own choice is
   available whatever the setting says.
-- `suits_style` follows the formula's own `styles` list, is false for `auto`, `free_drawing`, `scenes` and an
+- `suits_style` follows the formula's own `styles` list, is false for `freestyle`, `free_drawing`, `scenes` and an
   unknown style, and removes no candidate. `recent` marks the formulas passed in and ignores an id
   that is no formula.
 - `PICK_RESET_SET` names the pick columns and `formula_evidence`, and leaves `formula_choice` and
@@ -580,7 +614,7 @@ Covers `0028`, `videos.formula_evidence`.
 
 Covers `0002`, the three visual-style columns.
 
-- A new video defaults to `auto`.
+- A new video defaults to `auto`, the value the later migration `0036` renames to `freestyle`.
 - Every video that existed before the migration is set to `motion_graphics`.
 
 Trap: `ADD COLUMN ... DEFAULT 'auto'` applies the default to existing rows too. Without the trailing
@@ -727,10 +761,10 @@ make every `generate_image` call refuse.
 
 ### `test_resolved_renderer_migration.py`
 
-Covers `0017`, which adds `videos.resolved_renderer`, the renderer `auto` settled on for a video.
+Covers `0017`, which adds `videos.resolved_renderer`, the renderer a video with no style settled on.
 
 - Every video that existed before the migration is set to `dom`.
-- A video created after the migration starts at `''`, which means `auto` has not settled yet.
+- A video created after the migration starts at `''`, which means no renderer has settled yet.
 
 Trap: `ADD COLUMN` gives every existing row `''`. Without the backfill, a video in flight reads as
 unresolved, and a revision could decide that a video whose scenes are already written is Cartoon 3D
@@ -767,8 +801,8 @@ Covers `0020`: `videos.style_pick`, `style_runner_up` and `style_reason`.
   `resolved_renderer`, and read `''` in the three new columns.
 - A second run changes nothing, and a new video starts at `''`.
 
-Trap: `''` means Auto has not decided, which is true of every video before the upgrade, so the
-migration has no backfill. A scripted `auto` video then finishes with the scene-config skill.
+Trap: `''` means no pick has been made, which is true of every video before the upgrade, so the
+migration has no backfill. A scripted video with no pick then finishes with the scene-config skill.
 
 ### `test_last_render_migration.py`
 
@@ -811,6 +845,8 @@ Covers `0023`: `videos.formula_id`, `hook_type`, `hook_alternatives` and `script
 - Existing videos keep their status, script, segments and publish title, and read `''` in the four
   new columns.
 - A second run changes nothing, and a new video starts with no record.
+- The test runs every later migration too, so it reads each video's style as `freestyle` afterwards
+  and keeps it out of the columns it compares.
 
 Trap: `''` means no formula on record, which is true of every script written before the upgrade, so
 the migration has no backfill.
@@ -849,14 +885,14 @@ Trap: Auto Pilot holds back a `handed_over` video, so no existing video may read
 
 Covers `0029`: the insert columns, and what still held an insert style as its main one.
 
-- A domain whose default is System Flow or Terminal Doc gets `auto`; every domain's insert mode is
-  `auto`.
+- A domain whose default is System Flow or Terminal Doc gets the `auto` style value; every domain's
+  insert mode is `auto`.
 - A video not yet voiced (Topic Proposed, Topic Approved, Script Ready) in one of those styles goes
-  back to Auto: one at Script Ready returns to Topic Approved, its style pick, renderer, canvas and
+  back to the `auto` style value: one at Script Ready returns to Topic Approved, its style pick, renderer, canvas and
   formula pick are cleared, a person's formula choice is kept, and a comment says why.
 - A video at Revision Requested with no voice file moves the same way: back to Topic Approved when
-  it has a script; a revision asked for at the topic stays at Revision Requested with its style on
-  Auto, so the person's request is still carried out. A runner-up
+  it has a script; a revision asked for at the topic stays at Revision Requested with the `auto`
+  style value, so the person's request is still carried out. A runner-up
   that names an insert style is cleared.
 - A voiced or later video, and an archived one, keeps its style.
 - Every video past Topic Approved is marked as having no inserts; one before it starts undecided.
@@ -1006,8 +1042,8 @@ Covers `mascots.py`, the mascot rules every process shares
 - `caption_band` derives a line count from `maxWords` and `fontSize`, so large captions that wrap to
   three or four lines still keep the mascot off them. A hidden caption band frees the space.
 - `holds_pickable_sql` agrees with `pickable`, and `cartoon_mascot_clash_sql` names a style that
-  takes no mascot (Cartoon 3D, Under the Hood) or a Cartoon 3D resolved renderer, with a non-empty
-  mascot.
+  takes no mascot (Cartoon 3D, Under the Hood) or a Cartoon 3D resolved renderer, a Freestyle video
+  included, with a non-empty mascot.
 - `resolve_default` turns an archived or unapproved default into no mascot. `mascot_gpu_error` asks
   for a GPU test when the status is `unknown`. `code_for` reads a built-in's code from its versioned
   file.
@@ -1056,7 +1092,7 @@ about the machines that render.
   renderer takes the next video.
 - GPU need is read from the style pack: a Low-Poly Skit video is a 3D world (kind `cartoon_3d`) that
   any renderer may take, a Cartoon 3D video is still GPU-only however it came to be one, and a world with
-  no pack of its own (an `auto` video that resolved to `cartoon_3d`) keeps the policy.
+  no pack of its own (a Freestyle video that resolved to `cartoon_3d`) keeps the policy.
 - The estimate is the median of the last five timings for a kind of video, so one stalled render
   does not make a machine look slow for long.
 - `gpu_status` returns the four values the GPU gates read, and `gpu_unavailable_reason` names every

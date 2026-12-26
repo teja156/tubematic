@@ -15,7 +15,7 @@ case is:
 | `title`, `brief` | The topic as the agent sees it at `TOPIC_APPROVED`. The brief carries the facts a formula needs |
 | `expect` | The right formula, best first |
 | `ok` | Formulas that are acceptable but not the best |
-| `style` | Optional. The video's visual style, a style pack id. Without it the video is freely drawn |
+| `style` | Optional. The video's visual style, a style pack id. Without it the video is a Freestyle video |
 | `experimental` | Optional. `true` routes the case with `auto_experimental_formulas` on, and lets it expect an experimental formula |
 | `learned` | Optional. `{mode, points}`: the domain's watch figures as the server hands them over, with points per formula id. Without it the case is a domain with no figures |
 | `note` | Why the expectation is what it is, when that is not obvious |
@@ -58,6 +58,9 @@ or two picks as noise and a change across several topics as a real effect.
 
 The eval routes each topic with no history, so it does not measure rotation. The MCP suite covers
 the rotation rule, which the tool enforces (`mcp/tests/test_choose_script_formula.py`).
+
+The eval builds the video as `get_video` returns it for a settled style: the idea flag off, the
+domain, and the candidate list for the case's style, or for Freestyle when it has none. It borrows the model call and the scoring from `scripts/eval_insert_routing.py`.
 
 `scripts/tests/test_eval_formula_routing.py` covers the eval's prompt, parsing and scoring without
 calling a model.

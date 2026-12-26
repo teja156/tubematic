@@ -727,6 +727,13 @@ STICK_REMOVAL_MIGRATION = 34
 # of them back for a new script, so the same check refuses it and --no-stop is
 # refused for the same reason.
 STILL_STYLES_MIGRATION = 35
+# The migration that replaces Auto with Freestyle (TMDEV-270). It rewrites the
+# stored 'auto' to 'freestyle' and discards nothing paid for, so the upgrade
+# has nothing to refuse. An old MCP server or API recreated last would not know
+# 'freestyle' and would keep writing 'auto', and an old poller's skills would
+# call a style-picking tool the new server no longer has — see the --no-stop
+# refusal in run_upgrade.
+FREESTYLE_MIGRATION = 36
 # The style removals that send voiced videos back for a paid re-voicing, and
 # the styles each removes. Each migration file has a read-only voiced_videos().
 VOICED_REMOVALS = {
@@ -993,6 +1000,11 @@ def run_upgrade(*, dry_run: bool, force: bool, no_stop: bool, install_mode: str 
         rep.warn("--no-stop is refused for this upgrade: it removes the Process Cast, Comic Panels and "
                  "Archive and Engraving styles, and old containers recreated one at a time could pick "
                  "them again or render their scenes blank. Re-run without --no-stop.")
+        return 1
+    if no_stop and applied < FREESTYLE_MIGRATION:
+        rep.warn("--no-stop is refused for this upgrade: it replaces Auto with Freestyle, and old "
+                 "containers recreated one at a time would not know a Freestyle video and would keep "
+                 "storing Auto. Re-run without --no-stop.")
         return 1
 
     errors = [i for i in checks.check_prerequisites(mode=mode)

@@ -49,7 +49,7 @@ def renderer(rid, *, gpu=False, online=True, enabled=True, version=V, cpus=4, cu
             "compute": json.dumps({"cpus": cpus}), "current": current}
 
 
-def video(vid, *, waited=60, style="auto", renderer_kind="", mascot="", frames=900, scene_cartoon=False):
+def video(vid, *, waited=60, style="freestyle", renderer_kind="", mascot="", frames=900, scene_cartoon=False):
     return {"id": vid, "updated_at": ts(-waited), "visual_style": style, "resolved_renderer": renderer_kind,
             "mascot_id": mascot, "frames": frames, "scene_cartoon": scene_cartoon}
 
@@ -128,8 +128,8 @@ def test_a_3d_style_with_no_gpu_need_renders_anywhere():
     assert R.requires_gpu(video("a", style="cartoon_3d")) is True
     assert R.requires_gpu(video("a", style="cartoon_3d", scene_cartoon=True)) is True
     # a video with no chosen pack whose scene is a 3D world (auto that resolved to cartoon_3d, or an unknown style)
-    assert R.requires_gpu(video("a", style="auto", renderer_kind="cartoon_3d")) is True
-    assert R.requires_gpu(video("a", style="auto", scene_cartoon=True)) is True
+    assert R.requires_gpu(video("a", style="freestyle", renderer_kind="cartoon_3d")) is True
+    assert R.requires_gpu(video("a", style="freestyle", scene_cartoon=True)) is True
     # a mascot is still GPU only
     assert R.requires_gpu(video("a", style="bean_explainer", mascot="tubi")) is True
 

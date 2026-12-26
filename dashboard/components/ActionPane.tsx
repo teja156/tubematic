@@ -13,7 +13,7 @@ import {
   effectiveAgent, effortLabel, effortOptionLabel, initialEffort, isUsable, modelLabel,
   pickedAgent, resolvedModel, topicApprovalPayload,
 } from "@/lib/agents";
-import { videoStyleLabel } from "@/lib/visualStyles";
+import { normalizeStyle, videoStyleLabel } from "@/lib/visualStyles";
 import { StylePicker } from "@/components/StylePicker";
 import { INSERT_MODE_OPTIONS, INSERTS_TITLE, insertMode, insertsLockedReason, type InsertMode } from "@/lib/inserts";
 import { useVisualStyles } from "@/components/VisualStylesProvider";
@@ -174,7 +174,7 @@ function ActionButtons({ video, voices, defaultVoiceId, scriptProfiles = [], age
   const [selectedProfile, setSelectedProfile] = useState(video.script_profile_id ?? "");
   // Frozen after TOPIC_PROPOSED like the two above, so this select is the only
   // moment a human gets to choose the register.
-  const [selectedStyle, setSelectedStyle] = useState(video.visual_style ?? "auto");
+  const [selectedStyle, setSelectedStyle] = useState(normalizeStyle(video.visual_style));
   // The mascot the topic starts with (a domain or install default may have
   // seeded one). Cleared and locked while the style is Cartoon 3D.
   const [selectedMascot, setSelectedMascot] = useState(video.mascot_id ?? "");

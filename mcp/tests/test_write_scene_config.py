@@ -32,8 +32,8 @@ def job_db(tmp_path, monkeypatch):
     def make_video(video_id, status="VOICE_READY"):
         with server._conn() as con:
             con.execute(
-                "INSERT INTO videos (id, project_id, topic, status, created_at, updated_at) "
-                "VALUES (?, NULL, ?, ?, ?, ?)",
+                "INSERT INTO videos (id, project_id, topic, status, visual_style, created_at, updated_at) "
+                "VALUES (?, NULL, ?, ?, 'freestyle', ?, ?)",
                 (video_id, "test topic", status, _now(), _now()),
             )
 
@@ -79,7 +79,7 @@ def test_write_scene_config_success(job_db):
         "canvas": "dark",
         # The video's stored permission set, echoed back unchanged — not the
         # canvas, which is reported separately above.
-        "visual_style": "auto",
+        "visual_style": "freestyle",
         # TMDEV-101: on when the key is absent, which is what carries the
         # default to configs written by a skill that predates subtitles.
         "subtitles_enabled": True,

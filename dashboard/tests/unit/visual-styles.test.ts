@@ -10,7 +10,7 @@
  */
 import { describe, expect, it } from "vitest";
 import type { VisualStyleInfo } from "@/lib/types";
-import { cartoon3dAvailable, illustratedAvailable, previewableRows, previewUrls, routeLabel, styleGroups, styleLabel, videoStyleId, videoStyleLabel } from "@/lib/visualStyles";
+import { cartoon3dAvailable, illustratedAvailable, previewableRows, normalizeStyle, parseIdea, previewUrls, styleGroups, styleLabel, videoStyleId, videoStyleLabel } from "@/lib/visualStyles";
 import { INSERT_IDS, PACK_STYLES } from "./packStyles";
 
 describe("illustratedAvailable", () => {
@@ -34,11 +34,12 @@ const unchoosable = (gs: ReturnType<typeof styleGroups>) => gs.flatMap((g) => g.
 const row = (gs: ReturnType<typeof styleGroups>, v: string) => gs.flatMap((g) => g.rows).find((r) => r.value === v)!;
 
 describe("styleGroups", () => {
-  it("lists every style: Auto first, then 2D, then 3D, each group in pack order", () => {
+  it("lists every style: Freestyle first, then 2D, then 3D, each group in pack order", () => {
     const gs = styleGroups(PACK_STYLES, true);
     expect(gs.map((g) => g.key)).toEqual(["top", "2d", "3d"]);
-    expect(gs[0].rows.map((r) => r.value)).toEqual(["auto"]);
-    const pack = PACK_STYLES.filter((s) => s.id !== "auto");
+    expect(gs[0].rows.map((r) => r.value)).toEqual(["freestyle"]);
+    expect(PACK_STYLES[0].id).toBe("freestyle");
+    const pack = PACK_STYLES.filter((s) => s.id !== "freestyle");
     expect(gs[1].rows.map((r) => r.value)).toEqual(pack.filter((s) => s.dimension === "2d").map((s) => s.id));
     expect(gs[2].rows.map((r) => r.value)).toEqual(pack.filter((s) => s.dimension === "3d").map((s) => s.id));
     expect([...values(gs)].sort()).toEqual(PACK_STYLES.map((s) => s.id).sort());
@@ -53,12 +54,12 @@ describe("styleGroups", () => {
     // Low-Poly Skit is a 3D style that needs no GPU, so it carries no GPU tag and is choosable with none
     expect(row(gs, "cartoon_3d").gpu).toBe(true);
     expect(row(gs, "low_poly_skit").gpu).toBe(false);
-    expect(row(styleGroups(PACK_STYLES, true, { status: "none" }), "low_poly_skit").choosable).toBe(true);
-    expect(row(styleGroups(PACK_STYLES, true, { status: "none" }), "cartoon_3d").choosable).toBe(false);
+    expect(row(styleGroups(PACK_STYLES, true, { status: "not_configured" }), "low_poly_skit").choosable).toBe(true);
+    expect(row(styleGroups(PACK_STYLES, true, { status: "not_configured" }), "cartoon_3d").choosable).toBe(false);
     expect(row(gs, "cartoon_3d").experimental).toBe(true);
     expect(row(gs, "motion_graphics").experimental).toBe(false);
     expect(row(gs, "storybook_atlas").preview).toBe("storybook_atlas");
-    expect(row(gs, "auto").preview).toBeNull();
+    expect(row(gs, "freestyle").preview).toBeNull();
   });
 
   it("lists insert styles in their own group, last, and never lets them be picked", () => {
@@ -103,7 +104,7 @@ describe("previewableRows", () => {
   it("is every style with a preview, in picker order, inserts included", () => {
     const styles = PACK_STYLES.map((s) => (s.id === "code_scenes" ? { ...s, role: "insert" as const } : s));
     const rows = previewableRows(styleGroups(styles, true));
-    expect(rows.map((r) => r.value)).not.toContain("auto");
+    expect(rows.map((r) => r.value)).not.toContain("freestyle");
     expect(rows[rows.length - 1].value).toBe("code_scenes");
     expect(rows).toHaveLength(PACK_STYLES.length - 1);
   });
@@ -173,8 +174,20 @@ describe("styleGroups with the GPU status", () => {
 describe("styleLabel", () => {
   it("names a style by its pack label", () => {
     expect(styleLabel("motion_graphics", PACK_STYLES)).toBe("Photo Explainer");
-    expect(styleLabel("motion_graphics", PACK_STYLES)).toBe("Photo Explainer");
-    expect(styleLabel("", PACK_STYLES)).toBe("Auto");
+    expect(styleLabel("freestyle", PACK_STYLES)).toBe("Freestyle");
+  });
+
+  it("falls back to Freestyle for nothing, with or without the list", () => {
+    expect(styleLabel(undefined, PACK_STYLES)).toBe("Freestyle");
+    expect(styleLabel("", PACK_STYLES)).toBe("Freestyle");
+    expect(styleLabel("", null)).toBe("Freestyle");
+    expect(styleLabel(null, null)).toBe("Freestyle");
+  });
+
+  it("reads a pre-3.0 \"auto\" held in memory as Freestyle", () => {
+    expect(styleLabel("auto", PACK_STYLES)).toBe("Freestyle");
+    expect(styleLabel("auto", null)).toBe("Freestyle");
+    expect(normalizeStyle("auto")).toBe("freestyle");
   });
 
   it("shows a value it does not know as itself", () => {
@@ -183,50 +196,71 @@ describe("styleLabel", () => {
   });
 });
 
-describe("videoStyleLabel with a resolved renderer", () => {
-  it("names the world auto settled on before any canvas", () => {
-    expect(videoStyleLabel({ visual_style: "auto", resolved_visual_style: "", resolved_renderer: "cartoon_3d" }, PACK_STYLES)).toBe("Auto — Cartoon 3D (experimental)");
-    expect(videoStyleLabel({ visual_style: "auto", resolved_visual_style: "dark", resolved_renderer: "dom" }, PACK_STYLES)).toBe("Auto — dark canvas");
-    expect(videoStyleLabel({ visual_style: "cartoon_3d", resolved_visual_style: "", resolved_renderer: "" }, PACK_STYLES)).toBe("Cartoon 3D (experimental)");
-    expect(videoStyleLabel({ visual_style: "motion_graphics", resolved_visual_style: "", resolved_renderer: "" }, PACK_STYLES)).toBe("Photo Explainer");
-  });
-});
+describe("videoStyleLabel", () => {
+  const v = (visual_style: string, style_pick = "", resolved_visual_style = "", resolved_renderer: "" | "dom" | "cartoon_3d" = "") =>
+    ({ visual_style, style_pick, resolved_visual_style, resolved_renderer });
 
-describe("videoStyleLabel with Auto's style pick (TMDEV-203)", () => {
-  const v = (visual_style: string, style_pick: string, resolved_visual_style = "") =>
-    ({ visual_style, style_pick, resolved_visual_style, resolved_renderer: "" as const });
-
-  it("marks a style Auto picked as automatic", () => {
-    expect(videoStyleLabel(v("motion_graphics", "motion_graphics"), PACK_STYLES)).toBe("Auto — Photo Explainer");
+  it("reads a pack as its plain label, also when the old Auto picked it", () => {
+    expect(videoStyleLabel(v("motion_graphics"), PACK_STYLES)).toBe("Photo Explainer");
+    expect(videoStyleLabel(v("motion_graphics", "motion_graphics"), PACK_STYLES)).toBe("Photo Explainer");
+    expect(videoStyleLabel(v("cartoon_3d"), PACK_STYLES)).toBe("Cartoon 3D (experimental)");
   });
 
-  it("names free drawing, and its canvas once chosen", () => {
-    expect(videoStyleLabel(v("auto", "free_drawing"), PACK_STYLES)).toBe("Auto — Free drawing");
-    expect(videoStyleLabel(v("auto", "free_drawing", "light"), PACK_STYLES)).toBe("Auto — Free drawing, light canvas");
-    // a video from before free drawing keeps its name
-    expect(videoStyleLabel(v("auto", "scenes"), PACK_STYLES)).toBe("Auto — Mixed scenes");
+  it("reads Freestyle, and its canvas once the agent has chosen it", () => {
+    expect(videoStyleLabel(v("freestyle"), PACK_STYLES)).toBe("Freestyle");
+    expect(videoStyleLabel(v("freestyle", "", "dark"), PACK_STYLES)).toBe("Freestyle — dark canvas");
+    expect(videoStyleLabel(v("freestyle", "", "light"), PACK_STYLES)).toBe("Freestyle — light canvas");
+    expect(videoStyleLabel(v("auto"), PACK_STYLES)).toBe("Freestyle");
+    expect(videoStyleLabel({ resolved_visual_style: "", resolved_renderer: "", style_pick: "" } as never, PACK_STYLES)).toBe("Freestyle");
   });
 
-  it("reads a person's choice and an undecided video as before", () => {
-    expect(videoStyleLabel(v("motion_graphics", ""), PACK_STYLES)).toBe("Photo Explainer");
-    expect(videoStyleLabel(v("auto", ""), PACK_STYLES)).toBe("Auto (not yet chosen)");
-    expect(videoStyleLabel(v("auto", "", "dark"), PACK_STYLES)).toBe("Auto — dark canvas");
+  it("reads a pre-3.0 mixed-scenes video, and its canvas once chosen", () => {
+    expect(videoStyleLabel(v("freestyle", "scenes"), PACK_STYLES)).toBe("Mixed scenes");
+    expect(videoStyleLabel(v("freestyle", "scenes", "dark"), PACK_STYLES)).toBe("Mixed scenes — dark canvas");
   });
 
-  it("labels a routing outcome", () => {
-    expect(routeLabel("free_drawing", PACK_STYLES)).toBe("Free drawing");
-    expect(routeLabel("motion_graphics", PACK_STYLES)).toBe("Photo Explainer");
+  it("names Cartoon 3D on a very old Freestyle video that settled on that renderer", () => {
+    expect(videoStyleLabel(v("freestyle", "", "", "cartoon_3d"), PACK_STYLES)).toBe("Cartoon 3D (experimental)");
+    expect(videoStyleLabel(v("freestyle", "", "dark", "dom"), PACK_STYLES)).toBe("Freestyle — dark canvas");
   });
 });
 
 describe("videoStyleId", () => {
-  it("names the style the frozen row shows, for its preview", () => {
+  it("names the pack the frozen row shows, for its preview", () => {
     expect(videoStyleId({ visual_style: "motion_graphics", resolved_renderer: "", style_pick: "" })).toBe("motion_graphics");
-    // Auto's pick is written into visual_style; a pre-pick Auto video names none yet
+    expect(videoStyleId({ visual_style: "motion_graphics", resolved_renderer: "", style_pick: "motion_graphics" })).toBe("motion_graphics");
+  });
+
+  it("is empty for Freestyle and mixed scenes: they have no preview", () => {
+    expect(videoStyleId({ visual_style: "freestyle", resolved_renderer: "", style_pick: "" })).toBe("");
+    expect(videoStyleId({ visual_style: "freestyle", resolved_renderer: "dom", style_pick: "scenes" })).toBe("");
     expect(videoStyleId({ visual_style: "auto", resolved_renderer: "", style_pick: "" })).toBe("");
-    expect(videoStyleId({ visual_style: "auto", resolved_renderer: "", style_pick: "motion_graphics" })).toBe("motion_graphics");
-    // free drawing has no pack, so no preview
-    expect(videoStyleId({ visual_style: "auto", resolved_renderer: "dom", style_pick: "free_drawing" })).toBe("");
-    expect(videoStyleId({ visual_style: "auto", resolved_renderer: "cartoon_3d", style_pick: "" })).toBe("cartoon_3d");
+  });
+
+  it("names Cartoon 3D on a very old Freestyle video", () => {
+    expect(videoStyleId({ visual_style: "freestyle", resolved_renderer: "cartoon_3d", style_pick: "" })).toBe("cartoon_3d");
+  });
+});
+
+describe("parseIdea", () => {
+  const idea = { opening: "A packet leaves.", middle: "It crosses three routers.", payoff: "It arrives." };
+
+  it("reads the three lines", () => {
+    expect(parseIdea(JSON.stringify(idea))).toEqual(idea);
+    expect(parseIdea(JSON.stringify({ ...idea, extra: 1 }))).toEqual(idea);
+  });
+
+  it("is null for none, for text that is not JSON, and for anything but an object of three lines", () => {
+    expect(parseIdea("")).toBeNull();
+    expect(parseIdea("  ")).toBeNull();
+    expect(parseIdea(undefined)).toBeNull();
+    expect(parseIdea(null)).toBeNull();
+    expect(parseIdea("not json")).toBeNull();
+    expect(parseIdea("[]")).toBeNull();
+    expect(parseIdea("null")).toBeNull();
+    expect(parseIdea('"text"')).toBeNull();
+    expect(parseIdea(JSON.stringify({ opening: "a", middle: "b" }))).toBeNull();
+    expect(parseIdea(JSON.stringify({ ...idea, payoff: "" }))).toBeNull();
+    expect(parseIdea(JSON.stringify({ ...idea, middle: 3 }))).toBeNull();
   });
 });

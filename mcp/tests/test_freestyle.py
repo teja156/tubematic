@@ -1,5 +1,7 @@
-"""Free drawing keeps the checks (TMDEV-267): a video Auto sent to free drawing is new code each time, so what a
-template can be trusted with is checked on it, and it goes through the same validation, captions and judges.
+"""Freestyle keeps the checks (TMDEV-267, TMDEV-270): a Freestyle video is new code each time, so what a template can be
+trusted with is checked on it, and it goes through the same validation, captions and judges. The skill that draws it, the
+guidance its script is written to and the look the judges are told are Freestyle's; a style a person chose and a mixed-scenes
+video from before 3.0 (style_pick "scenes") are neither.
 
 Run from repo root: pytest mcp/tests/
 """
@@ -27,7 +29,7 @@ def video(tmp_path, monkeypatch):
     (tmp_path / "jobs" / VID).mkdir(parents=True)
     now = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
-    def make(pick="free_drawing", style="auto"):
+    def make(pick="", style="freestyle"):
         with server._conn() as con:
             con.execute("INSERT INTO videos (id, topic, status, visual_style, style_pick, created_at, updated_at) "
                         "VALUES (?, 'a topic', 'VOICE_READY', ?, ?, ?, ?)", (VID, style, pick, now, now))
@@ -42,35 +44,44 @@ def _config(**over):
 
 # ── who draws it ─────────────────────────────────────────────────────────────
 
-def test_the_agent_is_sent_to_the_free_drawing_skill_with_the_ideas_guidance(video):
+def test_the_agent_is_sent_to_the_freestyle_skill_with_its_guidance(video):
     style = server.get_video(video())["style"]
-    assert style["authoring_skill"] == tvs.FREE_DRAWING_SKILL and style["label"] == "Free drawing"
-    assert "Auto picked" in style["script"] and style["picture"] == tvs.FREE_PICTURE
+    assert style["authoring_skill"] == tvs.FREESTYLE_SKILL == "tubematic-freestyle" and style["label"] == "Freestyle"
+    assert style["script"] == tvs.FREESTYLE_SCRIPT and style["picture"] == tvs.FREESTYLE_PICTURE
+    assert style["inserts"] == {"host": False}
 
 
-@pytest.mark.parametrize("pick", ["", "scenes"])
-def test_an_auto_video_from_before_free_drawing_keeps_the_scene_system(video, pick):
-    """A video Auto left to the mixed scene system in an earlier release holds the pick "scenes": it was scripted for that
-    system, so an upgrade does not hand it to free drawing."""
-    style = server.get_video(video(pick=pick))["style"]
-    assert style["authoring_skill"] == "tubematic-scene-config" and style["script"] == ""
+def test_the_name_before_3_0_is_read_as_freestyle():
+    assert tvs.normalize("auto") == "freestyle" == tvs.normalize(" AUTO ") == tvs.normalize("freestyle")
+    assert tvs.normalize("night_signal") == "night_signal"
 
 
-def test_a_style_a_person_chose_is_never_free_drawing(video):
-    """A person's style is the video's style: nothing in Auto's order reaches it."""
+def test_a_mixed_scenes_video_from_before_freestyle_keeps_the_scene_system(video):
+    """A video the old Auto left to the mixed scene system holds the pick "scenes": it was scripted for that system, so
+    an upgrade does not hand it to Freestyle."""
+    style = server.get_video(video(pick="scenes"))["style"]
+    assert style["authoring_skill"] == "tubematic-scene-config" and style["script"] == "" and style["label"] == "Mixed scenes"
+    assert style["inserts"]["host"] is True
+    assert not tvs.is_freestyle("freestyle", "scenes") and tvs.is_mixed_scenes("freestyle", "scenes")
+
+
+def test_a_style_a_person_chose_is_never_freestyle(video):
+    """A person's style is the video's style: nothing in the pick or the idea reaches it."""
     got = server.get_video(video(pick="", style="night_signal"))
-    assert got["style_routing"]["decided"] is True and got["style"]["id"] == "night_signal"
-    assert not tvs.is_free_drawing("night_signal", "") and not tvs.is_free_drawing("night_signal", "free_drawing")
+    assert got["style"]["id"] == "night_signal" and got["idea_owed"] is False
+    assert not tvs.is_freestyle("night_signal", "") and not tvs.is_freestyle("night_signal", "scenes")
 
 
-def test_free_drawing_is_not_a_style_a_person_can_pick():
-    assert tvs.FREE not in tvs.VISUAL_STYLES
-    assert not any(row["label"] == tvs.FREE_LABEL for row in tvs.public_list(True, "working"))
+def test_mixed_scenes_is_not_a_style_a_person_can_pick():
+    assert tvs.SCENES not in tvs.VISUAL_STYLES and tvs.VISUAL_STYLES[0] == tvs.FREESTYLE
+    rows = tvs.public_list(True, "working")
+    assert rows[0]["id"] == "freestyle" and rows[0]["label"] == "Freestyle"
+    assert not any(row["label"] == tvs.SCENES_LABEL for row in rows)
 
 
 # ── captions ─────────────────────────────────────────────────────────────────
 
-def test_captions_cannot_be_turned_off(video):
+def test_captions_cannot_be_turned_off_on_a_freestyle_video(video):
     out = server.write_scene_config(video(), _config(subtitles={"enabled": False}))
     assert "keeps the renderer's captions" in out["error"]
     out = server.write_scene_config(VID, _config(subtitles={"maxWords": 3, "background": "outline"}))
@@ -79,6 +90,7 @@ def test_captions_cannot_be_turned_off(video):
 
 def test_other_videos_may_still_turn_them_off(video):
     assert "error" not in server.write_scene_config(video(pick="scenes"), _config(subtitles={"enabled": False}))
+
 
 
 # ── the scenes' source ───────────────────────────────────────────────────────
@@ -130,9 +142,10 @@ def test_a_full_frame_turbulence_filter_is_a_warning_and_never_an_error():
     assert scene_source.errors("Main", line) == [] and "longer to draw" in scene_source.slow("Main", line)[0]
 
 
-@pytest.mark.parametrize("pick, refused", [("free_drawing", True), ("scenes", False), ("", False)])
-def test_validate_job_reads_the_source_of_a_freely_drawn_video(video, monkeypatch, pick, refused):
-    video(pick=pick)
+@pytest.mark.parametrize("pick, style, refused", [("", "freestyle", True), ("scenes", "freestyle", False),
+                                                  ("", "night_signal", False)])
+def test_validate_job_reads_the_source_of_a_freestyle_video(video, monkeypatch, pick, style, refused):
+    video(pick=pick, style=style)
     monkeypatch.setattr(server, "_typecheck_video", lambda *a: "")
     monkeypatch.setattr(server, "_get_setting", lambda key, default="": "false" if key == "text_layout_audit_enabled" else default)
     job = server.JOBS_DIR / VID
@@ -181,7 +194,7 @@ def test_a_turn_no_scene_of_its_own_covers_is_still_warned():
 
 def test_the_judges_are_told_there_is_no_house_style(video):
     video()
-    assert server._judge_look(VID) == tvs.FREE_REVIEW
+    assert server._judge_look(VID) == tvs.FREESTYLE_REVIEW
     with server._conn() as con:
         con.execute("UPDATE videos SET style_pick = 'scenes'")
     assert server._judge_look(VID) == frame_judge.GENERIC_LOOK

@@ -7,8 +7,7 @@ a video in an installed external style, with no per-style code here.
   component the package has;
 - get_style_guide hands the agent the package's guide as reference data;
 - submit_render refuses a broken package and records the package's
-  fingerprint, which the renderer compares before it renders;
-- Auto routes to an external style only once a person opts it in.
+  fingerprint, which the renderer compares before it renders.
 """
 import json
 from datetime import datetime, timezone
@@ -188,20 +187,6 @@ def test_submit_refuses_a_broken_package(env, monkeypatch):
     assert got["error"] == "style_unavailable" and "guide/guide.md" in got["reason"]
     with server._conn() as con:
         assert con.execute("SELECT status FROM videos WHERE id = ?", (vid,)).fetchone()[0] == "VOICE_READY"
-
-
-def test_auto_routes_to_an_external_style_only_once_opted_in(env):
-    assert "ext_dom" not in tvs.route_choices(server._auto_externals())
-    with server._conn() as con:
-        con.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('external_styles_in_auto', ?)",
-                    (json.dumps(["ext_dom"]),))
-    assert "ext_dom" in tvs.route_choices(server._auto_externals())
-
-
-def test_a_malformed_opt_in_value_opts_none_in(env):
-    with server._conn() as con:
-        con.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('external_styles_in_auto', 'nope')")
-    assert server._auto_externals() == []
 
 
 def test_the_stills_cli_is_told_the_external_style(monkeypatch):

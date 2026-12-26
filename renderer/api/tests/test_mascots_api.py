@@ -473,7 +473,7 @@ def test_a_symlinked_builtin_sheet_is_refused(client, db_path, tmp_path, monkeyp
 # ---------- the install default ----------
 
 def test_default_mascot_id_is_a_setting_that_must_be_pickable(client, db_path):
-    assert len(pipeline.SETTINGS_SPEC) == 52
+    assert len(pipeline.SETTINGS_SPEC) == 51
     _gpu(db_path, "working")
     assert client.get("/settings").get_json()["default_mascot_id"] == ""
     _mascot(db_path, "wip", status="PENDING", approved=0)
@@ -805,10 +805,10 @@ def test_approving_a_cartoon_3d_video_that_holds_a_mascot_is_refused(client, db_
     assert r.status_code == 200 and r.get_json()["mascot_id"] == ""
 
 
-def test_approving_an_auto_video_settled_on_cartoon_3d_with_a_mascot_is_refused(client, db_path):
+def test_approving_a_freestyle_video_settled_on_cartoon_3d_with_a_mascot_is_refused(client, db_path):
     _gpu(db_path, "working")
     vid = _proposed(client)
-    _sql(db_path, "UPDATE videos SET visual_style = 'auto', resolved_renderer = 'cartoon_3d',"
+    _sql(db_path, "UPDATE videos SET visual_style = 'freestyle', resolved_renderer = 'cartoon_3d',"
          " mascot_id = 'tubi' WHERE id = ?", (vid,))
     r = client.patch(f"/videos/{vid}", json={"status": "TOPIC_APPROVED"})
     assert r.status_code == 409 and tm.MASCOT_NOT_ON_CARTOON_3D in r.get_json()["error"]

@@ -17,12 +17,12 @@ Run it from the repository root. When each skill runs and how the agent layer wo
 |---|---|
 | `tubematic-operator/` | Runs the pipeline: moves each video to its next status with the MCP tools and stops at the human checkpoints |
 | `tubematic-topic-research/` | Researches and proposes topics in the curriculum, trending and mining research modes, each with the angle its video will open on |
-| `tubematic-style-routing/` | On Auto, writes the topic's strongest pictures before the script, then picks a visual style that can draw them, or free drawing when none can |
+| `tubematic-video-idea/` | For a Freestyle video, writes the topic's three strongest pictures before the script and records them as the video's idea |
 | `tubematic-insert-routing/` | Decides, before the script, which short insert scenes a video uses and what shows the beat its main style shows worst (a style part, an insert or a custom scene) |
-| `tubematic-formula-routing/` | Picks a video's script formula before its script is written, once its visual style is decided: describes the topic's shape, scores the candidate formulas from the formula files, rotates away from the domain's recent formulas and records the choice |
+| `tubematic-formula-routing/` | Picks a video's script formula before its script is written, once a Freestyle video's idea is recorded: describes the topic's shape, scores the candidate formulas from the formula files, rotates away from the domain's recent formulas and records the choice |
 | `tubematic-script-writing-skill/` | Writes a video's script as an ordered list of segments, in the formula picked for the video and in the voice of the video's script profile |
 | `tubematic-create-script-writing-skill/` | Builds a script profile: extracts a creator's style from YouTube transcripts and stores it as profile Markdown |
-| `tubematic-free-drawing/` | Draws every scene of a video for its topic, when Auto found no style that can draw the idea |
+| `tubematic-freestyle/` | Draws every scene of a Freestyle video for its topic, from its idea, with no visual style |
 | `tubematic-scene-config/` | Writes `scene-config.json` and the scene TSX files for a voiced video |
 | `tubematic-inserts/` | Places a video's insert scenes for any main style's skill: one insert inside each segment the script marked, in the config's `inserts` list, with the main style held quiet under it |
 | `tubematic-cartoon3d/` | Writes a Cartoon 3D video as TypeScript against the renderer's kit, takes it through the beat gate and submits it |

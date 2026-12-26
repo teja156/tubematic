@@ -137,7 +137,7 @@ The panel on the right holds:
 - the buttons and pickers for the video's current status,
 - links to the live posts, under **Published to**,
 - the video's details: how the topic was found (for a curriculum video, with its domain), its score, its angle score, its script profile,
-  visual style, voice, any other voices its script uses, and agent,
+  visual style (a Freestyle video also shows its **Idea**, see [Freestyle](13-visual-styles-and-mascots.md#freestyle)), voice, any other voices its script uses, and agent,
 - the **Cost** panel,
 - the AI review's findings, if AI review ran.
 
@@ -248,7 +248,6 @@ on the row.
 | Topic Proposed | **Approve Topic** | The agent writes the script next |
 | Topic Proposed | **Reject Topic** | The topic leaves the pipeline |
 | Script Ready | **Approve Script** | The agent voices the script. ElevenLabs charges from here |
-| Script Ready, when Auto picked the style | **Switch to …** | The video takes the style Auto ranked second, and the agent rewrites the script for it. See [How Auto picks](13-visual-styles-and-mascots.md#how-auto-picks) |
 | Video Ready | **Approve Video** | The video moves to Video Approved. Nothing is posted |
 | Any of the three above | **Request Revision** | Opens a dialog for your comment. The agent reworks the topic, script or video |
 | Video Approved | **Publish…** | Opens the publish dialog. See [Publishing](06-publishing.md#publishing-a-video) |
@@ -275,7 +274,7 @@ Pickers beside the buttons set how the next stage is done.
 | Video Ready | Agent, model, effort. These apply when you request a revision |
 
 - The script profile, visual style, mascot and formula are fixed once you approve the topic. At
-  Script Ready you can still switch to the runner-up style or formula, which has the script
+  Script Ready you can still switch to the runner-up formula, which has the script
   rewritten (see [Script formulas](03-using-tubematic.md#changing-the-formula-at-script-ready)).
 - You can change the voice at Topic Proposed and at Script Ready. At Script Ready, a voice whose
   model cannot speak the script is greyed out. Each voice is labelled with its model. The **▶**

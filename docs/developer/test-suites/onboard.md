@@ -507,10 +507,15 @@ list proves the order ([`upgrade.py` in detail](../18-releases.md#upgradepy-in-d
   only the styles a pending migration removes.
 - A voiced Stick Explainer video does not refuse the upgrade, because `0034` keeps its voice and
   render.
+- A voiced video that was on Auto does not refuse the upgrade and needs no `--force`, because
+  migration 36 rewrites `auto` to `freestyle` and discards nothing paid for.
 - `--no-stop` is refused while a token file is missing, while one of the named migrations is
   pending (each constant is checked against the real file), and while the running renderer was
   created with the combined loop ([`--no-stop`](../18-releases.md#--no-stop)). That last refusal
   reads the renderer container's own command, and a command that cannot be read counts as old.
+- While migration 36 is pending, `--no-stop` is refused and the message names `--no-stop` and
+  Freestyle. Once it is applied, `--no-stop` is not refused for that reason. `FREESTYLE_MIGRATION`
+  is the number of the migration named `freestyle`.
 - `upgrade.py` runs no migration: `tubematic_core.db.migrate` is replaced by a stub that fails
   the test, and the containers migrate under their own lock when they start. The command runs
   with no terminal.

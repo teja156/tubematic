@@ -1,30 +1,32 @@
 #!/usr/bin/env python3
-"""Check Auto's style routing against the fixed topic set (TMDEV-203).
+"""Check insert routing against the fixed topic set (TMDEV-224).
 
-Sends every topic in tubematic_core/tests/fixtures/style_routing_cases.json
-through the same instructions the agent follows (the tubematic-style-routing
-skill) and the same candidate list it reads (get_video's
-style_routing.candidates, here with every style available), using the Claude
-Code CLI. Then, for a main style that takes inserts, it asks the
-tubematic-insert-routing skill which insert styles the script may use, a
-second short call per topic (TMDEV-224; --no-inserts skips it). It scores the
-pick against the topic's expected styles and the inserts against its
-inserts_expect, and writes a Markdown report.
+A video in a style a person chose may carry insert scenes (Code Scenes, Format
+Packs); the tubematic-insert-routing skill decides which. This sends every topic
+in tubematic_core/tests/fixtures/insert_routing_cases.json through the same
+instructions the agent follows and the same insert_routing block get_video
+returns (here with every insert style available), using the Claude Code CLI. The
+video is in the case's own `style` (a person chose it). It scores the chosen
+inserts against the topic's inserts_expect and writes a Markdown report. A
+Freestyle video hosts no inserts, so no case runs on it.
 
-Run it by hand before and after a style pack lands, and compare the reports.
-It needs no Tubematic install and no database; it needs `claude` on PATH,
-logged in. It makes one short model call per topic (no tools), on your
-Claude subscription or API key, whichever the CLI uses. With --openrouter it
-calls that OpenRouter model instead (the cheaper models live agents often run
-through OpenCode), with the key in OPENROUTER_API_KEY.
+It also holds the helpers the other evals share (ask, ask_openrouter,
+parse_answer, verdict).
 
-    python3 scripts/eval_style_routing.py                  # sonnet, every topic
-    python3 scripts/eval_style_routing.py --model opus --only "DNS"
-    python3 scripts/eval_style_routing.py --openrouter deepseek/deepseek-v4.1-flash
-    python3 scripts/eval_style_routing.py --out /tmp/routing-report.md
+Run it by hand before and after an insert style or the skill changes, and
+compare the reports. It needs no Tubematic install and no database; it needs
+`claude` on PATH, logged in. It makes one short model call per topic (no
+tools), on your Claude subscription or API key, whichever the CLI uses. With
+--openrouter it calls that OpenRouter model instead, with the key in
+OPENROUTER_API_KEY.
+
+    python3 scripts/eval_insert_routing.py                  # sonnet, every topic
+    python3 scripts/eval_insert_routing.py --model opus --only "DNS"
+    python3 scripts/eval_insert_routing.py --openrouter deepseek/deepseek-v4.1-flash
+    python3 scripts/eval_insert_routing.py --out /tmp/insert-report.md
 
 Never run in CI: routing is a model's judgement, so the result varies from run
-to run. CI checks the topic set itself (tubematic_core/tests/test_style_routing.py).
+to run.
 """
 import argparse
 import datetime
@@ -48,27 +50,11 @@ sys.path.insert(0, str(REPO))
 from tubematic_core import inserts as tinserts  # noqa: E402
 from tubematic_core import visual_styles as tvs  # noqa: E402
 
-SKILL = REPO / "agent_files" / "skills" / "tubematic-style-routing" / "SKILL.md"
 INSERT_SKILL = REPO / "agent_files" / "skills" / "tubematic-insert-routing" / "SKILL.md"
-CASES = REPO / "tubematic_core" / "tests" / "fixtures" / "style_routing_cases.json"
-DEFAULT_OUT_DIR = REPO / "docs_private" / "reports" / "style-routing"
+CASES = REPO / "tubematic_core" / "tests" / "fixtures" / "insert_routing_cases.json"
+DEFAULT_OUT_DIR = REPO / "docs_private" / "reports" / "insert-routing"
 OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions"
 MAX_REPLY_TOKENS = 8192
-
-INSTRUCTION = """\
-You are the Tubematic agent running the tubematic-style-routing skill below for one video.
-You have no tools in this run. Do every step of the skill in your head, then, instead of
-calling choose_visual_style and add_comment, answer with ONLY one JSON object and nothing else:
-
-{"style": "<candidate id>", "runner_up": "<candidate id or empty>", "reason": "<one sentence>",
- "description": "<your Step 1 description, one line>",
- "idea": {"opening": "...", "middle": "...", "payoff": "..."},
- "treatments": [{"style": "<candidate id>", "opening": "...", "payoff": "...", "cannot_draw": "...", "weakest": "..."}, ...]}
-
-The skill:
-
-"""
-
 
 INSERT_INSTRUCTION = """\
 You are the Tubematic agent running the tubematic-insert-routing skill below for one video. Its
@@ -83,34 +69,45 @@ The skill:
 """
 
 
-def build_insert_prompt(case: dict, style: str, candidates: list[dict],
-                        insert_candidates: list[dict]) -> str:
+def build_insert_prompt(case: dict, insert_candidates: list[dict]) -> str:
     """The insert step's question (TMDEV-224): the video as get_video returns
-    it once the main style is decided, with its insert_routing."""
-    visual_style = tvs.AUTO if style == tvs.FREE else style
-    host = tvs.hosts_inserts(visual_style)
+    it for a video in a style a person chose, with its insert_routing."""
+    style = case["style"]
+    host = tvs.hosts_inserts(style)
+    best_for = list(((tvs.pack(style) or {}).get("routing") or {}).get("best_for") or [])
     video = {
         "video_id": "vid_eval",
         "status": "TOPIC_APPROVED",
-        "visual_style": visual_style,
+        "visual_style": style,
         "title": case["title"],
         "topic": case["brief"],
         "comments": [],
-        "style_routing": {"decided": True, "pick": style, "candidates": candidates},
+        "idea": None,
+        "idea_owed": False,
+        "domain": {"name": case.get("domain", ""), "description": case.get("domain_description", "")},
         "insert_mode": "auto",
         "insert_styles": None,
         "insert_routing": {
             "decided": False, "mode": "auto", "styles": None, "reason": "",
             "host": host["host"], "transition": host.get("transition", ""),
+            "unavailable_reason": "",
             "max_styles": tinserts.MAX_STYLES_PER_VIDEO,
             "limits": {"target_seconds": tinserts.TARGET_SECONDS, "max_seconds": tinserts.MAX_SECONDS,
                        "max_share": round(tinserts.MAX_SHARE, 3),
                        "min_main_gap_seconds": tinserts.MIN_MAIN_GAP_SECONDS},
             "candidates": insert_candidates,
+            "main_best_for": best_for,
         },
     }
     return (f"get_video(\"vid_eval\") returned:\n\n```json\n{json.dumps(video, indent=2)}\n```\n\n"
             "Decide this video's inserts.")
+
+
+def runnable(case: dict) -> bool:
+    """Whether the case's own style is a pack that hosts inserts: the only
+    videos the insert step runs on."""
+    style = case.get("style", "")
+    return tvs.pack(style) is not None and bool(tvs.hosts_inserts(style)["host"])
 
 
 def insert_verdict(case: dict, chosen: list[str]) -> str:
@@ -122,25 +119,6 @@ def insert_verdict(case: dict, chosen: list[str]) -> str:
         return "-"
     allowed = set(expect) | set(case.get("inserts_ok", []))
     return "right" if set(expect) <= set(chosen) <= allowed else "wrong"
-
-
-def build_prompt(case: dict, candidates: list[dict]) -> str:
-    video = {
-        "video_id": "vid_eval",
-        "status": "TOPIC_APPROVED",
-        "visual_style": "auto",
-        "title": case["title"],
-        "topic": case["brief"],
-        "mascot": None,
-        "comments": [],
-        "style_routing": {
-            "decided": False, "pick": "", "runner_up": "", "reason": "",
-            "candidates": candidates,
-            "domain": {"name": case.get("domain", ""), "description": case.get("domain_description", "")},
-        },
-    }
-    return (f"get_video(\"vid_eval\") returned:\n\n```json\n{json.dumps(video, indent=2)}\n```\n\n"
-            "Pick this video's style.")
 
 
 def parse_answer(text: str, key: str = "style") -> dict | None:
@@ -231,73 +209,45 @@ def verdict(case: dict, style: str) -> str:
     return "wrong"
 
 
+def verdict(case: dict, style: str) -> str:
+    if style == case["expect"][0]:
+        return "best"
+    if style in case["expect"] or style in case["ok"]:
+        return "ok"
+    return "wrong"
+
+
 def render_report(rows: list[dict], model: str, started: str, cost: float = 0.0) -> str:
     n = len(rows)
-    best = sum(r["verdict"] == "best" for r in rows)
-    ok = sum(r["verdict"] in ("best", "ok") for r in rows)
-    failed = sum(r["verdict"] == "error" for r in rows)
+    failed = sum(r["insert_verdict"] == "error" for r in rows)
+    scored = [r for r in rows if r["insert_verdict"] in ("right", "wrong")]
+    right = sum(r["insert_verdict"] == "right" for r in scored)
     lines = [
-        "# Style routing eval",
+        "# Insert routing eval",
         "",
         f"- Run: {started}, model `{model}`, {n} topics",
-        f"- Styles: {', '.join(tvs.ROUTE_CHOICES)}",
-        f"- Best pick: {best}/{n} ({best * 100 // max(n, 1)}%)",
-        f"- Best or acceptable: {ok}/{n} ({ok * 100 // max(n, 1)}%)",
+        f"- Insert styles: {', '.join(tvs.INSERT_STYLES)}",
+        f"- Inserts as expected: {right}/{len(scored)} ({right * 100 // max(len(scored), 1)}%)",
         f"- Errors: {failed}",
         *([f"- Cost: ${cost:.4f}"] if cost else []),
-    ]
-    refused = sum(bool(r.get("treatment_error")) for r in rows)
-    lines.append(f"- Treatments the tool would refuse: {refused}")
-    picks: dict = {}
-    for r in rows:
-        if r.get("style"):
-            picks[r["style"]] = picks.get(r["style"], 0) + 1
-    kinds = {sid: tvs.style_kind(tvs.pack(sid)) for sid in picks}
-    lines.append("- Picks by style: " + ", ".join(f"{sid} {n}" for sid, n in sorted(picks.items(), key=lambda kv: -kv[1])))
-    by_kind: dict = {}
-    for sid, n in picks.items():
-        by_kind[kinds[sid]] = by_kind.get(kinds[sid], 0) + n
-    lines.append("- Picks by kind: " + ", ".join(f"{k} {n}" for k, n in sorted(by_kind.items(), key=lambda kv: -kv[1])))
-    scored = [r for r in rows if r.get("insert_verdict") in ("right", "wrong")]
-    if scored:
-        right = sum(r["insert_verdict"] == "right" for r in scored)
-        lines.append(f"- Inserts as expected: {right}/{len(scored)} ({right * 100 // len(scored)}%)")
-    lines += [
         "",
-        "| Topic | Expected | Also OK | Picked | Runner-up | Verdict | Inserts expected | Inserts | Inserts verdict | Reason |",
-        "|---|---|---|---|---|---|---|---|---|---|",
+        "| Topic | Style | Inserts expected | Inserts | Verdict | Reason |",
+        "|---|---|---|---|---|---|",
     ]
     for r in rows:
         c = r["case"]
-        reason = (r.get("reason") or r.get("error") or "").replace("|", "/").replace("\n", " ")
+        reason = (r.get("insert_reason") or "").replace("|", "/").replace("\n", " ")
         expect = c.get("inserts_expect", "any")
         expect = "any" if expect == "any" else (", ".join(expect) or "none")
         chosen = r.get("inserts")
         chosen = "-" if chosen is None else (", ".join(chosen) or "none")
-        lines.append(f"| {c['title']} | {', '.join(c['expect'])} | {', '.join(c['ok']) or '-'} | "
-                     f"{r.get('style') or '-'} | {r.get('runner_up') or '-'} | {r['verdict']} | "
-                     f"{expect} | {chosen} | {r.get('insert_verdict', '-')} | {reason} |")
-    wrong = [r for r in rows if r["verdict"] == "wrong"]
+        lines.append(f"| {c['title']} | {c['style']} | {expect} | {chosen} | {r['insert_verdict']} | {reason} |")
+    wrong = [r for r in rows if r["insert_verdict"] == "wrong"]
     if wrong:
-        lines += ["", "## Wrong picks", ""]
+        lines += ["", "## Wrong inserts", ""]
         for r in wrong:
             lines += [f"### {r['case']['title']}", "",
-                      f"- Expected {r['case']['expect'][0]}, picked {r['style']}",
-                      f"- Description: {r.get('description', '')}",
-                      f"- Reason: {r.get('reason', '')}"]
-            for t in r.get("treatments") or []:
-                if isinstance(t, dict):
-                    lines.append(f"- {t.get('style')}. Opening: {t.get('opening')} Payoff: {t.get('payoff')} "
-                                 f"Cannot draw: {t.get('cannot_draw')} Weakest: {t.get('weakest')}")
-            if r.get("treatment_error"):
-                lines.append(f"- The tool would refuse these treatments: {r['treatment_error']}")
-            lines.append("")
-    wrong_inserts = [r for r in rows if r.get("insert_verdict") == "wrong"]
-    if wrong_inserts:
-        lines += ["", "## Wrong inserts", ""]
-        for r in wrong_inserts:
-            lines += [f"### {r['case']['title']}", "",
-                      f"- Main style {r.get('style')}; expected inserts "
+                      f"- Style {r['case']['style']}; expected inserts "
                       f"{r['case'].get('inserts_expect')}, chose {r.get('inserts')}",
                       f"- Beats: {r.get('beats', '')}",
                       f"- Reason: {r.get('insert_reason', '')}", ""]
@@ -314,8 +264,6 @@ def main(argv=None) -> int:
     ap.add_argument("--jobs", type=int, default=3, help="topics routed at once (default: 3)")
     ap.add_argument("--timeout", type=int, default=300, help="seconds per topic (default: 300)")
     ap.add_argument("--out", default="", help=f"report path (default: {DEFAULT_OUT_DIR}/<time>-<model>.md)")
-    ap.add_argument("--no-inserts", action="store_true",
-                    help="skip the insert step (one call per topic instead of two)")
     args = ap.parse_args(argv)
 
     key = ""
@@ -328,51 +276,16 @@ def main(argv=None) -> int:
         print("claude is not on PATH: install Claude Code and log in first.", file=sys.stderr)
         return 2
     model = f"openrouter:{args.openrouter}" if args.openrouter else args.model
-    cases = [c for c in json.loads(CASES.read_text())["cases"] if args.only in c["title"]]
+    cases = [c for c in json.loads(CASES.read_text())["cases"] if args.only in c["title"] and runnable(c)]
     if not cases:
-        print(f"No topic title contains {args.only!r}.", file=sys.stderr)
+        print(f"No runnable topic title contains {args.only!r}.", file=sys.stderr)
         return 2
-    candidates = tvs.routing_candidates(openai_key_set=True, gpu_status="working", has_mascot=False)
-    system = INSTRUCTION + SKILL.read_text()
     insert_system = INSERT_INSTRUCTION + INSERT_SKILL.read_text()
-    insert_candidates = tvs.insert_candidates(openai_key_set=True, gpu_status="working")
     started = datetime.datetime.now().strftime("%Y-%m-%d %H:%M")
 
     def run(case):
-        cost = 0.0
-        try:
-            if args.openrouter:
-                answer, err, cost = ask_openrouter(build_prompt(case, candidates), system,
-                                                   args.openrouter, args.timeout, key)
-            else:
-                answer, err = ask(build_prompt(case, candidates), system, args.model, args.timeout)
-        except subprocess.TimeoutExpired:
-            answer, err = None, f"timed out after {args.timeout} s"
-        if not answer:
-            return {"case": case, "verdict": "error", "error": err, "cost": cost}
-        style = str(answer.get("style", "")).strip()
-        row = {"case": case, "style": style, "runner_up": str(answer.get("runner_up", "")),
-               "reason": str(answer.get("reason", "")), "description": str(answer.get("description", "")),
-               "idea": answer.get("idea"), "treatments": answer.get("treatments", []), "cost": cost}
-        row["verdict"] = verdict(case, style) if style in tvs.ROUTE_CHOICES else "wrong"
-        # what choose_visual_style would say to these treatments (every style is available here)
-        row["treatment_error"] = (tvs.idea_errors(row["idea"]) or tvs.treatment_errors(
-            row["treatments"], style, row["runner_up"], set(tvs.ROUTE_CHOICES))) if style in tvs.ROUTE_CHOICES else ""
-        if not args.no_inserts and style in tvs.ROUTE_CHOICES:
-            row.update(route_inserts(case, style))
-            cost += row.pop("insert_cost", 0.0)
-            row["cost"] = cost
-        print(f"  {row['verdict']:5}  {case['title']}  -> {style}"
-              f"  inserts {row.get('inserts')} ({row.get('insert_verdict', '-')})", flush=True)
-        return row
-
-    def route_inserts(case, style):
-        """The insert step for one topic, after its main pick."""
-        visual_style = tvs.AUTO if style == tvs.FREE else style
-        if not tvs.hosts_inserts(visual_style)["host"]:
-            return {"inserts": [], "insert_reason": "the main style takes no inserts",
-                    "insert_verdict": insert_verdict(case, [])}
-        prompt = build_insert_prompt(case, style, candidates, insert_candidates)
+        # the insert styles this style hosts, every one available
+        prompt = build_insert_prompt(case, tvs.insert_candidates(True, "working", case["style"]))
         cost = 0.0
         try:
             if args.openrouter:
@@ -383,14 +296,17 @@ def main(argv=None) -> int:
         except subprocess.TimeoutExpired:
             answer, err = None, f"timed out after {args.timeout} s"
         if not answer or not isinstance(answer.get("inserts"), list):
-            return {"inserts": None, "insert_reason": err or "no inserts list", "insert_verdict": "error",
-                    "insert_cost": cost}
-        chosen = [str(i).strip() for i in answer["inserts"]]
-        return {"inserts": chosen, "insert_reason": str(answer.get("reason", "")),
-                "beats": str(answer.get("beats", "")), "insert_verdict": insert_verdict(case, chosen),
-                "insert_cost": cost}
+            row = {"case": case, "inserts": None, "insert_reason": err or "no inserts list",
+                   "insert_verdict": "error", "cost": cost}
+        else:
+            chosen = [str(i).strip() for i in answer["inserts"]]
+            row = {"case": case, "inserts": chosen, "insert_reason": str(answer.get("reason", "")),
+                   "beats": str(answer.get("beats", "")), "insert_verdict": insert_verdict(case, chosen),
+                   "cost": cost}
+        print(f"  {row['insert_verdict']:5}  {case['title']}  ({case['style']}) -> {row['inserts']}", flush=True)
+        return row
 
-    print(f"Routing {len(cases)} topics with {model}...", flush=True)
+    print(f"Routing inserts for {len(cases)} topics with {model}...", flush=True)
     with ThreadPoolExecutor(max_workers=max(1, args.jobs)) as pool:
         rows = list(pool.map(run, cases))
 
@@ -400,7 +316,7 @@ def main(argv=None) -> int:
         DEFAULT_OUT_DIR / f"{datetime.datetime.now():%Y%m%d-%H%M}-{slug}.md")
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(report)
-    print("\n" + "\n".join(line for line in report.splitlines()[2:9] if line.startswith("- ")))
+    print("\n" + "\n".join(line for line in report.splitlines()[2:7] if line.startswith("- ")))
     print(f"\nReport: {out}")
     return 0
 

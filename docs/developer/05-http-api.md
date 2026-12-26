@@ -39,7 +39,6 @@ The same process serves the [render gateway](#the-render-gateway), a separate ap
 | `PATCH` | [`/videos/<video_id>`](#patch-videosvideo_id) | Change status and editable fields |
 | `POST` | [`/videos/<video_id>/agent-outcome`](#post-videosvideo_idagent-outcome) | Report a finished agent session |
 | `POST` | [`/videos/<video_id>/agent-retry`](#post-videosvideo_idagent-retry) | Release a stuck video |
-| `POST` | [`/videos/<video_id>/switch-style`](#post-videosvideo_idswitch-style) | Take Auto's runner-up style at `SCRIPT_READY` |
 | `POST` | [`/videos/<video_id>/switch-formula`](#post-videosvideo_idswitch-formula) | Take the runner-up formula at `SCRIPT_READY` |
 | `POST` | [`/videos/<video_id>/switch-opening`](#post-videosvideo_idswitch-opening) | Have the script rewritten from another drafted opening at `SCRIPT_READY` |
 | `POST` | [`/videos/<video_id>/comments`](#post-videosvideo_idcomments) | Add a comment |
@@ -368,7 +367,7 @@ Files a topic at `TOPIC_PROPOSED`. Required: `topic`, `strategy`, `producibility
 - `id` is not letters, digits, `_` and `-`, starts with `-`, or is longer than 128 characters. The
   id names the video's job directory.
 - `project_id` names no domain, `title` is not a string, or `voice_id` is not on the roster.
-- `visual_style` is not `auto` or a main [style pack](10-scene-authoring.md#style-packs) id. An
+- `visual_style` is not `freestyle` or a main [style pack](10-scene-authoring.md#style-packs) id. A sent `auto` is stored as `freestyle`. An
   insert style (`code_scenes`, `format_packs`) is refused with
   `visual_styles.py::insert_style_error`
   ([Main styles and inserts](10-scene-authoring.md#main-styles-and-inserts)).
@@ -394,7 +393,7 @@ What the route fills in:
   roster, whatever its `strategy`. Otherwise `voice_id` is `""`, the install default. The voice is
   copied onto the row, so a later change to the domain's default does not change filed videos.
 - With no `visual_style`, a `curriculum` video takes its domain's `default_visual_style` while that
-  is a main style, and every other video starts at `auto`. An inherited `illustrated` or `cartoon_3d` is stored even when its
+  is a main style, and every other video starts at `freestyle`. An inherited `illustrated` or `cartoon_3d` is stored even when its
   condition does not hold. The approving `PATCH`, which carries `visual_style`, refuses it.
 - A `curriculum` video takes its domain's `default_script_profile_id` while that profile is `READY`
   and not archived. Every other video starts with `""`. The route takes no `script_profile_id`.
@@ -460,7 +459,7 @@ The main write path. The body may hold any of `status`, `title`, `script`, `vide
 with `segment_voices` follows its own rules (see [A segment's voice](#a-segments-voice)).
 
 ```json
-{"status": "TOPIC_APPROVED", "onlyIfCurrentStatus": "TOPIC_PROPOSED", "visual_style": "auto"}
+{"status": "TOPIC_APPROVED", "onlyIfCurrentStatus": "TOPIC_PROPOSED", "visual_style": "freestyle"}
 ```
 
 Any other key is dropped, including `tts_text` and `resolved_visual_style`, which only the MCP
@@ -515,7 +514,7 @@ that relies on one learns it at once (see [Database](03-database.md#videos)).
 - `agent_effort` must be `low`, `medium`, `high`, `xhigh`, `max` or `""` (the agent's own
   `effort`). The levels are the same for every agent.
 - `script_profile_id` must be a `READY` profile that is not archived, or `""` for none.
-- `visual_style` must be `auto` or a [style pack](10-scene-authoring.md#style-packs) id.
+- `visual_style` must be `freestyle` or a [style pack](10-scene-authoring.md#style-packs) id. A sent `auto` is stored as `freestyle`.
   `illustrated`, `under_the_hood` and `case_file_story` need a stored OpenAI key and `cartoon_3d`
   needs a working GPU. A change to an insert style (`code_scenes`,
   `format_packs`) is `400`. The
@@ -561,15 +560,15 @@ that relies on one learns it at once (see [Database](03-database.md#videos)).
   a mascot. The `UPDATE` repeats both checks in its `WHERE` clause
   (`tubematic_core/mascots.py::holds_pickable_sql`, `cartoon_mascot_clash_sql`), so an archive or a
   style write that commits in between also gets `409`.
-- A `visual_style` different from the stored one clears the record of a style Auto picked
-  (`style_pick`, `style_runner_up`, `style_reason`) and the renderer and canvas recorded for the old
-  scenes. The same value again keeps them. The mascot checks of the same request judge the video
-  by the renderer it will have after the write, so a changed style is not refused for a Cartoon 3D
-  renderer it clears. A `status` of `TOPIC_PROPOSED` without a `visual_style`
-  returns a style Auto picked to `auto` and clears the record and the insert decision
-  (`insert_styles`, `insert_reason`), and on every `auto` video it clears the recorded renderer and
-  canvas. Both are SQL fragments in `tubematic_core/visual_styles.py` that `update_video` and
-  `set_video_status` also use.
+- A `visual_style` different from the stored one clears what was decided under the old one: the idea
+  (`idea`), a pick an earlier version recorded (`style_pick`, `style_runner_up`, `style_reason`) and the
+  renderer and canvas recorded for the old scenes. The same value again keeps them. The mascot checks
+  of the same request judge the video by the renderer it will have after the write, so a changed
+  style is not refused for a Cartoon 3D renderer it clears. A `status` of `TOPIC_PROPOSED` without a
+  `visual_style` clears the idea and the insert decision (`insert_styles`, `insert_reason`), returns a
+  style an earlier version picked to `freestyle`, and on every Freestyle video clears the recorded
+  renderer and canvas. Both are SQL fragments in `tubematic_core/visual_styles.py` that
+  `update_video` and `set_video_status` also use.
 
 #### A segment's voice
 
@@ -586,31 +585,6 @@ script record and the warnings stay. A `voice_id` equal to the video's voice is 
 | `409` | The video is archived, not at `SCRIPT_READY`, has no segments, or has no voice on the roster |
 | `409` | `{"error", "voice_conflict": true}`: the voice cannot speak that segment's markup |
 | `409` | The segments changed between the read and the write. The `UPDATE` is bound to the segments it read |
-
-### `POST /videos/<video_id>/switch-style`
-
-Takes the runner-up of the style Auto picked ([How Auto picks a
-style](10-scene-authoring.md#how-auto-picks-a-style)). No body. The video must be at
-`SCRIPT_READY` and hold a `style_pick` and a `style_runner_up`. The new script is voiced when it is
-approved, so on a video that reached `SCRIPT_READY` through a revision after it was voiced, voicing
-is paid again.
-
-The route runs as one write transaction (`BEGIN IMMEDIATE`) from its first read to its write, so an
-approval, a second switch, a removed key or a GPU probe result waits for it. It clears
-`resolved_renderer` and `resolved_visual_style`, which belong to the scenes the new script replaces,
-and sets `visual_style` to the runner-up (`auto`
-for `free_drawing`, and for `scenes` on a video from before it), swaps `style_pick` and `style_runner_up`, sets `style_reason` to say a person
-switched it, and moves the video to `TOPIC_APPROVED`. It adds a `human` comment asking the agent to
-rewrite the script for the new style. The agent's next session writes a new script, which replaces
-the old one. A second switch goes back. The route also empties `formula_pick`, `formula_runner_up`,
-`formula_reason` and `formula_evidence`, and `insert_styles` and `insert_reason`, so the inserts and
-the formula are decided again for the new style.
-
-| Status | When |
-|---|---|
-| `200` | The switch landed. The body is the video |
-| `404` | No such video |
-| `409` | The video is archived, not at `SCRIPT_READY`, has no Auto pick or no runner-up, the runner-up is not a style any more or this install cannot make it (with the reason), or the video changed while the request was in flight |
 
 ### `POST /videos/<video_id>/switch-formula`
 
@@ -633,8 +607,7 @@ rewrite a script. A second switch goes back. An experimental runner-up needs no 
 | `409` | A refusal listed below the table |
 
 `409` causes: the video is archived or not at `SCRIPT_READY`; it has no pick or no runner-up; the
-runner-up is a formula this version does not have; the video is on `auto` with no `style_pick`
-(scripted before styles were picked ahead of the script); or the video changed while the request
+runner-up is a formula this version does not have; or the video changed while the request
 was in flight.
 
 ### `POST /videos/<video_id>/switch-opening`
@@ -660,8 +633,7 @@ not routed to another formula whose opening types differ.
 
 `409` causes: the video is archived or not at `SCRIPT_READY`; it has no stored openings; the
 opening is the one already in use; the script has no pick and a `formula_id` this version does not
-have; the video is on `auto` with no `style_pick`; or the video changed while the request was in
-flight.
+have; or the video changed while the request was in flight.
 
 ### `POST /videos/<video_id>/agent-outcome`
 
@@ -795,7 +767,7 @@ back, or they are reset. An omitted `status` is written as `active`, so clearing
 | `description` | A string of at most 2000 code points. Absent or `null` stores `''` |
 | `is_curriculum_seed` | Read as a boolean, default `false` |
 | `status` | `active` or `paused`. `paused` needs `is_curriculum_seed` |
-| `default_visual_style` | `auto`, a main style pack id, or `''` for none |
+| `default_visual_style` | `freestyle`, a main style pack id, or `''` for none. A sent `auto` is stored as `freestyle` |
 | `default_voice_id` | A roster voice, or `''` for the install default |
 | `default_script_profile_id` | A `READY` profile that is not archived, or `''` or `null` for none. Any other non-string, such as `false` or `0`, is refused |
 | `default_mascot_id` | `''` (inherit the install default), `none` (no mascot), or a pickable mascot id |
@@ -852,7 +824,7 @@ Every declared key, coerced to its type, with `secret` keys masked.
 
 Body: any subset of the declared keys. The response is the full settings object, masked like `GET`.
 
-- An unknown key returns `400 {"error": "Unknown settings: [...]. Valid: [...]"}`.
+- An unknown key returns `400 {"error": "Unknown settings: [...]. Valid: [...]"}`. The key `external_styles_in_auto` is dropped from a body without an error.
 - The write is atomic. Every value is coerced first (`pipeline.py::_coerce_setting`), and the first
   failure returns `400` with nothing written.
 - A `secret` value equal to the mask of the stored value is dropped before coercion, so a client
@@ -889,7 +861,7 @@ A generated preview is recorded in the usage ledger with no video, with credits 
 
 ### `GET /visual-styles`
 
-Returns `{"styles": [...]}`: `auto` first, then every [style pack](10-scene-authoring.md#style-packs)
+Returns `{"styles": [...]}`: `freestyle` first, then every [style pack](10-scene-authoring.md#style-packs)
 in its pack order. Each entry has `id`, `label`, `experimental`, `canvas` (the canvas the style fixes,
 or `null`), `needs` (`openai_key`, `gpu`), `mascot` (false when the style's videos take no mascot),
 `role` (`main`, or `insert` for a style that draws only
@@ -900,8 +872,8 @@ a main style that takes inserts, `{host: false}` otherwise), `dimension` (`2d` o
 GPU` or `GPU not tested yet`. A main style also has `kind` (`free`, `template` or `world`), `scope`
 (`narrow`, `medium` or `broad`) and a label and a sentence for each (`kind_label`, `kind_note`,
 `scope_label`, `scope_note`), which the style's preview window shows
-([What a style is](10-scene-authoring.md#what-a-style-is)). `kind` and `scope` are `null` on `auto`
-and on an insert style. `auto` has `null` for `dimension` and `preview`. The dashboard builds its
+([What a style is](10-scene-authoring.md#what-a-style-is)). `kind` and `scope` are `null` on `freestyle`
+and on an insert style. `freestyle` has `null` for `dimension` and `preview`. The dashboard builds its
 style pickers from it. The write routes still refuse an unavailable style themselves.
 
 Installed [external styles](10-scene-authoring.md#external-styles) follow the built-in ones, sorted
@@ -921,7 +893,7 @@ image), a broken or absent package, another file name. The dashboard relays it t
 Returns `{styles, pending, gallery_url}`. Each style is a package in the styles folder, valid or
 not: `id`, `label`, `ok`, `reason`, `needs_review` (valid but not approved, or changed since),
 `version`, `author`, `licence`, `homepage`, `renderer`, `needs_gpu`, `source` and `reviewed` from its
-approval record, `installed_at`, `in_auto`, `unfinished_videos` and the `domains` whose default it
+approval record, `installed_at`, `unfinished_videos` and the `domains` whose default it
 is. `pending` lists the staged installs, newest first. Served by `renderer/api/styles_api.py`, like
 every `/external-styles` route.
 
@@ -968,8 +940,7 @@ Discards a staged install.
 
 Removes an installed external style and its approval. `409` while an unfinished video (any status
 but `PUBLISHED`, `PARTIALLY_PUBLISHED`, `FAILED` and `TOPIC_REJECTED`, and not archived) or a
-domain's default uses it; `404` for a built-in or unknown id. It also takes the style out of
-`external_styles_in_auto`.
+domain's default uses it; `404` for a built-in or unknown id.
 
 ### `GET /script-formulas`
 

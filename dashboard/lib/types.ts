@@ -18,8 +18,8 @@ export type VideoStatus =
 
 export type Strategy = "curriculum" | "trending" | "mining" | "manual";
 export type ProjectStatus = "active" | "paused";
-/** Which visual style a video is produced in: "auto" (the agent picks) or the
- *  id of a style pack. The list is data (tubematic_core/style_packs/), served
+/** Which visual style a video is produced in: "freestyle" (no style: the agent
+ *  draws the whole video) or the id of a style pack. The list is data (tubematic_core/style_packs/), served
  *  by GET /visual-styles, so this is a plain string. */
 export type VisualStyle = string;
 
@@ -36,15 +36,15 @@ export interface VisualStyleInfo {
   mascot?: boolean;
   available?: boolean;
   unavailable_reason?: string;
-  /** The picker's group (TMDEV-226): "2d" or "3d"; null for Auto. Absent from an older API. */
+  /** The picker's group (TMDEV-226): "2d" or "3d"; null for Freestyle. Absent from an older API. */
   dimension?: "2d" | "3d" | null;
-  /** Stem of /style-previews/<stem>.mp4 and .webp; null for Auto. */
+  /** Stem of /style-previews/<stem>.mp4 and .webp; null for Freestyle. */
   preview?: string | null;
   /** One line under the preview: what the style is for. */
   tagline?: string;
   /** What the style is: how a video of it is authored ("free", "template", "world") and how many
    *  kinds of topic it was built for ("narrow", "medium", "broad"), each with the label and the
-   *  sentence the preview window shows. null for Auto and for an insert style; absent from an
+   *  sentence the preview window shows. null for Freestyle and for an insert style; absent from an
    *  older API. */
   kind?: "free" | "template" | "world" | null;
   kind_label?: string;
@@ -62,7 +62,7 @@ export interface VisualStyleInfo {
    *  and out of them. Absent on an insert style and from an API without inserts. */
   inserts?: { host: boolean; transition?: string };
 }
-/** Which renderer `auto` settled on (videos.resolved_renderer): "" until the agent chose. */
+/** Which renderer Freestyle settled on (videos.resolved_renderer): "" until the agent chose. */
 export type ResolvedRenderer = "" | "dom" | "cartoon_3d";
 export type CommentAuthor = "human" | "agent";
 export type ScriptProfileStatus = "PENDING" | "GENERATING" | "READY" | "FAILED";
@@ -168,25 +168,22 @@ export interface Video {
   /** Which script profile the script is written in; '' means the script-writing
    *  skill's own generic style. Optional for the same reason as tts_text. */
   script_profile_id?: string;
-  /** The register chosen at the topic checkpoint, frozen after it. "auto"
-   *  defers the choice to the agent. Optional for the same reason as tts_text:
+  /** The register chosen at the topic checkpoint, frozen after it. "freestyle"
+   *  means no style: the agent draws the whole video. Optional for the same reason as tts_text:
    *  older object literals stay valid. */
   visual_style?: VisualStyle;
   /** The mascot chosen at the topic checkpoint, frozen after it; '' means none.
    *  Optional for the same reason as tts_text. */
   mascot_id?: string;
-  /** What "auto" settled on, written once by the agent at scene-config time.
-   *  '' until it has. Meaningless unless visual_style is "auto". */
+  /** What Freestyle settled on, written once by the agent at scene-config time.
+   *  '' until it has. Meaningless unless visual_style is "freestyle". */
   resolved_visual_style?: string;
   resolved_renderer?: ResolvedRenderer;
-  /** What Auto picked for the style before the script (TMDEV-203): a style
-   *  id (then also the video's visual_style), "free_drawing" ("scenes" on a video
-   *  from before it), or '' when Auto has not decided or a person chose the style. */
+  /** Set only on videos from before 3.0: "scenes" under Freestyle is a mixed-scenes
+   *  video; a style id equal to visual_style is a video the old Auto picked a style for. */
   style_pick?: string;
-  /** The candidate that came second; the Switch button at Script Ready offers it. */
-  style_runner_up?: string;
-  /** Auto's one-sentence reason for the pick. */
-  style_reason?: string;
+  /** The video's idea under Freestyle: a JSON string {"opening","middle","payoff"}, '' when none. */
+  idea?: string;
   /** What the frame judges decided for the video that was queued: "passed", "handed_over" (they
    *  failed it three times and it was rendered for a person to see), or '' for a video queued
    *  before the judges existed. */
@@ -318,9 +315,9 @@ export interface Project {
   status: ProjectStatus;
   created_at: string;
   /** Register this domain's CURRICULUM videos start in; '' means the domain
-   *  has no preference. Deliberately not the same as "auto": auto is a
-   *  per-video instruction to the agent, this is the absence of a
-   *  domain-level one. Videos filed here by trending/mining/manual ignore it. */
+   *  has no preference. Deliberately not the same as "freestyle": Freestyle
+   *  is a style a video can hold (no style, the agent draws it), this is the absence of a
+   *  domain-level preference. Videos filed here by trending/mining/manual ignore it. */
   default_visual_style?: VisualStyle | "";
   /** The voice every new video filed into this domain starts with, whatever
    *  its sourcing mode; '' means the install default. Changing it never

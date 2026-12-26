@@ -37,7 +37,7 @@ function video(status: string, over: Record<string, unknown> = {}) {
     id: "vid-1", project_id: "proj-1", title: null, topic: "A topic", strategy: "curriculum",
     status, producibility_score: 7, script: status === "SCRIPT_READY" ? "A script" : null,
     voice_id: "", agent_id: "claude", agent_model: "opus", agent_effort: "",
-    visual_style: "auto", comments: [], video_version: 1,
+    visual_style: "freestyle", comments: [], video_version: 1,
     created_at: "2026-01-01T00:00:00Z", updated_at: "2026-01-01T00:00:00Z", ...over,
   };
 }

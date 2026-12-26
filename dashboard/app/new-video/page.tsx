@@ -8,7 +8,7 @@ import { VoicePreviewButton } from "@/components/VoicePreviewButton";
 import { AgentPickers, Field, resolvePickedModel, selectStyle } from "@/components/AgentPickers";
 import { effortOptionLabel } from "@/lib/agents";
 import { NO_DOMAIN_DEFAULTS, domainAgent, domainDefaults } from "@/lib/domains";
-import { illustratedAvailable } from "@/lib/visualStyles";
+import { FREESTYLE, illustratedAvailable } from "@/lib/visualStyles";
 import { StylePicker } from "@/components/StylePicker";
 import { voiceLabel } from "@/lib/voices";
 import { ANGLE_MAX_CHARS, angleLength, cleanAngle, fetchAngleKinds, type AngleKind } from "@/lib/angles";
@@ -75,7 +75,7 @@ export default function NewVideoPage() {
   // "" is Auto: a formula is picked for the video from its topic.
   const [formula, setFormula] = useState("");
   const formulaNames = useScriptFormulaNames(true);
-  const [style, setStyle] = useState<VisualStyle>("auto");
+  const [style, setStyle] = useState<VisualStyle>(FREESTYLE);
   // The Inserts setting (TMDEV-224). null = untouched: nothing is sent and the
   // API starts the video on the manual domain's default, which is what shows.
   const [insertModePick, setInsertModePick] = useState<InsertMode | null>(null);
