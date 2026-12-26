@@ -75,6 +75,76 @@ def test_bracketed_pauses_need_v3_or_v4():
     assert "[pause]" in vm.markup_conflict(segs, "", "eleven_flash_v2_5")
 
 
+def test_audio_tags_need_v3_or_v4():
+    """Probed live (TMDEV-269): every v2 model reads a tag aloud ("Curious,
+    nobody knew..."), so a script that carries one cannot move to such a voice."""
+    segs = _segs("First. [curious] Second?")
+    assert vm.markup_conflict(segs, "", "eleven_v3") is None
+    assert vm.markup_conflict(segs, "", "eleven_v4") is None
+    for model in sorted(vm.BREAK_TAG_COMPATIBLE_MODELS):
+        err = vm.markup_conflict(segs, "", model, voice_label="Rachel")
+        assert err and "[curious]" in err and "Rachel" in err and "read" in err
+
+
+def test_the_audio_tag_pattern_matches_its_own_tags_and_nothing_else():
+    """The list is what was tested, written as tested: lower case, no padding.
+    Anything else in brackets stays a stage direction for the script check."""
+    for tag in vm.AUDIO_TAGS:
+        assert vm.AUDIO_TAG_RE.fullmatch(f"[{tag}]"), tag
+    for other in ("[Show Card]", "[Curious]", "[ curious ]", "[angry]", "[curious, excited]",
+                  "[pause]", "[whisper]", "curious"):
+        assert not vm.AUDIO_TAG_RE.search(other), other
+    assert not set(vm.AUDIO_TAGS) & {"pause", "short pause", "long pause"}
+
+
+# A video's worth of narration: over vm.TAG_COUNT_MIN_WORDS words.
+_NARRATION = ("Your phone checks the nearest tower every few seconds and almost nobody knows why. "
+              "It is asking one question over and over, which tower is closest right now. "
+              "When a closer one answers, the call moves across without a click. "
+              "That handover is why a call survives a train ride, and why it drops in a tunnel, "
+              "where no tower can answer at all.")
+_V4 = {"name": "Bill", "voice_id": "b1", "model_id": "eleven_v4"}
+_V2 = {"name": "Rachel", "voice_id": "r1", "model_id": "eleven_multilingual_v2"}
+
+
+def test_a_v4_script_with_too_few_audio_tags_gets_a_warning():
+    """In a live test the agent wrote one tag or none in six scripts of six,
+    though its skill asked for three to five. The write says so."""
+    assert len(_NARRATION.split()) >= vm.TAG_COUNT_MIN_WORDS
+    for voice in (_NARRATION, "[curious] " + _NARRATION, "[curious] " + _NARRATION + " [sighs] Gone."):
+        warn = vm.tag_warnings(_segs(voice), _V4, [_V4])
+        assert [w["id"] for w in warn] == ["few_voice_tags"], voice[:30]
+    message = vm.tag_warnings(_segs("[curious] " + _NARRATION), _V4, [_V4])[0]["message"]
+    assert "1 audio tag" in message and "[surprised]" in message
+
+
+def test_three_audio_tags_or_another_model_or_a_short_text_gets_no_warning():
+    three = _NARRATION.replace("It is", "[curious] It is").replace("When a", "[surprised] When a") \
+        .replace("That handover", "[thoughtful] That handover")
+    assert len(vm.AUDIO_TAG_RE.findall(three)) == vm.TAGS_MIN
+    assert vm.tag_warnings(_segs(three), _V4, [_V4]) == []
+    # Only eleven_v4 acts on every tag: eleven_v3 hears four of them, the others read them aloud.
+    for model in sorted(vm.DICTIONARY_COMPATIBLE_MODELS - {vm.TAG_COUNT_MODEL}):
+        other = {"name": "Other", "voice_id": "o1", "model_id": model}
+        assert vm.tag_warnings(_segs(_NARRATION), other, [other]) == [], model
+    # Too short to be a video's narration, and a video whose voice is not resolved.
+    assert vm.tag_warnings(_segs("Your phone checks the nearest tower."), _V4, [_V4]) == []
+    assert vm.tag_warnings(_segs(_NARRATION), None, [_V4]) == []
+    assert vm.tag_warnings(None, _V4, [_V4]) == []
+    # A pause tag is no audio tag, and markup is no word.
+    assert vm.tag_warnings(_segs("[pause] " + three.replace("[curious] ", "")), _V4, [_V4])
+
+
+def test_audio_tags_are_counted_on_the_segments_an_eleven_v4_voice_speaks():
+    """A segment with its own voice is counted by that voice's model."""
+    own_v2 = [{"voice": _NARRATION, "voice_id": "r1"}]
+    assert vm.tag_warnings(own_v2, _V4, [_V4, _V2]) == []
+    own_v4 = [{"voice": _NARRATION, "voice_id": "b1"}, {"voice": "And a reply.", "voice_id": ""}]
+    assert vm.tag_warnings(own_v4, _V2, [_V4, _V2])
+    left_roster = [{"voice": _NARRATION, "voice_id": "gone"}]
+    assert vm.tag_warnings(left_roster, _V4, [_V4]) == []
+
+
 def test_break_tags_are_refused_on_v3_and_v4_only():
     segs = _segs('First. <break time="0.6s" /> Second.')
     assert vm.markup_conflict(segs, "", "eleven_multilingual_v2") is None

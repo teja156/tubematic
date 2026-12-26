@@ -472,7 +472,7 @@ Covers `components/VideoModal.tsx`, [the video window](../15-dashboard.md#the-vi
 - **Reject Topic** fires at once. **Request Revision** opens the dialog, posts the comment and then
   fires the revise action.
 - The Script tab renders segmented and legacy flat scripts, and shows pronunciation and pause
-  markup as the authored words.
+  markup as the authored words. An audio tag is hidden, and other bracketed text stays visible.
 - The Video tab plays `/stream/<project_id>/<id>.mp4` whatever `video_path` holds.
 - The Actions block carries the same pickers as a Quick Actions row, under the same rules. The
   mascot cases cover its caption, the GPU gate, the `approve-topic` payload and the lock for Cartoon

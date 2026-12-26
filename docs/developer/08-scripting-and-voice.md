@@ -42,7 +42,8 @@ publish title and description, which the agent writes while it has the whole scr
 - a non-empty list of objects, each with `id`, `voice` and `visual`
 - a unique `id`, because scene authoring matches segments to the timeline by id
 - a `voice` that holds at least one word once its markup is removed (`visual` may be empty)
-- no bracketed text other than a pause tag, because a stage direction such as `[SCENE]` would be
+- no bracketed text other than a pause tag or an [audio tag](#audio-tags-eleven_v3-eleven_v4),
+  and no square bracket with no partner, because a stage direction such as `[SCENE]` would be
   spoken
 - no standalone punctuation word (`the catch ...`)
 - well-formed `<respell>` and `<ipa>` tags
@@ -353,7 +354,7 @@ The record follows the script:
 | The script write | What happens to the record |
 |---|---|
 | Carries `formula_id` and `hooks` | Stored |
-| Carries neither, and the spoken words are unchanged (a pronunciation fix) | Kept. Nothing is checked and no `warnings` are returned, because that script is already approved |
+| Carries neither, and the spoken words are unchanged (a pronunciation fix) | Kept. Nothing is checked and no `warnings` are returned, because that script is already approved. The stored `few_voice_tags` warning alone is counted again, because such a write can add or remove tags |
 | Carries neither, and the spoken words changed | Cleared |
 | A flat `script` written through `PATCH /videos/<id>` | Cleared, with the stored warnings |
 
@@ -366,6 +367,9 @@ A script write through `update_video` that changes the spoken words, or that car
 `tubematic_core/script_checks.py::check` over the spoken words. The result is returned to the agent
 as `warnings`, a list of `{id, message}`, and stored in `videos.script_warnings`. The dashboard lists
 it on the Script tab. A fault inside a check is logged and the script is stored with no warnings.
+Two warnings come from the segments and not from the spoken words: `insert_long`
+(`tubematic_core/inserts.py::mark_warnings`) and `few_voice_tags`
+(`tubematic_core/voice_models.py::tag_warnings`).
 
 | `id` | Raised when |
 |---|---|
@@ -385,6 +389,7 @@ it on the Script tab. A fault inside a check is logged and the script is stored 
 | `length_band` | A word count outside the formula's band, beyond `BAND_SLACK` |
 | `recap_ending` | A recap in the last two sentences |
 | `closing_ask` | The last sentence asks the viewer to follow, subscribe, share or comment |
+| `few_voice_tags` | The segments an `eleven_v4` voice speaks hold `TAG_COUNT_MIN_WORDS` words or more and fewer than `TAGS_MIN` [audio tags](#audio-tags-eleven_v3-eleven_v4) |
 | `closing_repeat` | The sentence the script closes on opens with the same three words as the closing sentence of one of the same domain's 30 newest other scripts. A closing ask is skipped on both sides, so the sentences compared are the ones before it |
 
 A warning never refuses a write and never changes a status. A check that blocked would stop every
@@ -395,6 +400,8 @@ finding sends a video to revision and a paid re-voice.
 A script whose closing line was asked for in the preferences can still get `closing_ask`. The
 server cannot tell that the line was asked for. A script whose length the visual style's `script`
 text set can still get `length_band`, for the same reason. The skill tells the agent to leave both.
+A script kept free of audio tags because a comment or the preferences asked for that still gets
+`few_voice_tags`, and the skill tells the agent to leave it too.
 
 Every pattern and threshold is a constant in `script_checks.py`. The checks are regular expressions
 and counts, so they catch a script that fell back to a stock shape and do not judge whether a script
@@ -569,6 +576,7 @@ Two facts about the alignment shape the builder:
 - The plain `alignment` response carries `<break/>` and `[pause]` markup verbatim, as
   zero-duration characters at the end of the silence, and leaves the real words' timings literal.
   The builder skips markup by character index, and the silence stays as a gap between two words.
+  An audio tag is carried and skipped the same way.
 - `normalized_alignment` expands numbers and dates, which changes the word count. The builder
   reads it only when the text holds a `<phoneme` tag, which it collapses to one token. There a
   `<break/>` appears as a lone `.` token, which the builder drops.
@@ -590,7 +598,8 @@ The model of the video's voice decides which markup its script may carry.
 | `eleven_v3`, `eleven_v4` | `ipa` | yes | refused | yes | `[pause]`, `[short pause]`, `[long pause]` |
 | A model of the install's own speech server | `respell` | yes | refused | refused | `<break time="0.6s" />` |
 
-Every model also takes an ellipsis, at most three dots, attached to the preceding word.
+Every model also takes an ellipsis, at most three dots, attached to the preceding word. `eleven_v3`
+and `eleven_v4` also take the [audio tags](#audio-tags-eleven_v3-eleven_v4).
 
 The sets are constants in `tubematic_core/voice_models.py`, which the MCP server and the API both
 import. The dashboard keeps its own copy for the Settings notes, pinned by a cross-copy test.
@@ -718,6 +727,64 @@ never sent: `generate_voice` puts that much silence between two requests (see
 
 ---
 
+## Audio tags (`eleven_v3`, `eleven_v4`)
+
+A segment's `voice` may carry these bracketed tags when the voice that speaks it is on `eleven_v3` or
+`eleven_v4`. The voice does not say a tag. A delivery tag changes how the words after it are said, and
+a sound tag makes a sound.
+
+| Kind | Tags | Constant |
+|---|---|---|
+| Delivery | `[curious]`, `[excited]`, `[surprised]`, `[serious]`, `[thoughtful]`, `[sarcastic]`, `[deadpan]`, `[emphasized]`, `[whispers]` | `DELIVERY_TAGS` |
+| Sound | `[sighs]`, `[chuckles]`, `[laughs]` | `SOUND_TAGS` |
+
+The list is `AUDIO_TAGS` in `tubematic_core/voice_models.py`, matched by `AUDIO_TAG_RE`. A tag is
+written in lower case with nothing else inside the brackets. The video window keeps a copy of the
+list to hide the tags from the script text, pinned by a cross-copy test.
+
+The list is fixed because ElevenLabs takes any bracketed text as a tag, so a list is the only way to
+tell a tag from a stage direction. Probed on `eleven_v4`, `[B-roll: city at night]` and
+`[on screen: 5G]` were read aloud in some takes, `[music]` and `[applause]` played a sound, and
+`[awe]` added a spoken "Oh". `_validate_script_segments` refuses every bracketed run outside the
+pause tags and this list, a square bracket with no partner, and a bracket anywhere inside a
+`<respell>`, `<ipa>` or `<phoneme>` tag.
+
+Tubematic handles an audio tag as it handles a bracketed pause tag:
+
+- `_build_tts_text` leaves it in the text sent to ElevenLabs, and applies the lexicon between the
+  tags, so a lexicon term that is also a tag's word does not rewrite the tag.
+- `_strip_non_spoken` removes it, so `videos.script`, the captions and the per-segment word counts
+  hold the words only.
+- `_voice_run` skips its characters when it builds `timeline.words`.
+- `voice_models.pause_model_error` refuses it on any other model, in `update_video`, in
+  `generate_voice` before any spend, and on a voice change at `SCRIPT_READY`.
+
+What the probes measured, through `/with-timestamps` with the voice settings `generate_voice` sends
+and the two default voices:
+
+- Neither model spoke any tag of the list, in any take. Both carried every tag verbatim in the
+  alignment. The word after a tag keeps its real start time, within 0.05s on average.
+- On `eleven_v4` every tag of the list changed the delivery of the sentence after it by more than
+  the difference between two takes of an untagged sentence. `[whispers]` was about 10 dB quieter and
+  unvoiced, `[excited]` about 3 dB louder and 3 semitones higher, `[serious]` about 2 dB quieter and
+  4 semitones lower. A sound tag added 0.7 to 1.0s holding a sound that speech-to-text labelled as
+  that sound.
+- On `eleven_v3` only `[whispers]` and the sound tags had an effect larger than the difference
+  between takes, with either voice and at a stability of 0.5 or 0. The other tags pass without an
+  audible change, and each adds a gap of 0.3 to 0.6s.
+- A tag acts on the sentence after it, and the delivery drifts back over the next sentence. When a
+  second tag follows within two sentences, the first holds until it.
+- A tag may open the text, sit inside a sentence, or close the text.
+- ElevenLabs bills a tag's characters like any others.
+- `eleven_multilingual_v2`, `eleven_flash_v2_5`, `eleven_turbo_v2_5`, `eleven_flash_v2` and
+  `eleven_turbo_v2` read a tag aloud ("Curious, nobody knew who had sent it").
+
+The script-writing skill has the agent place three to five tags of at least three kinds on a script
+whose voice is on `eleven_v4`, as a pass over the finished draft, and none but `[whispers]` and the
+sounds on `eleven_v3`. `update_video` returns the `few_voice_tags` [warning](#script-warnings) when
+an `eleven_v4` script holds fewer than `TAGS_MIN`. The count is advice: a model that is asked in
+prose alone wrote one tag or none per script.
+
 ## The model follows the voice
 
 Tubematic has no install-wide model and no provider setting. Every voice in the roster carries its
@@ -839,7 +906,7 @@ own voice again. It has no exemption for a tag the current model also ignores. A
 in Settings the edited model is both the current one and the target, so such an exemption would
 let the edit through.
 
-A conflict is `<ipa>` or a `[pause]`-style tag on a model outside `eleven_v3` and `eleven_v4`,
+A conflict is `<ipa>`, a `[pause]`-style tag or an audio tag on a model outside `eleven_v3` and `eleven_v4`,
 `<break/>` on those two, or `<phoneme>` on a model outside the phoneme set. A legacy flat script
 counts `<ipa>` only, because the flat voicing path strips pause markup itself.
 

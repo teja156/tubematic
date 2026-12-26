@@ -286,6 +286,18 @@ def test_update_video_checks_each_segment_against_its_own_voice(job_db, voice_en
     assert "error" in bad
 
 
+def test_update_video_checks_an_audio_tag_against_the_voice_that_speaks_it(job_db, voice_env):
+    """TMDEV-269: Teja is on eleven_v4, Rachel on a model that reads a tag aloud."""
+    _roster(TEJA, RACHEL)
+    job_db("v1", status="TOPIC_APPROVED", voice_id="t1")
+    ok = server.update_video("v1", script_segments=[
+        _seg("s1", "[curious] So why here?"), _seg("s2", "Wait, what.", voice_id="r1")], **PUBLISH)
+    assert "error" not in ok
+    bad = server.update_video("v1", script_segments=[
+        _seg("s1", "So why here?"), _seg("s2", "[curious] Wait, what?", voice_id="r1")], **PUBLISH)
+    assert "error" in bad and "[curious]" in bad["error"]
+
+
 def test_pipeline_status_shows_a_voices_speed(job_db, voice_env):
     _roster(TEJA, {**RACHEL, "speed": 1.15})
     voices = server.get_pipeline_status()["elevenlabs_voices"]

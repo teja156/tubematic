@@ -915,6 +915,12 @@ def test_strip_pause_markup_removes_all_three_v3_tags():
         assert server._strip_pause_markup(f"Wait. {tag} Go.") == "Wait. Go."
 
 
+def test_strip_pause_markup_removes_every_audio_tag():
+    for tag in server.tvoice.AUDIO_TAGS:
+        assert server._strip_pause_markup(f"Wait. [{tag}] Go.") == "Wait. Go."
+    assert server._strip_pause_markup("[curious] Why? [sighs]") == "Why?"
+
+
 def test_strip_pause_markup_is_noop_without_markup():
     assert server._strip_pause_markup("Plain prose here.") == "Plain prose here."
 
@@ -1046,6 +1052,63 @@ def test_generate_voice_v3_pause_tag_excluded_from_timeline_words(job_db, voice_
     assert [w["word"] for w in timeline["words"]] == [
         "Here", "is", "the", "catch.", "It", "never", "verifies.",
     ]
+
+
+@pytest.mark.parametrize("model", ["eleven_v3", "eleven_v4"])
+def test_generate_voice_sends_audio_tags_and_keeps_them_out_of_the_timeline(
+        job_db, voice_env, fake_httpx, model):
+    """TMDEV-269, probed live on both models: the alignment carries an audio
+    tag verbatim and the tag is never spoken, so it is skipped like a pause
+    tag. A tag opening a segment and one closing the script are the two
+    places a careless skip would shift a segment's words."""
+    _set_install_model(model)
+    segments = [
+        {"id": "s1", "voice": "[curious] So why does it do that?", "visual": ""},
+        {"id": "s2", "voice": "Nobody knows. [whispers] Almost nobody. [sighs]", "visual": ""},
+    ]
+    job_db("vid_at1", script="ignored", script_segments=segments)
+
+    result = server.generate_voice("vid_at1", "ignored")
+
+    assert "error" not in result
+    assert fake_httpx.last_payload["text"] == (
+        "[curious] So why does it do that? Nobody knows. [whispers] Almost nobody. [sighs]")
+    timeline = json.loads(server.JOBS_DIR.joinpath("vid_at1", "timeline.json").read_text())
+    assert [w["word"] for w in timeline["words"]] == [
+        "So", "why", "does", "it", "do", "that?", "Nobody", "knows.", "Almost", "nobody.",
+    ]
+    s1, s2 = timeline["segments"]
+    assert (s1["id"], s2["id"]) == ("s1", "s2")
+    assert s2["startFrame"] == timeline["words"][6]["startFrame"]
+
+
+def test_generate_voice_lexicon_never_rewrites_a_tag(job_db, voice_env, fake_httpx):
+    """A lexicon term that is also a tag's word must change the spoken word
+    and leave the tag alone: "[seerius]" is no tag ElevenLabs was tested with,
+    and an unknown bracket can be read aloud or played as a sound."""
+    _set_install_model("eleven_v4")
+    server.upsert_pronunciation_lexicon([{"term": "serious", "respell": "seerius"},
+                                         {"term": "pause", "respell": "pawz"}])
+    segments = [{"id": "s1", "voice": "[serious] This is serious. [long pause] A pause helps.",
+                 "visual": ""}]
+    job_db("vid_at3", script="ignored", script_segments=segments)
+
+    result = server.generate_voice("vid_at3", "ignored")
+
+    assert "error" not in result
+    assert fake_httpx.last_payload["text"] == "[serious] This is seerius. [long pause] A pawz helps."
+
+
+def test_generate_voice_rejects_an_audio_tag_on_a_model_that_reads_it_aloud(job_db, voice_env, fake_httpx):
+    """The voice's model can change after the script was approved."""
+    segments = [{"id": "s1", "voice": "Wait. [curious] Go?", "visual": ""}]
+    job_db("vid_at2", script="ignored", script_segments=segments)
+
+    result = server.generate_voice("vid_at2", "ignored")
+
+    assert "error" in result
+    assert "[curious]" in result["error"]
+    assert fake_httpx.last_payload is None, "must fail before any ElevenLabs spend"
 
 
 def test_generate_voice_rejects_break_tag_on_eleven_v3(job_db, voice_env, fake_httpx):

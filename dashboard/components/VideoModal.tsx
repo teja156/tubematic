@@ -97,6 +97,15 @@ interface VideoModalProps {
 //     <phoneme> already has (TMDEV-26 follow-up)
 //   - <ipa ph="...">word</ipa> -> the wrapped word, never the IPA (TMDEV-123)
 //   - <break time="0.6s" /> and [pause] / [short pause] / [long pause] -> gone
+//   - an audio tag ([curious], [whispers], [sighs] ...) -> gone
+// AUDIO_TAGS is a copy of AUDIO_TAGS in tubematic_core/voice_models.py, pinned
+// by a cross-copy test in renderer/api/tests/test_pipeline.py.
+const AUDIO_TAGS = [
+  "curious", "excited", "surprised", "serious", "thoughtful", "sarcastic",
+  "deadpan", "emphasized", "whispers", "sighs", "chuckles", "laughs",
+];
+const AUDIO_TAG_RE = new RegExp(`\\[(?:${AUDIO_TAGS.join("|")})\\]`, "g");
+
 function stripVoiceMarkup(text: string): string {
   return text
     .replace(/<phoneme\b[^>]*>([\s\S]*?)<\/phoneme>/gi, "$1")
@@ -104,6 +113,7 @@ function stripVoiceMarkup(text: string): string {
     .replace(/<ipa\b[^>]*>([\s\S]*?)<\/ipa>/gi, "$1")
     .replace(/<break\b[^>]*>/gi, " ")
     .replace(/\[\s*(?:short\s+|long\s+)?pause\s*\]/gi, " ")
+    .replace(AUDIO_TAG_RE, " ")
     .replace(/\s{2,}/g, " ")
     .trim();
 }

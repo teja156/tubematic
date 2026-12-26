@@ -71,8 +71,8 @@ in more depth.
   iterate it.
 - Copies of shared rules: `_truncate_title`, the checkpoint freeze, `_pick_agent_id`,
   `WORKABLE_STATUSES` and the mining refusal are compared with `mcp/server.py`. `AGENT_EFFORTS` is
-  read from all four copies as source text, and the model sets of
-  `tubematic_core/voice_models.py` are compared with the dashboard's TypeScript copy. See
+  read from all four copies as source text, and the model sets and `AUDIO_TAGS` of
+  `tubematic_core/voice_models.py` are compared with the dashboard's TypeScript copies. See
   [The hand-copied constants](../01-architecture.md#the-hand-copied-constants).
 - Schema: `_init_db` brings an older database up to date and can run twice, and no process holds a
   `CREATE TABLE IF NOT EXISTS` of its own outside `tubematic_core/migrations/`.
@@ -552,8 +552,8 @@ Covers a voice per segment on the API
 - `segment_voices` gives a segment a voice, gives it back with `""` or the video's voice, and keeps
   the spoken words and the beat. A body with other keys, an unknown segment or an unknown voice is
   a `400`. Any status but `SCRIPT_READY` is a `409`.
-- A voice that cannot speak the segment's markup is a `409`, and a script written between the read
-  and the write is not overwritten.
+- A voice that cannot speak the segment's markup is a `409`, an audio tag on a model that reads it
+  aloud included, and a script written between the read and the write is not overwritten.
 - `segment_voice_conflicts` lists, per segment, the voices that cannot speak it, at `SCRIPT_READY`
   only. A change of the video's voice ignores segments with their own voice.
 - Approval to `VOICING` refuses a segment voice whose model was edited or that left the roster, with

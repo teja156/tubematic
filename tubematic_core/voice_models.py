@@ -67,6 +67,24 @@ IPA_COMPATIBLE_MODELS = frozenset({"eleven_v3", "eleven_v4"})
 # added ~2s of silence, a [pause] right after a full stop only ~0.14s.
 V3_PAUSE_MODELS = frozenset({"eleven_v3", "eleven_v4"})
 
+# The bracketed audio tags a script may carry besides the pause tags, on the
+# same two models (TMDEV-269). ElevenLabs takes ANY bracketed text as a tag, so
+# this list is what tells a tag from a stage direction: probed live on v4,
+# "[B-roll: city at night]" and "[on screen: 5G]" were read aloud, "[music]"
+# and "[applause]" played a sound, and "[awe]" added a spoken "Oh". Every tag
+# here was probed on both models through /with-timestamps with the voice
+# settings generate_voice sends: never spoken, carried verbatim in the
+# alignment, and the word after it keeps its real start time. On eleven_v4
+# each one changes the delivery measurably; on eleven_v3 only [whispers] and
+# the three sounds do, and the rest pass without an audible effect. Every
+# model outside these two reads a tag aloud ("Curious, nobody knew...").
+# Add a tag only after probing it the same way.
+DELIVERY_TAGS = ("curious", "excited", "surprised", "serious", "thoughtful", "sarcastic",
+                 "deadpan", "emphasized", "whispers")
+# These three make a sound of their own, about 0.7 to 1 second long.
+SOUND_TAGS = ("sighs", "chuckles", "laughs")
+AUDIO_TAGS = DELIVERY_TAGS + SOUND_TAGS
+
 # Models that honor SSML <break time="..."/> tags: every model except the
 # bracketed-pause ones, which take no SSML at all.
 BREAK_TAG_COMPATIBLE_MODELS = DICTIONARY_COMPATIBLE_MODELS - V3_PAUSE_MODELS
@@ -143,6 +161,8 @@ IPA_OPEN_RE      = re.compile(r'<ipa\b', re.IGNORECASE)
 PHONEME_OPEN_RE  = re.compile(r'<phoneme\b[^>]*>', re.IGNORECASE)
 BREAK_TAG_RE     = re.compile(r'<break\b[^>]*>', re.IGNORECASE)
 V3_PAUSE_TAG_RE  = re.compile(r'\[\s*(?:short\s+|long\s+)?pause\s*\]', re.IGNORECASE)
+# Written as probed: lower case, nothing else inside the brackets.
+AUDIO_TAG_RE     = re.compile(r'\[(?:' + '|'.join(AUDIO_TAGS) + r')\]')
 
 
 def is_server_model(model_id) -> bool:
@@ -183,7 +203,7 @@ def ipa_model_error(text: str, model_id: str, voice_label: str = "") -> str | No
 
 
 def pause_model_error(text: str, model_id: str, voice_label: str = "") -> str | None:
-    """Error if the pause syntax doesn't match the model.
+    """Error if the pause syntax or an audio tag doesn't match the model.
 
     The two syntaxes are mutually exclusive by model: eleven_v3 and eleven_v4
     ignore SSML break tags, and every other model has no notion of the
@@ -202,6 +222,11 @@ def pause_model_error(text: str, model_id: str, voice_label: str = "") -> str | 
         return (f"voice text uses [pause]-style audio tags, which only "
                 f"{', '.join(sorted(V3_PAUSE_MODELS))} understand, but {_voice_phrase(voice_label, model_id)}. Use "
                 '<break time="0.6s" /> instead.')
+    tag = AUDIO_TAG_RE.search(text)
+    if tag and model_id not in V3_PAUSE_MODELS:
+        return (f"voice text uses audio tags such as {tag.group(0)}, which only "
+                f"{', '.join(sorted(V3_PAUSE_MODELS))} understand, but "
+                f"{_voice_phrase(voice_label, model_id)} — it would read them aloud. Remove them.")
     return None
 
 
@@ -416,6 +441,44 @@ def segment_runs(segments: list, video_voice_id: str) -> list[tuple[str, list[in
         else:
             runs.append((vid, [i]))
     return runs
+
+
+# How many audio tags a video's narration should carry (TMDEV-269). On
+# TAG_COUNT_MODEL every tag of AUDIO_TAGS changes the delivery, and the
+# script-writing skill asks for three to five there. In a live test the agent
+# wrote one or none in six scripts of six, so the write that stores a script
+# says so. Fewer words than TAG_COUNT_MIN_WORDS is no whole narration.
+TAG_COUNT_MODEL = "eleven_v4"
+TAGS_MIN = 3
+TAG_COUNT_MIN_WORDS = 60
+_ANY_MARKUP_RE = re.compile(r"<[^>]*>|\[[^\]]*\]")
+
+
+def tag_warnings(segments, video_voice: dict | None, roster: list[dict]) -> list[dict]:
+    """Advisory warnings on a script's audio tags, as script_checks returns
+    them: fewer than TAGS_MIN on the segments a TAG_COUNT_MODEL voice speaks.
+    Each segment is counted by the model of the voice that speaks it, its own
+    or the video's (`video_voice`, the resolved roster entry or None)."""
+    by_id = {v["voice_id"]: v for v in roster}
+    words = tags = 0
+    for seg in segments or []:
+        if not isinstance(seg, dict) or not isinstance(seg.get("voice"), str):
+            continue
+        vid = segment_voice_id(seg)
+        entry = by_id.get(vid) if vid else video_voice
+        if not entry or entry.get("model_id") != TAG_COUNT_MODEL:
+            continue
+        words += len(_ANY_MARKUP_RE.sub(" ", seg["voice"]).split())
+        tags += len(AUDIO_TAG_RE.findall(seg["voice"]))
+    if words < TAG_COUNT_MIN_WORDS or tags >= TAGS_MIN:
+        return []
+    return [{"id": "few_voice_tags",
+             "message": (f"The {TAG_COUNT_MODEL} voice speaks {words} words here with {tags} audio "
+                         f"tag{'' if tags == 1 else 's'}. A video on {TAG_COUNT_MODEL} carries three "
+                         "to five, of different kinds, each before the line it colours: [curious] "
+                         "on the question, [surprised] at the turn, [serious] on the stake, "
+                         "[excited] or [emphasized] on the payoff, [thoughtful] on the closing "
+                         "thought. Add them, unless a comment or the preferences asked for fewer.")}]
 
 
 def video_voice_conflict(segments, script: str, model_id: str,

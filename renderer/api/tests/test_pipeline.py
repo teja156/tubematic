@@ -1390,6 +1390,20 @@ def test_the_elevenlabs_model_sets_match_the_dashboard_copy():
     assert _models(dash_src, "NATIVE_SPEED_MODELS") == pipeline.tvoice.NATIVE_SPEED_MODELS
 
 
+def test_dashboard_audio_tags_match_the_shared_list():
+    """The video window strips audio tags from a segment's text with its own
+    copy of the list (TMDEV-269). A tag missing there would show in the
+    script a person approves; an extra one would hide real bracketed text."""
+    import pathlib
+    import re
+    from tubematic_core import voice_models
+    src = (pathlib.Path(__file__).resolve().parents[3] / "dashboard" / "components"
+           / "VideoModal.tsx").read_text()
+    m = re.search(r"const AUDIO_TAGS = \[([^\]]*)\]", src)
+    assert m, "could not find AUDIO_TAGS"
+    assert tuple(re.findall(r'"([a-z ]+)"', m.group(1))) == voice_models.AUDIO_TAGS
+
+
 def test_the_api_uses_the_shared_model_sets():
     from tubematic_core import voice_models
     assert pipeline.DICTIONARY_COMPATIBLE_MODELS is voice_models.DICTIONARY_COMPATIBLE_MODELS

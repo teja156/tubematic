@@ -42,6 +42,38 @@ To move an install to a newer version, follow [Upgrading](user-guide/07-upgradin
   language the captions can run slightly ahead of or behind the voice.
 - A server on the same machine as Tubematic is reached at `http://host.docker.internal:<port>`,
   on Linux too.
+## v2.5.0
+
+### Upgrade notes
+
+1. Close and reopen any agent session you had open (Claude Code, Codex or OpenCode) after you
+   upgrade. The script-writing skill and the script tools changed, and a session started before the
+   upgrade writes scripts the old way.
+2. Going back to 2.4.x: a script that uses the new voice tags is voiced there with each tag shown
+   as a word in the captions. Before you go back, voice those videos, or request a revision on each
+   one that is at **Script Ready** and ask for the tags to be removed.
+
+### Added
+
+- Narration can change its delivery inside a video. On a voice set to Eleven v3 or Eleven v4, the
+  agent may mark a line of the script with one of twelve ElevenLabs voice tags: `[curious]`,
+  `[excited]`, `[surprised]`, `[serious]`, `[thoughtful]`, `[sarcastic]`, `[deadpan]`,
+  `[emphasized]`, `[whispers]`, `[sighs]`, `[chuckles]` and `[laughs]`. The voice does not say the
+  tag. It says the next sentence that way, or makes the sound. The tags do not appear in the
+  captions or on the **Script** tab. All twelve change the delivery on Eleven v4, where the agent
+  marks three to five lines of each script, and the **Script** tab lists a warning on a script with
+  fewer than three. To have fewer tags or none, say so in **Settings → Preferences**
+  ([Preferences](https://docs.tubematic.ai/user-guide/settings#preferences)). On Eleven v3 only
+  `[whispers]` and the three sounds are heard, and the agent uses only those there. Other bracketed
+  text in a script is still refused, so a stage direction is never read aloud.
+  [Audio tags](https://docs.tubematic.ai/developer/scripting-and-voice#audio-tags-eleven_v3-eleven_v4)
+  has the measurements behind the list.
+
+### Fixed
+
+- A script line with a square bracket that was never closed, such as `[Show Card` with no `]`, was
+  accepted, and the voice could read the words after it aloud. Such a line is now refused when the
+  agent writes the script.
 
 ## v2.4.0
 
