@@ -1390,8 +1390,20 @@ describe("ActionPane — Allow 3D at TOPIC_PROPOSED (TMDEV-272)", () => {
   it.each(["not_usable", "unknown"] as const)("cannot be turned on while the GPU is %s", (status) => {
     const video = makeVideo("TOPIC_PROPOSED");
     render(<ActionPane videos={[video]} gpu={gpuWith(status)} onAction={() => {}} {...base} />);
-    expect((screen.getByTestId(`allow-3d-${video.id}`) as HTMLInputElement).disabled).toBe(true);
-    expect(screen.getByTestId(`allow-3d-${video.id}-note`)).toBeTruthy();
+    const input = screen.getByTestId(`allow-3d-${video.id}`) as HTMLInputElement;
+    expect(input.disabled).toBe(true);
+    // the row's switch is compact: its reason is in the hover text, like the Inserts picker's lock
+    expect(input.closest("label")!.title).toMatch(status === "unknown" ? /GPU not tested yet\.$/ : /Needs a working GPU\.$/);
+    expect(screen.queryByTestId(`allow-3d-${video.id}-note`)).toBeNull();
+  });
+
+  it("sits on the style field's caption line and leaves the style picker its name", () => {
+    const video = makeVideo("TOPIC_PROPOSED");
+    render(<ActionPane videos={[video]} gpu={gpuWith("working")} onAction={() => {}} {...base} />);
+    const input = screen.getByRole("switch", { name: "Allow 3D" });
+    expect(input).toBe(screen.getByTestId(`allow-3d-${video.id}`));
+    expect(input.closest("label")!.textContent).toBe("3D");
+    expect(screen.getByLabelText("Visual style")).toBe(screen.getByTestId(`style-select-${video.id}`));
   });
 
   it("approves a video whose switch is on without sending it again after the GPU has gone", async () => {

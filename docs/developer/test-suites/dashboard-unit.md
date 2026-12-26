@@ -451,8 +451,8 @@ pickers on its rows.
   accessible name.
 - Past `TOPIC_PROPOSED` a row names the video's formula beside its profile, by its label once the
   names load. A list with no formula on any video shows none and makes no request for the names.
-- The [Allow 3D](../15-dashboard.md#allow-3d) switch at Topic Proposed shows for a Freestyle video and
-  hides once a style is picked. The approval carries `allow_3d` only when it was changed, never with a
+- The [Allow 3D](../15-dashboard.md#allow-3d) switch at Topic Proposed shows for a Freestyle video, on the
+  style field's caption line, and hides once a style is picked. The style picker keeps its name. The approval carries `allow_3d` only when it was changed, never with a
   picked style, and never for a switch that was already on, also after the GPU has gone.
 
 Trap: a picker's shown value is recomputed on every render. A value captured at mount shows one
@@ -968,7 +968,8 @@ API refuse the approval of a video whose GPU has gone since.
 
 Covers `components/Allow3DSwitch.tsx` ([Allow 3D](../15-dashboard.md#allow-3d)).
 
-- It is a switch named Allow 3D that reports a click.
+- It is a switch named Allow 3D that reports a click. Its compact form shows a checkbox and "3D" and keeps
+  the reason in the hover text.
 - It cannot be turned on while the GPU is not working or its status has not loaded, and says why.
 - One that is on stays clickable after the GPU has gone, so a person can turn it off.
 

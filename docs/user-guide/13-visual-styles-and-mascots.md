@@ -201,8 +201,9 @@ it writes the idea.
 
 ### Allow 3D
 
-**Allow 3D** is a switch inside Freestyle. It appears under the style field while **Freestyle** is the chosen
-style, and a style you pick has no such switch.
+**Allow 3D** is a switch inside Freestyle. It appears with the style field while **Freestyle** is the chosen
+style, and a style you pick has no such switch. On a Quick Actions row it is the small **3D** box above the
+style field.
 
 | Switch | What the agent may draw |
 |---|---|
@@ -219,7 +220,7 @@ no toy figures. To get one of those looks, pick that style.
 
 You can turn the switch on only while a renderer's GPU test has passed. The renderer can be the built-in one or
 a [remote renderer](11-remote-renderers.md). Without one, the switch is greyed out and the line under it says
-why:
+why (on a Quick Actions row, hover over it):
 
 - **Needs a working GPU**: no renderer has passed its GPU test. See [GPU Rendering](10-gpu-rendering.md).
 - **GPU not tested yet**: the renderer has not finished its first test. Wait a minute, or press **Test GPU** on
@@ -389,7 +390,7 @@ Click the style field to open the list. **Freestyle** comes first, then the 2D s
 styles. A style marked **EXP** is experimental. A style marked **GPU** renders on a GPU only. A
 style this install cannot make is greyed out, with the reason under its name.
 
-![The visual style list open on the New Video page: Freestyle is chosen at the top, and the 2D styles follow, each with an eye button and most marked EXP. The Inserts setting beside the list is locked on None](../images/style-picker.png)
+![The visual style list open on the New Video page: Freestyle is chosen at the top, and the 2D styles follow, each with an eye button and most marked EXP. The Allow 3D switch sits under the script profile, off, and the Inserts setting beside it is locked on None](../images/style-picker.png)
 
 The eye button on a row plays a few seconds of that style in a window, with **Prev** and **Next**
 to step through the others and **Use this style** to pick the one you are watching. Picking a style

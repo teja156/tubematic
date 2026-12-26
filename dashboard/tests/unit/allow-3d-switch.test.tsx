@@ -44,6 +44,16 @@ describe("Allow3DSwitch", () => {
     expect(screen.getByTestId("s-note").textContent).toBe("Checking the GPU…");
   });
 
+  it("in its compact form shows a checkbox and 3D, with the reason in the hover text alone", () => {
+    render(<Allow3DSwitch compact testId="s" checked={false} gpu={gpu("not_usable")} onChange={() => {}} />);
+    const input = screen.getByRole("switch", { name: "Allow 3D" }) as HTMLInputElement;
+    expect(input.disabled).toBe(true);
+    const label = input.closest("label")!;
+    expect(label.textContent).toBe("3D");
+    expect(label.title).toMatch(/Needs a working GPU\.$/);
+    expect(screen.queryByTestId("s-note")).toBeNull();
+  });
+
   it("stays on and can be turned off after the GPU has gone", () => {
     const onChange = vi.fn();
     render(<Allow3DSwitch testId="s" checked gpu={gpu("not_usable")} onChange={onChange} />);

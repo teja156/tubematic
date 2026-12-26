@@ -574,6 +574,8 @@ rules in `lib/allow3d.ts`.
   "Checking the GPU…" before the status has loaded.
 - A switch that is on stays enabled whatever the GPU says, so a person can turn it off. When the GPU is not
   working it says "No renderer's GPU is working now. Videos are drawn in 2D until one is."
+- On the Quick Actions row the switch is `compact`: a checkbox and "3D" on the caption line of the style
+  field, so the row is no wider with it. Its reason is in the hover text, like the Inserts picker's lock.
 - An approval sends `allow_3d` only when the person changed it (`allow3dPayload`), and never with a style
   other than Freestyle. A switch that was already on is therefore never sent again, and the API has nothing
   to refuse when the GPU has gone since. A domain save sends `default_allow_3d` every time, because

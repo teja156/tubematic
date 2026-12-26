@@ -411,6 +411,12 @@ function ActionButtons({ video, voices, defaultVoiceId, scriptProfiles = [], age
             </select>
           </PickerField>
         )}
+        {/* The Allow 3D switch sits on the style field's caption line, only inside Freestyle: the row gets no wider. */}
+        <div style={{ position: "relative" }}>
+        {allow3dApplies(selectedStyle) && (
+          <Allow3DSwitch compact testId={`allow-3d-${video.id}`} checked={selectedAllow3d} gpu={gpu}
+                         onChange={setSelectedAllow3d} style={{ position: "absolute", top: -2, right: 0 }} />
+        )}
         <PickerField label="Visual style">
           <StylePicker
             testId={`style-select-${video.id}`}
@@ -428,13 +434,7 @@ function ActionButtons({ video, voices, defaultVoiceId, scriptProfiles = [], age
             buttonStyle={{ fontFamily: "var(--mono)", fontSize: 11, padding: "6px 8px", width: 150 }}
           />
         </PickerField>
-        {/* Only inside Freestyle. */}
-        {allow3dApplies(selectedStyle) && (
-          <PickerField label="3D" readOnly>
-            <Allow3DSwitch testId={`allow-3d-${video.id}`} checked={selectedAllow3d} gpu={gpu}
-                           onChange={setSelectedAllow3d} style={{ maxWidth: 150, paddingTop: 5 }} />
-          </PickerField>
-        )}
+        </div>
         {mascotShown && (
           <PickerField label="Mascot (exp.)">
             <MascotPicker

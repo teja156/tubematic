@@ -675,8 +675,14 @@ test.describe("Pipeline board", () => {
       await expect(allow3d).toBeVisible();
       await expect(allow3d).not.toBeChecked();
       await expect(allow3d).toBeDisabled();
-      // "Needs a working GPU", or "GPU not tested yet" while the renderer is still starting.
-      await expect(actionCard.getByTestId(`allow-3d-${video.id}-note`)).toContainText(/GPU/, { timeout: 10_000 });
+      // The reason is in the hover text: "Needs a working GPU", or "GPU not tested yet" while the
+      // renderer is still starting.
+      await expect(page.locator(`label:has([data-testid="allow-3d-${video.id}"])`)).toHaveAttribute("title", /(Needs a working GPU|GPU not tested yet)\.$/, { timeout: 10_000 });
+      // It sits on the style field's caption line, so the row is no wider than without it.
+      const styleBox = (await actionCard.getByTestId(`style-select-${video.id}`).boundingBox())!;
+      const switchBox = (await allow3d.boundingBox())!;
+      expect(switchBox.y + switchBox.height).toBeLessThanOrEqual(styleBox.y + 2);
+      expect(switchBox.x + switchBox.width).toBeLessThanOrEqual(styleBox.x + styleBox.width + 1);
 
       // Only inside Freestyle.
       const stylePicker = actionCard.getByTestId(`style-select-${video.id}`);
