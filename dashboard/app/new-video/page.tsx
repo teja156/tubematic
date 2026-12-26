@@ -341,6 +341,7 @@ export default function NewVideoPage() {
           {allow3dApplies(style) && (
             <Allow3DSwitch
               testId="new-video-allow-3d"
+              caption="3D"
               checked={allow3dPick ?? (manualDefaults.default_allow_3d && allow3dGate(gpu) === "ok")}
               gpu={gpu}
               onChange={setAllow3dPick}
