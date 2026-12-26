@@ -1289,6 +1289,13 @@ Covers the `tubematic-script-writing-skill` skill and `scripts/gen_formula_refer
 - The authority order is fixed policy, the style's script text, the formula, the profile. The
   grammar has fourteen rules, and a closing line comes only from the preferences.
 - The skill holds no fixed five-part sequence, no per-part word budget and no call-to-action step.
+- The skill's table of delivery tags lists `AUDIO_TAGS` of `tubematic_core/voice_models.py`, in the
+  same order, so the skill offers no tag `update_video` refuses.
+- The count of three to five tags on `eleven_v4` stands in three places: the delivery pass, the
+  hand-off checklist, and the hand-off's handling of the `few_voice_tags` warning.
+
+Trap: the count as one rule among the tags' rules was read and not followed. An agent given that
+wording wrote one tag or none in every script.
 - The headings other skills and tests point at are present, and the operator's `TOPIC_APPROVED` and
   revision rows pass the record. The pronunciation row leaves the record out, in a place where
   the sentence cannot be read as being about the publish title and description.
@@ -1326,7 +1333,7 @@ model is called.
 - The new side carries `slop-patterns.md` and every formula file, because the run has no tool to read
   them and the agent reads them. The old side is read from git at the given ref.
 - The answer is the last JSON object in the reply that holds a script. A script is scored on its
-  spoken words, with its record when it has one.
+  spoken words, with its record when it has one. Pause tags and audio tags are not words.
 - The summary shows both sides for each topic and counts each warning per side.
 ### `test_tubematic_remote_renderer.py`
 

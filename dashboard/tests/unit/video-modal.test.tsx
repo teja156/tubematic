@@ -576,6 +576,21 @@ describe("VideoModal — Script tab: segmented vs. legacy flat rendering (TMDEV-
     expect(await screen.findByText("Here is the catch. It never verifies.")).toBeInTheDocument();
     expect(screen.queryByText(/pause/)).toBeNull();
   });
+
+  it("segment voice with audio tags displays clean text, and other brackets stay visible", async () => {
+    const segments: ScriptSegment[] = [
+      { id: "s1", voice: "[curious] Here is the catch. [whispers] It never verifies. [sighs]", visual: "" },
+      { id: "s2", voice: "An old script. [Show Card] Still here.", visual: "" },
+    ];
+    const video = makeVideo("SCRIPT_READY", segments);
+    mockFetchFor(video);
+    render(<VideoModal video={video} onClose={() => {}} onAction={() => {}} />);
+
+    expect(await screen.findByText("Here is the catch. It never verifies.")).toBeInTheDocument();
+    expect(screen.queryByText(/curious|whispers|sighs/)).toBeNull();
+    // Not a tag: a person reading the script has to see what would be spoken.
+    expect(screen.getByText("An old script. [Show Card] Still here.")).toBeInTheDocument();
+  });
 });
 
 // ── Script profile picker (TMDEV-81) ─────────────────────────────────────────

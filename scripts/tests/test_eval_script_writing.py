@@ -89,6 +89,7 @@ def test_the_answer_is_the_last_json_object_with_a_script():
 def test_spoken_text_drops_markup():
     assert ev.spoken('The <respell as="Gitt">Git</respell> log. [long pause] Stops '
                      '<break time="0.5s" /> here.') == "The Git log. Stops here."
+    assert ev.spoken("[curious] Why does it stop? [sighs]") == "Why does it stop?"
 
 
 def test_a_script_is_scored_with_its_record():

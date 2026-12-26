@@ -443,6 +443,202 @@ def test_update_video_rejects_v3_pause_tag_on_default_model(job_db):
     assert "eleven_v3" in result["error"]
 
 
+# ── TMDEV-269: ElevenLabs audio tags ([curious], [whispers], [sighs] ...) ────
+
+@pytest.mark.parametrize("model", ["eleven_v3", "eleven_v4"])
+def test_update_video_accepts_every_audio_tag_and_keeps_it_out_of_the_script(job_db, model):
+    """The tag is an instruction to the voice: it is stored in the segment and
+    never reaches videos.script, which the captions and the dashboard read."""
+    _set_install_model(model)
+    job_db("vid_at1")
+    voice = " ".join(f"[{tag}] Line {i} here." for i, tag in enumerate(server.tvoice.AUDIO_TAGS))
+    segments = [{"id": "s1", "voice": voice, "visual": ""}]
+
+    result = server.update_video("vid_at1", script_segments=segments, **PUBLISH)
+
+    assert "error" not in result
+    with server._conn() as con:
+        row = con.execute("SELECT script, script_segments FROM videos WHERE id = ?", ("vid_at1",)).fetchone()
+    assert row["script"] == " ".join(f"Line {i} here." for i in range(len(server.tvoice.AUDIO_TAGS)))
+    assert json.loads(row["script_segments"])[0]["voice"] == voice
+
+
+@pytest.mark.parametrize("bracket", ["[Show Card]", "[SCENE 2]", "[angry]", "[Curious]", "[ curious ]",
+                                     "[curious, excited]", "[music]"])
+def test_update_video_still_rejects_brackets_outside_the_tag_list(job_db, bracket):
+    """The protection TMDEV-26 added must keep working: ElevenLabs takes ANY
+    bracketed text as a tag, and probed live it read "[B-roll: city at night]"
+    aloud and played a sound for "[music]". Only the tested list passes."""
+    _set_install_model("eleven_v4")
+    job_db("vid_at2")
+    segments = [{"id": "s1", "voice": f"[curious] Here is the catch. {bracket} It never verifies.",
+                 "visual": ""}]
+
+    result = server.update_video("vid_at2", script_segments=segments, **PUBLISH)
+
+    assert "error" in result
+    assert bracket in result["error"]
+    assert "[curious]" in result["error"], "the refusal lists what is allowed"
+
+
+@pytest.mark.parametrize("voice", [
+    "[Show Card [laughs] hi there.",       # the tag closes the run, the direction is left open
+    "Here is [the catch.",
+    "Here is the catch] again.",
+])
+def test_update_video_rejects_a_bracket_left_open(job_db, voice):
+    """A bracket with no partner is no bracketed run, so the stage-direction
+    check alone lets it through and ElevenLabs reads "[Show Card" aloud."""
+    _set_install_model("eleven_v4")
+    job_db("vid_at5")
+
+    result = server.update_video("vid_at5", script_segments=[{"id": "s1", "voice": voice, "visual": ""}],
+                                 **PUBLISH)
+
+    assert "error" in result
+    assert "bracket" in result["error"]
+
+
+@pytest.mark.parametrize("voice", [
+    'Only <respell as="[laughs]">Vhagar</respell> could match it.',
+    'Only <ipa ph="[sighs]">Vhagar</ipa> could match it.',
+    'Only <respell as="[pause]">Vhagar</respell> could match it.',
+    'Only <respell as="Vaygar">[sighs]</respell> could match it.',
+    'Only <ipa ph="vɑːˈɡɑːr">[laughs]</ipa> could match it.',
+    'Only <phoneme alphabet="ipa" ph="vɑːˈɡɑːr">[sighs]</phoneme> could match it.',
+])
+def test_update_video_rejects_a_tag_inside_a_pronunciation(job_db, voice):
+    """As the spoken form, a tag is skipped in the alignment and the word
+    loses its timing; as the wrapped word, it is stripped from the captions
+    while its pronunciation is still spoken. Either way the word counts differ
+    and the voicing fails after it was paid for."""
+    _set_install_model("eleven_flash_v2" if "<phoneme" in voice else "eleven_v4")
+    job_db("vid_at6")
+
+    result = server.update_video("vid_at6", script_segments=[{"id": "s1", "voice": voice, "visual": ""}],
+                                 **PUBLISH)
+
+    assert "error" in result
+    assert "bracket" in result["error"]
+
+
+def test_update_video_rejects_an_audio_tag_on_a_model_that_reads_it_aloud(job_db):
+    job_db("vid_at3")                      # the default voice model: eleven_multilingual_v2
+    segments = [{"id": "s1", "voice": "Wait. [whispers] Go.", "visual": ""}]
+
+    result = server.update_video("vid_at3", script_segments=segments, **PUBLISH)
+
+    assert "error" in result
+    assert "eleven_v3" in result["error"] and "[whispers]" in result["error"]
+
+
+def test_update_video_rejects_a_segment_that_is_only_an_audio_tag(job_db):
+    _set_install_model("eleven_v4")
+    job_db("vid_at4")
+    segments = [{"id": "s1", "voice": "Real words here.", "visual": ""},
+                {"id": "s2", "voice": "[sighs]", "visual": ""}]
+
+    result = server.update_video("vid_at4", script_segments=segments, **PUBLISH)
+
+    assert "error" in result
+    assert "no words" in result["error"]
+
+
+_LONG = ("Your phone checks the nearest tower every few seconds and almost nobody knows why. "
+         "It is asking one question over and over, which tower is closest right now. "
+         "When a closer one answers, the call moves across without a click. "
+         "That handover is why a call survives a train ride, and why it drops in a tunnel, "
+         "where no tower can answer at all.")
+
+
+def test_update_video_warns_when_a_v4_script_has_too_few_audio_tags(job_db):
+    """An advisory warning, stored with the script and never a refusal."""
+    _set_install_model("eleven_v4")
+    job_db("vid_at7")
+    one = [{"id": "s1", "voice": "[curious] " + _LONG, "visual": ""}]
+
+    result = server.update_video("vid_at7", script_segments=one, **PUBLISH)
+
+    assert "error" not in result
+    assert "few_voice_tags" in [w["id"] for w in result["warnings"]]
+    with server._conn() as con:
+        row = con.execute("SELECT script_warnings FROM videos WHERE id = ?", ("vid_at7",)).fetchone()
+    assert "few_voice_tags" in [w["id"] for w in json.loads(row["script_warnings"])]
+
+
+
+def _stored_warning_ids(video_id):
+    with server._conn() as con:
+        row = con.execute("SELECT script_warnings FROM videos WHERE id = ?", (video_id,)).fetchone()
+    return [w["id"] for w in json.loads(row["script_warnings"] or "[]")]
+
+
+def test_a_write_that_only_changes_the_tags_recounts_them(job_db):
+    """The same words with more tags is checked like a pronunciation fix: no
+    warnings come back, and the others stored for those words stand. The one
+    about tags must not stay behind, or the Script tab would tell a person the
+    script lacks tags it now has."""
+    _set_install_model("eleven_v4")
+    job_db("vid_at9")
+    server.update_video("vid_at9", script_segments=[{"id": "s1", "voice": "[curious] " + _LONG,
+                                                    "visual": ""}], **PUBLISH)
+    before = _stored_warning_ids("vid_at9")
+    assert "few_voice_tags" in before and "no_formula" in before
+
+    three = [{"id": "s1", "visual": "", "voice": "[curious] " + _LONG.replace(
+        "When a", "[surprised] When a").replace("That handover", "[thoughtful] That handover")}]
+    result = server.update_video("vid_at9", script_segments=three, **PUBLISH)
+
+    assert "error" not in result and "warnings" not in result
+    assert _stored_warning_ids("vid_at9") == [w for w in before if w != "few_voice_tags"]
+
+    # And back: the tags taken out again, the same words.
+    result = server.update_video("vid_at9", script_segments=[{"id": "s1", "voice": _LONG, "visual": ""}],
+                                 **PUBLISH)
+    assert "warnings" not in result
+    assert "few_voice_tags" in _stored_warning_ids("vid_at9")
+
+
+@pytest.mark.parametrize("stored", ["null", "{}", "not json", '"text"', "[1, null]"])
+def test_a_tags_only_write_survives_a_malformed_stored_warnings_value(job_db, stored):
+    """The recount reads what is stored. Whatever sits there, the write goes
+    through, and the warning it owns is written fresh."""
+    _set_install_model("eleven_v4")
+    job_db("vid_at11")
+    server.update_video("vid_at11", script_segments=[{"id": "s1", "voice": "[curious] " + _LONG,
+                                                     "visual": ""}], **PUBLISH)
+    with server._conn() as con:
+        con.execute("UPDATE videos SET script_warnings = ? WHERE id = ?", (stored, "vid_at11"))
+
+    result = server.update_video("vid_at11", script_segments=[{"id": "s1", "voice": _LONG, "visual": ""}],
+                                 **PUBLISH)
+
+    assert "error" not in result and "warnings" not in result
+    assert _stored_warning_ids("vid_at11") == ["few_voice_tags"]
+
+
+def test_new_words_with_three_audio_tags_get_no_tag_warning(job_db):
+    _set_install_model("eleven_v4")
+    job_db("vid_at10")
+    three = [{"id": "s1", "visual": "", "voice": "[curious] " + _LONG.replace(
+        "When a", "[surprised] When a").replace("That handover", "[thoughtful] That handover")}]
+
+    result = server.update_video("vid_at10", script_segments=three, **PUBLISH)
+
+    assert "few_voice_tags" not in [w["id"] for w in result["warnings"]]
+
+
+@pytest.mark.parametrize("model", ["eleven_v3", "eleven_multilingual_v2"])
+def test_update_video_asks_for_audio_tags_on_eleven_v4_only(job_db, model):
+    _set_install_model(model)
+    job_db("vid_at8")
+
+    result = server.update_video("vid_at8", script_segments=[{"id": "s1", "voice": _LONG, "visual": ""}],
+                                 **PUBLISH)
+
+    assert "few_voice_tags" not in [w["id"] for w in result["warnings"]]
+
+
 # ── TMDEV-122: markup values ElevenLabs gets silently wrong ─────────────────
 # An unknown alphabet returns 200 with the word missing from the audio, and a
 # break past 3s is undocumented — both must fail here, at authoring time.
