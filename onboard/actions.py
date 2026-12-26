@@ -141,6 +141,14 @@ def _chatterbox_roster(v: dict, rep: Reporter) -> tuple[str, str] | None:
         if name.lower() in taken:
             name += " (Chatterbox)"
         kept.append({"name": name, "voice_id": voice_id, "model_id": model})
+    # Whatever reached this point, never write a roster the readers refuse:
+    # they read a roster with one bad entry as empty, default voice and all.
+    for entry in kept:
+        err = voice_models.roster_entry_error(entry)
+        if err:
+            rep.warn(f"The voice roster was left as it is: {err}. Fix it on the Settings "
+                     "dashboard, or re-run: python onboard.py --step install_config")
+            return None
     return json.dumps(kept), voice_id
 
 

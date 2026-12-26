@@ -329,6 +329,11 @@ def _ask_voices(current_value: str) -> str | None:
         if not voice_id:
             rail("Empty voice ID — skipping this entry.", style="#ebcb8b")
             continue
+        # The roster readers refuse an id of only dots, and read a roster that
+        # holds one as empty (voice_models.roster_entry_error).
+        if not voice_id.strip(". "):
+            rail("A voice ID cannot be only dots — skipping this entry.", style="#ebcb8b")
+            continue
         # The model follows the voice (TMDEV-121). Default to what this voice
         # already had, else the previous voice's model, so a roster on one
         # model is a string of Enters.

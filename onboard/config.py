@@ -373,7 +373,13 @@ def _speech_voice_choices(values: dict) -> list:
 
 
 def _speech_voice_required(val: str) -> Optional[str]:
-    return None if val.strip() else "Enter the voice's name on your speech server."
+    if not val.strip():
+        return "Enter the voice's name on your speech server."
+    # The same rule every roster reader applies (voice_models.roster_entry_error):
+    # stored, such an id makes them read the whole roster as empty.
+    if not val.strip(". "):
+        return "A voice name cannot be only dots."
+    return None
 
 
 def _speech_model_name(val: str) -> Optional[str]:

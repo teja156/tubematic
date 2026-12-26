@@ -76,6 +76,10 @@ def test_the_containers_name_for_this_machine_is_checked_at_loopback():
     plain, _ = probe_speech_server("http://host:8004", "",
                                    transport=_server({"/v1/audio/voices": (200, ["Emily.wav"])}))
     assert "0.0.0.0" not in plain.detail
+    # Host names have no case.
+    seen.clear()
+    probe_speech_server("http://HOST.Docker.Internal:8004", "", transport=_server({}, seen))
+    assert seen[0].url.host == "127.0.0.1"
     # Only that host name: a name that merely starts with it is left alone.
     seen.clear()
     probe_speech_server("http://host.docker.internal.example.com:8004", "",
@@ -574,3 +578,24 @@ def test_the_voice_provider_check_passes_with_a_key_or_a_server(monkeypatch, row
     assert item.ok is ok
     assert "ElevenLabs" in item.label and "speech server" in item.label
     assert not any(i.label == "Settings: ElevenLabs API key" for i in items)
+
+
+@pytest.mark.parametrize("voice", ["..", ".", "..."])
+def test_a_voice_name_of_only_dots_is_never_written_to_the_roster(voice):
+    """Every roster reader refuses such an id and reads a roster that holds
+    one as empty, so the install would be left with no voice at all."""
+    from onboard.actions import _chatterbox_roster
+    from onboard.config import _speech_voice_required
+
+    assert "only dots" in _speech_voice_required(voice)
+    assert _speech_voice_required("Emily.wav") is None
+
+    warned = []
+
+    class Rep:
+        def warn(self, msg):
+            warned.append(msg)
+    roster = json.dumps([{"name": "Bill", "voice_id": "bill1", "model_id": "eleven_v4"}])
+    out = _chatterbox_roster({"SPEECH_VOICE": voice, "SPEECH_MODEL": "chatterbox",
+                              "ELEVENLABS_API_KEY": "k", "elevenlabs_voices": roster}, Rep())
+    assert out is None and warned and "only dots" in warned[0]

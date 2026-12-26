@@ -468,7 +468,8 @@ def probe_speech_server(address: str, key: str, *, transport=None) -> tuple[KeyC
     # cannot see is the route the containers take, through Docker's gateway,
     # so a server that listens on 127.0.0.1 alone passes here and is still out
     # of their reach. The answer says so.
-    reach = re.sub(r"^http://host\.docker\.internal(?=[:/]|$)", "http://127.0.0.1", base)
+    reach = re.sub(r"^http://host\.docker\.internal(?=[:/]|$)", "http://127.0.0.1", base,
+                   flags=re.IGNORECASE)
     via_loopback = reach != base
     headers = speech_server.request_headers(key)
     for n, route in enumerate(("/audio/voices", "/voices")):

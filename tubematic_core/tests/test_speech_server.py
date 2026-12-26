@@ -162,6 +162,18 @@ def test_a_transport_error_that_quotes_the_key_is_cleaned():
     assert "sk-secret-123" not in str(exc.value) and "did not answer" in str(exc.value)
 
 
+@pytest.mark.parametrize("key", ["sk-ab'\"cd-secret", "sk-ab\\cd-secret", "sk-ab'cd-secret"])
+def test_a_key_quoted_the_way_python_quotes_bytes_is_cleaned_too(key):
+    """A protocol error reports the bytes it choked on as a repr, which
+    escapes quotes and backslashes in an echoed key."""
+    for shown in (repr(key), repr(key.encode()), repr("Bearer " + key), repr(b"Bearer " + key.encode())):
+        def handler(request, shown=shown):
+            raise httpx.RemoteProtocolError(f"malformed response: {shown}")
+        with pytest.raises(ts.SpeechServerError) as exc:
+            ts.synthesize("http://tts:8004", key, "m", "v", "Hi.", client=_client(handler))
+        assert "cd-secret" not in str(exc.value), shown
+
+
 def test_an_empty_200_is_not_audio():
     with pytest.raises(ts.SpeechServerError):
         ts.synthesize("http://tts:8004", "", "m", "v", "Hi.",

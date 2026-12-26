@@ -170,7 +170,12 @@ def _without_key(text: str, key: str) -> str:
     before the text is cut, so a key across the cut leaves no part behind."""
     if not key:
         return text
-    for form in {key, json.dumps(key)[1:-1], json.dumps(key, ensure_ascii=False)[1:-1]}:
+    # Python's own quoting too: an HTTP library reports the bytes it choked on
+    # as a repr, which escapes a quote or a backslash in the key.
+    forms = {key, json.dumps(key)[1:-1], json.dumps(key, ensure_ascii=False)[1:-1],
+             repr(key)[1:-1], repr(key.encode("utf-8", "replace"))[2:-1],
+             key.replace("\\", "\\\\").replace("'", "\\'").replace('"', '\\"')}
+    for form in sorted(forms, key=len, reverse=True):
         text = text.replace(form, "[key]")
     return text
 

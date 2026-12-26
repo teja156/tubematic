@@ -241,7 +241,10 @@ questions to the roster row. Each ElevenLabs case is a negative control.
   message carries the `localhost` and `host.docker.internal` advice, because a server on the
   same machine is the usual case and the address that works inside a container is not the one
   typed in a browser. An address at `host.docker.internal` is checked at `127.0.0.1`: the host
-  running onboarding cannot resolve the name the help text recommends.
+  running onboarding cannot resolve the name the help text recommends. Its answer then says the
+  server must listen on all addresses, and an `https` address keeps its name. A voice name of only
+  dots is refused at the question and never written to the roster, because every roster reader
+  reads a roster that holds one as empty.
 - The key question runs the check on a blank answer too, since most servers have no key and the
   request doubles as the reachability check. A refusal re-asks, an unknown answer is accepted
   with a warning, and `--disable-verification` contacts nothing.
