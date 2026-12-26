@@ -190,6 +190,35 @@ def test_a_video_already_drawn_in_3d_is_revised_in_3d_after_the_gpu_has_gone(db,
     assert _read("drawn_in_3d") == 1
 
 
+def test_the_record_follows_the_files_so_a_gone_gpu_does_not_keep_a_right_the_video_gave_up(db):
+    """The right to 3D after the GPU has gone belongs to a video that has a 3D scene. Once its last 3D scene is
+    rewritten in 2D, or deleted, it has none, and a new 3D scene is refused like on any video not drawn yet."""
+    store_builtin_probe(WORKING)
+    _video(allow=1)
+    assert server.write_scene_file(VID, "Main", THREE).get("error") is None
+    assert server.write_scene_file(VID, "Side", THREE).get("error") is None
+    # one of two 3D scenes redrawn flat: the video still has one
+    assert server.write_scene_file(VID, "Side", FLAT).get("error") is None
+    assert _read("drawn_in_3d") == 1
+    assert server.write_scene_file(VID, "Main", FLAT).get("error") is None
+    assert _read("drawn_in_3d") == 0
+    store_builtin_probe(FAILED)
+    assert tvs.ALLOW_3D_GPU_GONE in server.write_scene_file(VID, "Extra", THREE)["error"]
+    assert _read("drawn_in_3d") == 0
+
+
+def test_deleting_the_last_3d_scene_clears_the_record(db):
+    store_builtin_probe(WORKING)
+    _video(allow=1)
+    server.write_scene_file(VID, "Main", THREE)
+    server.write_scene_file(VID, "Flat", FLAT)
+    before = _read("updated_at")
+    assert server.delete_scene_file("Flat", VID).get("deleted") is True
+    assert _read("drawn_in_3d") == 1
+    assert server.delete_scene_file("Main", VID).get("deleted") is True
+    assert _read("drawn_in_3d") == 0 and _read("updated_at") == before
+
+
 @pytest.mark.parametrize("allow", [0, 1])
 def test_the_cartoon_3d_engine_is_refused_in_a_freestyle_video_in_both_positions(db, allow):
     store_builtin_probe(WORKING)

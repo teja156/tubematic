@@ -323,9 +323,9 @@ The GPU status is the install-wide one, `renderers.gpu_status`, which Cartoon 3D
 `three_d` is `null` for a video that is not a Freestyle one. A mixed-scenes video and a video in a style a person chose
 are not checked for 3D imports.
 
-`videos.drawn_in_3d` records that the video has a 3D scene. `write_scene_file` sets it when it accepts the first one,
-and `submit_render` writes it again from the files as they are queued, so a video whose 3D scenes were all redrawn in
-2D is not held for a GPU. It has two uses. A video that has a 3D scene keeps the right to 3D when the GPU goes away,
+`videos.drawn_in_3d` records that the video has a 3D scene. `write_scene_file` and `delete_scene_file` keep it in step
+with the video's files, and `submit_render` writes it again from the files as they are queued. A video whose 3D scenes
+were all redrawn in 2D therefore has no right to 3D left, and is not held for a GPU. It has two uses. A video that has a 3D scene keeps the right to 3D when the GPU goes away,
 so a revision does not have to redraw it flat. And the render gateway offers such a video to a renderer with a GPU
 first ([Which renderer gets which video](20-gpu-and-remote-renderers.md#which-renderer-gets-which-video)). A return
 to the topic clears it with the scenes (`TOPIC_RESET_SET`).

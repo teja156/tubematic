@@ -659,5 +659,49 @@ test.describe("Pipeline board", () => {
       await expect(choices).toContainText("Freestyle");
       await expect(choices).not.toContainText("canvas");
     });
+
+    // TMDEV-272: Freestyle's Allow 3D switch needs a renderer with a working GPU, and
+    // the test stack has none. So what a real browser and a real API show here is the
+    // locked side: the switch is there under Freestyle, off, and neither the UI nor the
+    // server lets it be turned on. The unit suites cover the side with a GPU.
+    test("Allow 3D sits beside Freestyle, is locked with no GPU, and goes away for a picked style", async ({ page }) => {
+      const video = await createVideo({ topic: `[${uid}] Allow 3D` });
+      expect(video.allow_3d).toBe(0);
+      await page.goto("/");
+      const actionCard = page.getByTestId(`action-card-${video.id}`);
+      await expect(actionCard).toBeVisible({ timeout: 10_000 });
+
+      const allow3d = actionCard.getByTestId(`allow-3d-${video.id}`);
+      await expect(allow3d).toBeVisible();
+      await expect(allow3d).not.toBeChecked();
+      await expect(allow3d).toBeDisabled();
+      // "Needs a working GPU", or "GPU not tested yet" while the renderer is still starting.
+      await expect(actionCard.getByTestId(`allow-3d-${video.id}-note`)).toContainText(/GPU/, { timeout: 10_000 });
+
+      // Only inside Freestyle.
+      const stylePicker = actionCard.getByTestId(`style-select-${video.id}`);
+      await stylePicker.click();
+      await page.getByTestId(`style-select-${video.id}-option-motion_graphics`).click();
+      await expect(allow3d).toHaveCount(0);
+      await stylePicker.click();
+      await page.getByTestId(`style-select-${video.id}-option-freestyle`).click();
+      await expect(allow3d).toBeVisible();
+
+      // The server is the authority: it refuses the switch with the reason.
+      const res = await fetch(`${BASE}/videos/${video.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json", ...API_AUTH },
+        body: JSON.stringify({ allow_3d: true }),
+      });
+      expect(res.status).toBe(400);
+      expect((await res.json()).error).toContain("Allow 3D needs a working GPU");
+
+      // An approval with the switch untouched goes through and leaves it off.
+      await actionCard.getByRole("button", { name: "Approve" }).click();
+      await expect(actionCard).not.toBeVisible({ timeout: 5_000 });
+      const updated = await getVideo(video.id);
+      expect(updated.status).toBe("TOPIC_APPROVED");
+      expect(updated.allow_3d).toBe(0);
+    });
   });
 });

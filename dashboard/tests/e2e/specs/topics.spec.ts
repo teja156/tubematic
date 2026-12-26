@@ -187,6 +187,44 @@ test.describe("Topics page", () => {
     }
   });
 
+  // TMDEV-272: Freestyle's Allow 3D switch for a domain. The test stack has no GPU, so
+  // the switch is locked; what is checked is that it sits under the style while the
+  // domain's videos are Freestyle ones, that a picked style takes it away, and that
+  // the server refuses it as the dashboard does.
+  test("a domain's Allow 3D switch shows with no style, is locked with no GPU, and goes away for a picked style", async ({ page }) => {
+    const slug = `three-d-domain-${uid}`;
+    await createProject({ id: slug, name: `3D Domain ${uid}`, is_curriculum_seed: false });
+    await page.goto("/topics");
+    await page.getByTestId(`domain-edit-${slug}`).click();
+    const panel = page.getByTestId(`domain-panel-${slug}`);
+    const allow3d = page.getByTestId(`domain-allow-3d-${slug}`);
+    await expect(allow3d).toBeVisible();
+    await expect(allow3d).not.toBeChecked();
+    await expect(allow3d).toBeDisabled();
+    await expect(page.getByTestId(`domain-allow-3d-${slug}-note`)).toContainText(/GPU/, { timeout: 10_000 });
+    // It stays inside the panel, under the style.
+    const panelBox = (await panel.boundingBox())!;
+    const box = (await allow3d.boundingBox())!;
+    const styleBox = (await page.getByTestId(`domain-style-${slug}`).boundingBox())!;
+    expect(box.x).toBeGreaterThanOrEqual(panelBox.x);
+    expect(box.y).toBeGreaterThanOrEqual(styleBox.y + styleBox.height);
+
+    await page.getByTestId(`domain-style-${slug}`).click();
+    await Promise.all([
+      page.waitForResponse((r) => r.url().includes("/projects") && r.request().method() === "POST"),
+      page.getByTestId(`domain-style-${slug}-option-motion_graphics`).click(),
+    ]);
+    await expect(allow3d).toHaveCount(0);
+
+    const res = await fetch(`${BASE}/projects`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...API_AUTH },
+      body: JSON.stringify({ id: slug, name: `3D Domain ${uid}`, default_allow_3d: true }),
+    });
+    expect(res.status).toBe(400);
+    expect((await res.json()).error).toContain("Allow 3D needs a working GPU");
+  });
+
   // TMDEV-207: a domain row is one summary line (name, chips for what the
   // domain overrides, counts, badge, the pause button, Edit domain) and its
   // defaults sit in a panel under it. A READY profile cannot be created here

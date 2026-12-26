@@ -1179,7 +1179,8 @@ domain default in `upsert_project` and `create_video`.
   `get_pipeline_status` says whether the switch can be turned on.
 - `write_scene_file` refuses a 3D scene, also in a module, while 3D is not allowed, and writes nothing. It
   accepts one with the switch on, marks the video `drawn_in_3d` and leaves `updated_at` alone. A video
-  already drawn in 3D is revised in 3D after the GPU has gone. A video in a picked style, a 3D style and a
+  already drawn in 3D is revised in 3D after the GPU has gone. The mark follows the files: rewriting the last
+  3D scene in 2D, or deleting it, clears it, and a new 3D scene is then refused while the GPU is gone. A video in a picked style, a 3D style and a
   mixed-scenes video are not checked.
 - `validate_job` reads every file of a Freestyle video, and `submit_render` records what the video is
   drawn in as it is queued.

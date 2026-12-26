@@ -6592,6 +6592,15 @@ def _freestyle_3d_now(video_id: str) -> int:
     return 0
 
 
+def _sync_drawn_in_3d(video_id: str) -> None:
+    """Make videos.drawn_in_3d say what the video's files hold now, after a write or a delete. Not a
+    change of the video's status, so updated_at stays (the worker would read it as the video
+    arriving again)."""
+    with _conn() as con:
+        now = _freestyle_3d_now(video_id)
+        con.execute("UPDATE videos SET drawn_in_3d = ? WHERE id = ? AND drawn_in_3d != ?", (now, video_id, now))
+
+
 @mcp.tool
 def submit_render(video_id: str) -> dict:
     """Queue a video for rendering.
@@ -8532,14 +8541,13 @@ def write_scene_file(video_id: str, scene_name: str, tsx_content: str) -> dict:
         return {"error": f"Video not found: {video_id}"}
     # A Freestyle video's scene is a 3D one only with its Allow 3D switch on and a GPU working, and it
     # never mounts a 3D style's engine (TMDEV-272). Refused here, before anything is drawn against it.
-    marks_3d = False
-    if tvs.is_freestyle(row["visual_style"], row["style_pick"]):
+    freestyle = tvs.is_freestyle(row["visual_style"], row["style_pick"])
+    if freestyle:
         view = tvs.three_d(row["visual_style"], row["style_pick"], row["allow_3d"], row["drawn_in_3d"],
                            _gpu_probe_status())
         refused = scene_source.three_d_errors(scene_name, tsx_content, view["reason"])
         if refused:
             return {"error": " ".join(refused)}
-        marks_3d = not view["drawn"] and scene_source.uses_3d(tsx_content)
     dirname, stem, ext = split
     try:
         path = _source_path(video_id, dirname, stem, ext)
@@ -8581,12 +8589,11 @@ def write_scene_file(video_id: str, scene_name: str, tsx_content: str) -> dict:
             except OSError:
                 pass
             return {"error": f"{video_id}/{scene_name} could not be written: {e}"}
-        if marks_3d:
-            # The video has a 3D scene from here on: it keeps the right to its 3D scenes if the GPU
-            # goes away, and the render gateway offers it to a GPU renderer first. Not a change of
-            # the video's status, so updated_at stays.
-            with _conn() as con:
-                con.execute("UPDATE videos SET drawn_in_3d = 1 WHERE id = ?", (video_id,))
+        if freestyle:
+            # A Freestyle video that has a 3D scene keeps the right to its 3D scenes if the GPU goes
+            # away, and the render gateway offers it to a GPU renderer first. The record follows the
+            # files: the write that replaces the last 3D scene with a 2D one clears it.
+            _sync_drawn_in_3d(video_id)
     is_scene = dirname is None and ext == ".tsx"
     result = {
         "video_id": video_id,
@@ -10261,6 +10268,7 @@ def delete_scene_file(scene_name: str, video_id: str = "") -> dict:
         if not path.exists():
             return {"error": "not found", "scene_name": scene_name, "video_id": video_id}
         path.unlink()
+        _sync_drawn_in_3d(video_id)      # the deleted file may have been the video's last 3D scene
     return {"deleted": True, "scene_name": scene_name, "video_id": video_id}
 
 

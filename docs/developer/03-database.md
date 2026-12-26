@@ -111,7 +111,7 @@ One row per video, from proposed topic to published file.
 | `idea` | TEXT NOT NULL | `''` | A Freestyle video's idea, JSON `{"opening", "middle", "payoff"}`, one sentence each. `''` until `record_video_idea` writes it, and always `''` on a video in a style a person chose. See [Visual style columns](#visual-style-columns) |
 | `insert_mode` | TEXT NOT NULL | `auto` | The Inserts setting: `auto` (the agent decides whether insert scenes help) or `none`. Seeded from the domain's `default_insert_mode`. Set while the video is `TOPIC_PROPOSED` and frozen after |
 | `allow_3d` | INTEGER NOT NULL | `0` | Freestyle's [Allow 3D](10-scene-authoring.md#allow-3d) switch: `1` lets the agent draw scenes in 3D, `0` keeps the video 2D. Seeded from the domain's `default_allow_3d`. Set while the video is `TOPIC_PROPOSED` and frozen after |
-| `drawn_in_3d` | INTEGER NOT NULL | `0` | `1` while a Freestyle video has a 3D scene. Written by `write_scene_file` and `submit_render`, and cleared by a return to the topic |
+| `drawn_in_3d` | INTEGER NOT NULL | `0` | `1` while a Freestyle video has a 3D scene. Written by `write_scene_file`, `delete_scene_file` and `submit_render`, and cleared by a return to the topic |
 | `insert_styles` | TEXT NOT NULL | `''` | `''` while undecided, then a JSON list of the insert style ids the script may use (`[]` for none). Written once by `choose_inserts`. See [Insert columns](#insert-columns) |
 | `insert_reason` | TEXT NOT NULL | `''` | The agent's one-sentence reason for the insert decision, at most 300 characters |
 | `mascot_id` | TEXT NOT NULL | `''` | The [mascot](#mascots-and-mascot_versions) the video shows. `''` means none. Settable only while the video is `TOPIC_PROPOSED` |

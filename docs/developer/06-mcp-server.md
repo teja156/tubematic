@@ -916,8 +916,9 @@ while it renders.
 On a Freestyle video the tool reads the file's imports before it writes
 ([Allow 3D](10-scene-authoring.md#allow-3d)). A file that imports a 3D library is refused unless
 `get_video`'s `three_d.allowed` is true, and the error carries `three_d.reason`. A file that imports the
-Cartoon 3D engine is refused in every case. The first 3D file accepted sets `videos.drawn_in_3d`, without
-changing `updated_at`. A video that is not a Freestyle one is not read.
+Cartoon 3D engine is refused in every case. After the write, `videos.drawn_in_3d` says whether the video's
+files hold a 3D scene, and `updated_at` is not changed. `delete_scene_file` updates it the same way. A video
+that is not a Freestyle one is not read.
 
 ### `read_scene_file`
 
