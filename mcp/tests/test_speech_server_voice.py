@@ -156,6 +156,7 @@ def test_respellings_reach_the_server_and_captions_keep_the_written_word(env):
 
 @pytest.mark.parametrize("voice,needle", [
     ("Wait. [pause] There.", "[pause]"),
+    ("[whispers] Wait. There.", "[whispers]"),      # an ElevenLabs audio tag
     ('The <ipa ph="təˈmɑːtoʊ">tomato</ipa> fell.', "<ipa>"),
     ('<phoneme alphabet="cmu-arpabet" ph="M AE1 D">Mad</phoneme> world.', "<phoneme>"),
 ])

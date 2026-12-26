@@ -954,10 +954,11 @@ server returns audio and no timings, so these tests guard what replaces ElevenLa
 `ffmpeg` and the recogniser are replaced, because the host has neither.
 
 - The address: every way of writing it names the same server, and one with a user name, a
-  password, a query or a fragment is refused. The key is a header and is absent without one.
+  password, a query, a fragment, a space or a port that is not a number is refused. The key is a header and is absent without one.
 - Voice names are read from every listing shape the community servers use.
 - A request carries `model`, `input`, `voice` and `response_format` and nothing else. A refusal
-  names what to look at and never holds the key. An empty `200` is an error.
+  names what to look at and never holds the key, also when the server echoes the request's headers
+  in its answer. An empty `200` is an error.
 - `plan_chunks`: one sentence is one request, a `<break>` is its own silence on top of the
   sentence pause, there is no pause before the first piece or after the last, and a sentence too
   long for one request is cut at a comma with no word lost or reordered.

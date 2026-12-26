@@ -1014,7 +1014,7 @@ Measured against ElevenLabs' own alignment of the same recordings, the recognise
 |---|---|
 | Lexicon and `<respell>` | Applied before the request, as for every model |
 | `<break>` | Yes, as silence put in by `generate_voice` |
-| `[pause]` tags, `<ipa>`, `<phoneme>` | Refused when the script is written, and again before voicing |
+| `[pause]` tags, [audio tags](#audio-tags-eleven_v3-eleven_v4), `<ipa>`, `<phoneme>` | Refused when the script is written, and again before voicing. Chatterbox Turbo has bracketed tags of its own, which are not mapped |
 | Speed | A stretch of the recording, as on `eleven_v3`. No `speed` is sent, because it means something different on every server |
 | Neighbouring text (`previous_text`, `next_text`) | Not sent |
 | Cost | None. One `speech_server` usage event per run, at $0, with the characters sent |

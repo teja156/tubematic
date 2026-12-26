@@ -268,6 +268,9 @@ def test_a_speech_server_voice_takes_respellings_breaks_and_nothing_else():
     assert "<ipa>" in vm.markup_conflict(_segs('The <ipa ph="təˈmɑːtoʊ">tomato</ipa>.'), "", model)
     assert "<phoneme>" in vm.markup_conflict(
         _segs('<phoneme alphabet="cmu-arpabet" ph="M AE1">Mad</phoneme> world.'), "", model)
+    # An ElevenLabs audio tag would be read aloud, or sent to a model with
+    # tags of its own that mean something else.
+    assert "[curious]" in vm.markup_conflict(_segs("[curious] How deep does it go?"), "", model)
 
 
 def test_a_speech_server_voice_is_stretched_to_its_speed():

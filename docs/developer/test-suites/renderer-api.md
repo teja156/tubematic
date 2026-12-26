@@ -33,7 +33,8 @@ in more depth.
   string and refused when malformed, `speech_api_key` is masked, and a server voice shares the
   roster with ElevenLabs voices. A server voice's
   [preview](../05-http-api.md#post-voicesvoice_idpreview) asks the server once, is cached, is free
-  and records no usage. Without an address it answers `503`, and a refusal by the server `502`.
+  and records no usage. Without an address it answers `503`, and a refusal by the server `502`. A
+  preview cached for one server is not replayed for another.
 - Videos: the list, actionable and workable routes, guarded status changes, comments and titles.
   `VIDEO_APPROVED` stays out of `WORKABLE_STATUSES`, because
   [the agent cannot publish](../14-publishing.md#the-agent-cannot-publish) and the poller would

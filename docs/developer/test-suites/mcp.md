@@ -331,8 +331,10 @@ server, `ffmpeg` and the recogniser are replaced.
 - It needs no ElevenLabs key. The server's key is sent only when one is stored.
 - A `<break>` is never sent and adds its length in frames. A respelling and a lexicon term reach
   the server, and the captions keep the written word.
-- `[pause]`, `<ipa>` and `<phoneme>` are refused before any request, and `update_video` refuses
-  them when the script is written.
+- `[pause]`, an ElevenLabs audio tag, `<ipa>` and `<phoneme>` are refused before any request, and
+  `update_video` refuses them when the script is written.
+- A speed-only re-voice reuses the kept recording of the same server and asks again after the
+  address changed.
 - No address, a refusal by the server, or no `ffmpeg` leaves the video at `VOICING` with nothing
   written. A refusal records no usage.
 - A finished run is one `speech_server` usage event at $0, and the model the video was voiced with

@@ -42,6 +42,7 @@ To move an install to a newer version, follow [Upgrading](user-guide/07-upgradin
   language the captions can run slightly ahead of or behind the voice.
 - A server on the same machine as Tubematic is reached at `http://host.docker.internal:<port>`,
   on Linux too.
+
 ## v2.5.0
 
 ### Upgrade notes
