@@ -547,6 +547,13 @@ for a segment with its own `voice_id`, that voice's `model_id` from `get_pipelin
 Using the wrong syntax for the video's model is rejected by `update_video`, before any
 ElevenLabs spend.
 
+**A voice on the install's own speech server.** A `model_id` that is not an ElevenLabs model (for
+example `chatterbox`) means the voice is spoken by a server the user runs, not by ElevenLabs. Its
+`pronunciation_mode` is `respell`: the lexicon and `<respell>` tags work, and a pause is
+`<break time="0.6s" />`, which Tubematic turns into silence itself. Write no `<ipa>`, no
+`<phoneme>`, no `[pause]` tag and no other bracketed tag for such a voice: `update_video` refuses
+them. Everything else in this skill applies unchanged.
+
 On `eleven_v4` a `[pause]` right after a sentence ends adds very little silence; use `[long pause]`
 where a beat has to be clearly heard.
 

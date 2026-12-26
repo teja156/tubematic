@@ -80,10 +80,11 @@ tool that needs it.
 | `TUBEMATIC_STILLS_SERVER` | `http://tubematic-renderer:4455` (set in Compose) | Stills server for the Cartoon 3D tools and `preview_frames` |
 | `TUBEMATIC_SANDBOX_DIR` | `/sandbox` (set in Compose) | The spool folder shared with the code sandbox. Unset, `run_code` answers `sandbox_unavailable` |
 
-API keys are settings. `generate_voice` reads `elevenlabs_api_key`, `generate_image` and
+API keys are settings. `generate_voice` reads `elevenlabs_api_key` and, for a voice on the install's
+own speech server, `speech_api_url` and `speech_api_key`. `generate_image` and
 `generate_character` read `openai_api_key`, and `mine_youtube_topics` reads `gemini_api_key`, from
-the settings table on every call. Each falls back to the same-named environment variable when the
-row is empty. A key rotated on the dashboard therefore applies to the next tool call with no
+the settings table on every call. Each key falls back to the same-named environment variable when
+the row is empty. A key rotated on the dashboard therefore applies to the next tool call with no
 restart.
 
 ---
@@ -91,7 +92,7 @@ restart.
 ## The 66 tools
 
 A tool that refuses a call returns `{"error": …}`. Four tools call a paid provider: `generate_voice`
-(ElevenLabs), `generate_image` and `generate_character` (OpenAI) and `mine_youtube_topics`
+(ElevenLabs, unless every voice of the video is on the install's own speech server), `generate_image` and `generate_character` (OpenAI) and `mine_youtube_topics`
 (Gemini). Six tools take [the scene-work claim](#the-scene-work-claim).
 
 ### Video tools
@@ -681,13 +682,16 @@ ignored.
 ### `generate_voice`
 
 `generate_voice(video_id, script)` voices a video at `VOICING` and moves it to `VOICE_READY`. It
-spends ElevenLabs credits, unless it [reuses the kept recording](08-scripting-and-voice.md#speed). It
+spends ElevenLabs credits for every run on an ElevenLabs voice, unless it
+[reuses the kept recording](08-scripting-and-voice.md#speed). A run on a voice of the install's own
+speech server goes to that server and costs nothing (see
+[A speech server of your own](08-scripting-and-voice.md#a-speech-server-of-your-own)). It
 returns `{audio_path, timeline_path, credits, duration_secs, total_frames, voice_speed,
 reused_recording}`; `voice_speed` is a list when the runs were voiced at different speeds. See
 [Scripting and Voice](08-scripting-and-voice.md#voicing) for the text it sends and the timeline it
 writes.
 
-The request is `POST https://api.elevenlabs.io/v1/text-to-speech/{voice_id}/with-timestamps` with
+The ElevenLabs request is `POST https://api.elevenlabs.io/v1/text-to-speech/{voice_id}/with-timestamps` with
 `{stability: 0.5, similarity_boost: 0.75}` and `output_format: "mp3_44100_128"`. A run whose
 [speed plan](08-scripting-and-voice.md#speed) has a native speed other than 1.0 adds it to those
 settings; the rest of the speed is a stretch of the recording. `enable_ssml_parsing` is sent only when the
@@ -701,15 +705,17 @@ the first request. `credits` in the result is the sum over the runs.
 The voice is the video's own `voice_id`, else the install default, and the model is that voice's
 `model_id` (see [The model follows the voice](08-scripting-and-voice.md#the-model-follows-the-voice)).
 A voice that is not on the roster, including an install default that has left it, is refused before
-any request. A video at another status, or one with a `generate_voice` call already running, returns
+any request. So is a video with a run on an ElevenLabs voice and no ElevenLabs key, and a video with
+a run on a server voice and no usable `speech_api_url`. A video at another status, or one with a `generate_voice` call already running, returns
 `status_mismatch`.
 
-Usage is recorded as plan credits, from the `character-cost` response header (see
+ElevenLabs usage is recorded as plan credits, from the `character-cost` response header (see
 [How a call is priced](03-database.md#how-a-call-is-priced)). It is written to the usage ledger on
 every `200`, before the body is parsed, because a response that then fails an integrity check was
 still charged. A response without the header falls back to the local character count, marked
 estimated. That count omits markup ElevenLabs bills (a `<break>` tag costs credits) and ignores the
-model's discount.
+model's discount. A run voiced by the install's own speech server is recorded once, when the whole
+run has been made, as service `speech_server` at $0 with the characters it sent.
 
 ### `list_script_profiles`
 

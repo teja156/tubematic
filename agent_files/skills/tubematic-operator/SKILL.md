@@ -45,7 +45,7 @@ Before touching the pipeline, verify the following. If **any item fails**, stop 
 | Renderer container running | `docker compose ps tubematic-renderer` — state must be `running`. This is the separate process that actually renders videos; if it's down, videos will pile up in `RENDER_QUEUED` forever. If not: `python3 scripts/service.py start tubematic-renderer` |
 | Remotion render ready | `curl -s http://localhost:4000/render/health` — must return `{"status":"ok"}` (a Chromium smoke test served by the API container, which shares the renderer's image). If not, rebuild: `docker compose build tubematic-api && python3 scripts/service.py start` |
 | Dashboard container running | `docker compose ps tubematic-dashboard` — state must be `running`. If not: `python3 scripts/service.py start tubematic-dashboard` |
-| ElevenLabs API key set | `GET /settings` → `elevenlabs_api_key` must be non-empty. It comes back masked, never as the real key — a mask means it is set. If empty, tell the user to add it on the Settings dashboard (voicing will fail without it). |
+| A voice provider is set | `GET /settings` → `elevenlabs_api_key` is non-empty (it comes back masked, never as the real key — a mask means it is set), **or** `speech_api_url` is non-empty (the install voices with its own speech server, Chatterbox, and needs no ElevenLabs key). Only if both are empty, tell the user to add an ElevenLabs key or their speech server's address on the Settings dashboard (voicing will fail without one). |
 | OpenAI API key set | `GET /settings` → `openai_api_key` must be non-empty (masked, like the others). If empty, tell the user to add it on the Settings dashboard — every scene image comes from OpenAI, so `generate_image` fails without it. |
 | Gemini API key (optional) | `gemini_api_key` is optional. If empty, the mining strategy is off and the AI review of a finished render is skipped, so the video advances directly to `VIDEO_READY`. This is expected. |
 
@@ -57,8 +57,8 @@ If all checks pass, continue. If one or more fail, output a clear list like:
   ✘ Renderer container is not running
       → python3 scripts/service.py start tubematic-renderer
 
-  ✘ No ElevenLabs API key configured
-      → Add it on the Settings dashboard (or re-run onboard.py)
+  ✘ No voice provider configured (no ElevenLabs API key and no speech server address)
+      → Add one on the Settings dashboard (or re-run onboard.py)
 ```
 
 Do not proceed until the user confirms the issues are resolved.

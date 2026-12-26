@@ -78,6 +78,7 @@ try:
     from tubematic_core import formulas as tformulas
     from tubematic_core import renderers as trenderers
     from tubematic_core import script_checks as tchecks
+    from tubematic_core import speech_server as tspeech
     from tubematic_core import usage as tusage
     from tubematic_core import voice_models as tvoice
     from tubematic_core import watch as twatch
@@ -94,6 +95,7 @@ except ModuleNotFoundError:  # pragma: no cover - exercised by vqa/stage_script.
     from tubematic_core import formulas as tformulas
     from tubematic_core import renderers as trenderers
     from tubematic_core import script_checks as tchecks
+    from tubematic_core import speech_server as tspeech
     from tubematic_core import usage as tusage
     from tubematic_core import voice_models as tvoice
     from tubematic_core import watch as twatch
@@ -515,7 +517,7 @@ def enable_auth(token: str) -> None:
 # Pinned by renderer/api/tests/test_secret_key_copies.py.
 SECRET_SETTING_KEYS = (
     "discord_webhook_url", "elevenlabs_api_key", "gemini_api_key", "openai_api_key",
-    "youtube_transcript_api_key", "postforme_api_key",
+    "youtube_transcript_api_key", "postforme_api_key", "speech_api_key",
 )
 
 
@@ -1078,6 +1080,16 @@ def _get_setting(key: str, default: str = "") -> str:
 # supplies its dummy keys.
 def _elevenlabs_key() -> str:
     return _get_setting("elevenlabs_api_key", "") or os.getenv("ELEVENLABS_API_KEY", "")
+
+
+def _speech_key() -> str:
+    return _get_setting("speech_api_key", "") or os.getenv("SPEECH_API_KEY", "")
+
+
+def _speech_address() -> str:
+    """The install's own speech server (TMDEV-271): Chatterbox, or any server
+    that answers OpenAI's POST /v1/audio/speech. Blank when there is none."""
+    return _get_setting("speech_api_url", "").strip()
 
 
 def _gemini_key() -> str:
@@ -5151,6 +5163,8 @@ def _voice_run(run: dict, elevenlabs_key: str, video_id: str, context: dict) -> 
 
     entry, tts_text = run["voice"], run["tts_text"]
     model_id = entry["model_id"]
+    if tvoice.is_server_model(model_id):
+        return _server_voice_run(run, video_id)
     url = f"https://api.elevenlabs.io/v1/text-to-speech/{entry['voice_id']}/with-timestamps"
     voice_settings = {"stability": 0.5, "similarity_boost": 0.75}
     # The native part of the run's speed (TMDEV-227, voice_models.speed_plan):
@@ -5310,6 +5324,43 @@ def _voice_run(run: dict, elevenlabs_key: str, video_id: str, context: dict) -> 
     return {"audio": audio_bytes, "words": words, "duration": duration, "credits": credits}
 
 
+def _server_voice_run(run: dict, video_id: str) -> dict:
+    """Voice one run with the install's own speech server (TMDEV-271) and
+    return what _voice_run returns for ElevenLabs.
+
+    The server gives audio and no timings, so the run is asked for one
+    sentence at a time and its words are timed here
+    (tubematic_core.speech_server.voice_text). It costs nothing, and the call
+    is still recorded, at $0, so the video's costs show what voiced it."""
+    entry, tts_text = run["voice"], run["tts_text"]
+    model_id = entry["model_id"]
+    address, key = _speech_address(), _speech_key()
+    ffmpeg = shutil.which("ffmpeg")
+
+    def speak(text: str) -> bytes:
+        return tspeech.synthesize(address, key, model_id, entry["voice_id"], text)
+
+    try:
+        out = tspeech.voice_text(ffmpeg, tts_text, speak)
+        audio = tspeech.encode_mp3(ffmpeg, out["pcm"])
+    except tspeech.SpeechServerError as e:
+        _provider_failed("speech_server", model_id, "voice", status=e.status, error=str(e))
+        return {"error": f"Voice {entry['name']!r}: {e}", "credits": None}
+    except Exception as e:
+        _provider_failed("speech_server", model_id, "voice",
+                         error=f"unusable audio: {type(e).__name__}: {e}")
+        return {"error": f"The speech server's audio for voice {entry['name']!r} could not be "
+                         f"read: {e}", "credits": None}
+    _record_usage(service="speech_server", model=model_id, operation="voice",
+                  units={"characters": out["characters"]}, videos=[video_id],
+                  reported_cost_usd=0.0,
+                  raw={"voice_id": entry["voice_id"], "aligned": out["aligned"]})
+    if out["aligned"] is None:
+        log.warning("no speech recogniser on this machine: the words of %s are timed by "
+                    "length, so its captions are approximate", video_id)
+    return {"audio": audio, "words": out["words"], "duration": out["duration"], "credits": 0}
+
+
 def _join_voice_audio(ffmpeg: str, parts: list[bytes]) -> tuple[bytes, list[float]]:
     """Join the runs of a script spoken by more than one voice (TMDEV-216)
     into one mp3, and return it with each run's decoded length in seconds.
@@ -5419,7 +5470,20 @@ def _drop_kept_voice_runs(video_id: str) -> None:
 
 @mcp.tool
 def generate_voice(video_id: str, script: str) -> dict:
-    """Generate TTS audio for a script via ElevenLabs.
+    """Generate TTS audio for a script, via ElevenLabs or the install's own
+    speech server.
+
+    Each voice goes to the provider of its model (TMDEV-271). A roster voice
+    on an ElevenLabs model is voiced by ElevenLabs, as everything below
+    describes. A voice on any other model (e.g. "chatterbox") is voiced by the
+    server at settings.speech_api_url, which the user runs: Chatterbox, or any
+    server that answers OpenAI's POST /v1/audio/speech. Such a run costs
+    nothing (credits 0), needs no ElevenLabs key, takes <respell>, the lexicon
+    and <break> tags and no other markup, and is asked for one sentence at a
+    time, so a long script on a CPU-only server takes minutes: wait for it.
+    Its words are timed here, since the server returns no timings. Errors
+    before any request: no speech_api_url for a server voice, no ElevenLabs
+    key for an ElevenLabs voice.
 
     Precondition: video.status == 'VOICING' (human has approved the script).
     Being in VOICING is the authorization — no further approval is needed
@@ -5519,9 +5583,6 @@ def generate_voice(video_id: str, script: str) -> dict:
         return err
 
     elevenlabs_key = _elevenlabs_key()
-    if not elevenlabs_key:
-        return {"error": "ElevenLabs API key not set — add it on the dashboard "
-                         "Settings page, or re-run onboard.py"}
 
     _init_db()
     with _conn() as con:
@@ -5608,6 +5669,20 @@ def generate_voice(video_id: str, script: str) -> dict:
             tts_text = _apply_lexicon(tts_text, lexicon)
             runs.append({"voice": voice, "segments": None, "tts_text": tts_text})
 
+        # Each run goes to the provider of its own voice (TMDEV-271), so a
+        # video needs only what its voices use: the ElevenLabs key, the speech
+        # server's address, or both.
+        on_server = [tvoice.is_server_model(run["voice"]["model_id"]) for run in runs]
+        if not all(on_server) and not elevenlabs_key:
+            return {"error": "ElevenLabs API key not set — add it on the dashboard "
+                             "Settings page, or re-run onboard.py"}
+        if any(on_server):
+            err = tspeech.address_error(_speech_address())
+            if err:
+                return {"error": f"A voice of this video is on your own speech server, but {err}. "
+                                 "Set the address on the dashboard Settings page (API Keys), "
+                                 "or re-run onboard.py"}
+
         # The speed of every run (TMDEV-227): the video's own speed when it has
         # one, else each voice's roster speed, split into what ElevenLabs is
         # asked for and a pitch-keeping stretch of the recording afterwards
@@ -5629,11 +5704,12 @@ def generate_voice(video_id: str, script: str) -> dict:
                 run["native"] = k["native"]
                 run["stretch"] = round(run["speed"] / k["native"], 6)
         ffmpeg = None
-        if len(runs) > 1 or any(run["stretch"] != 1.0 for run in runs):
+        if len(runs) > 1 or any(on_server) or any(run["stretch"] != 1.0 for run in runs):
             ffmpeg = shutil.which("ffmpeg")
             if not ffmpeg:
                 return {"error": "ffmpeg must be on PATH in the MCP container to join a script "
-                                 "spoken by more than one voice or to change a voice's speed"}
+                                 "spoken by more than one voice, to change a voice's speed or "
+                                 "to voice with your own speech server"}
 
         # The same names every reader derives (tubematic_core.jobfiles). A
         # planted symlink in place of either file is refused before spend.
@@ -6679,6 +6755,8 @@ def get_pipeline_status() -> dict:
     Check pronunciation_lexicon (list of {term, respell}, mode-independent)
     before drafting, so a term already registered doesn't also get an
     unnecessary inline <respell> tag.
+    A voice whose model_id is not an ElevenLabs model (e.g. "chatterbox") is
+    spoken by the install's own speech server; see generate_voice.
     elevenlabs_voices is the named voice roster (list of {name, voice_id,
     model_id, pronunciation_mode}, plus speed on a voice whose speed is not
     1.0), elevenlabs_voice_id is the install default

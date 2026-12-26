@@ -141,7 +141,7 @@ The panel on the right holds:
 - the **Cost** panel,
 - the AI review's findings, if AI review ran.
 
-The **Cost** panel lists what the video spent, by provider and model. ElevenLabs is shown in credits.
+The **Cost** panel lists what the video spent, by provider and model. ElevenLabs is shown in credits, and your own speech server as **Own speech server** at $0.00.
 A call with no known price reads "unpriced" and is left out of the total. Dollar figures are each
 provider's API list price, so they differ from what a subscription bills you.
 
@@ -247,7 +247,7 @@ on the row.
 |---|---|---|
 | Topic Proposed | **Approve Topic** | The agent writes the script next |
 | Topic Proposed | **Reject Topic** | The topic leaves the pipeline |
-| Script Ready | **Approve Script** | The agent voices the script. ElevenLabs charges from here |
+| Script Ready | **Approve Script** | The agent voices the script. ElevenLabs charges from here, unless the voice is on your own speech server |
 | Script Ready, when Auto picked the style | **Switch to …** | The video takes the style Auto ranked second, and the agent rewrites the script for it. See [How Auto picks](13-visual-styles-and-mascots.md#how-auto-picks) |
 | Video Ready | **Approve Video** | The video moves to Video Approved. Nothing is posted |
 | Any of the three above | **Request Revision** | Opens a dialog for your comment. The agent reworks the topic, script or video |

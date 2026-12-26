@@ -173,8 +173,9 @@ since the script was written. Give the segment another voice, or request a revis
 Tubematic adds a "Stuck in VOICING" comment when a video has waited in Voicing for three poll
 intervals. If a Discord webhook is set, it sends an alert as well. The usual causes:
 
-- The voiceover call fails, for example because the ElevenLabs key is missing or out of credits. The
-  agent's comment on the video gives the error.
+- The voiceover call fails, for example because the ElevenLabs key is missing or out of credits, or
+  because your own speech server does not answer. The agent's comment on the video gives the error.
+  For a server voice, see [When it does not work](16-chatterbox.md#when-it-does-not-work).
 - The scheduled job is not running. See [Nothing is happening](#nothing-is-happening).
 - The agent's skills are out of date. See [The agent has stale skills](#the-agent-has-stale-skills).
 

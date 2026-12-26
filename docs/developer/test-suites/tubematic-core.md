@@ -910,6 +910,12 @@ speak ([The model follows the voice](../08-scripting-and-voice.md#the-model-foll
   offered model. One bad entry makes every roster reader drop the whole list, which leaves a new
   install with no voices.
 
+- A voice on the install's own speech server: any well-formed model name that is not an
+  ElevenLabs model. It takes respellings and `<break>` and refuses `[pause]`, `<ipa>` and
+  `<phoneme>`, and its speed is a stretch. A name that starts with `eleven_` stays an error, so a
+  mistyped ElevenLabs model cannot become a server voice, and the ElevenLabs models refuse what
+  they refused before.
+
 Trap: A `<phoneme>` tag conflicts with any model that cannot honour it, with no exemption for the
 video's current model. When a voice's model is edited in Settings, the edited model is both the
 current one and the target, and an exemption would pass the edit through to a paid voicing. A video
@@ -933,6 +939,32 @@ Covers the speed and segment-voice rules in `voice_models.py`
   and each segment's markup is checked against its own voice.
 - A change of the video's voice checks only the segments it speaks, and still refuses markup it
   cannot speak.
+
+### `test_speech_server.py`
+
+Covers `speech_server.py`, which voices with the install's own speech server
+([A speech server of your own](../08-scripting-and-voice.md#a-speech-server-of-your-own)). The
+server returns audio and no timings, so these tests guard what replaces ElevenLabs' alignment.
+`ffmpeg` and the recogniser are replaced, because the host has neither.
+
+- The address: every way of writing it names the same server, and one with a user name, a
+  password, a query or a fragment is refused. The key is a header and is absent without one.
+- Voice names are read from every listing shape the community servers use.
+- A request carries `model`, `input`, `voice` and `response_format` and nothing else. A refusal
+  names what to look at and never holds the key. An empty `200` is an error.
+- `plan_chunks`: one sentence is one request, a `<break>` is its own silence on top of the
+  sentence pause, there is no pause before the first piece or after the last, and a sentence too
+  long for one request is cut at a comma with no word lost or reordered.
+- A piece is cut to its speech and brought to one loudness. A silent piece is `None`.
+- `place_words`: a heard word takes its heard time, a word heard as another keeps its place, and
+  with nothing heard the words are spread by length. Times out of order or outside the piece are
+  pulled in.
+- `voice_text`: one recording with a time for every word, heard times moved by the cut and by the
+  place in the run, and a silent piece or a failed request stops the run.
+
+Trap: a title or initials (`Dr.`, `U.S.`) must not end a sentence, or the server is sent `Dr.` as a
+sentence of its own. The words are split on the same characters `generate_voice` counts words by,
+or a no-break space makes the word count differ and the voicing fails its integrity check.
 
 ### `test_audio_speed.py`
 

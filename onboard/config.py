@@ -33,7 +33,9 @@ from onboard.api_keys import (
     check_openai,
     check_postforme,
     check_youtube_transcript,
+    probe_speech_server,
 )
+from tubematic_core import speech_server as _speech_server
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
@@ -281,10 +283,14 @@ def _stamp_legacy_voices(raw: str | None, legacy_model: str | None) -> str | Non
         return raw
     model = legacy_model if legacy_model in DICTIONARY_COMPATIBLE_MODELS \
         else DEFAULT_DICTIONARY_MODEL
-    if all(e.get("model_id") in DICTIONARY_COMPATIBLE_MODELS for e in parsed):
+    # A voice on the install's own speech server carries a model name of its
+    # own and is current, not legacy.
+    def _current(e):
+        return (e.get("model_id") in DICTIONARY_COMPATIBLE_MODELS
+                or _voice_models.is_server_model(e.get("model_id")))
+    if all(_current(e) for e in parsed):
         return raw
-    return json.dumps([{**e, "model_id": e.get("model_id")
-                        if e.get("model_id") in DICTIONARY_COMPATIBLE_MODELS else model}
+    return json.dumps([{**e, "model_id": e.get("model_id") if _current(e) else model}
                        for e in parsed])
 
 
@@ -341,6 +347,48 @@ def agent_workspace_exists(values: dict) -> bool:
         return False
 
 
+# Where the speech-server check leaves the voice names it found, as JSON, for
+# SPEECH_VOICE's dynamic_choices. Not a field and never stored: it only carries
+# one answer to the next question, like the "values" every check already gets.
+_SPEECH_VOICES_KEY = "_speech_voices"
+
+
+def _speech_address_error(val: str) -> Optional[str]:
+    return _speech_server.address_error(val)
+
+
+def _check_speech_server(key: str, values: dict) -> KeyCheck:
+    """SPEECH_API_KEY's check: probe the address answered just before it."""
+    result, voices = probe_speech_server(values.get("SPEECH_API_URL", ""), key)
+    values[_SPEECH_VOICES_KEY] = json.dumps(voices)
+    return result
+
+
+def _speech_voice_choices(values: dict) -> list:
+    try:
+        names = json.loads(values.get(_SPEECH_VOICES_KEY) or "[]")
+    except json.JSONDecodeError:
+        return []
+    return [n for n in names if isinstance(n, str)] if isinstance(names, list) else []
+
+
+def _speech_voice_required(val: str) -> Optional[str]:
+    return None if val.strip() else "Enter the voice's name on your speech server."
+
+
+def _speech_model_name(val: str) -> Optional[str]:
+    if _voice_models.is_server_model(val):
+        return None
+    return ("Enter the model name your server expects: letters, digits and . _ : / -, at most "
+            "64 characters, not starting with eleven_.")
+
+
+def _provider_is(provider: str):
+    """Condition: the provider answer is `provider`. An absent answer counts
+    as ElevenLabs, the provider's default and the only one before Chatterbox."""
+    return lambda v: (v.get("VOICE_PROVIDER") or "elevenlabs") == provider
+
+
 # ── Field / Section model ───────────────────────────────────────────────────
 
 @dataclass
@@ -382,6 +430,13 @@ class Field:
     # field must have one; test_config.py pins that, so a future provider
     # can't be added with its key silently unchecked.
     key_check: Optional[Callable[[str], KeyCheck]] = None
+    # The same kind of check for a secret whose check needs an earlier answer
+    # (SPEECH_API_KEY is checked against SPEECH_API_URL, asked just before it),
+    # so it also receives the current answer set. It runs on a BLANK answer
+    # too: a speech server with no key is the normal case, and the request is
+    # also the reachability check. A secret has `key_check` or this, never
+    # neither; test_api_keys.py pins that.
+    context_check: Optional[Callable[[str, dict], KeyCheck]] = None
 
 
 @dataclass
@@ -393,11 +448,56 @@ class Section:
 
 SECTIONS = [
     Section("services", "Services & API keys", [
+        # Not a stored setting: the install's voice provider is implied by what
+        # is configured (an ElevenLabs key, or a speech server address), so no
+        # row records it. It only decides which of the questions below are
+        # asked, which is why it comes first, and why load_current_values
+        # pre-fills it from the stored rows instead of reading a row.
+        Field("VOICE_PROVIDER", "Voice provider", kind="select", source="ephemeral",
+              choices=["elevenlabs", "chatterbox"], default="elevenlabs",
+              help="Who speaks your scripts. ElevenLabs is a paid service: you paste its API "
+                   "key. Chatterbox is a free, open source voice model that you run yourself: "
+                   "Tubematic does not install it, you give the address of your own server. "
+                   "You can change this later on the Settings dashboard."),
+        # Conditional on the provider, and still required under it. The
+        # condition works the same way PUBLISHING_ENABLED's does (see below):
+        # prompt_fields evaluates it as this field is reached, after
+        # VOICE_PROVIDER was answered, so a Chatterbox install is never asked
+        # for a key it has no use for.
         Field("ELEVENLABS_API_KEY", "ElevenLabs API key", kind="secret",
               key_check=check_elevenlabs, required=True,
-              help="Voices every script. Required — there is no fallback provider, so without "
-                   "it no video can get past the voicing stage. Billed per character, which is "
-                   "why script approval is a human checkpoint."),
+              condition=_provider_is("elevenlabs"),
+              help="Voices every script when ElevenLabs is the voice provider. Required for "
+                   "it: without a key (or a speech server of your own) no video can get past "
+                   "the voicing stage. Billed per character, which is why script approval is "
+                   "a human checkpoint."),
+        Field("SPEECH_API_URL", "Chatterbox server address", kind="text",
+              validator=_speech_address_error, required=True,
+              condition=_provider_is("chatterbox"),
+              help="Any server that answers OpenAI's speech route works, with or without "
+                   "the version: http://host:8004 or http://host:8004/v1. Tubematic runs in "
+                   "Docker containers, so localhost would mean the container itself: for a "
+                   "server on this same machine use http://host.docker.internal:<port> "
+                   "(for example http://host.docker.internal:8004), otherwise the machine's "
+                   "network address."),
+        Field("SPEECH_API_KEY", "Chatterbox server key", kind="secret",
+              context_check=_check_speech_server,
+              condition=_provider_is("chatterbox"),
+              help="Leave blank if your server has none (most do not). Either way the server "
+                   "is contacted once, to check the address and to read its voice names."),
+        Field("SPEECH_VOICE", "Voice on your server", kind="text", source="ephemeral",
+              validator=_speech_voice_required, required=True,
+              dynamic_choices=_speech_voice_choices,
+              condition=_provider_is("chatterbox"),
+              help="The voice's name on your server. For the common Chatterbox server it is a "
+                   "file name such as Emily.wav; a cloned voice is the reference clip you "
+                   "uploaded to your server, by its name there. It is added to your voices "
+                   "and made the default."),
+        Field("SPEECH_MODEL", "Model name on your server", kind="text", source="ephemeral",
+              default=_voice_models.DEFAULT_SERVER_MODEL, validator=_speech_model_name,
+              advanced=True, condition=_provider_is("chatterbox"),
+              help="Sent with every request as the model. Almost every Chatterbox server "
+                   "takes chatterbox; change it only if yours lists another name."),
         # Optional since TMDEV-165: Gemini no longer draws images, and its two
         # remaining uses — the mining strategy and AI review — are both off
         # without it rather than broken.
@@ -510,7 +610,7 @@ SECTIONS = [
                    "pending-topic queue has room; this bounds how many research agent sessions "
                    "can fire in any trailing 24h, independent of that queue check."),
     ]),
-    Section("voices", "ElevenLabs voices", [
+    Section("voices", "Voices", [
         # Must precede elevenlabs_voice_id in this section: prompt_step writes
         # each answer into cfg.values as it iterates and passes cfg.values as
         # all_values, so elevenlabs_voice_id's dynamic_choices only sees the
@@ -530,8 +630,10 @@ SECTIONS = [
         Field("elevenlabs_voices", f"Named voices (up to {MAX_VOICES})", source="settings",
               kind="voices", default=json.dumps(list(_voice_models.DEFAULT_VOICES)),
               advanced=True,
-              help="Give each ElevenLabs voice ID a short name and pick the model it speaks "
-                   "with — find the IDs in your ElevenLabs voice library. A new install starts "
+              help="Give each voice a short name and pick the model it speaks with. An "
+                   "ElevenLabs voice takes its ID from your ElevenLabs voice library. A voice "
+                   "on your own speech server (Chatterbox) takes its name there as the ID, "
+                   "and the model name your server expects. A new install starts "
                    f"with {_DEFAULT_VOICE_NAMES}. Pronunciation control (the term "
                    "lexicon and inline <respell> tags) works on every model; "
                    f"{', '.join(PRONUNCIATION_PHONEME_MODELS)} also take exact <phoneme> tags "
@@ -679,6 +781,8 @@ def fields_for_step(step_key: str, *, full: bool = False,
 ENV_FIELD_TO_SETTING = {
     # Credentials — SETTINGS_SPEC "secret" keys, masked over HTTP.
     "ELEVENLABS_API_KEY":         "elevenlabs_api_key",
+    "SPEECH_API_URL":             "speech_api_url",
+    "SPEECH_API_KEY":             "speech_api_key",
     "GEMINI_API_KEY":             "gemini_api_key",
     "OPENAI_API_KEY":             "openai_api_key",
     "YOUTUBE_TRANSCRIPT_API_KEY": "youtube_transcript_api_key",
@@ -760,6 +864,18 @@ def load_current_values(repo_root: Path = REPO_ROOT, db_path: Path = DB_PATH) ->
         else:  # ephemeral — never read from disk; the field's own default
                # (e.g. "false" for a wipe confirm) is the pre-fill instead.
             values[f.key] = f.default
+
+    # The voice provider has no row either (see VOICE_PROVIDER): a re-run of a
+    # Chatterbox install, which has a speech server and no ElevenLabs key,
+    # would otherwise be offered ElevenLabs again. The server voice and its
+    # model are read back from the roster's default voice for the same reason.
+    if settings.get("speech_api_url") and not settings.get("elevenlabs_api_key"):
+        values["VOICE_PROVIDER"] = "chatterbox"
+    default_voice = next((v for v in _parse_voices(values.get("elevenlabs_voices"))
+                          if v["voice_id"] == settings.get("elevenlabs_voice_id")), None)
+    if default_voice and _voice_models.is_server_model(default_voice["model_id"]):
+        values["SPEECH_VOICE"] = default_voice["voice_id"]
+        values["SPEECH_MODEL"] = default_voice["model_id"]
 
     # render_timeout_mins has no settings-table row of its own — it's a
     # minutes-readable view over render_timeout_secs (TMDEV-57). Override the

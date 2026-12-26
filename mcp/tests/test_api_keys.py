@@ -18,6 +18,8 @@ HELPERS = [
     ("elevenlabs_api_key", "ELEVENLABS_API_KEY", "_elevenlabs_key"),
     ("gemini_api_key",     "GEMINI_API_KEY",     "_gemini_key"),
     ("openai_api_key",     "OPENAI_API_KEY",     "_openai_key"),
+    # The key of the install's own speech server (TMDEV-271); optional there.
+    ("speech_api_key",     "SPEECH_API_KEY",     "_speech_key"),
 ]
 
 

@@ -19,3 +19,9 @@ jsonschema>=4.23,<5
 # Imported directly by mcp/external_style.py (a registry that fetches no remote
 # $ref); installed with jsonschema, unpinned so jsonschema's constraint resolves.
 referencing
+
+# Times the words of a voicing made by the install's own speech server
+# (TMDEV-271, tubematic_core/speech_server.py): such a server returns audio
+# and no timings. Pinned: it is a wheel with the Kaldi library inside, and the
+# model it reads is downloaded and checksummed by renderer/Dockerfile.
+vosk==0.3.45

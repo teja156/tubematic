@@ -71,6 +71,16 @@ V3_PAUSE_MODELS = frozenset({"eleven_v3", "eleven_v4"})
 # bracketed-pause ones, which take no SSML at all.
 BREAK_TAG_COMPATIBLE_MODELS = DICTIONARY_COMPATIBLE_MODELS - V3_PAUSE_MODELS
 
+# A voice of the install's own speech server (TMDEV-271): Chatterbox, or any
+# server that answers OpenAI's POST /v1/audio/speech. There is no provider
+# setting. A roster voice whose model is not an ElevenLabs model is spoken by
+# that server, and its voice_id and model_id are sent as the request's `voice`
+# and `model`. The name is the server's own, so only its shape is checked.
+# "eleven_" is refused so a mistyped ElevenLabs model is an error instead of a
+# voice that fails at the first voicing.
+DEFAULT_SERVER_MODEL = "chatterbox"
+SERVER_MODEL_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9._:/-]{0,63}")
+
 # Models that honour voice_settings.speed natively (TMDEV-216, probed live
 # with paid calls). On every model below, speed 1.2 made the same line 15-22%
 # shorter and the alignment timings shrank with the audio. eleven_v3 and
@@ -135,6 +145,14 @@ BREAK_TAG_RE     = re.compile(r'<break\b[^>]*>', re.IGNORECASE)
 V3_PAUSE_TAG_RE  = re.compile(r'\[\s*(?:short\s+|long\s+)?pause\s*\]', re.IGNORECASE)
 
 
+def is_server_model(model_id) -> bool:
+    """Whether model_id names a model of the install's own speech server:
+    any well-formed name that is not an ElevenLabs model."""
+    return (isinstance(model_id, str) and model_id not in DICTIONARY_COMPATIBLE_MODELS
+            and not model_id.startswith("eleven_")
+            and SERVER_MODEL_RE.fullmatch(model_id) is not None)
+
+
 def pronunciation_mode_for_model(model_id: str) -> str:
     """Derive the pronunciation mode from an ElevenLabs model — never stored.
 
@@ -172,7 +190,10 @@ def pause_model_error(text: str, model_id: str, voice_label: str = "") -> str | 
     bracketed audio tags. Getting this wrong doesn't fail loudly at ElevenLabs — the markup is
     simply carried into the audio or the alignment — so it's refused instead.
     """
-    if BREAK_TAG_RE.search(text) and model_id not in BREAK_TAG_COMPATIBLE_MODELS:
+    # A speech-server voice takes <break/>: the silence is put in by
+    # generate_voice itself, between the sentences it asks the server for.
+    if (BREAK_TAG_RE.search(text) and model_id not in BREAK_TAG_COMPATIBLE_MODELS
+            and not is_server_model(model_id)):
         return (f"voice text uses <break/> tags but {_voice_phrase(voice_label, model_id)}, "
                 "which does not support them. Use [pause] / [short pause] / [long pause] "
                 "instead, or pick a voice on one of: "
@@ -318,9 +339,13 @@ def roster_entry_error(entry) -> str | None:
         return ("a roster entry must be {name, voice_id, model_id} with an optional speed, "
                 f"got {entry!r}")
     # Type first: a list or dict is unhashable and would raise on the `in`.
-    if not isinstance(entry["model_id"], str) or entry["model_id"] not in DICTIONARY_COMPATIBLE_MODELS:
-        return (f"voice {entry.get('name')!r} has model_id {entry['model_id']!r}; "
-                f"it must be one of {sorted(DICTIONARY_COMPATIBLE_MODELS)}")
+    model = entry["model_id"]
+    if not isinstance(model, str) or not (model in DICTIONARY_COMPATIBLE_MODELS
+                                          or is_server_model(model)):
+        return (f"voice {entry.get('name')!r} has model_id {model!r}; "
+                f"it must be one of {sorted(DICTIONARY_COMPATIBLE_MODELS)}, or the model name "
+                "of your own speech server (letters, digits and . _ : / -, at most 64 "
+                "characters, not starting with eleven_)")
     if "speed" in entry:
         err = speed_error(entry["speed"])
         return f"voice {entry.get('name')!r}: {err}" if err else None

@@ -74,19 +74,21 @@ uninstall the research agent, research goes back to the default agent until you 
 
 ## Voice
 
-The list of ElevenLabs voices videos can use. A new install starts with two, Bill and Adam.
+The list of voices videos can use. A voice is spoken by ElevenLabs or by your own speech server. A new install with an ElevenLabs key starts with two voices, Bill and Adam.
 
 ![Settings, Voice tab: three voices, each with a name, a voice ID, a model, a speed, a default marker and a preview button; Teja on eleven_v4 is at 1.10x, Adam on eleven_v3 at 1.00x and Narrator on eleven_multilingual_v2 at 1.15x](../images/settings-voice.png)
 
 For each voice you set:
 
 - a name, which is what the pickers show,
-- the voice's ElevenLabs ID, from your ElevenLabs voice library,
-- the ElevenLabs model it speaks with,
+- the voice's ID: its ElevenLabs ID from your ElevenLabs voice library, or its name on your speech server,
+- the model it speaks with: an ElevenLabs model, or **Own server (Chatterbox)**, which shows a model name field (default `chatterbox`),
 - its speed, from 0.70x to 1.20x. 1.00x is ElevenLabs' normal pace.
 
+A warning appears when the list holds a server voice and no server address is set. See [Voicing with Chatterbox](16-chatterbox.md).
+
 Mark one voice as **default**. Videos use it unless their domain or you choose another. The **▶**
-button plays a sample, which spends a few ElevenLabs credits the first time you play it for a voice,
+button plays a sample, which spends a few ElevenLabs credits the first time (a server voice costs nothing) you play it for a voice,
 model and speed.
 
 Speed works on every model. `eleven_v3` and `eleven_v4` ignore ElevenLabs' own speed setting, so
@@ -195,7 +197,7 @@ disk. A failed video cannot be retried once it is archived.
 
 ## API Keys
 
-One field each for ElevenLabs, Gemini, OpenAI, youtube-transcript.io and postforme.dev.
+One field each for ElevenLabs, Gemini, OpenAI, youtube-transcript.io and postforme.dev, and two for your own speech server: **Chatterbox server address** and **Chatterbox server key**, right after ElevenLabs. See [Voicing with Chatterbox](16-chatterbox.md).
 
 A stored key shows as dots and its last four characters. Type over it to replace it, or clear the
 field to remove it. The key saves when you press Enter or click elsewhere, and is used from the
@@ -313,6 +315,7 @@ The dashboard records what each call to a paid service cost. This tab holds the 
 - Gemini, OpenAI and Codex calls are priced from the table on this tab.
 - Claude Code and OpenCode report their own cost for each session.
 - ElevenLabs is recorded in credits, and is not converted to dollars.
+- A voice on your own speech server is recorded as **Own speech server** at $0.00.
 
 Every dollar figure is the provider's API list price. It does not reflect a subscription, plan
 credits or a discount, so use it to compare videos and models, and read your bill from the provider.

@@ -161,6 +161,12 @@ services:
       - /etc/timezone:/etc/timezone:ro
     networks:
       - tubematic-net
+    # A speech server of the user's own (TMDEV-271) may run on this same
+    # machine, where "localhost" would mean this container. This makes
+    # host.docker.internal name the machine on Linux as well (Docker Desktop
+    # has it built in). The voice preview calls the server from here.
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     # No env_file: API keys live in the settings table (TMDEV-73), which this
     # container already mounts at /data. A side benefit is that `docker
     # inspect` no longer exposes the whole key set.
@@ -227,6 +233,10 @@ services:
       - sandbox-spool:/sandbox
     networks:
       - tubematic-net
+    # Same as tubematic-api: generate_voice calls the user's own speech server
+    # from here (TMDEV-271).
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     # No env_file — same reason as tubematic-api above.
     environment:
       - TUBEMATIC_DB=/data/tubematic.db

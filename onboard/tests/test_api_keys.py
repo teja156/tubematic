@@ -514,14 +514,15 @@ def test_every_secret_field_has_a_live_check():
     from onboard.config import SECTIONS
 
     unchecked = [f.key for s in SECTIONS for f in s.fields
-                 if f.kind == "secret" and f.key_check is None]
+                 if f.kind == "secret" and f.key_check is None and f.context_check is None]
     assert unchecked == []
 
 
 def test_checkers_are_wired_to_the_right_services():
     from onboard.config import SECTIONS
 
-    wired = {f.key: f.key_check for s in SECTIONS for f in s.fields if f.kind == "secret"}
+    wired = {f.key: f.key_check for s in SECTIONS for f in s.fields
+             if f.kind == "secret" and f.key_check is not None}
     assert wired == {
         "ELEVENLABS_API_KEY": api_keys.check_elevenlabs,
         "GEMINI_API_KEY": api_keys.check_gemini,
@@ -529,6 +530,10 @@ def test_checkers_are_wired_to_the_right_services():
         "YOUTUBE_TRANSCRIPT_API_KEY": api_keys.check_youtube_transcript,
         "POSTFORME_API_KEY": api_keys.check_postforme,
     }
+    # The speech server's key is checked against the address asked just before
+    # it, so its check also gets the answers.
+    assert [f for s in SECTIONS for f in s.fields if f.key == "SPEECH_API_KEY"][0].key_check is None
+    assert [f for s in SECTIONS for f in s.fields if f.key == "SPEECH_API_KEY"][0].context_check is not None
 
 
 # ── postforme.dev (TMDEV-83) ────────────────────────────────────────────────

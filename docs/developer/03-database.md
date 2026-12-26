@@ -430,11 +430,11 @@ failure to record and does not raise, so bookkeeping cannot fail a video.
 | `id` | INTEGER PK AUTOINCREMENT | |
 | `created_at` | TEXT NOT NULL | |
 | `session_id` | TEXT | Groups the rows of one agent session, one row per model it used |
-| `service` | TEXT NOT NULL | `gemini`, `openai`, `anthropic`, `elevenlabs` and others |
+| `service` | TEXT NOT NULL | `gemini`, `openai`, `anthropic`, `elevenlabs`, `speech_server` (the install's own speech server) and others |
 | `model` | TEXT NOT NULL, `''` | The model id the call used |
 | `operation` | TEXT NOT NULL | `voice`, `voice_preview`, `ai_review`, `mining`, `image`, `character`, `agent_pipeline`, `agent_research`, `agent_profile` or `agent_mascot`. Readers also accept `publish_metadata` and `agent_unscoped`, which no current writer produces |
 | `units` | TEXT NOT NULL, `'{}'` | JSON counts: `input`, `input_audio`, `input_image`, `output`, `reasoning`, `output_image`, `cache_read`, `cache_write` and `cache_write_1h` tokens, or ElevenLabs `credits` |
-| `raw_usage` | TEXT | The provider's own usage object, verbatim. On ElevenLabs `voice` rows, `{"voice_id": ...}`: the voice the call spoke |
+| `raw_usage` | TEXT | The provider's own usage object, verbatim. On ElevenLabs `voice` rows, `{"voice_id": ...}`: the voice the call spoke. On `speech_server` rows, also `aligned`: the share of the words the recogniser timed, `null` with no recogniser |
 | `request_id` | TEXT | ElevenLabs' `request-id` response header on voice and preview rows. `NULL` elsewhere |
 | `cost_usd` | REAL | Dollars at API list price, or `NULL` when no rate was known |
 | `cost_basis` | TEXT NOT NULL | `priced` (units × rates), `reported` (the agent CLI's own figure), `credits` (ElevenLabs) or `unpriced` |
@@ -495,6 +495,7 @@ stages needs.
 | Claude Code sessions | `modelUsage` from `claude -p --output-format json` | Claude's own `costUSD` |
 | OpenCode sessions | Per-message tokens and `cost` from OpenCode's session API | OpenCode's own `cost` |
 | ElevenLabs (voice, previews) | Plan credits, from the `character-cost` response header | Not priced. Shown as credits |
+| The install's own speech server (voice) | `characters`, the text sent | Free: `cost_usd` 0, `cost_basis` `reported` |
 
 The `character-cost` header is the number of credits the call deducted from the plan's pool, after
 the model's discount (a Flash or Turbo call costs half). Installs are assumed to be on a

@@ -6,7 +6,9 @@
  * share — never the whole session, which would count it once per video;
  * ElevenLabs is credits and never dollars; unpriced calls are counted, never
  * shown as $0; a video from before cost tracking says so instead of "$0.00";
- * and the API-list-price disclaimer is always present.
+ * and the API-list-price disclaimer is always present. A line spoken by the
+ * user's own speech server is labelled as such and reads as $0.00, free: not
+ * unpriced, and not credits.
  */
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { describe, it, expect, vi, afterEach } from "vitest";
@@ -153,5 +155,31 @@ describe("CostBreakdown", () => {
     stubCosts([], true);
     render(<CostBreakdown videoId="vid-1" />);
     await waitFor(() => expect(screen.getByTestId("cost-error")).toBeInTheDocument());
+  });
+
+  it("shows a speech server line as free: labelled, $0.00, no credits, not unpriced", async () => {
+    stubCosts({
+      has_usage: true,
+      lines: [{ service: "speech_server", model: "chatterbox", operation: "voice", calls: 3,
+                cost_usd: 0, credits: 0, unpriced_calls: 0, estimated: false }],
+      agent: null, total_usd: 0, credits: 0, unpriced_calls: 0,
+    });
+    render(<CostBreakdown videoId="vid-1" />);
+    const line = await screen.findByTestId("cost-line-speech_server-voice");
+    expect(line).toHaveTextContent("Own speech server");
+    expect(line).toHaveTextContent("chatterbox · voice ×3");
+    expect(line).toHaveTextContent("$0.00");
+    expect(line).not.toHaveTextContent(/unpriced|credit/);
+    expect(screen.queryByTestId("cost-total-extras")).toBeNull();
+    expect(screen.getByTestId("cost-total")).toHaveTextContent("$0.00");
+  });
+
+  it("still labels and prices the ElevenLabs line as before", async () => {
+    stubCosts(COSTS);
+    render(<CostBreakdown videoId="vid-1" />);
+    const line = await screen.findByTestId("cost-line-elevenlabs-voice");
+    expect(line).toHaveTextContent("ElevenLabs");
+    expect(line).toHaveTextContent("1,240 credits");
+    expect(line).not.toHaveTextContent("Own speech server");
   });
 });

@@ -519,9 +519,11 @@ def check_installation() -> dict:
     services: list = []
     services.append(CheckItem("Python 3.11+", sys.version_info >= (3, 11)))
     services.append(CheckItem("Docker running", _run(["docker", "info"]).returncode == 0))
-    services.append(CheckItem("Settings: ElevenLabs API key",
-                               bool(settings.get("elevenlabs_api_key")),
-                               hint="add it on the Settings dashboard, or re-run: "
+    services.append(CheckItem("Settings: voice provider (ElevenLabs API key or speech server)",
+                               bool(settings.get("elevenlabs_api_key")
+                                    or settings.get("speech_api_url")),
+                               hint="add an ElevenLabs key or your speech server's address on "
+                                    "the Settings dashboard, or re-run: "
                                     "python onboard.py --step install_config"))
     services.append(CheckItem("Settings: Gemini API key",
                                bool(settings.get("gemini_api_key")), severity="warning",
