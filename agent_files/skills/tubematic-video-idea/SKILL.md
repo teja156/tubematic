@@ -58,8 +58,8 @@ Rules for each one:
   them cross to the other side at once" is a picture. "A timeline of the switch with a label for each
   step" is a layout, and "the concept of rotation is illustrated" is nothing.
 - It could only be from this topic. If the sentence would suit ten other videos, think again.
-- It shows the topic's own subject, never a stand-in. A video about why a day on Venus outlasts its year
-  shows Venus going around the Sun while it barely turns. It does not show a calendar and a clock.
+- It shows the topic's own subject, never a stand-in. A video about how a planet's day can outlast its year
+  shows the planet going around its star while it barely turns. It does not show a calendar and a clock.
 - You can draw it. Everything in a Freestyle video is drawn in code (2D shapes, paths, text, a 3D scene),
   and a real, named thing can be a generated photograph when `get_video`'s `illustrated_available` is
   `true`. Do not plan live footage, a crowd of realistic faces, or a likeness of a real person.
@@ -88,19 +88,18 @@ If the call refuses:
 
 ## Worked example
 
-A video titled "Why a day on Venus outlasts its year", with the brief "Venus turns so slowly that it goes
-around the Sun before it finishes one turn."
+A video titled "How a zipper holds", with the brief "Why two rows of loose teeth cannot be pulled apart once the
+slider has passed."
 
-- Step 1: about Venus, and that its day is longer than its year. What must be seen: Venus, the Sun, its
-  path around the Sun, and its own slow turn, both at once. What changes: the planet completes its orbit
-  while a mark on its surface has not come back round. Mood: calm and curious.
+- Step 1: about a zipper, and that each tooth is wedged between two teeth of the other row. What must be seen: the
+  teeth up close, the slider, and what happens inside the slider. What changes: two loose rows become one locked
+  chain. Mood: curious and brisk.
 - Step 2:
-  - Opening: "Venus hangs huge and yellow in black space with one bright dot on its surface, and the dot
-    is barely moving."
-  - Middle: "Venus sweeps around a small Sun on a drawn orbit while the dot on its surface creeps a
-    fraction of a turn, with a counter of Earth days running beside each."
-  - Payoff: "Venus arrives back where it started on the orbit, the year ring closes at 225 days, and the
-    dot is still short of one turn, which closes later at 243."
+  - Opening: "Two rows of huge brass teeth hang apart and fill the frame, and a slider at the bottom starts to climb."
+  - Middle: "The view goes inside the slider, where a Y-shaped channel squeezes the rows together and each tooth's
+    bump drops into the hollow of the tooth across from it, one after another."
+  - Payoff: "The slider leaves the top of the frame, the whole chain hangs locked, and two hands pull sideways on it
+    and nothing moves."
 - Step 3: `record_video_idea(video_id, idea={...})`.
 
 ## Checklist
