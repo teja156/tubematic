@@ -313,6 +313,8 @@ Read the draft once against these. If any answer is no, rewrite once; one pass, 
 - Can every number, name and claim be traced to the topic brief or a source?
 - Is any of these left: a "not X, it's Y" contrast, a row of very short sentences, a triad where
   two facts exist, a stock phrase, an idea doing a human verb (`slop-patterns.md`)?
+- On an `eleven_v4` voice: does the script carry three to five delivery tags of at least three
+  different kinds (Step 6, *Delivery tags*)? One `[curious]` on the question is not enough.
 
 ---
 
@@ -418,9 +420,11 @@ The script is read by a text-to-speech voice, which says exactly what is written
   "v3.2". A voice can misread the written form, and the captions show the words either way.
 - **About one deliberate pause every three or four sentences** (Step 6): after the hook when the
   picture needs a beat to land, and before the payoff. Never in the middle of an explanation.
-- **On an `eleven_v4` voice, a few delivery tags** (Step 6, *Delivery tags*) tell the voice how to
-  say a line: `[curious]` before the question the video asks, `[serious]` before the cost. The
-  words still carry the feeling; a tag only backs them up.
+- **On an `eleven_v4` voice, three to five delivery tags** (Step 6, *Delivery tags*) tell the voice
+  how to say a line: `[curious]` before the question the video asks, `[surprised]` at the turn,
+  `[serious]` before the cost, `[thoughtful]` on the closing thought. Placing them is a pass of its
+  own over the finished draft, like the pauses. The words still carry the feeling; a tag backs
+  them up.
 - **Pace is the voice speed you pick for the video** (Step 9b). Do not cut pauses or cram words to
   sound faster.
 
@@ -575,7 +579,13 @@ Placement rules, each for a reason:
 
 ### Delivery tags
 
-On `eleven_v3` and `eleven_v4`, `voice` may also carry these twelve tags. The voice never says a
+**A script on an `eleven_v4` voice carries three to five delivery tags, of at least three different
+kinds.** Placing them is a pass of its own over the finished draft, and you make it on every such
+script, as you place the pauses. A script with one `[curious]` on its question and no other tag is
+not finished. Only a comment on the video or the user preferences asking for fewer tags, or for
+none, changes this.
+
+On `eleven_v3` and `eleven_v4`, `voice` may carry these twelve tags. The voice never says a
 tag; it changes how the words after it are said, or makes a sound. Write each exactly as shown, in
 lower case. Any other bracketed text is rejected by `update_video`, and so is one of these on any
 other model, which would read it aloud.
@@ -595,11 +605,42 @@ other model, which would read it aloud.
 | `[chuckles]` | A short chuckle, under a second, with no words. |
 | `[laughs]` | A laugh, under a second, with no words. |
 
-How they behave, each measured against ElevenLabs:
+**The pass, on `eleven_v4`.** Read the draft as the person telling it, and mark each line where
+that person's voice would change. Every formula has such lines, so every script has at least three:
 
-- **The model decides what you can use.** On `eleven_v4` all twelve work. On `eleven_v3` only
-  `[whispers]`, `[sighs]`, `[chuckles]` and `[laughs]` are heard; the others pass but change nothing
-  and leave a short gap, so leave them out there. On every other model use none.
+1. The question the video asks, or the line that opens the gap: `[curious]`.
+2. The turn, where the expectation breaks: `[surprised]`, or `[serious]` when the news is bad.
+3. The stake, where a cost, a risk or a limit is named: `[serious]`.
+4. The payoff, or the number the video was building to: `[excited]`, or `[emphasized]` when it is
+   the one line the viewer must keep.
+5. The line that steps back, such as the reframe or the closing thought: `[thoughtful]`.
+6. A dry line, when the script has one: `[deadpan]` or `[sarcastic]`, and a `[chuckles]` or a
+   `[sighs]` inside that segment when a person would make that sound.
+7. A secret or an aside of one short sentence: `[whispers]`.
+
+Then count the tags. Fewer than three: lines were left flat, so go through the list again. More
+than five: keep the ones on the lines that matter most. All of one kind: a video does not hold one
+tone, so give the turn, the payoff and the close their own.
+
+A script that passed, as its `voice` lines read (segments without a tag left out):
+
+```text
+[curious] So what is holding the door shut?
+Cold air takes up less room. [surprised] Cooled all the way down, it shrinks by about an eighth.
+[serious] But you yank the handle anyway, and you are lifting against a room's worth of air.
+[thoughtful] Nothing inside the freezer is holding that door. The air of your kitchen is leaning on it.
+```
+
+Choose by the line in front of you; the example shows the spread, and another script needs other
+tags.
+
+**On `eleven_v3`** only `[whispers]`, `[sighs]`, `[chuckles]` and `[laughs]` are heard. The others
+pass but change nothing and leave a short gap, so leave them out there. Use one of the four where
+the script has such a line, and none where it has not: the count of three to five is for
+`eleven_v4`. On every other model use none.
+
+How a tag behaves, each measured against ElevenLabs:
+
 - **Put the tag right before the sentence it colours**, with a space after it: `[curious] So why
   does it do that?`. It may open a segment. It may sit inside a sentence, before the words that
   change.
@@ -607,11 +648,11 @@ How they behave, each measured against ElevenLabs:
   sentence without any closing tag. A later tag ends the earlier one at once, and when one follows
   within two sentences the first holds until it. So tag the one line that needs it and leave the
   next line bare.
-- **Use few: three to five in a whole video, never two on one sentence, never one on every
-  segment.** The narration's own voice is the baseline, and a tag stands out only against it.
-  Contrasting tags close together blur into each other.
-- **The tag must match the words.** `[excited]` on a flat sentence sounds false. Write the line so
-  it already reads that way, then add the tag. A tag never replaces a rewrite.
+- **Spread them over the video: never two on one sentence, and never one on every segment.** The
+  narration's own voice is the baseline, and a tag stands out only against it. Contrasting tags
+  close together blur into each other.
+- **The tag goes on a line whose words already carry it.** `[excited]` on a flat sentence sounds
+  false. If the line the list points to reads flat, sharpen the line, then tag it.
 - **A sound (`[sighs]`, `[chuckles]`, `[laughs]`) takes up to a second with nothing said.** Place it
   as you place a pause: inside a segment, never first or last in it, at most two in a script, and
   only where a person telling this would make that sound.
@@ -851,6 +892,9 @@ the right one and the video has no speed of its own yet.
    belief the viewer holds (the turn of a Broken Expectation or Paradox formula) stays, with the
    belief named in your hand-off comment. A `stock_phrase` and a `staged_runup` are habits: rewrite
    them. A `fragment_row` is a habit too, unless every short sentence in the row says something new.
+   A `few_voice_tags` means the delivery pass was skipped or cut short: make it (Step 6, *Delivery
+   tags*) and send the script again. It stays only when a comment or the preferences asked for
+   fewer tags or none.
 3. If `update_video` fails because it does not know the arguments `formula_id`, `hooks` or
    `voice_speed` (an unexpected-argument error, not a refusal of their values), the tool server is
    older than this skill: send the same call without the ones it names. Any other refusal that names the formula means
@@ -858,8 +902,9 @@ the right one and the video has no speed of its own yet.
 4. In `respell` or `ipa` mode only, and only if there are one or more new lexicon entries:
    `upsert_pronunciation_lexicon(entries=[...])`. Skip the call entirely if the list is empty.
 5. Report the segment count, the total word count, the formula and in one clause why it fits the
-   topic, the type of the opening you kept, the voice speed and in one clause why, which profile
-   (or the generic style) was used, and any warning you left standing and why.
+   topic, the type of the opening you kept, the voice speed and in one clause why, the delivery
+   tags you placed (or why none), which profile (or the generic style) was used, and any warning
+   you left standing and why.
 
 A pronunciation-only fix changes markup, not words: resend the script without `formula_id` and
 `hooks`. The record stored with it is kept, nothing is checked and no `warnings` come back. Do not

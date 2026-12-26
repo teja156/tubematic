@@ -3166,7 +3166,8 @@ def update_video(
         with _conn() as con:
             vrow = con.execute("SELECT status, voice_id, script, script_segments, project_id, "
                                "formula_pick, formula_choice, insert_mode, insert_styles, "
-                               "visual_style, resolved_renderer FROM videos WHERE id = ?",
+                               "visual_style, resolved_renderer, script_warnings "
+                               "FROM videos WHERE id = ?",
                                (video_id,)).fetchone()
         if vrow is None:
             return {"error": f"Video not found: {video_id}"}
@@ -3297,7 +3298,22 @@ def update_video(
                                         beats=[s.get("beat") or "" for s in script_segments or []
                                                if isinstance(s, dict)])
             warnings += tinserts.mark_warnings(script_segments, tvoice.voice_speed(target) if target else 1.0)
+            warnings += tvoice.tag_warnings(script_segments, target, _get_voices())
             record_sets.append(("script_warnings = ?", json.dumps(warnings)))
+        elif script_segments is not None:
+            # The words stand, and so do the warnings stored for them, except
+            # the one about audio tags (TMDEV-269): a write that only adds or
+            # removes tags changes what it counts, and a stale one would tell a
+            # person the script lacks tags it now has. Stored, never returned:
+            # a pronunciation fix must not come back with something to change.
+            try:
+                stored = json.loads(vrow["script_warnings"] or "[]")
+            except ValueError:
+                stored = []
+            fresh = ([w for w in stored if isinstance(w, dict) and w.get("id") != "few_voice_tags"]
+                     + tvoice.tag_warnings(script_segments, target, _get_voices()))
+            if fresh != stored:
+                record_sets.append(("script_warnings = ?", json.dumps(fresh)))
 
     if title is not None and len(title) > VIDEO_TITLE_MAX_LEN:
         return {"error": f"title is {len(title)} characters; the display name must be at most "

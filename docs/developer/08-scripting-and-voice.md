@@ -354,7 +354,7 @@ The record follows the script:
 | The script write | What happens to the record |
 |---|---|
 | Carries `formula_id` and `hooks` | Stored |
-| Carries neither, and the spoken words are unchanged (a pronunciation fix) | Kept. Nothing is checked and no `warnings` are returned, because that script is already approved |
+| Carries neither, and the spoken words are unchanged (a pronunciation fix) | Kept. Nothing is checked and no `warnings` are returned, because that script is already approved. The stored `few_voice_tags` warning alone is counted again, because such a write can add or remove tags |
 | Carries neither, and the spoken words changed | Cleared |
 | A flat `script` written through `PATCH /videos/<id>` | Cleared, with the stored warnings |
 
@@ -367,6 +367,9 @@ A script write through `update_video` that changes the spoken words, or that car
 `tubematic_core/script_checks.py::check` over the spoken words. The result is returned to the agent
 as `warnings`, a list of `{id, message}`, and stored in `videos.script_warnings`. The dashboard lists
 it on the Script tab. A fault inside a check is logged and the script is stored with no warnings.
+Two warnings come from the segments and not from the spoken words: `insert_long`
+(`tubematic_core/inserts.py::mark_warnings`) and `few_voice_tags`
+(`tubematic_core/voice_models.py::tag_warnings`).
 
 | `id` | Raised when |
 |---|---|
@@ -386,6 +389,7 @@ it on the Script tab. A fault inside a check is logged and the script is stored 
 | `length_band` | A word count outside the formula's band, beyond `BAND_SLACK` |
 | `recap_ending` | A recap in the last two sentences |
 | `closing_ask` | The last sentence asks the viewer to follow, subscribe, share or comment |
+| `few_voice_tags` | The segments an `eleven_v4` voice speaks hold `TAG_COUNT_MIN_WORDS` words or more and fewer than `TAGS_MIN` [audio tags](#audio-tags-eleven_v3-eleven_v4) |
 | `closing_repeat` | The sentence the script closes on opens with the same three words as the closing sentence of one of the same domain's 30 newest other scripts. A closing ask is skipped on both sides, so the sentences compared are the ones before it |
 
 A warning never refuses a write and never changes a status. A check that blocked would stop every
@@ -396,6 +400,8 @@ finding sends a video to revision and a paid re-voice.
 A script whose closing line was asked for in the preferences can still get `closing_ask`. The
 server cannot tell that the line was asked for. A script whose length the visual style's `script`
 text set can still get `length_band`, for the same reason. The skill tells the agent to leave both.
+A script kept free of audio tags because a comment or the preferences asked for that still gets
+`few_voice_tags`, and the skill tells the agent to leave it too.
 
 Every pattern and threshold is a constant in `script_checks.py`. The checks are regular expressions
 and counts, so they catch a script that fell back to a stock shape and do not judge whether a script
@@ -758,7 +764,11 @@ and the two default voices:
 - `eleven_multilingual_v2`, `eleven_flash_v2_5`, `eleven_turbo_v2_5`, `eleven_flash_v2` and
   `eleven_turbo_v2` read a tag aloud ("Curious, nobody knew who had sent it").
 
-The script-writing skill holds the guidance on where a tag helps and how many a script takes.
+The script-writing skill has the agent place three to five tags of at least three kinds on a script
+whose voice is on `eleven_v4`, as a pass over the finished draft, and none but `[whispers]` and the
+sounds on `eleven_v3`. `update_video` returns the `few_voice_tags` [warning](#script-warnings) when
+an `eleven_v4` script holds fewer than `TAGS_MIN`. The count is advice: a model that is asked in
+prose alone wrote one tag or none per script.
 
 ## The model follows the voice
 

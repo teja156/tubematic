@@ -304,6 +304,15 @@ The agent then adds one sentence after the payoff and words it for each video. T
 can list that sentence under **Script warnings**, because the checks cannot tell that you asked
 for it. You can approve the script as it is.
 
+On a voice set to Eleven v4 the agent marks three to five lines of a script with voice tags such as
+`[curious]`, which change how the voice says the line. To have fewer, or none, ask here:
+
+```
+Scripts: no voice tags.
+```
+
+The **Script** tab can then list a warning that the script has few voice tags, for the same reason.
+
 Every run pays for this text in tokens, so keep it short.
 
 ## Costs

@@ -544,6 +544,83 @@ def test_update_video_rejects_a_segment_that_is_only_an_audio_tag(job_db):
     assert "no words" in result["error"]
 
 
+_LONG = ("Your phone checks the nearest tower every few seconds and almost nobody knows why. "
+         "It is asking one question over and over, which tower is closest right now. "
+         "When a closer one answers, the call moves across without a click. "
+         "That handover is why a call survives a train ride, and why it drops in a tunnel, "
+         "where no tower can answer at all.")
+
+
+def test_update_video_warns_when_a_v4_script_has_too_few_audio_tags(job_db):
+    """An advisory warning, stored with the script and never a refusal."""
+    _set_install_model("eleven_v4")
+    job_db("vid_at7")
+    one = [{"id": "s1", "voice": "[curious] " + _LONG, "visual": ""}]
+
+    result = server.update_video("vid_at7", script_segments=one, **PUBLISH)
+
+    assert "error" not in result
+    assert "few_voice_tags" in [w["id"] for w in result["warnings"]]
+    with server._conn() as con:
+        row = con.execute("SELECT script_warnings FROM videos WHERE id = ?", ("vid_at7",)).fetchone()
+    assert "few_voice_tags" in [w["id"] for w in json.loads(row["script_warnings"])]
+
+
+
+def _stored_warning_ids(video_id):
+    with server._conn() as con:
+        row = con.execute("SELECT script_warnings FROM videos WHERE id = ?", (video_id,)).fetchone()
+    return [w["id"] for w in json.loads(row["script_warnings"] or "[]")]
+
+
+def test_a_write_that_only_changes_the_tags_recounts_them(job_db):
+    """The same words with more tags is checked like a pronunciation fix: no
+    warnings come back, and the others stored for those words stand. The one
+    about tags must not stay behind, or the Script tab would tell a person the
+    script lacks tags it now has."""
+    _set_install_model("eleven_v4")
+    job_db("vid_at9")
+    server.update_video("vid_at9", script_segments=[{"id": "s1", "voice": "[curious] " + _LONG,
+                                                    "visual": ""}], **PUBLISH)
+    before = _stored_warning_ids("vid_at9")
+    assert "few_voice_tags" in before and "no_formula" in before
+
+    three = [{"id": "s1", "visual": "", "voice": "[curious] " + _LONG.replace(
+        "When a", "[surprised] When a").replace("That handover", "[thoughtful] That handover")}]
+    result = server.update_video("vid_at9", script_segments=three, **PUBLISH)
+
+    assert "error" not in result and "warnings" not in result
+    assert _stored_warning_ids("vid_at9") == [w for w in before if w != "few_voice_tags"]
+
+    # And back: the tags taken out again, the same words.
+    result = server.update_video("vid_at9", script_segments=[{"id": "s1", "voice": _LONG, "visual": ""}],
+                                 **PUBLISH)
+    assert "warnings" not in result
+    assert "few_voice_tags" in _stored_warning_ids("vid_at9")
+
+
+def test_new_words_with_three_audio_tags_get_no_tag_warning(job_db):
+    _set_install_model("eleven_v4")
+    job_db("vid_at10")
+    three = [{"id": "s1", "visual": "", "voice": "[curious] " + _LONG.replace(
+        "When a", "[surprised] When a").replace("That handover", "[thoughtful] That handover")}]
+
+    result = server.update_video("vid_at10", script_segments=three, **PUBLISH)
+
+    assert "few_voice_tags" not in [w["id"] for w in result["warnings"]]
+
+
+@pytest.mark.parametrize("model", ["eleven_v3", "eleven_multilingual_v2"])
+def test_update_video_asks_for_audio_tags_on_eleven_v4_only(job_db, model):
+    _set_install_model(model)
+    job_db("vid_at8")
+
+    result = server.update_video("vid_at8", script_segments=[{"id": "s1", "voice": _LONG, "visual": ""}],
+                                 **PUBLISH)
+
+    assert "few_voice_tags" not in [w["id"] for w in result["warnings"]]
+
+
 # ── TMDEV-122: markup values ElevenLabs gets silently wrong ─────────────────
 # An unknown alphabet returns 200 with the word missing from the audio, and a
 # break past 3s is undocumented — both must fail here, at authoring time.

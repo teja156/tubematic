@@ -226,6 +226,9 @@ refuses when a script is written ([Script segments](../08-scripting-and-voice.md
 - Every [audio tag](../08-scripting-and-voice.md#audio-tags-eleven_v3-eleven_v4) is accepted on
   `eleven_v3` and `eleven_v4` and kept out of the flat `script`. It is refused on a model that
   reads it aloud. A segment holding only a tag is refused.
+- An `eleven_v4` script with fewer than three audio tags is stored with the `few_voice_tags`
+  warning, and other models get none. A write that changes only the tags returns no warnings and
+  counts that one warning again, leaving the others stored for the words.
 
 Trap: ElevenLabs takes any bracketed text as a tag, so the refusal of a stage direction must
 outlive the audio tags. The cases cover a stage direction beside an accepted tag, a tag outside the

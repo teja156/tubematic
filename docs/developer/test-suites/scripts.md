@@ -1291,6 +1291,11 @@ Covers the `tubematic-script-writing-skill` skill and `scripts/gen_formula_refer
 - The skill holds no fixed five-part sequence, no per-part word budget and no call-to-action step.
 - The skill's table of delivery tags lists `AUDIO_TAGS` of `tubematic_core/voice_models.py`, in the
   same order, so the skill offers no tag `update_video` refuses.
+- The count of three to five tags on `eleven_v4` stands in three places: the delivery pass, the
+  hand-off checklist, and the hand-off's handling of the `few_voice_tags` warning.
+
+Trap: the count as one rule among the tags' rules was read and not followed. An agent given that
+wording wrote one tag or none in every script.
 - The headings other skills and tests point at are present, and the operator's `TOPIC_APPROVED` and
   revision rows pass the record. The pronunciation row leaves the record out, in a place where
   the sentence cannot be read as being about the publish title and description.

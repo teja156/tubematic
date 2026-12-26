@@ -907,6 +907,9 @@ speak ([The model follows the voice](../08-scripting-and-voice.md#the-model-foll
 - An [audio tag](../08-scripting-and-voice.md#audio-tags-eleven_v3-eleven_v4) conflicts with every
   model outside `eleven_v3` and `eleven_v4`. `AUDIO_TAG_RE` matches each tag of `AUDIO_TAGS` as
   written and no other bracketed text, and the list holds no pause tag.
+- `tag_warnings` returns `few_voice_tags` for a narration on `eleven_v4` with fewer than `TAGS_MIN`
+  audio tags. It returns nothing for three tags, another model, a short text, or a video with no
+  resolved voice, and it counts a segment by the model of the voice that speaks it.
 - `resolve_voice` uses the video's voice, then the install default.
 - `eleven_v4` sits in every model set `eleven_v3` is in and in no other.
 - `DEFAULT_VOICES` keep their order, `DEFAULT_VOICE_ID` is the first, and every entry is on an

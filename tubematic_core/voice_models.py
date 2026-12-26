@@ -418,6 +418,44 @@ def segment_runs(segments: list, video_voice_id: str) -> list[tuple[str, list[in
     return runs
 
 
+# How many audio tags a video's narration should carry (TMDEV-269). On
+# TAG_COUNT_MODEL every tag of AUDIO_TAGS changes the delivery, and the
+# script-writing skill asks for three to five there. In a live test the agent
+# wrote one or none in six scripts of six, so the write that stores a script
+# says so. Fewer words than TAG_COUNT_MIN_WORDS is no whole narration.
+TAG_COUNT_MODEL = "eleven_v4"
+TAGS_MIN = 3
+TAG_COUNT_MIN_WORDS = 60
+_ANY_MARKUP_RE = re.compile(r"<[^>]*>|\[[^\]]*\]")
+
+
+def tag_warnings(segments, video_voice: dict | None, roster: list[dict]) -> list[dict]:
+    """Advisory warnings on a script's audio tags, as script_checks returns
+    them: fewer than TAGS_MIN on the segments a TAG_COUNT_MODEL voice speaks.
+    Each segment is counted by the model of the voice that speaks it, its own
+    or the video's (`video_voice`, the resolved roster entry or None)."""
+    by_id = {v["voice_id"]: v for v in roster}
+    words = tags = 0
+    for seg in segments or []:
+        if not isinstance(seg, dict) or not isinstance(seg.get("voice"), str):
+            continue
+        vid = segment_voice_id(seg)
+        entry = by_id.get(vid) if vid else video_voice
+        if not entry or entry.get("model_id") != TAG_COUNT_MODEL:
+            continue
+        words += len(_ANY_MARKUP_RE.sub(" ", seg["voice"]).split())
+        tags += len(AUDIO_TAG_RE.findall(seg["voice"]))
+    if words < TAG_COUNT_MIN_WORDS or tags >= TAGS_MIN:
+        return []
+    return [{"id": "few_voice_tags",
+             "message": (f"The {TAG_COUNT_MODEL} voice speaks {words} words here with {tags} audio "
+                         f"tag{'' if tags == 1 else 's'}. A video on {TAG_COUNT_MODEL} carries three "
+                         "to five, of different kinds, each before the line it colours: [curious] "
+                         "on the question, [surprised] at the turn, [serious] on the stake, "
+                         "[excited] or [emphasized] on the payoff, [thoughtful] on the closing "
+                         "thought. Add them, unless a comment or the preferences asked for fewer.")}]
+
+
 def video_voice_conflict(segments, script: str, model_id: str,
                          voice_label: str = "") -> str | None:
     """markup_conflict for a change of the VIDEO's voice: only the segments it

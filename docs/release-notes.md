@@ -27,7 +27,10 @@ To move an install to a newer version, follow [Upgrading](user-guide/07-upgradin
   `[excited]`, `[surprised]`, `[serious]`, `[thoughtful]`, `[sarcastic]`, `[deadpan]`,
   `[emphasized]`, `[whispers]`, `[sighs]`, `[chuckles]` and `[laughs]`. The voice does not say the
   tag. It says the next sentence that way, or makes the sound. The tags do not appear in the
-  captions or on the **Script** tab. All twelve change the delivery on Eleven v4. On Eleven v3 only
+  captions or on the **Script** tab. All twelve change the delivery on Eleven v4, where the agent
+  marks three to five lines of each script, and the **Script** tab lists a warning on a script with
+  fewer than three. To have fewer tags or none, say so in **Settings → Preferences**
+  ([Preferences](https://docs.tubematic.ai/user-guide/settings#preferences)). On Eleven v3 only
   `[whispers]` and the three sounds are heard, and the agent uses only those there. Other bracketed
   text in a script is still refused, so a stage direction is never read aloud.
   [Audio tags](https://docs.tubematic.ai/developer/scripting-and-voice#audio-tags-eleven_v3-eleven_v4)

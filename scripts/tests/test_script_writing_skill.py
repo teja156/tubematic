@@ -229,6 +229,21 @@ def test_the_delivery_tags_in_the_skill_are_the_ones_the_tools_accept():
     assert tuple(rows) == voice_models.AUDIO_TAGS
 
 
+def test_the_skill_asks_for_the_tag_count_in_the_places_the_agent_acts_on():
+    """TMDEV-269, live test: asked for "three to five" in one bullet among the
+    tags' rules, the agent wrote one tag or none in six scripts of six. The
+    count is a pass of its own now, on the hand-off checklist, and behind the
+    warning the tools return. Each of the three has to stay."""
+    from tubematic_core import voice_models
+    text = _text()
+    assert voice_models.TAGS_MIN == 3 and voice_models.TAG_COUNT_MODEL == "eleven_v4"
+    tags = text[text.index("### Delivery tags"):text.index("## Step 7")]
+    assert "carries three to five delivery tags" in tags and "**The pass, on `eleven_v4`.**" in tags
+    checklist = text[text.index("### Before you hand off"):text.index("## Step 5")]
+    assert "three to five delivery tags" in checklist
+    assert "few_voice_tags" in text[text.index("## Step 10"):]
+
+
 # --- what the rewrite had to keep -------------------------------------------
 
 def test_the_steps_other_skills_and_tests_point_at_are_still_there():
