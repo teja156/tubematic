@@ -22,6 +22,8 @@ from tubematic_core import db as tdb  # noqa: E402
 STAMP = "2026-01-01T00:00:00Z"
 PICKED = ("style_pick", "style_runner_up", "style_reason", "resolved_renderer", "resolved_visual_style",
           "insert_styles", "insert_reason")
+# The formula picked for the old style. A person's own choice (formula_choice) is not among them.
+FORMULA = ("formula_pick", "formula_runner_up", "formula_reason", "formula_evidence")
 # id, status, visual_style, style_pick, scripted, resolved_renderer, archived_at
 VIDEOS = [
     # Scripted, written with no pick: the mixed scene system (Cartoon 3D excepted).
@@ -87,6 +89,8 @@ def _db_at_0035(tmp_path) -> pathlib.Path:
              f"2026-01-03T00:00:{n:02d}Z"))
         if scripted:
             con.execute("UPDATE videos SET script = 'A script.' WHERE id = ?", (vid,))
+    con.execute("UPDATE videos SET formula_pick = 'follow-the-flow', formula_runner_up = 'escalating-ladder', "
+                "formula_reason = 'suits the style', formula_evidence = '{}', formula_choice = 'incident-file'")
     con.commit()
     con.close()
     return db
@@ -175,6 +179,12 @@ def test_a_pick_that_is_not_the_videos_own_style_is_left_as_it_is(migrated):
     assert row["comments"] == [] and {c: row[c] for c in PICKED} == {c: before["unscripted_other_pick"][c] for c in PICKED}
 
 
+def test_a_video_that_keeps_its_style_keeps_its_formula(migrated):
+    _db, _before, after = migrated
+    for vid in ("scripted_pack", "chosen_unscripted", "finished_pack", "scripted_nopick"):
+        assert after[vid]["formula_pick"] == "follow-the-flow" and after[vid]["formula_evidence"] == "{}"
+
+
 def test_a_scripted_video_auto_picked_a_pack_for_keeps_its_style_and_pick(migrated):
     _db, before, after = migrated
     row = after["scripted_pack"]
@@ -189,6 +199,9 @@ def test_an_unfinished_unscripted_pick_goes_back_to_freestyle_with_one_comment(m
     row = after[vid]
     assert row["visual_style"] == "freestyle"
     assert {c: row[c] for c in PICKED} == {c: "" for c in PICKED}
+    # the formula was picked for the style that is gone: it is picked again, for the idea. A person's choice stays
+    assert {c: row[c] for c in FORMULA} == {c: "" for c in FORMULA}
+    assert row["formula_choice"] == "incident-file"
     assert row["status"] == before[vid]["status"] and row["topic"] == before[vid]["topic"]
     assert len(row["comments"]) == 1 and "Freestyle" in row["comments"][0]
     assert "choose that style at the topic" in row["comments"][0]

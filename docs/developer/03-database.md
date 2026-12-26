@@ -895,8 +895,8 @@ it:
   it is
 - keeps the style of a video that has a script and a picked style, because the script was written for it
 - moves an unfinished video that has a picked style and no script to Freestyle: it clears the pick, the
-  runner-up, the reason, the recorded renderer and canvas and the insert decision, and adds a `human`
-  comment saying so
+  runner-up, the reason, the recorded renderer and canvas, the insert decision and the formula pick
+  (`formula_choice`, a person's choice, stays), and adds a `human` comment saying so
 - leaves `updated_at` alone, because the worker keys its notifications on the status and `updated_at`
 
 It discards nothing that was paid for, so `upgrade.py` has no list to check. `FREESTYLE_MIGRATION`

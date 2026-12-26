@@ -27,8 +27,9 @@ on status and updated_at, so a new value would announce a video a second time):
   keeps that style to the end: its script was written for it. Nothing is lost
   and nothing is voiced again.
 - An unfinished video Auto had picked anything for, with no script yet, becomes
-  a Freestyle video: the pick, the renderer and canvas recorded with it and the
-  insert decision are cleared, and it gets a comment saying so. Finished and
+  a Freestyle video: the pick, the renderer and canvas recorded with it, the
+  insert decision and the formula picked for that style are cleared (a formula a
+  person chose, formula_choice, stays), and it gets a comment saying so. Finished and
   archived ones are history and stay as they are.
 
 The words, statuses and SQL are written out here rather than imported: a
@@ -44,7 +45,8 @@ import datetime
 _FINISHED = ("PUBLISHED", "PARTIALLY_PUBLISHED", "SCHEDULED", "PUBLISHING", "TOPIC_REJECTED", "FAILED")
 # What Auto's pick decided, for a video that has no script yet.
 _PICKED = ("style_pick", "style_runner_up", "style_reason", "resolved_renderer", "resolved_visual_style",
-           "insert_styles", "insert_reason")
+           "insert_styles", "insert_reason",
+           "formula_pick", "formula_runner_up", "formula_reason", "formula_evidence")
 _COMMENT = ("Upgrade: Auto was replaced by Freestyle in 3.0. This video had no script yet, so the style Auto "
             "picked for it was dropped: its agent now draws the whole video for its topic, with no style. To have "
             "it in a style, choose that style at the topic.")
