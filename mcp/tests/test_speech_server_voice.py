@@ -347,3 +347,19 @@ def test_a_speed_change_does_not_reuse_another_servers_recording(env, monkeypatc
     out = revoice(1.2)                                   # another server: asked again
     assert out["reused_recording"] is False and len(env) == 2
     assert env[-1]["address"] == "http://other.local:8004/v1"
+
+
+def test_a_failed_stretch_of_a_server_run_is_logged_against_the_server(env, monkeypatch):
+    """The failure log names the provider that made the recording. A local
+    ffmpeg failure on a server voice is not an ElevenLabs failure."""
+    logged = []
+    monkeypatch.setattr(server, "_provider_failed",
+                        lambda service, model, op, **kw: logged.append((service, model)))
+
+    def broken(ffmpeg, audio, factor):
+        raise RuntimeError("ffmpeg timed out")
+    monkeypatch.setattr(server.taudio, "stretch", broken)
+    _video("v1", [_seg("a", "Hello there.")], voice_speed=1.1)
+    out = server.generate_voice("v1", "")
+    assert "speed could not be changed" in out["error"]
+    assert logged == [("speech_server", "chatterbox")]

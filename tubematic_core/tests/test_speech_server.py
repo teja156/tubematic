@@ -40,9 +40,23 @@ def test_every_way_of_writing_the_address_names_the_same_server(address, base):
     "http://10.0.0.5:8004/v1?key=secret", "http://10.0.0.5:8004/#x",
     # Stored, these would only fail at the first preview or voicing.
     "http://host:notaport", "http://exa mple.com", "http://host/has space", "http://host:99999",
+    "http://[::1", "http://[zz::1]:8004",      # urlsplit raises on these
 ])
 def test_an_address_that_cannot_be_used_is_refused(address):
     assert ts.address_error(address)
+
+
+@pytest.mark.parametrize("address", [
+    "http://user:s3cr3t-pw@host:notaport", "http://user:s3cr3t-pw@ho st:8004",
+    "http://host:notaport?key=s3cr3t-pw", "http://ho st/v1?key=s3cr3t-pw#s3cr3t-pw",
+    "ftp://user:s3cr3t-pw@host", "http://s3cr3t-pw@[::1",
+])
+def test_a_refused_address_never_quotes_a_credential_back(address):
+    """The refusal is shown on the dashboard and written to the logs. A
+    credential pasted into the address must not come back in it, whatever
+    else is wrong with the address."""
+    err = ts.address_error(address)
+    assert err and "s3cr3t-pw" not in err
 
 
 def test_the_key_is_a_header_and_absent_without_one():
@@ -104,6 +118,20 @@ def test_a_server_that_echoes_the_request_does_not_get_the_key_into_the_error():
     with pytest.raises(ts.SpeechServerError) as exc:
         ts.synthesize("http://tts:8004", "sk-secret-123", "m", "v", "Hi.", client=_client(echo))
     assert "sk-secret-123" not in str(exc.value) and "refused" in str(exc.value)
+
+
+@pytest.mark.parametrize("key,body", [
+    ('k"ey\\1', lambda k: json.dumps({"headers": {"authorization": "Bearer " + k}})),   # escaped in JSON
+    ("sk-" + "a" * 40, lambda k: "x" * 290 + k),                                        # across the cut
+    ("sk-ünï", lambda k: json.dumps({"auth": k})),                                      # \u-escaped
+])
+def test_the_key_is_taken_out_before_the_answer_is_cut_and_in_its_escaped_forms(key, body):
+    with pytest.raises(ts.SpeechServerError) as exc:
+        ts.synthesize("http://tts:8004", key, "m", "v", "Hi.",
+                      client=_client(lambda r: httpx.Response(500, text=body(key))))
+    shown = str(exc.value)
+    assert key not in shown and json.dumps(key)[1:-1] not in shown
+    assert key[:12] not in shown
 
 
 def test_a_server_that_cannot_be_reached_is_an_error_with_no_status():

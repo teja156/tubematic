@@ -100,22 +100,29 @@ def address_error(address) -> str | None:
     the dashboard and quoted in errors, and the key has its own field."""
     if not isinstance(address, str) or not address.strip():
         return "the speech server address is empty"
-    example = f"like http://192.168.1.20:8004 (got {address!r})"
-    if re.search(r"\s", address.strip()):
-        return f"the speech server address must not hold a space, {example}"
-    parts = urlsplit(address.strip())
-    if parts.scheme not in ("http", "https") or not parts.hostname:
-        return ("the speech server address must start with http:// or https:// and name a "
-                f"host, {example}")
+    example = "like http://192.168.1.20:8004"
+    # What was typed is quoted back only once it is known to hold no
+    # credential: these messages reach the dashboard and the logs.
     try:
-        parts.port          # urlsplit checks the port only when it is read
-    except ValueError:
-        return f"the speech server address has a port that is not a number, {example}"
-    if parts.username or parts.password:
+        parts = urlsplit(address.strip())
+        host, has_login = parts.hostname, bool(parts.username or parts.password)
+    except ValueError:          # a malformed [IPv6] host
+        return f"the speech server address is not a web address, {example}"
+    if has_login or "@" in parts.netloc:
         return ("the speech server address must not hold a user name or password: "
                 "put the key in the key field")
     if parts.query or parts.fragment:
         return "the speech server address must not hold a ? or # part"
+    shown = f"{example} (got {address!r})"
+    if re.search(r"\s", address.strip()):
+        return f"the speech server address must not hold a space, {shown}"
+    if parts.scheme not in ("http", "https") or not host:
+        return ("the speech server address must start with http:// or https:// and name a "
+                f"host, {shown}")
+    try:
+        parts.port          # urlsplit checks the port only when it is read
+    except ValueError:
+        return f"the speech server address has a port that is not a number, {shown}"
     return None
 
 
@@ -155,6 +162,18 @@ def voices_from_listing(body) -> list[str]:
     return names
 
 
+def _without_key(text: str, key: str) -> str:
+    """A server's answer with the key taken out. The server's own words help
+    ("voice not found"), and a server or a proxy in front of it may echo the
+    request's headers in them: as sent, or escaped inside JSON. Taken out
+    before the text is cut, so a key across the cut leaves no part behind."""
+    if not key:
+        return text
+    for form in {key, json.dumps(key)[1:-1], json.dumps(key, ensure_ascii=False)[1:-1]}:
+        text = text.replace(form, "[key]")
+    return text
+
+
 def synthesize(address: str, key: str, model: str, voice: str, text: str, *,
                timeout: float = SYNTH_TIMEOUT, client=None) -> bytes:
     """One piece of text spoken by the server, as the audio it returned.
@@ -180,11 +199,8 @@ def synthesize(address: str, key: str, model: str, voice: str, text: str, *,
             hint = " The server refused the key."
         elif resp.status_code == 404:
             hint = " Check the address, the voice and the model."
-        # The server's own words help ("voice not found"), and a server or a
-        # proxy in front of it may echo the request's headers in them.
-        body = resp.text[:300].replace(key, "[key]") if key else resp.text[:300]
         raise SpeechServerError(f"the speech server answered {resp.status_code}: "
-                                f"{body}{hint}", resp.status_code)
+                                f"{_without_key(resp.text, key)[:300]}{hint}", resp.status_code)
     if not resp.content:
         raise SpeechServerError("the speech server answered 200 with no audio", 200)
     return resp.content

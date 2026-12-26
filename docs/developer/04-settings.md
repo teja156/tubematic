@@ -475,7 +475,9 @@ unreachable provider says nothing about the key, so onboarding accepts it with a
 - The speech server check (`probe_speech_server`) runs with a blank key too, because most
   Chatterbox servers have none and the request is also the reachability check. A `200` is valid
   and its voice names become the choices of onboarding's next question. A server that answers
-  without listing voices is unknown, because a server can speak and list nothing.
+  without listing voices is unknown, because a server can speak and list nothing. An address at
+  `host.docker.internal` is asked for at `127.0.0.1`, because onboarding runs on the host, where
+  that name does not resolve.
 - ElevenLabs keys are scoped when they are created, so the check probes each permission:
   text-to-speech (a `POST` to a voice that does not exist), voices, studio projects and
   pronunciation dictionaries (`_ELEVENLABS_PROBES`). A `401` with `missing_permissions` means the

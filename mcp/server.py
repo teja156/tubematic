@@ -5376,6 +5376,11 @@ def _voice_run(run: dict, elevenlabs_key: str, video_id: str, context: dict) -> 
     return {"audio": audio_bytes, "words": words, "duration": duration, "credits": credits}
 
 
+def _voice_service(model_id: str) -> str:
+    """The usage-ledger and log name of the provider a model is voiced by."""
+    return "speech_server" if tvoice.is_server_model(model_id) else "elevenlabs"
+
+
 def _server_voice_run(run: dict, video_id: str) -> dict:
     """Voice one run with the install's own speech server (TMDEV-271) and
     return what _voice_run returns for ElevenLabs.
@@ -5830,8 +5835,8 @@ def generate_voice(video_id: str, script: str) -> dict:
                 # so audio ffmpeg cannot read is never retried for ever.
                 if kept is not None:
                     _drop_kept_voice_runs(video_id)
-                _provider_failed("elevenlabs", model_id, "voice",
-                                 error=f"changing the speed failed: {type(e).__name__}: {e}")
+                _provider_failed(_voice_service(run["voice"]["model_id"]), run["voice"]["model_id"],
+                                 "voice", error=f"changing the speed failed: {type(e).__name__}: {e}")
                 return {"error": f"The voice was generated but its speed could not be changed: {e}"}
             voiced.append({**out, "audio": audio, "duration": seconds,
                            "words": taudio.scale_words(out["words"], run["stretch"])})
@@ -5851,7 +5856,7 @@ def generate_voice(video_id: str, script: str) -> dict:
                 # so audio ffmpeg cannot read is never retried for ever.
                 if kept is not None:
                     _drop_kept_voice_runs(video_id)
-                _provider_failed("elevenlabs", model_id, "voice",
+                _provider_failed(_voice_service(model_id), model_id, "voice",
                                  error=f"joining the voices failed: {type(e).__name__}: {e}")
                 return {"error": f"The voices were generated but could not be joined: {e}"}
 
@@ -5881,7 +5886,7 @@ def generate_voice(video_id: str, script: str) -> dict:
                 # The recording does not fit the script's segments, so it is
                 # not kept: a retry must ask for a new take, never reuse this one.
                 _drop_kept_voice_runs(video_id)
-                _provider_failed("elevenlabs", model_id, "voice", status=200, error=str(e))
+                _provider_failed(_voice_service(model_id), model_id, "voice", status=200, error=str(e))
                 return {"error": str(e)}
             # When normalized_alignment was used (a phoneme tag was present),
             # its word text for the tagged word is ElevenLabs' internal

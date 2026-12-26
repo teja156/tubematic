@@ -56,6 +56,24 @@ def test_a_listing_is_valid_and_returns_the_voice_names():
     assert voices == ["Emily.wav", "Adam.wav"]
 
 
+def test_the_containers_name_for_this_machine_is_checked_at_loopback():
+    """host.docker.internal is the address the help text recommends for a
+    server on the same machine, and the host running onboarding cannot resolve
+    it. The check must not answer "could not reach" for the right address."""
+    seen = []
+    check, voices = probe_speech_server(
+        "http://host.docker.internal:8004", KEY,
+        transport=_server({"/v1/audio/voices": (200, ["Emily.wav"])}, seen))
+    assert (check.status, voices) == (VALID, ["Emily.wav"])
+    assert str(seen[0].url) == "http://127.0.0.1:8004/v1/audio/voices"
+    assert seen[0].headers["authorization"] == f"Bearer {KEY}"
+    # Only that host name: a name that merely starts with it is left alone.
+    seen.clear()
+    probe_speech_server("http://host.docker.internal.example.com:8004", "",
+                        transport=_server({}, seen))
+    assert seen[0].url.host == "host.docker.internal.example.com"
+
+
 def test_the_second_route_is_tried_when_the_first_is_not_a_200():
     seen = []
     check, voices = probe_speech_server(

@@ -1592,6 +1592,16 @@ def test_voice_preview_rejects_bad_voice_id_charset(client):
     assert "voice_id" in json.loads(r.data)["error"]
 
 
+def test_voice_preview_rejects_an_id_of_only_dots(client, monkeypatch):
+    """A dot is allowed for a speech server's file names ("Emily.wav"). An id
+    that is only dots is a path step, never a voice, even on the roster."""
+    monkeypatch.setattr(pipeline, "_read_all_settings", lambda con: {
+        "elevenlabs_voices": [{"name": "Dots", "voice_id": "...", "model_id": "chatterbox"}],
+        "elevenlabs_voice_id": "", "speech_api_url": "http://10.0.0.5:8004", "speech_api_key": ""})
+    r = client.post("/voices/.../preview")
+    assert r.status_code == 400 and "only dots" in json.loads(r.data)["error"]
+
+
 def test_voice_preview_rejects_voice_not_in_roster(client):
     r = client.post("/voices/nope123/preview")
     assert r.status_code == 400

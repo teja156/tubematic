@@ -155,6 +155,17 @@ describe("proxy/[...path]/route", () => {
     expect(new URL(url).pathname.split("/")).toHaveLength(4);
   });
 
+  it.each([[".."], ["."], ["%2E%2E"]])(
+    "refuses the dot segment %j: encoding leaves it, and the URL would resolve it", async (segment) => {
+      const fetchSpy = vi.spyOn(global, "fetch").mockResolvedValue(makeUpstream({}));
+      await POST(makeReq("POST") as never, makeCtx(["voices", segment, "preview"]));
+      expect(fetchSpy).not.toHaveBeenCalled();
+      expect(jsonSpy).toHaveBeenCalledWith(
+        { error: "bad path" },
+        expect.objectContaining({ status: 400 }),
+      );
+    });
+
   it("leaves an ordinary path as it was", async () => {
     const fetchSpy = vi.spyOn(global, "fetch").mockResolvedValue(makeUpstream({}));
     await GET(makeReq() as never, makeCtx(["videos", "vid_ab12", "comments"]));

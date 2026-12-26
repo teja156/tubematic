@@ -33,8 +33,16 @@ async function handler(req: NextRequest, { params }: Ctx): Promise<NextResponse>
   // path. A voice id is typed by a person or listed by their own speech server
   // (TMDEV-271): one holding "/", ".." with a slash, "?" or "#" would otherwise
   // send this authenticated request to another route.
-  const target = `${RENDERER_URL}/${path.map((seg) => encodeURIComponent(safeDecode(seg))).join("/")}`
-    + req.nextUrl.search;
+  const segments = path.map(safeDecode);
+  // "." and ".." survive encoding and are then resolved by the URL itself, so
+  // they are refused: no route has one.
+  if (segments.some((seg) => seg === "." || seg === "..")) {
+    return NextResponse.json(
+      { error: "bad path" },
+      { status: 400, headers: { "Cache-Control": "no-store" } },
+    );
+  }
+  const target = `${RENDERER_URL}/${segments.map(encodeURIComponent).join("/")}${req.nextUrl.search}`;
 
   // Every Flask route but /health needs the API token. Read per request, so a
   // rotated token is used without a restart.

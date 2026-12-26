@@ -4793,8 +4793,8 @@ def create_pipeline_blueprint() -> Blueprint:
         # A dot too: a voice of the install's own speech server is often a
         # file name ("Emily.wav"). The id is a cache key and a path segment of
         # a request, never a file path here.
-        if not re.fullmatch(r"[A-Za-z0-9_.-]+", voice_id):
-            return jsonify({"error": "voice_id must match [A-Za-z0-9_.-]+"}), 400
+        if not re.fullmatch(r"[A-Za-z0-9_.-]+", voice_id) or not voice_id.strip("."):
+            return jsonify({"error": "voice_id must match [A-Za-z0-9_.-]+ and not be only dots"}), 400
 
         with _conn() as con:
             settings = _read_all_settings(con)

@@ -460,10 +460,15 @@ def probe_speech_server(address: str, key: str, *, transport=None) -> tuple[KeyC
     VALID answer, and are [] when the body is not a listing.
     """
     base = speech_server.base_url(address)
+    # Onboarding runs on the host, and host.docker.internal is a name only the
+    # containers know: it means this very machine. Asked for by that name the
+    # check could never reach a server that the containers will reach, so the
+    # request goes to this machine by its loopback address instead.
+    reach = re.sub(r"^(https?://)host\.docker\.internal(?=[:/]|$)", r"\g<1>127.0.0.1", base)
     headers = speech_server.request_headers(key)
     for n, route in enumerate(("/audio/voices", "/voices")):
         try:
-            resp = _send("GET", base + route, headers=headers, transport=transport)
+            resp = _send("GET", reach + route, headers=headers, transport=transport)
         except _Unreachable:
             if n == 0:
                 return _speech_unreachable(base), []
