@@ -14,7 +14,7 @@ import type { GpuStatus, Video } from "@/lib/types";
 const gpu = (status: GpuStatus["status"]) => ({ status });
 type RowVideo = Parameters<typeof allow3dRowText>[0];
 const video = (over: Partial<Video>): RowVideo =>
-  ({ visual_style: "freestyle", style_pick: "", allow_3d: 0, drawn_in_3d: 0, ...over });
+  ({ visual_style: "freestyle", style_pick: "", allow_3d: 0, drawn_in_3d: 0, scene_config_path: null, ...over });
 
 describe("allow3dGate", () => {
   it("opens only while a GPU is working, and counts a status not loaded yet as closed", () => {
@@ -113,6 +113,12 @@ describe("allow3dRowText", () => {
       .toBe("Allowed, but no GPU is working now: drawn in 2D");
     // not loaded yet: nothing is claimed about the GPU
     expect(allow3dRowText(video({ allow_3d: 1 }), null)).toBe("Allowed");
+  });
+
+  it("says drawn in 2D for a video whose scenes are written with none in 3D, whatever the GPU says now", () => {
+    const drawnFlat = video({ allow_3d: 1, scene_config_path: "/jobs/v/scene-config.json" });
+    expect(allow3dRowText(drawnFlat, gpu("working"))).toBe("Allowed · drawn in 2D");
+    expect(allow3dRowText(drawnFlat, gpu("not_usable"))).toBe("Allowed · drawn in 2D");
   });
 
   it("names a video that has 3D scenes, whatever the GPU says now", () => {

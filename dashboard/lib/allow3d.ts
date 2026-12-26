@@ -73,14 +73,17 @@ export function allow3dPayload(
 /**
  * The video window's "3D" row once the choice is frozen, or null for a video
  * that is not Freestyle (a picked style, or a mixed-scenes video from before 3.0).
+ * The GPU is named only while the video is still to be drawn.
  */
 export function allow3dRowText(
-  video: Pick<Video, "visual_style" | "style_pick" | "allow_3d" | "drawn_in_3d">,
+  video: Pick<Video, "visual_style" | "style_pick" | "allow_3d" | "drawn_in_3d" | "scene_config_path">,
   gpu: Pick<GpuStatus, "status"> | null | undefined,
 ): string | null {
   if (normalizeStyle(video.visual_style) !== FREESTYLE || isMixedScenes(video)) return null;
   if (allow3dOn(video.drawn_in_3d)) return "Allowed · this video has 3D scenes";
   if (!allow3dOn(video.allow_3d)) return "Off (2D only)";
+  // Its scenes are written, and none is 3D: that is the agent's choice, whatever the GPU says now.
+  if (video.scene_config_path) return "Allowed · drawn in 2D";
   const gate = allow3dGate(gpu);
   if (gate === "unknown" || gate === "unavailable") return "Allowed, but no GPU is working now: drawn in 2D";
   return "Allowed";

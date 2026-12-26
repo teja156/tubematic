@@ -579,7 +579,8 @@ rules in `lib/allow3d.ts`.
   to refuse when the GPU has gone since. A domain save sends `default_allow_3d` every time, because
   `POST /projects` replaces the row, and the API keeps a switch that was already on.
 - From `TOPIC_APPROVED` on, the modal shows a **3D** row for a Freestyle video (`allow3dRowText`): off,
-  allowed, allowed with no GPU working, or allowed with 3D scenes drawn (`drawn_in_3d`).
+  allowed, allowed with no GPU working (while the video is still to be drawn), allowed and drawn in 2D, or
+  allowed with 3D scenes drawn (`drawn_in_3d`).
 
 ### The formula
 

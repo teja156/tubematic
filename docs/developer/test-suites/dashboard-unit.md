@@ -959,7 +959,7 @@ Covers `lib/allow3d.ts` ([Allow 3D](../15-dashboard.md#allow-3d)).
   switch stays enabled and says videos are drawn in 2D until a GPU works.
 - `allow3dPayload` sends the switch only when it was changed, and nothing with a picked style.
 - `allow3dRowText` has no row for a video that is not Freestyle, and otherwise says off, allowed, allowed
-  with no GPU, or allowed with 3D scenes.
+  with no GPU, allowed and drawn in 2D, or allowed with 3D scenes.
 
 Trap: a switch that is already on is never sent again. Sending it with every approval would have the
 API refuse the approval of a video whose GPU has gone since.
