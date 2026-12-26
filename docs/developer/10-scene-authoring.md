@@ -338,7 +338,9 @@ other than `freestyle` sets `allow_3d` to 0, and a request that turns it on for 
 writes a video's switch. A domain's `default_allow_3d` seeds each new Freestyle video filed into it while the GPU
 status is `working`, and seeds 0 otherwise, so seeding never refuses a video.
 
-The `tubematic-freestyle` skill's section *3D* tells the agent how to read `three_d` and how to draw a 3D scene. The
+The `tubematic-freestyle` skill's section *3D* tells the agent how to read `three_d` and how to draw a 3D scene. With
+3D allowed, sorting the pictures into 3D and flat is a step of the skill, with the result named at the hand-back. An agent
+that is only told 3D is possible draws every scene flat. The
 stills of `preview_frames` and the text-layout audit draw a 3D scene in software, in the MCP container.
 
 #### The whole-video questions

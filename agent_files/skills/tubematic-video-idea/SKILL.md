@@ -63,7 +63,8 @@ Rules for each one:
 - You can draw it. Everything in a Freestyle video is drawn in code (2D shapes, paths, text), and a real,
   named thing can be a generated photograph when `get_video`'s `illustrated_available` is `true`. A picture may
   be a 3D scene only when `get_video`'s `three_d.allowed` is `true` (a person turned on the video's
-  **Allow 3D** switch). When it is `false`, plan pictures that work flat. Do not plan live footage, a crowd of realistic faces, or a likeness of a real person.
+  **Allow 3D** switch). Then a thing with shape, depth or movement through space may be planned as seen in space:
+  turning, from another side, from far to near. When it is `false`, plan pictures that work flat. Do not plan live footage, a crowd of realistic faces, or a likeness of a real person.
 - When the domain's description asks for a look, imagine the pictures in that look.
 
 Then check the three together: does the middle lead from the opening to the payoff, and would a viewer

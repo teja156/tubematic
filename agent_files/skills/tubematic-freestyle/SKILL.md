@@ -77,10 +77,18 @@ and no renderer's GPU is working now. `write_scene_file` refuses a file that imp
 `@react-three/fiber` or `postprocessing`. The video is not waiting for a GPU: a 2D video is what is wanted now. Depth can
 still be drawn flat, with perspective, overlap, parallax and shading.
 
-**When `three_d.allowed` is `true`, 3D is permitted and never required.** Ask of each of the idea's three pictures whether
-a viewer would understand it better in 3D: a thing whose shape, depth or movement through space is the point (an orbit
-and a spin, the inside of a machine, layers of a structure, a path through a place). Draw those in 3D and the rest flat.
-A video may mix 2D and 3D scenes, and a video with no such picture stays 2D.
+**When `three_d.allowed` is `true`, a person asked for 3D where it fits this video.** They turned the switch on for this
+video, so a flat drawing of a picture that is 3D by nature ignores what they asked for. Before you write a scene, go
+through the idea's three pictures and the script's segments and mark each one:
+
+- **3D** when what it shows has shape, depth or movement through space: a body that turns or orbits, a view that travels
+  from far to near or from above down to the ground, the inside of a machine, the layers of a structure, a landscape with
+  a horizon and a sky.
+- **Flat** when it is flat by nature: a chart, a counter, a document, a screen, a map seen from straight above, words.
+
+Draw the 3D ones as 3D scenes and the flat ones in 2D. A video may mix them, and a number or a label over a 3D scene is
+still DOM text. A video stays all 2D only when none of its pictures is 3D by nature. 3D is never a decoration: a spinning
+shape behind a chart is a flat picture with a distraction.
 
 A 3D scene is a scene of your own, like any other scene of this video:
 
@@ -148,7 +156,8 @@ These are the faults freely drawn videos have had. Each one was visible in a sti
 ## Steps
 
 1. Read the idea, the script and the timeline. Write down, for each segment, what is on screen and what
-   changes on which word, and beside it the thing the sentence names. Mark which segments carry the idea's
+   changes on which word, and beside it the thing the sentence names. When `get_video`'s `three_d.allowed` is
+   `true`, also write **3D** or **flat** beside each segment, as the section *3D* says, before you write a scene. Mark which segments carry the idea's
    opening, middle and payoff. The first word of a `turn` or `reopen` changes the picture so that a viewer with
    the sound off notices. The `payoff` gets the idea's payoff picture, and it stays to the last frame.
 2. Write the scenes and the config, and call `validate_job`.
@@ -157,7 +166,8 @@ These are the faults freely drawn videos have had. Each one was visible in a sti
    Before you hand back, hold the stills against the idea: is the opening picture in frame 0, the middle picture
    through the middle, the payoff picture at the end?
 4. Hand back to the operator, which has the video judged (`judge_frames`) and submits it. Say in one sentence what
-   the video looks like and which canvas it is on.
+   the video looks like and which canvas it is on. When `three_d.allowed` was `true`, name the scenes you drew in 3D,
+   or say in one sentence why none of the pictures was 3D by nature.
 
 If a call returns `scene_work_claimed`, another session is drawing this video: stop and hand back.
 

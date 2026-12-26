@@ -134,8 +134,13 @@ def test_the_freestyle_skill_reads_the_videos_3d_setting_and_never_sets_it():
     assert "You never set it and you never ask for it" in text
     # off means 2D now, never a wait for the GPU
     assert "draw every scene in 2D" in text and "not waiting for a GPU" in text
-    # on is a permission, not an instruction
-    assert "3D is permitted and never required" in text
+    # on means a person asked for 3D where it fits: the pictures are sorted into 3D and flat before a scene is written,
+    # which is a step of its own and reported at the hand-back. Worded as an option only, it was read and not used.
+    assert "a person asked for 3D where it fits this video" in text
+    assert "write **3D** or **flat** beside each segment" in text
+    assert "name the scenes you drew in 3D" in text
+    assert "A video stays all 2D only when none of its pictures is 3D by nature" in text
+    assert "3D is never a decoration" in text
 
 
 def test_the_freestyle_skill_keeps_3d_out_of_the_plain_import_list():
@@ -171,3 +176,4 @@ def test_the_idea_skill_plans_3d_only_when_the_video_allows_it():
     text = _flat("tubematic-video-idea")
     assert "only when `get_video`'s `three_d.allowed` is `true`" in text
     assert "When it is `false`, plan pictures that work flat" in text
+    assert "may be planned as seen in space" in text
