@@ -1165,6 +1165,38 @@ Trap: the race test is mutation-checked. Each clause of the `UPDATE`'s `WHERE` i
 check made on the earlier read can be out of date by the write, and dropping one lets a second
 writer land an idea on a video that moved on.
 
+### `test_freestyle_3d.py`
+
+Covers Freestyle's [Allow 3D](../10-scene-authoring.md#allow-3d) switch in the MCP server: the import
+check in `mcp/scene_source.py`, `write_scene_file`, `validate_job`, `get_video`'s `three_d`, and the
+domain default in `upsert_project` and `create_video`.
+
+- A file is a 3D scene when it imports a 3D library, by `import`, a dynamic import, `require` or a
+  re-export. A file of the video's own named `three`, a commented import and ordinary words are not. An
+  import of the Cartoon 3D engine is refused in both positions of the switch and does not mark the video.
+- `get_video` says 3D is off until a person turns it on, allowed with the switch on and a working GPU,
+  and 2D with the reason when the GPU has gone. It answers `null` for a video that is not Freestyle.
+  `get_pipeline_status` says whether the switch can be turned on.
+- `write_scene_file` refuses a 3D scene, also in a module, while 3D is not allowed, and writes nothing. It
+  accepts one with the switch on, marks the video `drawn_in_3d` and leaves `updated_at` alone. A video
+  already drawn in 3D is revised in 3D after the GPU has gone. A video in a picked style, a 3D style and a
+  mixed-scenes video are not checked.
+- `validate_job` reads every file of a Freestyle video, and `submit_render` records what the video is
+  drawn in as it is queued.
+- The Cartoon 3D world stays refused with the switch on: `resolved_renderer` `cartoon_3d` and a Cartoon 3D
+  scene-config.
+- A domain's switch needs a working GPU to turn on and a domain with no picked style. One stored on
+  survives other edits after the GPU has gone, and a picked default style turns it off. A new Freestyle
+  video takes the domain's switch while a GPU works and starts 2D otherwise, without being refused.
+- A style set on a video turns its switch off. The switch is in `TOPIC_ONLY_FIELDS`, and neither
+  `update_video` nor `create_video` takes an `allow_3d` argument.
+
+Trap: the check that turns the switch on must not run when a stored value is sent again. A GPU that
+stopped working would then refuse every edit of the domain and every approval that carries the switch.
+
+Trap: an agent has no way to turn a video's switch on. If `update_video` took `allow_3d`, an agent could
+open 3D for a topic to make it easier to draw, which is a person's choice.
+
 ### `test_freestyle.py`
 
 Covers [Freestyle](../10-scene-authoring.md#freestyle): the skill and guidance a Freestyle video is

@@ -405,6 +405,9 @@ What the route fills in:
   `formula_choice` is `""`, and a formula is picked for the video before its script.
 - `insert_mode` is the domain's `default_insert_mode`, whatever the `strategy`, or `auto` with no
   domain (`pipeline.py::_project_default_insert_mode`). The route takes no `insert_mode`.
+- `allow_3d` is the domain's `default_allow_3d`, whatever the `strategy`, on a video whose style is
+  `freestyle` and while the GPU `status` is `working`. Otherwise it is 0
+  (`pipeline.py::_seed_allow_3d`). Seeding does not refuse a video, and the route takes no `allow_3d`.
 
 The route does not validate `strategy` or `producibility_score`, and it does not require an angle.
 The MCP server's `create_video` does all three (see [Topic angle](02-pipeline.md#topic-angle)).
@@ -414,7 +417,7 @@ The MCP server's `create_video` does all three (see [Topic angle](02-pipeline.md
 The dashboard's **New Video** page. Required: `title` (at most 70 characters) and `topic`, both
 non-blank. Optional: `approve` (boolean, default `true`), `agent_id`, `agent_model`,
 `agent_effort`, `script_profile_id`, `visual_style`, `voice_id`, `formula_choice`, `insert_mode`
-(`auto` or `none`), and the topic's angle as `angle` with `angle_kind`.
+(`auto` or `none`), `allow_3d` (boolean) and the topic's angle as `angle` with `angle_kind`.
 
 `201` returns the row: `strategy` `manual`, `producibility_score` 0, `angle_score` 0, in the domain
 `manual`, at `TOPIC_APPROVED`, or at `TOPIC_PROPOSED` with `"approve": false`.
@@ -426,8 +429,8 @@ non-blank. Optional: `approve` (boolean, default `true`), `agent_id`, `agent_mod
 - A pick is not a string. Only an absent or `null` pick means its default, so `false` and `0` are
   refused.
 - A pick fails the rule the same field has on [`PATCH`](#field-rules): the agent, its model and
-  effort, the script profile, the voice, the visual style (an insert style included), the formula
-  or `insert_mode`.
+  effort, the script profile, the voice, the visual style (an insert style included), the formula,
+  `insert_mode` or `allow_3d`.
 - The angle fails the rule it has on [`POST /videos`](#post-videos). An absent, `null` or blank
   `angle` with no `angle_kind` means no angle, which is accepted: the agent looks for one when it
   picks the video up. So does `none` or `n/a` as the sentence, or as the kind with no sentence
@@ -447,14 +450,16 @@ The first request creates the domain `manual`, named **Manual Videos**, with `IN
 so a rename on the Projects page is kept. Nothing is written until every field has passed. With no
 `voice_id`, the video takes the `manual` domain's `default_voice_id` when it has one on the roster.
 With no `formula_choice`, it takes the `manual` domain's `default_formula_id` in the same way, and
-with no `insert_mode` the `manual` domain's `default_insert_mode`.
+with no `insert_mode` the `manual` domain's `default_insert_mode`. With no `allow_3d`, it takes the
+`manual` domain's `default_allow_3d` as `POST /videos` does. An `allow_3d` of `true` in the body is a
+person's choice, so it is checked and can be refused.
 
 ### `PATCH /videos/<video_id>`
 
 The main write path. The body may hold any of `status`, `title`, `script`, `video_version`,
 `youtube_url`, `gemini_feedback`, `voice_id`, `agent_id`, `agent_model`, `agent_effort`,
 `script_profile_id`, `visual_style`, `publish_title`, `publish_description`, `mascot_id`,
-`formula_choice`, `insert_mode`, `angle`, `angle_kind` and `voice_speed`, plus the optional guard
+`formula_choice`, `insert_mode`, `allow_3d`, `angle`, `angle_kind` and `voice_speed`, plus the optional guard
 `onlyIfCurrentStatus`. A body
 with `segment_voices` follows its own rules (see [A segment's voice](#a-segments-voice)).
 
@@ -473,7 +478,7 @@ that relies on one learns it at once (see [Database](03-database.md#videos)).
 | `400` | A field fails its rule below, a job-path column is present, or the body has no updatable field (`No updatable fields provided`) |
 | `404` | Video not found |
 | `409` | The video is archived |
-| `409` | `script_profile_id`, `visual_style`, `mascot_id`, `formula_choice` or `insert_mode` sent while the video is past `TOPIC_PROPOSED` |
+| `409` | `script_profile_id`, `visual_style`, `mascot_id`, `formula_choice`, `insert_mode` or `allow_3d` sent while the video is past `TOPIC_PROPOSED` |
 | `409` | `agent_id`, `agent_model` or `agent_effort` sent while the video is not at a human checkpoint |
 | `409` | `angle` and `angle_kind` sent while the video is past `TOPIC_PROPOSED` |
 | `409` | `voice_speed` sent while the video is not at `SCRIPT_READY` |
@@ -520,6 +525,11 @@ that relies on one learns it at once (see [Database](03-database.md#videos)).
   `format_packs`) is `400`. The
   stored value sent again passes, because the approving `PATCH` re-sends it.
 - `insert_mode` must be `auto` or `none` (the video's Inserts setting). `null` is refused.
+- `allow_3d` must be `true` or `false` (Freestyle's [Allow 3D](10-scene-authoring.md#allow-3d) switch).
+  `null` is refused. `true` is `400` when the video's style after the request is not `freestyle`. Turning
+  the switch on needs a GPU `status` of `working`. `true` sent for a switch that is already on passes
+  whatever the GPU says, because the approving `PATCH` may re-send it. A `visual_style` other than
+  `freestyle`, sent without `allow_3d`, sets the switch to 0 in the same `UPDATE`.
 - `mascot_id` must be a string. A changed value must be a pickable mascot, needs a GPU `status` of
   `working`, and is refused on a video that will be `cartoon_3d`, `under_the_hood`, `case_file_story`, `paper_diorama`, `editorial_collage`, `storybook_reveal`, `puppet_history`, `midcentury_howto`, `flat_vector_science`, `isometric_infographic`, `night_signal`, `code_walkthrough` or `low_poly_skit`. `""` clears
   the mascot.
@@ -536,7 +546,7 @@ that relies on one learns it at once (see [Database](03-database.md#videos)).
 - `onlyIfCurrentStatus` is part of the `UPDATE … WHERE id = ? AND status = ?` statement, so the
   check and the write are atomic. On a mismatch the route reads the row again and reports the
   current status. Use it for every status change. The dashboard does.
-- `script_profile_id`, `visual_style`, `mascot_id`, `formula_choice`, `insert_mode` and the angle
+- `script_profile_id`, `visual_style`, `mascot_id`, `formula_choice`, `insert_mode`, `allow_3d` and the angle
   can be written at `TOPIC_PROPOSED` only. The three agent fields can be written at a status in `ACTIONABLE_STATUSES` only. Both checks read
   the status before the update, so the `PATCH` that approves a video can carry them. The reasons
   are in [Frozen choices](02-pipeline.md#frozen-choices).
@@ -776,6 +786,7 @@ back, or they are reset. An omitted `status` is written as `active`, so clearing
 | `default_agent_effort` | One of the five effort levels, or `''` for the agent's own level. It needs no `default_agent_id` |
 | `default_formula_id` | A [formula](08-scripting-and-voice.md#formulas) id, or `''` or `null` for Auto. An experimental formula is accepted whatever the `auto_experimental_formulas` setting says |
 | `default_insert_mode` | `auto` or `none`: the Inserts setting new videos in the domain start with. Absent or `null` stores `auto` |
+| `default_allow_3d` | `true` or `false`: Freestyle's Allow 3D switch for the domain's new videos. Absent or `null` stores off. `true` is refused while `default_visual_style` is a pack |
 | `topic_cap` | A whole number from 25 to 750. `true`, `"100"` and `100.5` are refused. Absent or `null` means 100 |
 
 These checks run only when the value changes, because the dashboard re-sends the whole domain on
@@ -787,6 +798,7 @@ every edit and a value that became invalid later must not block other edits:
 - `default_voice_id` on the roster.
 - `default_script_profile_id` being `READY`.
 - `default_mascot_id` being pickable, with a working GPU.
+- `default_allow_3d` turned on, which needs a working GPU. A switch stored on passes when it is sent again.
 - `default_agent_id` and `default_agent_model`, as a pair: a new agent is live, and the agent's
   `models` holds the model. The stored agent passes when it is sent again, so a model it dropped
   can be cleared with `''` while the agent is uninstalled.
@@ -873,7 +885,8 @@ GPU` or `GPU not tested yet`. A main style also has `kind` (`free`, `template` o
 (`narrow`, `medium` or `broad`) and a label and a sentence for each (`kind_label`, `kind_note`,
 `scope_label`, `scope_note`), which the style's preview window shows
 ([What a style is](10-scene-authoring.md#what-a-style-is)). `kind` and `scope` are `null` on `freestyle`
-and on an insert style. `freestyle` has `null` for `dimension` and `preview`. The dashboard builds its
+and on an insert style. `freestyle` has `null` for `dimension` and `preview`, and it alone has `allow_3d`:
+`{available, unavailable_reason}`, whether its Allow 3D switch can be turned on now. The dashboard builds its
 style pickers from it. The write routes still refuse an unavailable style themselves.
 
 Installed [external styles](10-scene-authoring.md#external-styles) follow the built-in ones, sorted

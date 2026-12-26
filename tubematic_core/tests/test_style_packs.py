@@ -906,6 +906,9 @@ def _styled_db():
         ("insert", "code_scenes", "", "", "", "", "dom", "dark", "", ""),
     ]
     con.executemany("INSERT INTO videos VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'SCRIPT_READY')", rows)
+    # every row has the Allow 3D switch on and a 3D scene drawn, so a reset shows which of the two it keeps
+    con.execute("ALTER TABLE videos ADD COLUMN allow_3d INTEGER DEFAULT 1")
+    con.execute("ALTER TABLE videos ADD COLUMN drawn_in_3d INTEGER DEFAULT 1")
     return con
 
 
@@ -961,3 +964,80 @@ def test_style_change_clears_pick_keeps_the_idea_when_the_value_is_the_same():
     sql, params = tvs.style_change_clears_pick("freestyle")
     con.execute(f"UPDATE videos SET {sql} WHERE id = 'freestyle'", params)
     assert _row(con, "freestyle") == ("freestyle", "", "", "", '{"opening":"a"}', "dom", "dark", "[]", "why")
+
+
+def test_topic_reset_set_forgets_the_3d_scenes_and_keeps_the_persons_switch():
+    con = _styled_db()
+    con.execute(f"UPDATE videos SET {tvs.TOPIC_RESET_SET}")
+    assert set(con.execute("SELECT allow_3d, drawn_in_3d FROM videos")) == {(1, 0)}
+
+
+# Freestyle's Allow 3D switch (TMDEV-272)
+
+@pytest.mark.parametrize("status, message", [
+    ("working", ""),
+    ("unknown", tvs.ALLOW_3D_GPU_UNKNOWN),
+    ("not_usable", tvs.ALLOW_3D_NEEDS_GPU),
+    ("not_configured", tvs.ALLOW_3D_NEEDS_GPU),
+])
+def test_allow_3d_can_be_turned_on_only_while_a_gpu_is_working(status, message):
+    assert tvs.allow_3d_gpu_error(status) == message
+
+
+def test_the_two_gpu_refusals_say_what_to_do():
+    assert "onboard.py --step gpu" in tvs.ALLOW_3D_NEEDS_GPU and "Test GPU" in tvs.ALLOW_3D_GPU_UNKNOWN
+
+
+@pytest.mark.parametrize("raw, value", [(None, None), (True, 1), (False, 0), (1, 1), (0, 0)])
+def test_allow_3d_arg_reads_a_boolean_and_none_as_not_sent(raw, value):
+    assert tvs.allow_3d_arg(raw) == (value, None)
+
+
+@pytest.mark.parametrize("raw", ["true", "on", 2, [], {}, 1.5])
+def test_allow_3d_arg_refuses_anything_else(raw):
+    assert tvs.allow_3d_arg(raw) == (None, "allow_3d must be true or false")
+
+
+def test_three_d_is_only_for_a_freestyle_video():
+    assert tvs.three_d("cartoon_3d", "", 1, 0, "working") is None
+    assert tvs.three_d("bean_explainer", "", 1, 0, "working") is None
+    # a mixed-scenes video from before 3.0 is not a Freestyle one
+    assert tvs.three_d("freestyle", "scenes", 1, 0, "working") is None
+    assert tvs.three_d("", "", 0, 0, "working")["allowed"] is False
+
+
+def test_three_d_is_allowed_with_the_switch_on_and_a_working_gpu():
+    assert tvs.three_d("freestyle", "", 1, 0, "working") == {"allowed": True, "switch": True, "drawn": False,
+                                                             "reason": ""}
+
+
+def test_three_d_is_refused_with_the_switch_off_whatever_the_gpu():
+    for status in ("working", "unknown", "not_usable", "not_configured"):
+        assert tvs.three_d("freestyle", "", 0, 0, status) == {"allowed": False, "switch": False, "drawn": False,
+                                                              "reason": tvs.ALLOW_3D_OFF}
+
+
+@pytest.mark.parametrize("status", ["unknown", "not_usable", "not_configured"])
+def test_a_gpu_gone_since_the_switch_was_turned_on_means_2d_for_a_video_not_drawn_yet(status):
+    view = tvs.three_d("freestyle", "", 1, 0, status)
+    assert view == {"allowed": False, "switch": True, "drawn": False, "reason": tvs.ALLOW_3D_GPU_GONE}
+    assert "not waiting" in view["reason"]
+
+
+@pytest.mark.parametrize("status", ["working", "unknown", "not_usable", "not_configured"])
+def test_a_video_already_drawn_in_3d_keeps_its_3d_scenes_when_the_gpu_goes(status):
+    assert tvs.three_d("freestyle", "", 1, 1, status) == {"allowed": True, "switch": True, "drawn": True,
+                                                          "reason": ""}
+
+
+@pytest.mark.parametrize("status, available, reason", [
+    ("working", True, ""), ("unknown", False, "GPU not tested yet"),
+    ("not_usable", False, "needs a working GPU"), ("not_configured", False, "needs a working GPU"),
+])
+def test_only_the_freestyle_row_of_the_public_list_carries_the_switch(status, available, reason):
+    rows = tvs.public_list(False, status)
+    assert rows[0]["id"] == "freestyle"
+    assert rows[0]["allow_3d"] == {"available": available, "unavailable_reason": reason}
+    # Freestyle itself stays available: only its switch needs the GPU
+    assert rows[0]["available"] is True and rows[0]["needs"]["gpu"] is False
+    assert not any("allow_3d" in r for r in rows[1:])

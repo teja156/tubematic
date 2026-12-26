@@ -10,6 +10,8 @@ import { effortOptionLabel } from "@/lib/agents";
 import { NO_DOMAIN_DEFAULTS, domainAgent, domainDefaults } from "@/lib/domains";
 import { FREESTYLE, illustratedAvailable } from "@/lib/visualStyles";
 import { StylePicker } from "@/components/StylePicker";
+import { Allow3DSwitch } from "@/components/Allow3DSwitch";
+import { allow3dApplies, allow3dGate } from "@/lib/allow3d";
 import { voiceLabel } from "@/lib/voices";
 import { ANGLE_MAX_CHARS, angleLength, cleanAngle, fetchAngleKinds, type AngleKind } from "@/lib/angles";
 import { useVisualStyles } from "@/components/VisualStylesProvider";
@@ -79,6 +81,10 @@ export default function NewVideoPage() {
   // The Inserts setting (TMDEV-224). null = untouched: nothing is sent and the
   // API starts the video on the manual domain's default, which is what shows.
   const [insertModePick, setInsertModePick] = useState<InsertMode | null>(null);
+  // Freestyle's Allow 3D switch (TMDEV-272). null = untouched: nothing is sent and
+  // the API starts the video on the manual domain's default, which it takes only
+  // while a GPU works, so that is what shows.
+  const [allow3dPick, setAllow3dPick] = useState<boolean | null>(null);
   const [voiceId, setVoiceId] = useState("");
   const [approve, setApprove] = useState(true);
 
@@ -183,6 +189,7 @@ export default function NewVideoPage() {
       formula_choice: formula,
       visual_style: style,
       ...(insertModePick !== null ? { insert_mode: insertModePick } : {}),
+      ...(allow3dPick !== null && allow3dApplies(style) ? { allow_3d: allow3dPick } : {}),
       voice_id: voiceId,
       ...(angleText ? { angle: angleText, angle_kind: angleKind } : {}),
     };
@@ -329,6 +336,16 @@ export default function NewVideoPage() {
               buttonStyle={{ ...selectStyle, display: "flex" }}
             />
           </Field>
+
+          {/* Only inside Freestyle. */}
+          {allow3dApplies(style) && (
+            <Allow3DSwitch
+              testId="new-video-allow-3d"
+              checked={allow3dPick ?? (manualDefaults.default_allow_3d && allow3dGate(gpu) === "ok")}
+              gpu={gpu}
+              onChange={setAllow3dPick}
+            />
+          )}
 
           <Field label="Inserts">
             {/* A style that takes no inserts shows None, locked. */}

@@ -60,9 +60,10 @@ Rules for each one:
 - It could only be from this topic. If the sentence would suit ten other videos, think again.
 - It shows the topic's own subject, never a stand-in. A video about how a planet's day can outlast its year
   shows the planet going around its star while it barely turns. It does not show a calendar and a clock.
-- You can draw it. Everything in a Freestyle video is drawn in code (2D shapes, paths, text, a 3D scene),
-  and a real, named thing can be a generated photograph when `get_video`'s `illustrated_available` is
-  `true`. Do not plan live footage, a crowd of realistic faces, or a likeness of a real person.
+- You can draw it. Everything in a Freestyle video is drawn in code (2D shapes, paths, text), and a real,
+  named thing can be a generated photograph when `get_video`'s `illustrated_available` is `true`. A picture may
+  be a 3D scene only when `get_video`'s `three_d.allowed` is `true` (a person turned on the video's
+  **Allow 3D** switch). When it is `false`, plan pictures that work flat. Do not plan live footage, a crowd of realistic faces, or a likeness of a real person.
 - When the domain's description asks for a look, imagine the pictures in that look.
 
 Then check the three together: does the middle lead from the opening to the payoff, and would a viewer

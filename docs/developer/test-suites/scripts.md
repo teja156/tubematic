@@ -1028,6 +1028,11 @@ video's idea, three pictures, with the first skill and draws every scene from it
   shipped nowhere and is absent from the README.
 - Nothing under `agent_files/` names a removed skill, tool or key (`tubematic-style-routing`,
   `tubematic-free-drawing`, `choose_visual_style`, `style_routing`).
+- The Freestyle skill reads the video's `three_d` for [Allow 3D](../10-scene-authoring.md#allow-3d) and
+  never sets it, draws in 2D when it is not allowed and does not wait for a GPU, treats 3D as permitted
+  and never required, and names no 3D style's skill or tool. Its plain import list holds no 3D library.
+  Its 3D example passes the source checks a Freestyle scene is held to. The idea skill plans a 3D picture
+  only when the video allows it.
 - The Freestyle skill draws the idea from `get_video`'s `idea`, looks at no visual style, takes no
   insert scenes, names the two whole-video checks (the idea and the narration) and `judge_frames`,
   and is the authoring skill the Freestyle `agent_view` names with inserts off.

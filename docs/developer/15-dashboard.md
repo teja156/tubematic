@@ -269,6 +269,9 @@ because a sentence cannot be stored without its kind. A typed sentence with no k
   gives the video the Manual Videos domain's default formula when it has one.
 - The **Inserts** picker shows the Manual Videos domain's setting until a person changes it, and
   sends `insert_mode` only then. See [Inserts](#inserts).
+- The **Allow 3D** switch shows while the style is Freestyle. Until a person changes it, it shows what
+  the API will give the video (the Manual Videos domain's switch while a GPU works, otherwise off) and
+  sends no `allow_3d`. See [Allow 3D](#allow-3d).
 - The title counter counts code points, as the API does.
 - Every submission is filed into the Manual Videos domain and is unscored, which the board shows as
   a dash. See [Where topics come from](02-pipeline.md#where-topics-come-from).
@@ -303,6 +306,9 @@ The Mascots page's create form uses the same agent, model and effort controls
 - The **Inserts** select sets `default_insert_mode`, Auto or None, which every new video in the
   domain starts with. It does not follow the domain's style, because that style starts curriculum
   videos only. A domain set to None shows an Inserts chip; Auto shows none.
+- The **Allow 3D** switch sets `default_allow_3d`. It shows under the style while the style is
+  **No style** or Freestyle, and picking another style saves it off in the same request. A domain
+  with the switch on shows a 3D chip. See [Allow 3D](#allow-3d).
 - The agent picker lists the live agents after **Automatic (dealt by weight)**. Changing the agent
   clears the model in the same save, because the API refuses a model from another agent's list. A
   blank model follows the agent's default at the time each video is filed. An agent that is
@@ -411,6 +417,7 @@ row mounted could show one choice and send another.
 | `agent_model` | Always: the picked model, or the agent's default (`""` when the picker is disabled) | When picked, or when the agent changed | Same as Approve Script |
 | `agent_effort` | Always: the picked level, or the stored value | Only when picked | Only when picked |
 | `insert_mode` | Only when the Inserts setting was changed | No | No |
+| `allow_3d` | Only when the Allow 3D switch was changed and the style is Freestyle | No | No |
 
 `lib/agents.ts::topicApprovalPayload` builds the agent fields for Approve Topic,
 `agentPicksPayload` builds them for the other actions, and `lib/voices.ts::topicVoicePayload`
@@ -553,6 +560,26 @@ needs are in `lib/inserts.ts`.
   `"[]"` as none, so the two never read alike.
 - On the Script tab, a segment the script marked with `insert` shows an Insert mark with the insert
   style's name beside its beat label.
+
+### Allow 3D
+
+Freestyle's [Allow 3D](10-scene-authoring.md#allow-3d) switch is `components/Allow3DSwitch.tsx`, with its
+rules in `lib/allow3d.ts`.
+
+- It is shown wherever a style is chosen (the video modal and the Quick Actions row at `TOPIC_PROPOSED`,
+  New Video, a domain's defaults), and only while that style is Freestyle (`allow3dApplies`). On a domain,
+  **No style** counts as Freestyle. The choice held underneath comes back when Freestyle is picked again.
+- It is gated on `GET /render/gpu` like the mascot pickers (`allow3dGate`). A switch that is off is disabled
+  unless the status is `working`, with the reason under it: "Needs a working GPU", "GPU not tested yet", or
+  "Checking the GPU…" before the status has loaded.
+- A switch that is on stays enabled whatever the GPU says, so a person can turn it off. When the GPU is not
+  working it says "No renderer's GPU is working now. Videos are drawn in 2D until one is."
+- An approval sends `allow_3d` only when the person changed it (`allow3dPayload`), and never with a style
+  other than Freestyle. A switch that was already on is therefore never sent again, and the API has nothing
+  to refuse when the GPU has gone since. A domain save sends `default_allow_3d` every time, because
+  `POST /projects` replaces the row, and the API keeps a switch that was already on.
+- From `TOPIC_APPROVED` on, the modal shows a **3D** row for a Freestyle video (`allow3dRowText`): off,
+  allowed, allowed with no GPU working, or allowed with 3D scenes drawn (`drawn_in_3d`).
 
 ### The formula
 
@@ -766,6 +793,7 @@ Components that a section above covers are left out of this table.
 | `KanbanBoard.tsx`, `KanbanColumn.tsx`, `KanbanCard.tsx` | The board. A card shows a score dot (a dash when unscored), the display name, the `strategy` tag, relative age, a **STUCK** tag (`agent_stuck_at`), a scheduled post's time, a progress bar for in-flight statuses, and inline actions at checkpoints |
 | `AgentPickers.tsx` | Agent, model and effort controls for the New Video page and the Mascots create form |
 | `MascotPicker.tsx` | The per-video mascot select. A style that takes no mascot locks it on "No mascot" |
+| `Allow3DSwitch.tsx` | Freestyle's Allow 3D switch, gated on the GPU. See [Allow 3D](#allow-3d) |
 | `CostBreakdown.tsx` | A video's cost per provider and model, from `GET /videos/<id>/costs` |
 | `SpendCard.tsx` | The Analytics page's **Spend** tab |
 | `CostsPanel.tsx`, `AutoPilotPanel.tsx`, `RenderersPanel.tsx` | See [The settings page](#the-settings-page) |
@@ -1151,6 +1179,7 @@ suite can test them without React.
 | `voices.ts` | Voice labels and conflicts, the shown voice, and what Approve Topic sends for the voice |
 | `visualStyles.ts` | Picker options and labels built from the fetched style list, when a style is disabled, and how a frozen style reads on a card |
 | `mascots.ts` | The GPU gate for mascot pickers, their options and the mascot an approval sends |
+| `allow3d.ts` | The GPU gate for the Allow 3D switch, where it applies, what an approval sends for it, and the video window's 3D row. See [Allow 3D](#allow-3d) |
 | `externalStyles.ts` | The shapes of the `/external-styles` routes, a source's label, the install warning, when Install is blocked, and reading a zip as base64 |
 | `inserts.ts` | The Inserts options, whether a style takes inserts, the stored insert list read as a list, and the video window's Inserts row. See [Inserts](#inserts) |
 | `angles.ts` | The kind list fetched from `GET /angle-kinds`, a kind's label, the angle score's label and the sentence's length limit |

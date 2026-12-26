@@ -36,6 +36,41 @@ SLOW = (
 )
 
 
+# What a scene imports (TMDEV-272). A Freestyle video is 2D unless its Allow 3D switch is on, and in either
+# position it never mounts a 3D style's world, so two kinds of import are read from the source:
+# - the 3D libraries, which every 3D scene needs (three.js, its React bindings, its post-processing passes);
+# - the Cartoon 3D engine (renderer/remotion/src/cartoon3d), which holds the Cartoon 3D and Low-Poly Skit looks.
+_IMPORT = re.compile(r"""(?:\bfrom\s*|\bimport\s*\(?\s*|\brequire\s*\(\s*)["'`]([^"'`\n]+)["'`]""")
+_3D_LIBRARY = re.compile(r"^(?:three(?:/.*)?|@remotion/three|@react-three/.+|postprocessing)$")
+_STYLE_WORLD = re.compile(r"(?:^|/)cartoon3d(?:/|$)")
+STYLE_WORLD_ERROR = ("imports the Cartoon 3D engine, which is the look of the Cartoon 3D and Low-Poly Skit styles. A "
+                     "Freestyle video never takes a style's look: a person picks one of those styles at the topic")
+
+
+def imports(source: str) -> list[str]:
+    """Every module a source names in an import, a dynamic import or a require, comments left out."""
+    return _IMPORT.findall(_COMMENT.sub(" ", source))
+
+
+def uses_3d(source: str) -> bool:
+    """Whether a source imports a 3D library, which is what makes a scene a 3D one."""
+    return any(_3D_LIBRARY.match(m.strip()) for m in imports(source))
+
+
+def three_d_errors(name: str, source: str, refusal: str) -> list[str]:
+    """Why a Freestyle video's file may not be as it is, as far as 3D goes: it imports a 3D style's engine
+    (always refused), or it imports a 3D library while 3D is not allowed for the video (`refusal` says why,
+    "" when it is allowed)."""
+    found = [m.strip() for m in imports(source)]
+    out = []
+    if any(_STYLE_WORLD.search(m) for m in found):
+        out.append(f"Scene '{name}' {STYLE_WORLD_ERROR}.")
+    libs = sorted({m for m in found if _3D_LIBRARY.match(m)})
+    if libs and refusal:
+        out.append(f"Scene '{name}' is a 3D scene (it imports {', '.join(libs)}). {refusal}")
+    return out
+
+
 def _found(rules, name: str, source: str) -> list[str]:
     text = _COMMENT.sub(" ", source)
     return [f"Scene '{name}' {why}." for rx, why in rules if rx.search(text)]

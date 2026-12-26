@@ -285,14 +285,61 @@ A template's code was tested once for every video, and a freely drawn scene is n
 | Text overlaps and safe zones, measured every two seconds in a scene longer than 30 seconds | `mcp/text_audit.py::plan_passes` | A warning |
 | The pictures show what is said, are free of defects and do not stand still, and the video shows its narration and its idea | [The frame judge](11-rendering-and-review.md#the-frame-judge) | Holds the video back |
 | A Cartoon 3D scene-config is refused, because a 3D world is a style a person chooses (`mcp/server.py::_check_cartoon_renderer`) | `write_scene_config` | An error |
+| A file that imports a 3D library is accepted only while the video allows 3D (`scene_source.three_d_errors`, see [Allow 3D](#allow-3d)) | `write_scene_file`, and `validate_job` over every file of the video | An error |
+| A file that imports the Cartoon 3D engine (`src/cartoon3d`) is refused, because the engine draws the Cartoon 3D and Low-Poly Skit looks | `write_scene_file`, and `validate_job` | An error |
 
 The typecheck, the image paths, the look with `preview_frames` and the AI review apply as they do to any video. The judges and the
 AI review are told there is no house style to compare with (`FREESTYLE_REVIEW`). The picture check for a turn or a payoff
 reads scene cuts, so it does not warn about a beat inside one of the video's own scenes: it cannot see what changes there.
-A scene may use `@remotion/three` to draw a 3D picture of its own.
 
 The renderer is always `dom`. The agent chooses the canvas (`dark` or `light`) with the first
 `write_scene_config`, which records it. The scenes may paint any ground over it.
+
+#### Allow 3D
+
+A Freestyle video is 2D unless a person turned on its Allow 3D switch, `videos.allow_3d`. With the switch on, a
+scene of the video's own may be a 3D one, drawn with three.js through `@remotion/three`. The agent decides scene by
+scene, and a video may mix 2D and 3D scenes.
+
+3D in a Freestyle video is the agent's own drawing. It is never the Cartoon 3D engine: that engine's two runners
+(`CartoonShort` and `LowPolyShort`) each draw one style's look, and a world video leaves the Freestyle checks (the
+idea and narration questions, the stillness check and `preview_frames`). So `resolved_renderer` `cartoon_3d` and a
+Cartoon 3D scene-config stay refused in both positions of the switch, and so does an import of the engine.
+
+A scene is a 3D one when a file imports a 3D library: `three` (and `three/…`), `@remotion/three`, `@react-three/…`
+or `postprocessing` (`scene_source.uses_3d`). The check reads imports, dynamic imports and `require`, with comments
+taken out. It reads every file the video wrote, because the 3D may sit in a module a scene imports.
+
+`visual_styles.three_d` decides whether 3D is allowed for one video, and `get_video` returns its answer as `three_d`:
+
+| `allow_3d` | `drawn_in_3d` | GPU status | `three_d.allowed` | `reason` |
+|---|---|---|---|---|
+| 0 | 0 | any | false | The switch is off |
+| 1 | 0 | `working` | true | |
+| 1 | 0 | anything else | false | The switch is on and no GPU is working now |
+| 1 | 1 | any | true | |
+
+The GPU status is the install-wide one, `renderers.gpu_status`, which Cartoon 3D and the mascots are gated on.
+`three_d` is `null` for a video that is not a Freestyle one. A mixed-scenes video and a video in a style a person chose
+are not checked for 3D imports.
+
+`videos.drawn_in_3d` records that the video has a 3D scene. `write_scene_file` sets it when it accepts the first one,
+and `submit_render` writes it again from the files as they are queued, so a video whose 3D scenes were all redrawn in
+2D is not held for a GPU. It has two uses. A video that has a 3D scene keeps the right to 3D when the GPU goes away,
+so a revision does not have to redraw it flat. And the render gateway offers such a video to a renderer with a GPU
+first ([Which renderer gets which video](20-gpu-and-remote-renderers.md#which-renderer-gets-which-video)). A return
+to the topic clears it with the scenes (`TOPIC_RESET_SET`).
+
+A person sets the switch at the topic, and it is frozen afterwards with the style
+([Frozen choices](02-pipeline.md#frozen-choices)). Turning it on needs GPU status `working`
+(`visual_styles.allow_3d_gpu_error`). The check runs when the switch is turned on and never when a stored value is
+sent again, so a GPU that has gone since blocks no other edit. The switch belongs to Freestyle: a write of a style
+other than `freestyle` sets `allow_3d` to 0, and a request that turns it on for such a style is refused. No MCP tool
+writes a video's switch. A domain's `default_allow_3d` seeds each new Freestyle video filed into it while the GPU
+status is `working`, and seeds 0 otherwise, so seeding never refuses a video.
+
+The `tubematic-freestyle` skill's section *3D* tells the agent how to read `three_d` and how to draw a 3D scene. The
+stills of `preview_frames` and the text-layout audit draw a 3D scene in software, in the MCP container.
 
 #### The whole-video questions
 

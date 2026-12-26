@@ -3,6 +3,7 @@ import { isUsable } from "@/lib/agents";
 import { styleLabel } from "@/lib/visualStyles";
 import { formulaLabel, type ScriptFormulaNames } from "@/lib/scriptFormulas";
 import { insertMode, type InsertMode } from "@/lib/inserts";
+import { allow3dApplies, allow3dOn } from "@/lib/allow3d";
 
 /**
  * A domain's defaults, as the Topics page edits them: on a domain's row (each
@@ -10,7 +11,9 @@ import { insertMode, type InsertMode } from "@/lib/inserts";
  * value is a string and "" is a real choice in each: no style preference, the
  * install's voice and mascot, no profile, Automatic for the agent, the agent's
  * own model and effort, Auto for the formula. The Inserts setting is the one
- * default with no "": it is "auto" or "none" (TMDEV-224).
+ * default with no "": it is "auto" or "none" (TMDEV-224). Freestyle's Allow 3D
+ * switch is a boolean, held only while the domain's style is none or Freestyle
+ * (TMDEV-272).
  */
 export interface DomainDefaultValues {
   default_visual_style: string;
@@ -22,6 +25,7 @@ export interface DomainDefaultValues {
   default_agent_effort: string;
   default_formula_id: string;
   default_insert_mode: InsertMode;
+  default_allow_3d: boolean;
 }
 
 export const NO_DOMAIN_DEFAULTS: DomainDefaultValues = {
@@ -34,6 +38,7 @@ export const NO_DOMAIN_DEFAULTS: DomainDefaultValues = {
   default_agent_effort: "",
   default_formula_id: "",
   default_insert_mode: "auto",
+  default_allow_3d: false,
 };
 
 /** A domain's stored defaults. POST /projects replaces the whole row, so this
@@ -49,6 +54,7 @@ export function domainDefaults(p: Project): DomainDefaultValues {
     default_agent_effort: p.default_agent_effort ?? "",
     default_formula_id: p.default_formula_id ?? "",
     default_insert_mode: insertMode(p.default_insert_mode),
+    default_allow_3d: allow3dOn(p.default_allow_3d),
   };
 }
 
@@ -65,7 +71,7 @@ export interface DomainLists {
 }
 
 export interface DomainChip {
-  key: "style" | "inserts" | "voice" | "profile" | "formula" | "mascot" | "agent";
+  key: "style" | "3d" | "inserts" | "voice" | "profile" | "formula" | "mascot" | "agent";
   label: string;
   value: string;
 }
@@ -80,6 +86,10 @@ export function domainChips(v: DomainDefaultValues, lists: DomainLists): DomainC
   const chips: DomainChip[] = [];
   if (v.default_visual_style) {
     chips.push({ key: "style", label: "Style", value: styleLabel(v.default_visual_style, lists.styles) });
+  }
+  // Off is what a domain gets without asking, so only an allowed 3D earns a chip.
+  if (v.default_allow_3d && allow3dApplies(v.default_visual_style, true)) {
+    chips.push({ key: "3d", label: "3D", value: "Allowed" });
   }
   // Auto is what a domain gets without asking, so only None earns a chip.
   if (v.default_insert_mode === "none") {

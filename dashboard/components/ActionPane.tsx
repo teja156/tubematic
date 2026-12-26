@@ -16,6 +16,8 @@ import {
 import { normalizeStyle, videoStyleLabel } from "@/lib/visualStyles";
 import { StylePicker } from "@/components/StylePicker";
 import { INSERT_MODE_OPTIONS, INSERTS_TITLE, insertMode, insertsLockedReason, type InsertMode } from "@/lib/inserts";
+import { allow3dApplies, allow3dOn, allow3dPayload } from "@/lib/allow3d";
+import { Allow3DSwitch } from "@/components/Allow3DSwitch";
 import { useVisualStyles } from "@/components/VisualStylesProvider";
 import { hasFormula, videoFormulaLabel, type ScriptFormulaNames } from "@/lib/scriptFormulas";
 import { useScriptFormulaNames } from "@/lib/useScriptFormulas";
@@ -182,6 +184,9 @@ function ActionButtons({ video, voices, defaultVoiceId, scriptProfiles = [], age
   // the approval only when it differs from what the video holds.
   const [selectedInsertMode, setSelectedInsertMode] = useState<InsertMode>(insertMode(video.insert_mode));
   const insertsLocked = insertsLockedReason(selectedStyle, visualStyles);
+  // Freestyle's Allow 3D switch (TMDEV-272), frozen with the style; sent with the
+  // approval only when it differs from what the video holds.
+  const [selectedAllow3d, setSelectedAllow3d] = useState(allow3dOn(video.allow_3d));
   // A dropdown of the video's own agent's models — the installer validated
   // that list against the real binary, and the API rejects anything outside
   // it. null = untouched, so the shown value tracks initialModel() until the
@@ -423,6 +428,13 @@ function ActionButtons({ video, voices, defaultVoiceId, scriptProfiles = [], age
             buttonStyle={{ fontFamily: "var(--mono)", fontSize: 11, padding: "6px 8px", width: 150 }}
           />
         </PickerField>
+        {/* Only inside Freestyle. */}
+        {allow3dApplies(selectedStyle) && (
+          <PickerField label="3D" readOnly>
+            <Allow3DSwitch testId={`allow-3d-${video.id}`} checked={selectedAllow3d} gpu={gpu}
+                           onChange={setSelectedAllow3d} style={{ maxWidth: 150, paddingTop: 5 }} />
+          </PickerField>
+        )}
         {mascotShown && (
           <PickerField label="Mascot (exp.)">
             <MascotPicker
@@ -464,6 +476,7 @@ function ActionButtons({ video, voices, defaultVoiceId, scriptProfiles = [], age
             script_profile_id: selectedProfile, visual_style: selectedStyle,
             ...(mascotShown ? { mascot_id: approvalMascot(selectedStyle, selectedMascot, visualStyles) } : {}),
             ...(selectedInsertMode !== insertMode(video.insert_mode) ? { insert_mode: selectedInsertMode } : {}),
+            ...allow3dPayload(video.allow_3d, selectedStyle, selectedAllow3d),
             ...topicVoicePayload(pickedVoice),
             ...topicApprovalPayload(video, agentList, picks),
           })}

@@ -126,6 +126,11 @@ Covers `app/topics/page.tsx`, [the Topics page](../15-dashboard.md#the-topics-pa
 - The Inserts default offers Auto and None in the Look group. A domain set to None shows an Inserts
   chip and one on Auto shows none, a change is saved, another edit re-sends the setting, and a new
   domain starts on Auto and is created with the one picked.
+- The [Allow 3D](../15-dashboard.md#allow-3d) switch of a domain: a click saves it at once, the summary
+  line names it only when it is on, it cannot be turned on while the GPU is not working (in the row and
+  in the add form), one already on stays on and is sent again with another edit after the GPU has gone,
+  picking a style hides it and saves it off, and a new domain is created with it. Every save body that
+  the other cases pin holds `default_allow_3d`.
 
 Trap: [`POST /projects`](../05-http-api.md#post-projects) replaces the whole row, so every edit
 re-sends every field. A field left out is reset by that edit: an omitted `default_mascot_id` returns
@@ -167,6 +172,9 @@ Covers the request body of [the New Video page](../15-dashboard.md#the-new-video
   sentence with no kind or over 300 characters blocks Submit. The field is not offered while the
   kinds cannot be loaded, and the form still submits. The text box and the kind picker each have
   their own label.
+- The [Allow 3D](../15-dashboard.md#allow-3d) switch shows under Freestyle and sends no `allow_3d` until
+  it is changed. It shows the Manual Videos domain's default while a GPU works and off otherwise, cannot be
+  turned on without a working GPU, and is hidden and not sent for a picked style.
 
 ### `script-profiles-page.test.tsx`
 
@@ -443,6 +451,9 @@ pickers on its rows.
   accessible name.
 - Past `TOPIC_PROPOSED` a row names the video's formula beside its profile, by its label once the
   names load. A list with no formula on any video shows none and makes no request for the names.
+- The [Allow 3D](../15-dashboard.md#allow-3d) switch at Topic Proposed shows for a Freestyle video and
+  hides once a style is picked. The approval carries `allow_3d` only when it was changed, never with a
+  picked style, and never for a switch that was already on, also after the GPU has gone.
 
 Trap: a picker's shown value is recomputed on every render. A value captured at mount shows one
 voice and sends another when `/settings` answers late.
@@ -486,6 +497,10 @@ Covers `components/VideoModal.tsx`, [the video window](../15-dashboard.md#the-vi
 - The Publishing Results tab lists a published post's counts and watch figures, with "not reported"
   in words where the platform gave none. A post with no snapshot shows one line saying so, and a
   failed target shows no figures.
+- The [Allow 3D](../15-dashboard.md#allow-3d) switch at the topic follows the same rules as on the
+  Quick Actions row, and the choice held under a picked style comes back with Freestyle. After the topic,
+  the **3D** row says allowed, allowed with no GPU working, or allowed with 3D scenes drawn, and a video
+  in a picked style has no such row.
 
 Trap: the component stays mounted between videos. A pick made for one video (agent, effort, voice)
 must be forgotten when another opens, or the second video's approval writes it.
@@ -926,10 +941,36 @@ Covers `lib/domains.ts`, the Topics page's helpers for a domain's defaults
   blank choice resolves to.
 - `domainDefaults` reads a missing `default_insert_mode` as Auto, and `domainChips` gives the
   Inserts setting a chip only when it is None.
+- `domainDefaults` reads a missing `default_allow_3d` as off, and `domainChips` gives Allow 3D a chip
+  only when it is on and the domain's style is none or Freestyle.
 
 Trap: a stored value the lists do not offer keeps its chip and its option, labelled removed,
 unavailable, uninstalled or not installed, and the option is disabled. Dropping it would show a
 domain as using the install defaults while the API still holds the value.
+
+### `allow3d.test.ts`
+
+Covers `lib/allow3d.ts` ([Allow 3D](../15-dashboard.md#allow-3d)).
+
+- `allow3dGate` opens only while a GPU is working and counts a status not loaded yet as closed.
+  `allow3dOn` reads the API's 1 as on. `allow3dApplies` is true for Freestyle only, and for no style
+  where the caller says a blank means Freestyle (a domain).
+- `allow3dDisabled` and `allow3dNote`: an off switch is disabled with its reason while no GPU works. An on
+  switch stays enabled and says videos are drawn in 2D until a GPU works.
+- `allow3dPayload` sends the switch only when it was changed, and nothing with a picked style.
+- `allow3dRowText` has no row for a video that is not Freestyle, and otherwise says off, allowed, allowed
+  with no GPU, or allowed with 3D scenes.
+
+Trap: a switch that is already on is never sent again. Sending it with every approval would have the
+API refuse the approval of a video whose GPU has gone since.
+
+### `allow-3d-switch.test.tsx`
+
+Covers `components/Allow3DSwitch.tsx` ([Allow 3D](../15-dashboard.md#allow-3d)).
+
+- It is a switch named Allow 3D that reports a click.
+- It cannot be turned on while the GPU is not working or its status has not loaded, and says why.
+- One that is on stays clickable after the GPU has gone, so a person can turn it off.
 
 ### `inserts.test.ts`
 

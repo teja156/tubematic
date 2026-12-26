@@ -169,7 +169,8 @@ A style package you install from the gallery shows as a template that suits a fa
 A Freestyle video has no style. The agent looks at no style and is limited by none: it makes what fits the
 topic best, and writes every scene for that one topic in code. There is no template, no list of parts and no
 house look, so two Freestyle videos can look nothing alike. The agent chooses the shapes, the colours, the
-pace, 2D or 3D, and how many scenes there are. It works for any kind of topic.
+pace and how many scenes there are. A Freestyle video is drawn in 2D unless you turn on its
+[**Allow 3D**](#allow-3d) switch. It works for any kind of topic.
 
 When you approve a Freestyle topic, the agent works in this order:
 
@@ -197,6 +198,47 @@ What is different:
 
 To steer how a Freestyle video looks, describe the look in the domain's description. The agent reads it before
 it writes the idea.
+
+### Allow 3D
+
+**Allow 3D** is a switch inside Freestyle. It appears under the style field while **Freestyle** is the chosen
+style, and a style you pick has no such switch.
+
+| Switch | What the agent may draw |
+|---|---|
+| Off | 2D scenes only. This is where every video starts |
+| On | 2D scenes, and 3D scenes where 3D shows the topic better |
+
+With the switch on, the agent decides scene by scene. A planet turning as it goes round its star suits 3D. A
+chart or a message thread stays flat. A video can mix both, and a topic with no picture that gains from depth
+stays 2D.
+
+A 3D scene in a Freestyle video is the agent's own drawing, like its 2D scenes. It is drawn with three.js, the
+3D library that Cartoon 3D and Low-Poly Skit use, and it takes neither of their looks: no inked characters and
+no toy figures. To get one of those looks, pick that style.
+
+You can turn the switch on only while a renderer's GPU test has passed. The renderer can be the built-in one or
+a [remote renderer](11-remote-renderers.md). Without one, the switch is greyed out and the line under it says
+why:
+
+- **Needs a working GPU**: no renderer has passed its GPU test. See [GPU Rendering](10-gpu-rendering.md).
+- **GPU not tested yet**: the renderer has not finished its first test. Wait a minute, or press **Test GPU** on
+  its card under **Settings → Rendering**.
+
+You set the switch where you choose the style, and it is fixed once you approve the topic. After that, the
+video's window shows it in the **3D** row.
+
+If the GPU stops working after you turned the switch on:
+
+- The switch stays on, and you can turn it off. You cannot turn it on anywhere else until a GPU works again.
+- A video that is not drawn yet is drawn in 2D. It does not wait for the GPU. Its **3D** row reads "Allowed, but
+  no GPU is working now: drawn in 2D".
+- A video that already has 3D scenes keeps them. It waits up to 30 minutes for a renderer with a GPU, then a
+  renderer without one renders it. That render takes longer, and a comment on the video says so. The video
+  does not fail.
+- A new video in a domain whose switch is on starts with its own switch off.
+
+When a GPU works again, everything goes back to how it was. You change nothing.
 
 ### When you pick the style
 
@@ -334,11 +376,14 @@ the setting says.
 
 | Where | What it sets |
 |---|---|
-| A topic waiting for approval, on its Quick Actions row or in its window | That video's style and its **Inserts** setting |
-| The **New Video** page | The style and the **Inserts** setting of the video you are creating |
-| **Edit domain** on a domain's row on the **Topics** page | The style its curriculum topics arrive with, and the **Inserts** setting every new video in it starts with. You can still change both on each topic |
+| A topic waiting for approval, on its Quick Actions row or in its window | That video's style, its **Inserts** setting, and **Allow 3D** when the style is Freestyle |
+| The **New Video** page | The style, the **Inserts** setting and **Allow 3D** of the video you are creating |
+| **Edit domain** on a domain's row on the **Topics** page | The style its curriculum topics arrive with. The **Inserts** setting every new video in it starts with, and **Allow 3D** for its new Freestyle videos. You can still change all three on each topic |
 
-Once you approve the topic, the style and the **Inserts** setting are fixed.
+Once you approve the topic, the style, the **Inserts** setting and **Allow 3D** are fixed.
+
+On a domain, **Allow 3D** shows while the domain's style is **No style** or **Freestyle**, because its videos
+are then Freestyle ones. A new video takes the domain's switch only while a GPU works.
 
 Click the style field to open the list. **Freestyle** comes first, then the 2D styles, then the 3D
 styles. A style marked **EXP** is experimental. A style marked **GPU** renders on a GPU only. A
@@ -375,7 +420,8 @@ A topic that already holds a greyed-out style cannot be approved until you pick 
 
 A Cartoon 3D video renders on a GPU only. If the GPU stops working after you approve the topic, the
 video fails with a comment saying why. See
-[GPU Rendering](10-gpu-rendering.md) for how to check the GPU.
+[GPU Rendering](10-gpu-rendering.md) for how to check the GPU. A Freestyle video with 3D scenes does not
+fail: see [Allow 3D](#allow-3d).
 
 ---
 

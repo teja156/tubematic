@@ -45,6 +45,10 @@ To move an install to a newer version, follow [Upgrading](user-guide/07-upgradin
    checkbox on the **Styles** page. An external style is used when you pick it. A call that still sends
    `external_styles_in_auto` to the settings API is accepted and the key is ignored.
 10. `POST /videos/<id>/switch-style` is removed. A client that calls it gets a 404.
+11. A Freestyle video is drawn in 2D unless you turn on its **Allow 3D** switch, and the upgrade leaves the
+    switch off on every video and domain. To let Freestyle videos be drawn in 3D, turn it on for a topic
+    before you approve it, or under **Edit domain** for a domain's new videos. It needs a renderer with a
+    working GPU.
 
 ### Added
 
@@ -54,6 +58,13 @@ To move an install to a newer version, follow [Upgrading](user-guide/07-upgradin
   rules, the captions, the text and stillness checks and the frame judges apply as in any other video. See
   [Freestyle](https://docs.tubematic.ai/user-guide/visual-styles-and-mascots#freestyle).
 - The idea of a Freestyle video is shown in its video window and in its comments.
+- **Allow 3D**, a switch inside Freestyle. With it on, the agent may draw scenes in 3D where 3D shows the
+  topic better, and it draws them itself: the video takes the look of no 3D style. With it off, the video is
+  2D. You can turn it on only while a renderer's GPU test has passed, on the built-in renderer or a remote
+  one. If the GPU stops working afterwards, a video not drawn yet is drawn in 2D, and a video that already
+  has 3D scenes still renders, more slowly, on a renderer without a GPU. API clients set it with `allow_3d`
+  on a video and `default_allow_3d` on a domain. See
+  [Allow 3D](https://docs.tubematic.ai/user-guide/visual-styles-and-mascots#allow-3d).
 - The frame judges now check the video as a whole, after its frames. They answer whether the pictures,
   taken together, show what the narration is about, and, for a Freestyle video, whether each picture of
   its idea is on screen. A video that fails either goes back to the agent with what to change, like a

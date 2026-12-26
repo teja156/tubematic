@@ -1348,3 +1348,76 @@ describe("ActionPane — Inserts at TOPIC_PROPOSED (TMDEV-224)", () => {
     expect(select.title).toBe("Cartoon 3D takes no inserts.");
   });
 });
+
+describe("ActionPane — Allow 3D at TOPIC_PROPOSED (TMDEV-272)", () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  const gpuWith = (status: GpuStatus["status"]): GpuStatus => ({
+    status, rendering_on: "cpu", configured: true, gpu: null, host_gpus: [], probe: null,
+    requested_at: null, pending: false, waiting_for_render: false,
+  });
+  const base = { onOpenModal: () => {}, ...NO_VOICES };
+
+  it("shows the switch for a Freestyle video and hides it once a style is picked", () => {
+    const video = makeVideo("TOPIC_PROPOSED");
+    render(<ActionPane videos={[video]} gpu={gpuWith("working")} onAction={() => {}} {...base} />);
+    expect(styleValue(`style-select-${video.id}`)).toBe("freestyle");
+    const input = screen.getByTestId(`allow-3d-${video.id}`) as HTMLInputElement;
+    expect(input.checked).toBe(false);
+    expect(input.disabled).toBe(false);
+    pickStyle(`style-select-${video.id}`, "motion_graphics");
+    expect(screen.queryByTestId(`allow-3d-${video.id}`)).toBeNull();
+    pickStyle(`style-select-${video.id}`, "freestyle");
+    expect(screen.getByTestId(`allow-3d-${video.id}`)).toBeTruthy();
+  });
+
+  it("sends the switch with the approval only when it was changed", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout"] });
+    const onAction = vi.fn();
+    const video = makeVideo("TOPIC_PROPOSED");
+    render(<ActionPane videos={[video]} gpu={gpuWith("working")} onAction={onAction} {...base} />);
+    fireEvent.click(screen.getByRole("button", { name: "Approve" }));
+    expect(onAction.mock.calls[0][3]).not.toHaveProperty("allow_3d");
+
+    fireEvent.click(screen.getByTestId(`allow-3d-${video.id}`));
+    fireEvent.click(screen.getByRole("button", { name: "Approve" }));
+    expect(onAction.mock.calls[1][3]).toMatchObject({ allow_3d: true, visual_style: "freestyle" });
+
+    await act(async () => { vi.advanceTimersByTime(600); });
+    vi.useRealTimers();
+  });
+
+  it.each(["not_usable", "unknown"] as const)("cannot be turned on while the GPU is %s", (status) => {
+    const video = makeVideo("TOPIC_PROPOSED");
+    render(<ActionPane videos={[video]} gpu={gpuWith(status)} onAction={() => {}} {...base} />);
+    expect((screen.getByTestId(`allow-3d-${video.id}`) as HTMLInputElement).disabled).toBe(true);
+    expect(screen.getByTestId(`allow-3d-${video.id}-note`)).toBeTruthy();
+  });
+
+  it("approves a video whose switch is on without sending it again after the GPU has gone", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout"] });
+    const onAction = vi.fn();
+    const video = { ...makeVideo("TOPIC_PROPOSED"), allow_3d: 1 };
+    render(<ActionPane videos={[video]} gpu={gpuWith("not_usable")} onAction={onAction} {...base} />);
+    const input = screen.getByTestId(`allow-3d-${video.id}`) as HTMLInputElement;
+    expect(input.checked).toBe(true);
+    expect(input.disabled).toBe(false);
+    fireEvent.click(screen.getByRole("button", { name: "Approve" }));
+    expect(onAction.mock.calls[0][3]).not.toHaveProperty("allow_3d");
+    await act(async () => { vi.advanceTimersByTime(600); });
+    vi.useRealTimers();
+  });
+
+  it("sends nothing for the switch when the approval picks a style", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout"] });
+    const onAction = vi.fn();
+    const video = { ...makeVideo("TOPIC_PROPOSED"), allow_3d: 1 };
+    render(<ActionPane videos={[video]} gpu={gpuWith("working")} onAction={onAction} {...base} />);
+    pickStyle(`style-select-${video.id}`, "motion_graphics");
+    fireEvent.click(screen.getByRole("button", { name: "Approve" }));
+    expect(onAction.mock.calls[0][3]).toMatchObject({ visual_style: "motion_graphics" });
+    expect(onAction.mock.calls[0][3]).not.toHaveProperty("allow_3d");
+    await act(async () => { vi.advanceTimersByTime(600); });
+    vi.useRealTimers();
+  });
+});

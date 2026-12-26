@@ -293,6 +293,12 @@ export interface Video {
   insert_styles?: string | string[];
   /** One sentence on that decision. */
   insert_reason?: string;
+  /** Freestyle's Allow 3D switch (TMDEV-272), chosen at the topic and frozen after
+   *  it: 1 lets the agent draw the video in 3D, 0 keeps it 2D. Read it through
+   *  lib/allow3d.ts::allow3dOn. Absent from an older API. */
+  allow_3d?: number | boolean;
+  /** 1 once a 3D scene of a Freestyle video was accepted. Written by the MCP server. */
+  drawn_in_3d?: number | boolean;
   /** What the scene config holds of inserts; null before one is written. Only
    *  on single-video responses. */
   insert_summary?: InsertSummary | null;
@@ -345,6 +351,9 @@ export interface Project {
   /** The Inserts setting every new video filed into this domain starts with
    *  (TMDEV-224); absent from an older API, which reads as "auto". */
   default_insert_mode?: "auto" | "none";
+  /** Freestyle's Allow 3D switch for the domain's new videos (TMDEV-272): 1 or 0.
+   *  Absent from an older API, which reads as off. */
+  default_allow_3d?: number | boolean;
   /** How many topics the domain may ever hold, 25–750 (100 by default). */
   topic_cap?: number;
   /** Every video ever filed into the domain, archived and rejected included —

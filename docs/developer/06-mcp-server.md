@@ -275,6 +275,8 @@ videos.
 | `voice_speed`, `effective_voice_speed`, `voice_speed_source` | The video's own speed (`null` when it has none), the speed its next voicing uses, and where that comes from (`video` or `roster`). See [Speed](08-scripting-and-voice.md#speed) |
 | `illustrated_available` | `true` when an OpenAI key is stored, which Illustrated, Under the Hood, Case File Story, Editorial Collage and Storybook Reveal need. The key is not returned |
 | `cartoon_3d_available`, `mascots_available` | `true` while some renderer's GPU test passed (`renderers.py::gpu_status` says `working`) |
+| `allow_3d`, `drawn_in_3d` | The video's Allow 3D switch and whether it has a 3D scene, as stored (0 or 1) |
+| `three_d` | For a Freestyle video, `{allowed, switch, drawn, reason}`: whether a scene may be 3D now, and why when it may not. `null` for every other video. See [Allow 3D](10-scene-authoring.md#allow-3d) |
 | `mascot` | `{id, name, version}` or `null` |
 | `style` | The video's [style pack](10-scene-authoring.md#style-packs) as the agent needs it. See [below](#the-style-field) |
 | `idea`, `idea_owed` | A Freestyle video's idea `{opening, middle, payoff}`, or `null`, and whether it is still owed (`true` for a Freestyle video with no idea). See [Freestyle](10-scene-authoring.md#freestyle) |
@@ -493,7 +495,11 @@ Fields the agent writes once, at scene-config time. A second, different value is
   is refused on every video that does not already hold it, and `write_scene_config`
   refuses a Cartoon 3D scene there for the same reason. A video written by an
   earlier version that recorded `cartoon_3d` keeps it. It is refused when `visual_style` already names the renderer, and
-  needs the same working GPU and a video with no mascot.
+  needs the same working GPU and a video with no mascot. The Allow 3D switch does not change this: it opens 3D
+  scenes of the video's own, and the Cartoon 3D world stays a style
+  ([Allow 3D](10-scene-authoring.md#allow-3d)).
+- A `visual_style` other than `freestyle` sets the video's `allow_3d` to 0. `update_video` takes no `allow_3d`:
+  a person sets the switch in the dashboard.
 
 A `title` over 70 characters is rejected. The tool takes none of the four job-path columns:
 `generate_voice`, `write_scene_config` and the render gateway write those, and FastMCP refuses a
@@ -604,7 +610,8 @@ domain to one readable call. The skill compares briefs. An unknown `project_id` 
 `upsert_project(project_id, name, description=None, is_curriculum_seed=None, status=None,
 default_visual_style=None, default_voice_id=None, default_script_profile_id=None, topic_cap=None,
 default_mascot_id=None, default_agent_id=None, default_agent_model=None,
-default_agent_effort=None, default_formula_id=None)` is a partial update. An omitted field is left
+default_agent_effort=None, default_formula_id=None, default_insert_mode=None,
+default_allow_3d=None)` is a partial update. An omitted field is left
 alone on a domain that exists, and takes the creation default (`""`, `False`, `"active"`, a cap of
 100) on a new one. Pass `""` to clear `description`, `default_visual_style`, `default_voice_id`,
 `default_script_profile_id`, `default_agent_id`, `default_agent_model`, `default_agent_effort` or
@@ -627,6 +634,10 @@ HTTP route [`POST /projects`](05-http-api.md#post-projects) is a full replace.
   renderer whose GPU is `working`.
 - `default_formula_id` is a [formula](08-scripting-and-voice.md#formulas) id, or `""` for Auto. It
   is a person's choice for the domain, so an agent sets it only when a person asked for it.
+- `default_allow_3d` is Freestyle's [Allow 3D](10-scene-authoring.md#allow-3d) switch for the domain's new
+  videos, `True` or `False`. `True` is refused while the domain's default style is a pack, and turning it on
+  needs a renderer whose GPU is `working`. A `default_visual_style` set to a pack turns a stored switch off.
+  It is a person's choice too.
 
 - `default_agent_id` is a live agent's id, or `""` for the weighted deal. `default_agent_model` is
   one of that agent's models and is refused without an agent. Changing the agent without passing a
@@ -634,8 +645,8 @@ HTTP route [`POST /projects`](05-http-api.md#post-projects) is a full replace.
   is accepted while the stored agent is uninstalled.
 - `default_agent_effort` is one of the five effort levels and needs no agent.
 
-The description limit, the five defaults above it and the agent with its model are checked only
-when the value changes. Re-sending a stored value that has since become invalid is not refused.
+The description limit, the five defaults above it, the GPU for `default_allow_3d` and the agent with its model
+are checked only when the value changes. Re-sending a stored value that has since become invalid is not refused.
 
 ### `set_project_status`
 
@@ -901,6 +912,12 @@ file. The temporary file gets the mode a plain `open()` would give it (`0o666` l
 the host user can read a scene the root-run MCP container wrote. A video that is `RENDER_QUEUED`
 or `RENDERING` is refused with `status_mismatch`, because the renderer bundles the generated tree
 while it renders.
+
+On a Freestyle video the tool reads the file's imports before it writes
+([Allow 3D](10-scene-authoring.md#allow-3d)). A file that imports a 3D library is refused unless
+`get_video`'s `three_d.allowed` is true, and the error carries `three_d.reason`. A file that imports the
+Cartoon 3D engine is refused in every case. The first 3D file accepted sets `videos.drawn_in_3d`, without
+changing `updated_at`. A video that is not a Freestyle one is not read.
 
 ### `read_scene_file`
 
@@ -1301,7 +1318,8 @@ record.
     20 lines of a failure are reported. The check is skipped if `npx` is unavailable or the video
     has no generated scenes.
 12. On a Freestyle video, the scenes' source (`mcp/scene_source.py`): what makes a frame come out differently each time is an
-    error, a drawing effect that multiplies the render time a warning.
+    error, a drawing effect that multiplies the render time a warning. A 3D scene the video does not allow and an
+    import of the Cartoon 3D engine are errors ([Allow 3D](10-scene-authoring.md#allow-3d)).
 13. The [text-layout audit](11-rendering-and-review.md#the-text-layout-audit), which is advisory.
     It runs when the checks above found no errors, the `text_layout_audit_enabled` setting is on
     and the video is not Cartoon 3D (a painted canvas has no text rects to measure). Its findings
@@ -1353,7 +1371,8 @@ built. Sound never refuses a submit: without a mix the video renders with the vo
 
 The answer also carries `judge`: `passed`, `handed_over` (the judges failed the video three times,
 so it is queued for a person to see) or `""` (a video with no scene-config to judge). The tool
-writes it to `videos.judge_verdict` while the video is still at `VOICE_READY`. For `handed_over`
+writes it to `videos.judge_verdict` while the video is still at `VOICE_READY`, together with
+`videos.drawn_in_3d`: 1 when a Freestyle video's files hold a 3D scene as they are queued, else 0. For `handed_over`
 it also adds a comment that lists the open findings. A video the judges cannot fix would otherwise
 loop with the agent for ever, so after `frame_judge.MAX_ROUNDS` (3) failed rounds it reaches a
 person, and [Auto Pilot](14-publishing.md#auto-pilot) does not approve it.
@@ -1506,6 +1525,7 @@ voice to −14 LUFS at the video's length (`cartoon-tools/audio/mix.py`, numpy a
 | `agents` | The live agents, each `{id, name, models, effort, is_default, weight}` |
 | `user_preferences` | The operator's standing preferences (`""` when none) |
 | `illustrated_available`, `cartoon_3d_available`, `mascots_available` | The flags `get_video` returns |
+| `allow_3d_available` | `true` while Freestyle's Allow 3D switch can be turned on: some renderer's GPU test passed |
 | `visual_styles` | Every visual style, as [`GET /visual-styles`](05-http-api.md#get-visual-styles) returns them |
 | `spend` | This calendar month's (UTC) spend from the usage ledger |
 | `scene_claims` | Every live scene-work claim |

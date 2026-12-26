@@ -49,9 +49,10 @@ def renderer(rid, *, gpu=False, online=True, enabled=True, version=V, cpus=4, cu
             "compute": json.dumps({"cpus": cpus}), "current": current}
 
 
-def video(vid, *, waited=60, style="freestyle", renderer_kind="", mascot="", frames=900, scene_cartoon=False):
+def video(vid, *, waited=60, style="freestyle", renderer_kind="", mascot="", frames=900, scene_cartoon=False,
+          drawn_in_3d=0):
     return {"id": vid, "updated_at": ts(-waited), "visual_style": style, "resolved_renderer": renderer_kind,
-            "mascot_id": mascot, "frames": frames, "scene_cartoon": scene_cartoon}
+            "mascot_id": mascot, "frames": frames, "scene_cartoon": scene_cartoon, "drawn_in_3d": drawn_in_3d}
 
 
 def timing(rid, kind, frames, seconds, tid):
@@ -242,6 +243,51 @@ def test_a_gpu_video_is_skipped_even_past_starvation():
 def test_a_gpu_renderer_takes_a_gpu_video():
     q = [video("cartoon", style="cartoon_3d")]
     assert R.pick_video(q, [renderer("g", gpu=True)], [], "g", NOW, V) == "cartoon"
+
+
+# A Freestyle video drawn in 3D (TMDEV-272) prefers a GPU and never needs one.
+
+def test_a_freestyle_video_drawn_in_3d_is_a_dom_video_that_prefers_a_gpu():
+    v = video("v", drawn_in_3d=1)
+    assert R.video_kind(v) == "dom" and R.requires_gpu(v) is False and R.prefers_gpu(v) is True
+    assert R.prefers_gpu(video("v")) is False
+    # a video that needs the GPU anyway is not "preferring" one: the hard rule decides
+    assert R.prefers_gpu(video("v", drawn_in_3d=1, mascot="tubi")) is False
+    assert R.prefers_gpu(video("v", drawn_in_3d=1, style="cartoon_3d")) is False
+    # a row from before the column existed reads as a 2D video
+    old = video("v")
+    del old["drawn_in_3d"]
+    assert R.prefers_gpu(old) is False
+
+
+def test_a_3d_freestyle_video_is_held_for_the_gpu_renderer_while_one_exists():
+    q = [video("three", waited=300, drawn_in_3d=1), video("plain", waited=10)]
+    # the GPU renderer is offline: the CPU one leaves the 3D video and takes the next
+    rs = [renderer("cpu"), renderer("gpu", gpu=True, online=False)]
+    assert R.pick_video(q, rs, [], "cpu", NOW, V) == "plain"
+    assert R.pick_video(q[:1], rs, [], "cpu", NOW, V) is None
+    # held past starvation too, which is about slow renderers, as long as the GPU wait has not run out
+    q = [video("three", waited=R.STARVATION_SECS + 60, drawn_in_3d=1)]
+    assert R.pick_video(q, rs, [], "cpu", NOW, V) is None
+
+
+def test_the_gpu_renderer_takes_a_3d_freestyle_video():
+    rs = [renderer("cpu"), renderer("gpu", gpu=True)]
+    assert R.pick_video([video("three", drawn_in_3d=1)], rs, [], "gpu", NOW, V) == "three"
+
+
+def test_a_3d_freestyle_video_renders_without_a_gpu_once_it_has_waited_long_enough():
+    rs = [renderer("cpu"), renderer("gpu", gpu=True, online=False)]
+    q = [video("three", waited=R.GPU_WAIT_SECS + 1, drawn_in_3d=1)]
+    assert R.pick_video(q, rs, [], "cpu", NOW, V) == "three"
+
+
+@pytest.mark.parametrize("other", [None, renderer("gone", gpu=True, removed=NOW),
+                                   renderer("off", gpu=True, enabled=False), renderer("old", gpu=True, version="2.0.0"),
+                                   renderer("cpu2")])
+def test_a_3d_freestyle_video_renders_at_once_when_no_renderer_has_a_working_gpu(other):
+    rs = [renderer("cpu")] + ([other] if other else [])
+    assert R.pick_video([video("three", drawn_in_3d=1)], rs, [], "cpu", NOW, V) == "three"
 
 
 def test_a_slow_caller_skips_a_video_a_much_faster_idle_renderer_will_finish_sooner():

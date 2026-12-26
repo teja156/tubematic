@@ -200,6 +200,12 @@ Covers `tubematic_core/visual_styles.py` and the style packs it loads
 - Every pack's [preview](../10-scene-authoring.md#style-previews) exists as a loop and a poster in
   `dashboard/public/style-previews/`, each within its cap, and the folder stays within its budget.
   Every file there comes as a loop and a poster pair.
+- Freestyle's [Allow 3D](../10-scene-authoring.md#allow-3d) rules: the switch can be turned on only while
+  the GPU status is `working`, with a message of its own for a GPU not tested yet. `three_d` answers for a
+  Freestyle video only. It refuses 3D with the switch off, and with the switch on and no working GPU for a
+  video not drawn yet, and allows it for a video that already has a 3D scene whatever the GPU says. Only the
+  Freestyle row of the style list carries `allow_3d`, and the row stays available without a GPU. A return to
+  the topic clears `drawn_in_3d` and keeps the switch.
 
 Trap: each answer in the truth table decides what an agent may draw or what the AI review is told is
 intended, so a changed answer shows up only after a render. Change the table only when a style's
@@ -380,6 +386,19 @@ checks that:
 - the comment on an unfinished video says the style was removed and the video has no style now
 
 The trap of `0032` applies: `upgrade.py` asks the person only about what `voiced_videos()` returns.
+
+### `test_freestyle_allow_3d_migration.py`
+
+Covers migration `0037`, which adds Freestyle's [Allow 3D](../10-scene-authoring.md#allow-3d) columns:
+`videos.allow_3d`, `videos.drawn_in_3d` and `projects.default_allow_3d`.
+
+- After the upgrade every switch is off and no video is marked as drawn in 3D, a Cartoon 3D video
+  included, and every other column of the existing rows is as it was.
+- A new video and a new domain start with the switch off.
+- A second run applies nothing and takes no backup.
+
+Trap: a backfill that turned the switch on for existing Freestyle videos would let videos already
+approved be drawn in 3D without a person choosing it.
 
 ### `test_freestyle_migration.py`
 
@@ -1093,6 +1112,10 @@ about the machines that render.
 - GPU need is read from the style pack: a Low-Poly Skit video is a 3D world (kind `cartoon_3d`) that
   any renderer may take, a Cartoon 3D video is still GPU-only however it came to be one, and a world with
   no pack of its own (a Freestyle video that resolved to `cartoon_3d`) keeps the policy.
+- A Freestyle video drawn in 3D [prefers a GPU](../20-gpu-and-remote-renderers.md#a-freestyle-video-with-3d-scenes):
+  it is a `dom` video that is not GPU-only, a renderer without a GPU leaves it while a GPU renderer exists
+  (also past the starvation limit), takes it once it has waited `GPU_WAIT_SECS`, and takes it at once when no
+  renderer on the main version has a working GPU. A row with no `drawn_in_3d` reads as a 2D video.
 - The estimate is the median of the last five timings for a kind of video, so one stalled render
   does not make a machine look slow for long.
 - `gpu_status` returns the four values the GPU gates read, and `gpu_unavailable_reason` names every

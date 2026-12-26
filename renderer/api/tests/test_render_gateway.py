@@ -456,6 +456,51 @@ def test_a_gpu_video_is_never_offered_to_a_renderer_without_a_verified_gpu(env, 
     assert reply["cartoon"] is (kind != "mascot") and reply["mascot"] is (kind == "mascot")
 
 
+# A Freestyle video with 3D scenes (videos.drawn_in_3d, TMDEV-272) is an ordinary video that any
+# renderer can draw, only slowly without a GPU. It waits for a GPU renderer while one exists, and
+# is never failed for the lack of one.
+
+def test_a_3d_freestyle_video_goes_to_the_gpu_renderer_and_is_not_gpu_only(env):
+    _gpu(env, ok=True)
+    _seed(env, drawn_in_3d=1)
+    reply = env.client.post("/v1/claim", json={}, headers=B).get_json()
+    assert reply["video_id"] == "vid-1" and reply["kind"] == "dom"
+    assert reply["needs_gpu"] is False and reply["cartoon"] is False
+    assert _comments(env) == []
+
+
+def test_a_3d_freestyle_video_waits_for_an_offline_gpu_renderer_then_renders_without_one(env):
+    _beat(env)                                           # the built-in renderer, no GPU
+    rid, _h = _remote(env, gpu=True)
+    _sql(env, "UPDATE renderers SET last_heartbeat_at = '2025-01-01T00:00:00Z' WHERE id = ?", (rid,))
+    _seed(env, drawn_in_3d=1, updated=renderers.now_ts())
+    assert env.client.post("/v1/claim", json={}, headers=B).status_code == 204
+    assert _video(env)["status"] == "RENDER_QUEUED" and _comments(env) == []
+    # once it has waited GPU_WAIT_SECS, the renderer that is there takes it and says so
+    _sql(env, "UPDATE videos SET updated_at = ? WHERE id = 'vid-1'",
+         (renderers.ts_add(renderers.now_ts(), -renderers.GPU_WAIT_SECS - 60),))
+    reply = env.client.post("/v1/claim", json={}, headers=B).get_json()
+    assert reply["video_id"] == "vid-1" and reply["needs_gpu"] is False
+    assert _video(env)["status"] == "RENDERING"
+    said = _comments(env)
+    assert len(said) == 1 and "3D scenes" in said[0] and "Built-in renderer" in said[0]
+    assert "Nothing needs doing" in said[0]
+
+
+def test_a_3d_freestyle_video_renders_at_once_when_no_renderer_has_a_working_gpu(env):
+    _gpu(env, ok=False)
+    _seed(env, drawn_in_3d=1, updated=renderers.now_ts())
+    assert env.client.post("/v1/claim", json={}, headers=B).get_json()["video_id"] == "vid-1"
+    assert "3D scenes" in _comments(env)[0]
+
+
+def test_a_2d_freestyle_video_gets_no_comment_from_a_renderer_without_a_gpu(env):
+    _beat(env)
+    _seed(env)
+    assert env.client.post("/v1/claim", json={}, headers=B).get_json()["video_id"] == "vid-1"
+    assert _comments(env) == []
+
+
 def test_the_scheduler_leaves_a_fresh_video_to_a_much_faster_renderer(env):
     _beat(env, compute={"cpus": 1})                    # ~6 s/frame on its prior
     rid, h = _remote(env, gpu=True)                    # 0.25 s/frame on a verified GPU

@@ -708,6 +708,68 @@ def cartoon_3d_gpu_error(visual_style: str, gpu_status: str) -> str:
     return messages["gpu_unknown"] if gpu_status == "unknown" else messages["gpu"]
 
 
+# Freestyle's Allow 3D switch (TMDEV-272). A Freestyle video has no style, so the agent draws every scene itself.
+# With the switch on, a scene may be a 3D one, drawn with three.js through @remotion/three in a scene of the
+# video's own: never the Cartoon 3D or Low-Poly Skit world, which are styles a person picks. With it off, a 3D
+# scene is refused. A person turns it on at the topic, and only while some renderer's GPU test has passed
+# ("working", the same gate as Cartoon 3D and the mascots).
+ALLOW_3D_NEEDS_GPU = (
+    "Allow 3D needs a working GPU (a renderer without one draws a 3D scene many times slower). No renderer has "
+    "a working GPU: configure one with `python onboard.py --step gpu` or add a GPU renderer, test it under "
+    "Settings → Rendering → Renderers on the dashboard, or leave Allow 3D off.")
+ALLOW_3D_GPU_UNKNOWN = (
+    "Allow 3D needs a working GPU, and no renderer has tested its GPU yet (each does so when it starts, and on "
+    "Test GPU under Settings → Rendering → Renderers). Test it first, then turn Allow 3D on.")
+ALLOW_3D_FREESTYLE_ONLY = (
+    "Allow 3D is a switch of the Freestyle style, where the agent draws every scene itself. A video in a style a "
+    "person picked is drawn in that style: choose a 3D style for it, or set its style to Freestyle.")
+# What a 3D scene of a Freestyle video is refused with (write_scene_file, validate_job).
+ALLOW_3D_OFF = (
+    "Allow 3D is off for this video, so every scene is drawn in 2D. A person turns the switch on at the topic.")
+ALLOW_3D_GPU_GONE = (
+    "Allow 3D is on for this video, but no renderer's GPU is working now, so draw every scene in 2D. The video "
+    "is not waiting for the GPU.")
+
+
+def allow_3d_gpu_error(gpu_status: str) -> str:
+    """Why the Allow 3D switch may not be turned on while the GPU is in `gpu_status`, or "".
+    Checked when the switch is turned on, never when a stored value is sent again: a GPU gone since
+    must not block another edit."""
+    if gpu_status == "working":
+        return ""
+    return ALLOW_3D_GPU_UNKNOWN if gpu_status == "unknown" else ALLOW_3D_NEEDS_GPU
+
+
+def allow_3d_arg(raw):
+    """(value, error) for an Allow 3D switch as a caller sent it: None means "not sent"; otherwise a
+    boolean (or 0 / 1)."""
+    if raw is None:
+        return None, None
+    if isinstance(raw, bool) or raw in (0, 1):
+        return (1 if raw else 0), None
+    return None, "allow_3d must be true or false"
+
+
+def three_d(visual_style: str, style_pick: str, allow_3d, drawn_in_3d, gpu_status: str) -> dict | None:
+    """What get_video tells the agent about 3D in one Freestyle video (None for every other video):
+    `allowed` says whether a scene may be drawn in 3D now, `reason` why not, `switch` what the person
+    set and `drawn` whether the video already has a 3D scene. A video that has one keeps the right
+    to its 3D scenes when the GPU goes away afterwards; one that has none is drawn in 2D until a GPU
+    works again."""
+    if not is_freestyle(visual_style, style_pick):
+        return None
+    switch, drawn = bool(allow_3d), bool(drawn_in_3d)
+    if drawn:
+        reason = ""
+    elif not switch:
+        reason = ALLOW_3D_OFF
+    elif gpu_status != "working":
+        reason = ALLOW_3D_GPU_GONE
+    else:
+        reason = ""
+    return {"allowed": not reason, "switch": switch, "drawn": drawn, "reason": reason}
+
+
 # The refusals of today's two gated styles, under the names callers and tests
 # already use. They live in the packs; these are views of them.
 ILLUSTRATED_NEEDS_OPENAI_KEY = PACKS["illustrated"]["messages"]["openai_key"]
@@ -732,13 +794,18 @@ def public_list(openai_key_set: bool, gpu_status: str) -> list[dict]:
     needs, whether a video of it may carry a mascot, whether this install
     can produce it now (with the reason when it cannot), and what the picker
     shows: its 2D/3D group, its preview stem and its one-line tagline (Freestyle
-    has no group and no preview). The API is the authority on refusals; this only
-    explains them."""
+    has no group and no preview; its row alone carries allow_3d, whether its
+    Allow 3D switch can be turned on now). The API is the authority on refusals;
+    this only explains them."""
     out = [{"id": FREESTYLE, "label": FREESTYLE_LABEL, "experimental": False, "canvas": None,
             "needs": {k: False for k in _NEEDS}, "mascot": True, "role": "main",
             "inserts": {"host": False}, "available": True, "unavailable_reason": "",
             "dimension": None, "preview": None, "tagline": FREESTYLE_TAGLINE,
-            "kind": None, "scope": None}]
+            "kind": None, "scope": None,
+            # its Allow 3D switch can be turned on only while a GPU works (TMDEV-272)
+            "allow_3d": {"available": gpu_status == "working",
+                         "unavailable_reason": "" if gpu_status == "working" else
+                         "GPU not tested yet" if gpu_status == "unknown" else "needs a working GPU"}}]
     for sid, p in PACKS.items():
         reason = _unavailable_reason(p, openai_key_set, gpu_status)
         out.append({"id": sid, "label": p["label"], "experimental": p["experimental"],
@@ -929,6 +996,8 @@ def idea_comment(idea: dict) -> str:
 # nothing picks a style for a video any more. An insert style a person chose
 # before it became one (TMDEV-224) goes the same way: a revised topic gets a
 # new script, and a whole video in an insert style is never written again.
+# The scenes go with the topic too, so the record that one of them is 3D
+# (drawn_in_3d, TMDEV-272) is cleared. The Allow 3D switch is the person's and stays.
 _INSERT_STYLE_SQL = "(" + ", ".join(f"'{s}'" for s in INSERT_STYLES) + ")"
 _BACK_TO_FREESTYLE = ("(COALESCE(style_pick, '') != '' "
                       f"OR COALESCE(NULLIF(visual_style, ''), '{FREESTYLE}') = '{FREESTYLE}' "
@@ -939,7 +1008,7 @@ TOPIC_RESET_SET = (
     f"resolved_renderer = CASE WHEN {_BACK_TO_FREESTYLE} THEN '' ELSE resolved_renderer END, "
     f"resolved_visual_style = CASE WHEN {_BACK_TO_FREESTYLE} THEN '' ELSE resolved_visual_style END, "
     "style_pick = '', style_runner_up = '', style_reason = '', idea = '', "
-    "insert_styles = '', insert_reason = ''"
+    "insert_styles = '', insert_reason = '', drawn_in_3d = 0"
 )
 
 

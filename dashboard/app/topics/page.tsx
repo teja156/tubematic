@@ -21,6 +21,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { responseError, useSaveStatus, useSerialQueue, type SaveState } from "@/lib/saveStatus";
 import { formulaOptions, type ScriptFormulaNames } from "@/lib/scriptFormulas";
 import { INSERT_MODE_OPTIONS, INSERTS_TITLE, insertMode } from "@/lib/inserts";
+import { allow3dApplies } from "@/lib/allow3d";
+import { Allow3DSwitch } from "@/components/Allow3DSwitch";
 import { useScriptFormulaNames } from "@/lib/useScriptFormulas";
 
 const ALL_MODES: Array<{ key: string; label: string; accent: string; desc: string }> = [
@@ -413,7 +415,7 @@ function DomainGroup({ title, accent, note, flex = "1.1 1 360px", children }: {
   );
 }
 
-type DefaultControl = "style" | "inserts" | "voice" | "profile" | "formula" | "mascot" | "agent" | "agent-model" | "agent-effort";
+type DefaultControl = "style" | "allow-3d" | "inserts" | "voice" | "profile" | "formula" | "mascot" | "agent" | "agent-model" | "agent-effort";
 
 // The Look, Narration and Agent groups: the same controls on a domain's row,
 // where each change is saved at once, and in the add-domain form. One
@@ -433,21 +435,32 @@ function DomainDefaults({ values, onChange, testId, lists, canIllustrate, gpu }:
     <>
       {/* Wider than the default group basis: a third picker (Inserts) sits beside the style and mascot. */}
       <DomainGroup title="Look" flex="1.2 1 460px"
-                   note="The style starts this domain's curriculum videos. The mascot and the inserts setting start every new video.">
+                   note="The style starts this domain's curriculum videos. The mascot, the inserts setting and Allow 3D start every new video (Allow 3D only Freestyle ones).">
         <div style={{ display: "flex", gap: 8 }}>
-          <DomainField label="Visual style" flex="1.2 1 0">
+          <div style={{ display: "flex", flexDirection: "column", gap: 6, minWidth: 0, flex: "1.2 1 0" }}>
+          <DomainField label="Visual style">
             <StylePicker
               testId={testId("style")}
               styles={lists.styles}
               canUseOpenAI={canIllustrate}
               gpu={gpu}
               value={values.default_visual_style}
-              onChange={(next) => onChange({ default_visual_style: next })}
+              // Allow 3D is Freestyle's switch: a style picked for the domain takes it off.
+              onChange={(next) => onChange({
+                default_visual_style: next,
+                ...(values.default_allow_3d && !allow3dApplies(next, true) ? { default_allow_3d: false } : {}),
+              })}
               noneLabel="No style"
               title="Register this domain's curriculum videos start in"
               buttonStyle={pickerStyle}
             />
           </DomainField>
+          {/* Only inside Freestyle: with no style, the domain's videos are Freestyle ones. */}
+          {allow3dApplies(values.default_visual_style, true) && (
+            <Allow3DSwitch testId={testId("allow-3d")} checked={values.default_allow_3d} gpu={gpu}
+                           onChange={(next) => onChange({ default_allow_3d: next })} />
+          )}
+          </div>
           <DomainField label="Mascot (exp.)" flex="1 1 0">
             <DomainMascotSelect testId={testId("mascot")} value={values.default_mascot_id}
                                 mascots={lists.mascots} gpu={gpu}
@@ -1044,6 +1057,7 @@ const SAVED_FIELD: Record<string, string> = {
   default_script_profile_id: "script profile",
   default_formula_id: "formula",
   default_insert_mode: "inserts setting",
+  default_allow_3d: "Allow 3D switch",
   default_mascot_id: "mascot",
   default_agent_id: "agent",
   default_agent_model: "agent's model",

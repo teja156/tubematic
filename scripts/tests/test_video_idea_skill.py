@@ -123,3 +123,51 @@ def test_the_freestyle_skill_names_the_two_whole_video_checks():
 def test_freestyle_hosts_no_inserts_and_is_the_skill_the_agent_view_names():
     view = tvs.agent_view("freestyle")
     assert view["authoring_skill"] == "tubematic-freestyle" and view["inserts"] == {"host": False}
+
+
+# Allow 3D (TMDEV-272): a Freestyle video is 2D unless a person turned its switch on.
+
+def test_the_freestyle_skill_reads_the_videos_3d_setting_and_never_sets_it():
+    text = _flat("tubematic-freestyle")
+    assert "## 3D" in _text("tubematic-freestyle")
+    assert "`three_d.allowed`" in text and "`three_d.reason`" in text and "`three_d.drawn`" in text
+    assert "You never set it and you never ask for it" in text
+    # off means 2D now, never a wait for the GPU
+    assert "draw every scene in 2D" in text and "not waiting for a GPU" in text
+    # on is a permission, not an instruction
+    assert "3D is permitted and never required" in text
+
+
+def test_the_freestyle_skill_keeps_3d_out_of_the_plain_import_list():
+    """The list of what a scene may import is read on its own, so a 3D library named there with no condition
+    would be used by a video whose switch is off."""
+    text = _text("tubematic-freestyle")
+    line = next(l for l in text.splitlines() if l.startswith("- You may import"))
+    assert "three" not in line
+    assert "only when the video allows 3D" in _flat("tubematic-freestyle")
+
+
+def test_the_freestyle_skill_gives_3d_no_styles_look():
+    text = _flat("tubematic-freestyle")
+    assert "There is no kit and no house look" in text
+    assert "refused in a Freestyle video whatever `three_d` says" in text
+    # it names the two 3D styles only to say they are not this, and sends the agent to neither skill
+    assert "tubematic-cartoon3d" not in text and "tubematic-lowpoly-skit" not in text
+    assert "cartoon_kit" not in text and "cartoon_still" not in text
+
+
+def test_the_freestyle_skills_3d_example_follows_the_checks_on_a_freestyle_scene():
+    """The example is what an agent copies: it must pass the source checks it will be held to."""
+    sys.path.insert(0, str(REPO / "mcp"))
+    import scene_source
+    example = re.search(r"```tsx\n(.*?)```", _text("tubematic-freestyle"), re.S).group(1)
+    assert scene_source.uses_3d(example)
+    assert scene_source.errors("Scene", example) == []
+    assert scene_source.three_d_errors("Scene", example, "") == []
+    assert "useCurrentFrame()" in example and "useFrame" not in example
+
+
+def test_the_idea_skill_plans_3d_only_when_the_video_allows_it():
+    text = _flat("tubematic-video-idea")
+    assert "only when `get_video`'s `three_d.allowed` is `true`" in text
+    assert "When it is `false`, plan pictures that work flat" in text
