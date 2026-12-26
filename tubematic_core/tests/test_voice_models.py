@@ -273,6 +273,15 @@ def test_a_speech_server_voice_takes_respellings_breaks_and_nothing_else():
     assert "[curious]" in vm.markup_conflict(_segs("[curious] How deep does it go?"), "", model)
 
 
+@pytest.mark.parametrize("voice_id", [".", "..", "...", ". ."])
+def test_a_voice_id_of_only_dots_is_refused(voice_id):
+    """The id is a segment of the preview route's address, and a browser
+    resolves "." and ".." before the request is made."""
+    for model in ("chatterbox", "eleven_v4"):
+        assert "only dots" in vm.roster_entry_error({"name": "X", "voice_id": voice_id, "model_id": model})
+    assert vm.roster_entry_error({"name": "X", "voice_id": "Emily.wav", "model_id": "chatterbox"}) is None
+
+
 def test_a_speech_server_voice_is_stretched_to_its_speed():
     """The server is asked for nothing: an OpenAI-style `speed` means something
     different on every server, so the recording is stretched, as on eleven_v4."""

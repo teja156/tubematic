@@ -738,8 +738,9 @@ Covers `components/VoicePreviewButton.tsx`.
 - A voice id with a dot (`Emily.wav`), a space or a slash reaches the proxy as one encoded path
   segment, so it cannot change the route. The proxy's own test (`proxy-route.test.ts`) pins that each
   segment stays one segment upstream: a voice id holding a slash, `?` or `#` would otherwise send
-  the authenticated request to another route. A segment that is `.` or `..` is refused with a
-  `400`, because encoding leaves it and the URL would resolve it. Neither the button's label nor its title mentions credits
+  the authenticated request to another route. A handler given a `.` or `..` segment answers
+  `400`. A browser resolves such a segment before it sends the request, so the roster refuses a
+  voice id of only dots when it is saved. Neither the button's label nor its title mentions credits
   or ElevenLabs, because a preview of a server voice costs nothing.
 
 ### `timezone-provider.test.tsx`

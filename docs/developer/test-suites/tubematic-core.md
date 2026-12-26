@@ -920,7 +920,7 @@ speak ([The model follows the voice](../08-scripting-and-voice.md#the-model-foll
   ElevenLabs model. It takes respellings and `<break>` and refuses `[pause]`, `<ipa>` and
   `<phoneme>`, and its speed is a stretch. A name that starts with `eleven_` stays an error, so a
   mistyped ElevenLabs model cannot become a server voice, and the ElevenLabs models refuse what
-  they refused before.
+  they refused before. A voice id of only dots is refused on every model.
 
 Trap: A `<phoneme>` tag conflicts with any model that cannot honour it, with no exemption for the
 video's current model. When a voice's model is edited in Settings, the edited model is both the
@@ -958,7 +958,8 @@ server returns audio and no timings, so these tests guard what replaces ElevenLa
 - Voice names are read from every listing shape the community servers use.
 - A request carries `model`, `input`, `voice` and `response_format` and nothing else. A refusal
   names what to look at and never holds the key, also when the server echoes the request's headers
-  in its answer. An empty `200` is an error.
+  in its answer or the HTTP library quotes them in its own error. A key that cannot be a header
+  value is refused before any request. An empty `200` is an error.
 - `plan_chunks`: one sentence is one request, a `<break>` is its own silence on top of the
   sentence pause, there is no pause before the first piece or after the last, and a sentence too
   long for one request is cut at a comma with no word lost or reordered.

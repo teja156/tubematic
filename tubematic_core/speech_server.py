@@ -79,6 +79,7 @@ _CLAUSE_END_RE = re.compile(r"""[,;:—–]["')\]]*$""")
 # _WORD_BOUNDARY_CHARS). The words made here are checked against that count,
 # so a no-break space must stay inside its word here too.
 _WORD_BOUNDARY_RE = re.compile(r"[ \n\t]+")
+_UNSENDABLE_RE = re.compile(r"[^\x20-\x7e]")
 _BREAK_SECONDS_RE = re.compile(r"""time\s*=\s*["']\s*(\d+(?:\.\d+)?|\.\d+)s""")
 
 
@@ -184,6 +185,11 @@ def synthesize(address: str, key: str, model: str, voice: str, text: str, *,
 
     url = base_url(address) + "/audio/speech"
     payload = {"model": model, "input": text, "voice": voice, "response_format": "wav"}
+    # A key that cannot be a header value fails inside the HTTP library, whose
+    # error quotes the whole header. Refused here, in words that hold no key.
+    if key and _UNSENDABLE_RE.search(key):
+        raise SpeechServerError("the speech server key holds a character that cannot be sent "
+                                "(a line break, a tab or a non-ASCII character): enter it again")
     try:
         if client is not None:
             resp = client.post(url, json=payload, headers=request_headers(key))
@@ -192,7 +198,7 @@ def synthesize(address: str, key: str, model: str, voice: str, text: str, *,
                 resp = c.post(url, json=payload, headers=request_headers(key))
     except Exception as e:
         raise SpeechServerError(f"the speech server at {base_url(address)} did not answer: "
-                                f"{type(e).__name__}: {e}")
+                                + _without_key(f"{type(e).__name__}: {e}", key)[:300])
     if resp.status_code != 200:
         hint = ""
         if resp.status_code in (401, 403):

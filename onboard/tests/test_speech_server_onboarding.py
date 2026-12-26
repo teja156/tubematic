@@ -67,6 +67,15 @@ def test_the_containers_name_for_this_machine_is_checked_at_loopback():
     assert (check.status, voices) == (VALID, ["Emily.wav"])
     assert str(seen[0].url) == "http://127.0.0.1:8004/v1/audio/voices"
     assert seen[0].headers["authorization"] == f"Bearer {KEY}"
+    # The check cannot see the containers' own route, and says what it needs.
+    assert "0.0.0.0" in check.detail
+    # Over https the certificate is for the name, so the name is kept.
+    seen.clear()
+    probe_speech_server("https://host.docker.internal:8443", "", transport=_server({}, seen))
+    assert seen[0].url.host == "host.docker.internal"
+    plain, _ = probe_speech_server("http://host:8004", "",
+                                   transport=_server({"/v1/audio/voices": (200, ["Emily.wav"])}))
+    assert "0.0.0.0" not in plain.detail
     # Only that host name: a name that merely starts with it is left alone.
     seen.clear()
     probe_speech_server("http://host.docker.internal.example.com:8004", "",

@@ -195,7 +195,7 @@ makes no more Gemini calls than that in one run
 
 | Key | Type | Default | Bounds | Read by |
 |---|---|---|---|---|
-| `elevenlabs_voices` | voice_list | `[]` | At most 10 entries of `{name, voice_id, model_id}` with an optional `speed`. Names and ids are unique and non-empty. `model_id` is a supported ElevenLabs model, or the model name of the install's own speech server (see [The roster](08-scripting-and-voice.md#the-roster)) | Voice generation, voice previews, and every check of a video's or domain's voice |
+| `elevenlabs_voices` | voice_list | `[]` | At most 10 entries of `{name, voice_id, model_id}` with an optional `speed`. Names and ids are unique and non-empty. A `voice_id` is not only dots. `model_id` is a supported ElevenLabs model, or the model name of the install's own speech server (see [The roster](08-scripting-and-voice.md#the-roster)) | Voice generation, voice previews, and every check of a video's or domain's voice |
 | `elevenlabs_voice_id` | str | `""` | `""` or a roster voice. See [above](#the-default-voice-invariant-is-enforced-on-read) | Voice generation, for a video with no voice of its own |
 | `pronunciation_lexicon` | lexicon | `[]` | At most 500 `{term, respell}` entries. `term` is unique. `respell` has no whitespace | The MCP `generate_voice` tool, when it builds the text to speak |
 
@@ -475,9 +475,10 @@ unreachable provider says nothing about the key, so onboarding accepts it with a
 - The speech server check (`probe_speech_server`) runs with a blank key too, because most
   Chatterbox servers have none and the request is also the reachability check. A `200` is valid
   and its voice names become the choices of onboarding's next question. A server that answers
-  without listing voices is unknown, because a server can speak and list nothing. An address at
-  `host.docker.internal` is asked for at `127.0.0.1`, because onboarding runs on the host, where
-  that name does not resolve.
+  without listing voices is unknown, because a server can speak and list nothing. A plain-http address
+  at `host.docker.internal` is asked for at `127.0.0.1`, because onboarding runs on the host, where
+  that name does not resolve. The answer then says that the server must listen on all addresses,
+  because this check cannot see the route the containers take.
 - ElevenLabs keys are scoped when they are created, so the check probes each permission:
   text-to-speech (a `POST` to a voice that does not exist), voices, studio projects and
   pronunciation dictionaries (`_ELEVENLABS_PROBES`). A `401` with `missing_permissions` means the

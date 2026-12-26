@@ -363,6 +363,10 @@ def roster_entry_error(entry) -> str | None:
     if not ROSTER_KEYS <= keys or not keys <= ROSTER_KEYS | ROSTER_OPTIONAL_KEYS:
         return ("a roster entry must be {name, voice_id, model_id} with an optional speed, "
                 f"got {entry!r}")
+    # "." and ".." are steps of a path, and a voice id is a segment of the
+    # preview route's address. No provider has a voice named that.
+    if isinstance(entry["voice_id"], str) and entry["voice_id"].strip() and not entry["voice_id"].strip(". "):
+        return f"voice {entry.get('name')!r} has a voice_id of only dots"
     # Type first: a list or dict is unhashable and would raise on the `in`.
     model = entry["model_id"]
     if not isinstance(model, str) or not (model in DICTIONARY_COMPATIBLE_MODELS

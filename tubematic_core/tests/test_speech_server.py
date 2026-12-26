@@ -143,6 +143,25 @@ def test_a_server_that_cannot_be_reached_is_an_error_with_no_status():
     assert "did not answer" in str(exc.value) and "sk-secret" not in str(exc.value)
 
 
+@pytest.mark.parametrize("key", ["sk-abc\x00def", "sk-abc\ndef", "sk-ünï-secret", "sk\tabc"])
+def test_a_key_that_cannot_be_a_header_is_refused_without_being_quoted(key):
+    """The HTTP library's own error for such a key quotes the whole header."""
+    def handler(request):
+        raise AssertionError("no request may be made")
+    with pytest.raises(ts.SpeechServerError) as exc:
+        ts.synthesize("http://tts:8004", key, "m", "v", "Hi.", client=_client(handler))
+    assert "cannot be sent" in str(exc.value)
+    assert key not in str(exc.value) and "abc" not in str(exc.value) and "secret" not in str(exc.value)
+
+
+def test_a_transport_error_that_quotes_the_key_is_cleaned():
+    def handler(request):
+        raise httpx.ProtocolError("Illegal header value b'Bearer sk-secret-123'")
+    with pytest.raises(ts.SpeechServerError) as exc:
+        ts.synthesize("http://tts:8004", "sk-secret-123", "m", "v", "Hi.", client=_client(handler))
+    assert "sk-secret-123" not in str(exc.value) and "did not answer" in str(exc.value)
+
+
 def test_an_empty_200_is_not_audio():
     with pytest.raises(ts.SpeechServerError):
         ts.synthesize("http://tts:8004", "", "m", "v", "Hi.",

@@ -464,7 +464,12 @@ def probe_speech_server(address: str, key: str, *, transport=None) -> tuple[KeyC
     # containers know: it means this very machine. Asked for by that name the
     # check could never reach a server that the containers will reach, so the
     # request goes to this machine by its loopback address instead.
-    reach = re.sub(r"^(https?://)host\.docker\.internal(?=[:/]|$)", r"\g<1>127.0.0.1", base)
+    # Plain http only: over https the certificate is for the name. What this
+    # cannot see is the route the containers take, through Docker's gateway,
+    # so a server that listens on 127.0.0.1 alone passes here and is still out
+    # of their reach. The answer says so.
+    reach = re.sub(r"^http://host\.docker\.internal(?=[:/]|$)", "http://127.0.0.1", base)
+    via_loopback = reach != base
     headers = speech_server.request_headers(key)
     for n, route in enumerate(("/audio/voices", "/voices")):
         try:
@@ -483,6 +488,10 @@ def probe_speech_server(address: str, key: str, *, transport=None) -> tuple[KeyC
                 names = []
             detail = (f"Server reachable, {len(names)} voice(s) listed." if names
                       else "Server reachable.")
+            if via_loopback:
+                detail += (" Checked on this machine's own address. Tubematic's containers reach "
+                           "it through Docker, so the server must listen on all addresses "
+                           "(0.0.0.0), not on 127.0.0.1 alone.")
             return KeyCheck(VALID, detail), names
     return KeyCheck(UNKNOWN, (
         f"The server at {base} answered but lists no voices, so the key could not be "

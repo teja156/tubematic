@@ -5856,7 +5856,10 @@ def generate_voice(video_id: str, script: str) -> dict:
                 # so audio ffmpeg cannot read is never retried for ever.
                 if kept is not None:
                     _drop_kept_voice_runs(video_id)
-                _provider_failed(_voice_service(model_id), model_id, "voice",
+                # Against the first run's provider: the video's own voice may
+                # speak no segment of a script whose segments all name one.
+                first = runs[0]["voice"]["model_id"]
+                _provider_failed(_voice_service(first), first, "voice",
                                  error=f"joining the voices failed: {type(e).__name__}: {e}")
                 return {"error": f"The voices were generated but could not be joined: {e}"}
 
@@ -5886,7 +5889,8 @@ def generate_voice(video_id: str, script: str) -> dict:
                 # The recording does not fit the script's segments, so it is
                 # not kept: a retry must ask for a new take, never reuse this one.
                 _drop_kept_voice_runs(video_id)
-                _provider_failed(_voice_service(model_id), model_id, "voice", status=200, error=str(e))
+                first = runs[0]["voice"]["model_id"]
+                _provider_failed(_voice_service(first), first, "voice", status=200, error=str(e))
                 return {"error": str(e)}
             # When normalized_alignment was used (a phoneme tag was present),
             # its word text for the tagged word is ElevenLabs' internal
