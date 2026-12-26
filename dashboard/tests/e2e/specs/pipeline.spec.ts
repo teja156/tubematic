@@ -645,17 +645,19 @@ test.describe("Pipeline board", () => {
       await expect(page.getByTestId(`choices-${video.id}`)).toContainText("Photo Explainer");
     });
 
-    test("Auto does not imply a register before one has been chosen", async ({ page }) => {
+    test("Freestyle names no canvas before one has been chosen", async ({ page }) => {
       // resolved_visual_style is written only by the agent, so the far side of
-      // this — "Photo Explainer (auto)" — is covered by the unit tests. What
+      // this, "Freestyle — dark canvas", is covered by the unit tests. What
       // matters here is that the board says nothing misleading in the gap.
-      const video = await createVideo({ topic: `[${uid}] Auto register` });
+      const video = await createVideo({ topic: `[${uid}] Freestyle canvas` });
       await patchVideo(video.id, { status: "SCRIPT_READY", script: "# Test" });
 
       await page.goto("/");
       const actionCard = page.getByTestId(`action-card-${video.id}`);
       await expect(actionCard).toBeVisible({ timeout: 10_000 });
-      await expect(page.getByTestId(`choices-${video.id}`)).toContainText("not yet chosen");
+      const choices = page.getByTestId(`choices-${video.id}`);
+      await expect(choices).toContainText("Freestyle");
+      await expect(choices).not.toContainText("canvas");
     });
   });
 });
