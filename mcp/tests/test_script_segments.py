@@ -599,6 +599,24 @@ def test_a_write_that_only_changes_the_tags_recounts_them(job_db):
     assert "few_voice_tags" in _stored_warning_ids("vid_at9")
 
 
+@pytest.mark.parametrize("stored", ["null", "{}", "not json", '"text"', "[1, null]"])
+def test_a_tags_only_write_survives_a_malformed_stored_warnings_value(job_db, stored):
+    """The recount reads what is stored. Whatever sits there, the write goes
+    through, and the warning it owns is written fresh."""
+    _set_install_model("eleven_v4")
+    job_db("vid_at11")
+    server.update_video("vid_at11", script_segments=[{"id": "s1", "voice": "[curious] " + _LONG,
+                                                     "visual": ""}], **PUBLISH)
+    with server._conn() as con:
+        con.execute("UPDATE videos SET script_warnings = ? WHERE id = ?", (stored, "vid_at11"))
+
+    result = server.update_video("vid_at11", script_segments=[{"id": "s1", "voice": _LONG, "visual": ""}],
+                                 **PUBLISH)
+
+    assert "error" not in result and "warnings" not in result
+    assert _stored_warning_ids("vid_at11") == ["few_voice_tags"]
+
+
 def test_new_words_with_three_audio_tags_get_no_tag_warning(job_db):
     _set_install_model("eleven_v4")
     job_db("vid_at10")

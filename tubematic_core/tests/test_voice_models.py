@@ -104,7 +104,6 @@ _NARRATION = ("Your phone checks the nearest tower every few seconds and almost 
               "That handover is why a call survives a train ride, and why it drops in a tunnel, "
               "where no tower can answer at all.")
 _V4 = {"name": "Bill", "voice_id": "b1", "model_id": "eleven_v4"}
-_V3 = {"name": "Adam", "voice_id": "a1", "model_id": "eleven_v3"}
 _V2 = {"name": "Rachel", "voice_id": "r1", "model_id": "eleven_multilingual_v2"}
 
 
@@ -125,8 +124,9 @@ def test_three_audio_tags_or_another_model_or_a_short_text_gets_no_warning():
     assert len(vm.AUDIO_TAG_RE.findall(three)) == vm.TAGS_MIN
     assert vm.tag_warnings(_segs(three), _V4, [_V4]) == []
     # Only eleven_v4 acts on every tag: eleven_v3 hears four of them, the others read them aloud.
-    assert vm.tag_warnings(_segs(_NARRATION), _V3, [_V3]) == []
-    assert vm.tag_warnings(_segs(_NARRATION), _V2, [_V2]) == []
+    for model in sorted(vm.DICTIONARY_COMPATIBLE_MODELS - {vm.TAG_COUNT_MODEL}):
+        other = {"name": "Other", "voice_id": "o1", "model_id": model}
+        assert vm.tag_warnings(_segs(_NARRATION), other, [other]) == [], model
     # Too short to be a video's narration, and a video whose voice is not resolved.
     assert vm.tag_warnings(_segs("Your phone checks the nearest tower."), _V4, [_V4]) == []
     assert vm.tag_warnings(_segs(_NARRATION), None, [_V4]) == []

@@ -3310,6 +3310,8 @@ def update_video(
                 stored = json.loads(vrow["script_warnings"] or "[]")
             except ValueError:
                 stored = []
+            if not isinstance(stored, list):
+                stored = []
             fresh = ([w for w in stored if isinstance(w, dict) and w.get("id") != "few_voice_tags"]
                      + tvoice.tag_warnings(script_segments, target, _get_voices()))
             if fresh != stored:
