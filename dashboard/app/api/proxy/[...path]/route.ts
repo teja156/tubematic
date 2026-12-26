@@ -7,6 +7,12 @@ const RENDERER_URL = process.env.RENDERER_URL ?? "http://localhost:4000";
 // Never cache — this proxy must always reflect live DB state.
 export const dynamic = "force-dynamic";
 
+// Next hands over a segment decoded or not depending on the route; decoding once
+// before encoding gives the same upstream path either way.
+function safeDecode(seg: string): string {
+  try { return decodeURIComponent(seg); } catch { return seg; }
+}
+
 type Ctx = { params: Promise<{ path: string[] }> };
 
 async function handler(req: NextRequest, { params }: Ctx): Promise<NextResponse> {
@@ -23,7 +29,12 @@ async function handler(req: NextRequest, { params }: Ctx): Promise<NextResponse>
   const guarded = await guardRequest(req);
   if ("refusal" in guarded) return guarded.refusal;
   const { path } = await params;
-  const target = `${RENDERER_URL}/${path.join("/")}${req.nextUrl.search}`;
+  // Each segment is encoded again, so it stays one segment of the upstream
+  // path. A voice id is typed by a person or listed by their own speech server
+  // (TMDEV-271): one holding "/", ".." with a slash, "?" or "#" would otherwise
+  // send this authenticated request to another route.
+  const target = `${RENDERER_URL}/${path.map((seg) => encodeURIComponent(safeDecode(seg))).join("/")}`
+    + req.nextUrl.search;
 
   // Every Flask route but /health needs the API token. Read per request, so a
   // rotated token is used without a restart.

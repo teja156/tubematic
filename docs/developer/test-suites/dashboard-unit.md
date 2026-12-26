@@ -736,7 +736,9 @@ Covers `components/VoicePreviewButton.tsx`.
 - A model is sent in a JSON body with its `Content-Type`, because the proxy refuses a body without
   one.
 - A voice id with a dot (`Emily.wav`), a space or a slash reaches the proxy as one encoded path
-  segment, so it cannot change the route. Neither the button's label nor its title mentions credits
+  segment, so it cannot change the route. The proxy's own test (`proxy-route.test.ts`) pins that each
+  segment stays one segment upstream: a voice id holding a slash, `?` or `#` would otherwise send
+  the authenticated request to another route. Neither the button's label nor its title mentions credits
   or ElevenLabs, because a preview of a server voice costs nothing.
 
 ### `timezone-provider.test.tsx`

@@ -100,10 +100,17 @@ def address_error(address) -> str | None:
     the dashboard and quoted in errors, and the key has its own field."""
     if not isinstance(address, str) or not address.strip():
         return "the speech server address is empty"
+    example = f"like http://192.168.1.20:8004 (got {address!r})"
+    if re.search(r"\s", address.strip()):
+        return f"the speech server address must not hold a space, {example}"
     parts = urlsplit(address.strip())
     if parts.scheme not in ("http", "https") or not parts.hostname:
         return ("the speech server address must start with http:// or https:// and name a "
-                f"host, like http://192.168.1.20:8004 (got {address!r})")
+                f"host, {example}")
+    try:
+        parts.port          # urlsplit checks the port only when it is read
+    except ValueError:
+        return f"the speech server address has a port that is not a number, {example}"
     if parts.username or parts.password:
         return ("the speech server address must not hold a user name or password: "
                 "put the key in the key field")
@@ -173,8 +180,11 @@ def synthesize(address: str, key: str, model: str, voice: str, text: str, *,
             hint = " The server refused the key."
         elif resp.status_code == 404:
             hint = " Check the address, the voice and the model."
+        # The server's own words help ("voice not found"), and a server or a
+        # proxy in front of it may echo the request's headers in them.
+        body = resp.text[:300].replace(key, "[key]") if key else resp.text[:300]
         raise SpeechServerError(f"the speech server answered {resp.status_code}: "
-                                f"{resp.text[:300]}{hint}", resp.status_code)
+                                f"{body}{hint}", resp.status_code)
     if not resp.content:
         raise SpeechServerError("the speech server answered 200 with no audio", 200)
     return resp.content

@@ -97,7 +97,7 @@ def test_a_server_voice_is_voiced_one_sentence_per_request(env):
     assert [a["text"] for a in env] == ["How deep does it go?", "Deeper than you think.",
                                         "A diver stops at forty metres."]
     assert {(a["address"], a["model"], a["voice"]) for a in env} == {
-        ("http://tts.local:8004", "chatterbox", "Emily.wav")}
+        ("http://tts.local:8004/v1", "chatterbox", "Emily.wav")}
     assert out["credits"] == 0 and out["reused_recording"] is False
 
     tl = _timeline("v1")
@@ -324,3 +324,25 @@ def test_no_ffmpeg_is_refused_before_any_request(env, monkeypatch):
     _video("v1", [_seg("a", "Hello there.")])
     out = server.generate_voice("v1", "")
     assert "ffmpeg" in out["error"] and env == []
+
+
+def test_a_speed_change_does_not_reuse_another_servers_recording(env, monkeypatch):
+    """A re-voice at another speed re-stretches the kept recording for free.
+    After a change of address the same voice name is another server's voice,
+    so the recording is made again."""
+    monkeypatch.setattr(server.taudio, "stretch", lambda ffmpeg, audio, factor: (b"stretched", 1.0))
+    _video("v1", [_seg("a", "Hello there.")])
+    assert "error" not in server.generate_voice("v1", "")
+    assert len(env) == 1
+
+    def revoice(speed):
+        with server._conn() as con:
+            con.execute("UPDATE videos SET status='VOICING', voice_speed=? WHERE id='v1'", (speed,))
+        return server.generate_voice("v1", "")
+
+    out = revoice(1.1)                                   # same server: reused
+    assert out["reused_recording"] is True and len(env) == 1
+    server._set_setting("speech_api_url", "http://other.local:8004")
+    out = revoice(1.2)                                   # another server: asked again
+    assert out["reused_recording"] is False and len(env) == 2
+    assert env[-1]["address"] == "http://other.local:8004/v1"

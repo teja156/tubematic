@@ -38,6 +38,8 @@ def test_every_way_of_writing_the_address_names_the_same_server(address, base):
     "", "   ", "10.0.0.5:8004", "ftp://10.0.0.5", "http://", None, 8004,
     "http://user:secret@10.0.0.5:8004",   # a credential in the address would be shown and logged
     "http://10.0.0.5:8004/v1?key=secret", "http://10.0.0.5:8004/#x",
+    # Stored, these would only fail at the first preview or voicing.
+    "http://host:notaport", "http://exa mple.com", "http://host/has space", "http://host:99999",
 ])
 def test_an_address_that_cannot_be_used_is_refused(address):
     assert ts.address_error(address)
@@ -93,6 +95,15 @@ def test_a_refusal_says_what_to_look_at_and_never_the_key(status, needle):
                       client=_client(lambda r: httpx.Response(status, text="nope")))
     assert exc.value.status == status
     assert needle in str(exc.value) and "sk-secret" not in str(exc.value)
+
+
+def test_a_server_that_echoes_the_request_does_not_get_the_key_into_the_error():
+    """The error reaches the dashboard as a comment or a preview message. A
+    server, or a proxy in front of it, may answer with the headers it got."""
+    echo = lambda r: httpx.Response(500, text="debug: Authorization: Bearer sk-secret-123 refused")
+    with pytest.raises(ts.SpeechServerError) as exc:
+        ts.synthesize("http://tts:8004", "sk-secret-123", "m", "v", "Hi.", client=_client(echo))
+    assert "sk-secret-123" not in str(exc.value) and "refused" in str(exc.value)
 
 
 def test_a_server_that_cannot_be_reached_is_an_error_with_no_status():

@@ -514,7 +514,8 @@ it resets when the voice or model it is given changes.
 
 - A preview is generated on demand and cached. Saving settings generates none, because that would
   tie a database write to up to ten paid, slow calls that can fail.
-- The cache key is `(voice_id, model_id, speed, sample_text)`, with the speed left out at 1.0 so a
+- The cache key is `(voice_id, model_id, speed, sample_text)`, plus the server's address for a
+  voice on the install's own speech server, with the speed left out at 1.0 so a
   preview cached before speeds existed is still found. A model or speed change therefore produces a
   fresh sample, and the human-typed `voice_id` is not used in a file path.
 - The speed follows the same [speed plan](#speed) as a voicing: the native part is sent, and the

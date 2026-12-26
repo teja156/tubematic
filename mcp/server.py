@@ -5334,7 +5334,7 @@ def _server_voice_run(run: dict, video_id: str) -> dict:
     is still recorded, at $0, so the video's costs show what voiced it."""
     entry, tts_text = run["voice"], run["tts_text"]
     model_id = entry["model_id"]
-    address, key = _speech_address(), _speech_key()
+    address, key = run["server"], _speech_key()
     ffmpeg = shutil.which("ffmpeg")
 
     def speak(text: str) -> bytes:
@@ -5414,6 +5414,12 @@ def _kept_voice_runs(video_id: str, runs: list) -> list | None:
             if (k["voice_id"], k["model_id"], k["tts_text"]) != (
                     run["voice"]["voice_id"], run["voice"]["model_id"], run["tts_text"]):
                 return None
+            # A run made by the install's own speech server is that server's
+            # recording (TMDEV-271): after a change of address, the same voice
+            # name is another server's voice. "" for an ElevenLabs run, and
+            # for every recording kept before this existed.
+            if k.get("server", "") != run.get("server", ""):
+                return None
             audio = tjobs.voice_original_file(JOBS_DIR, video_id, f"run{i}.mp3").read_bytes()
             # speed is None for a recording that was paid for but never
             # delivered (the stretch or the join failed after the call): it is
@@ -5454,6 +5460,7 @@ def _keep_voice_runs(video_id: str, runs: list, voiced: list, write_audio: bool 
             run_path.write_bytes(out["audio"])
         entries.append({"voice_id": run["voice"]["voice_id"], "model_id": run["voice"]["model_id"],
                         "tts_text": run["tts_text"], "native": run["native"],
+                        **({"server": run["server"]} if run.get("server") else {}),
                         "speed": run["speed"] if delivered else None,
                         "duration": out["duration"], "words": out["words"]})
     tmp.write_text(json.dumps({"version": 1, "runs": entries}), encoding="utf-8")
@@ -5682,6 +5689,9 @@ def generate_voice(video_id: str, script: str) -> dict:
                 return {"error": f"A voice of this video is on your own speech server, but {err}. "
                                  "Set the address on the dashboard Settings page (API Keys), "
                                  "or re-run onboard.py"}
+            for run, server_run in zip(runs, on_server):
+                if server_run:
+                    run["server"] = tspeech.base_url(_speech_address())
 
         # The speed of every run (TMDEV-227): the video's own speed when it has
         # one, else each voice's roster speed, split into what ElevenLabs is

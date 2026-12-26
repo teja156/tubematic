@@ -6462,3 +6462,11 @@ def test_previewing_an_elevenlabs_voice_as_a_server_model_goes_to_the_server(cli
     r = client.post("/voices/bill1/preview", json={"model_id": "chatterbox-turbo"})
     assert r.status_code == 200, r.data
     assert server_preview[0]["model"] == "chatterbox-turbo" and server_preview[0]["voice"] == "bill1"
+
+
+def test_a_server_voice_preview_is_not_reused_for_another_server(client, server_preview):
+    assert client.post("/voices/Emily.wav/preview").status_code == 200
+    client.post("/settings", json={"speech_api_url": "http://10.0.0.9:8004"})
+    r = client.post("/voices/Emily.wav/preview")
+    assert json.loads(r.data)["cached"] is False
+    assert [a["address"] for a in server_preview] == ["http://10.0.0.5:8004", "http://10.0.0.9:8004"]

@@ -4853,10 +4853,15 @@ def create_pipeline_blueprint() -> Blueprint:
         # preview cached before speeds existed is still found.
         preview_dir = OUTPUT_DIR / "voice-previews"
 
+        # A server voice's key also names its server: after a change of
+        # address the same voice name is another server's voice.
+        server_part = f"|{tspeech.base_url(speech_address)}" if on_server else ""
+
         def _key(at: float) -> str:
             part = "" if at == tvoice.DEFAULT_SPEED else f"|{at:.2f}"
             return hashlib.sha256(
-                f"{voice_id}|{model_id}{part}|{VOICE_PREVIEW_SAMPLE_TEXT}".encode()).hexdigest()[:16]
+                f"{voice_id}|{model_id}{part}{server_part}|{VOICE_PREVIEW_SAMPLE_TEXT}".encode()
+            ).hexdigest()[:16]
 
         cache_key = _key(speed)
         preview_path = preview_dir / f"{cache_key}.mp3"
