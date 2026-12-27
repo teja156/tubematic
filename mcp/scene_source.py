@@ -38,10 +38,12 @@ SLOW = (
 
 # What a scene imports (TMDEV-272). A Freestyle video is 2D unless its Allow 3D switch is on, and in either
 # position it never mounts a 3D style's world, so two kinds of import are read from the source:
-# - the 3D libraries, which every 3D scene needs (three.js, its React bindings, its post-processing passes);
+# - the 3D libraries, which every 3D scene needs (three.js, its React bindings, its post-processing passes), and
+#   the installed 3D stage (scenes/installed/Stage3D), which is a canvas of them and needs no library import;
 # - the Cartoon 3D engine (renderer/remotion/src/cartoon3d), which holds the Cartoon 3D and Low-Poly Skit looks.
 _IMPORT = re.compile(r"""(?:\bfrom\s*|\bimport\s*\(?\s*|\brequire\s*\(\s*)["'`]([^"'`\n]+)["'`]""")
-_3D_LIBRARY = re.compile(r"^(?:three(?:/.*)?|@remotion/three|@react-three/.+|postprocessing)$")
+_3D_LIBRARY = re.compile(r"^(?:three(?:/.*)?|@remotion/three|@react-three/.+|postprocessing"
+                         r"|(?:\.\.?/)+installed/Stage3D(?:\.tsx?)?)$")
 _STYLE_WORLD = re.compile(r"(?:^|/)cartoon3d(?:/|$)")
 STYLE_WORLD_ERROR = ("imports the Cartoon 3D engine, which is the look of the Cartoon 3D and Low-Poly Skit styles. A "
                      "Freestyle video never takes a style's look: a person picks one of those styles at the topic")

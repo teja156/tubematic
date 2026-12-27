@@ -297,17 +297,20 @@ The renderer is always `dom`. The agent chooses the canvas (`dark` or `light`) w
 
 #### Allow 3D
 
-A Freestyle video is 2D unless a person turned on its Allow 3D switch, `videos.allow_3d`. With the switch on, a
-scene of the video's own may be a 3D one, drawn with three.js through `@remotion/three`. The agent decides scene by
-scene, and a video may mix 2D and 3D scenes.
+A Freestyle video is 2D unless a person turned on its Allow 3D switch, `videos.allow_3d`. With the switch on, the
+`tubematic-freestyle` skill has the agent film the whole video in 3D: every scene stands on the installed
+[`Stage3D`](09-remotion-project.md#stage3d), which draws with three.js through `@remotion/three`. The checks below
+decide per file whether a 3D scene may be written. They do not require one, so a video with the switch on may
+still hold 2D scenes.
 
 3D in a Freestyle video is the agent's own drawing. It is never the Cartoon 3D engine: that engine's two runners
 (`CartoonShort` and `LowPolyShort`) each draw one style's look, and a world video leaves the Freestyle checks (the
 idea and narration questions, the stillness check and `preview_frames`). So `resolved_renderer` `cartoon_3d` and a
 Cartoon 3D scene-config stay refused in both positions of the switch, and so does an import of the engine.
 
-A scene is a 3D one when a file imports a 3D library: `three` (and `three/…`), `@remotion/three`, `@react-three/…`
-or `postprocessing` (`scene_source.uses_3d`). The check reads imports, dynamic imports and `require`, with comments
+A scene is a 3D one when a file imports the installed `Stage3D` or a 3D library: `three` (and `three/…`),
+`@remotion/three`, `@react-three/…` or `postprocessing` (`scene_source.uses_3d`). The stage counts because a scene
+on it writes three.js as React elements and needs no library import of its own. The check reads imports, dynamic imports and `require`, with comments
 taken out. It reads every file the video wrote, because the 3D may sit in a module a scene imports.
 
 `visual_styles.three_d` decides whether 3D is allowed for one video, and `get_video` returns its answer as `three_d`:
@@ -338,9 +341,14 @@ other than `freestyle` sets `allow_3d` to 0, and a request that turns it on for 
 writes a video's switch. A domain's `default_allow_3d` seeds each new Freestyle video filed into it while the GPU
 status is `working`, and seeds 0 otherwise, so seeding never refuses a video.
 
-The `tubematic-freestyle` skill's section *3D* tells the agent how to read `three_d` and how to draw a 3D scene. With
-3D allowed, sorting the pictures into 3D and flat is a step of the skill, with the result named at the hand-back. An agent
-that is only told 3D is possible draws every scene flat. The
+The `tubematic-freestyle` skill's section *3D* tells the agent how to read `three_d`. With 3D allowed it sends the
+agent to the skill's `reference/3d.md`, which is written as craft with a reason for each point: what makes a frame read
+as 3D (a camera that travels, light with a direction and a cast shadow, surfaces with different finishes, a near, a
+middle and a far, and a lens), how to build a place, how to plan camera moves from the narration, how to light, and how
+to look at the stills of every scene. The switch decides the whole video because a video that cuts between rendered
+scenes and flat diagrams reads as two videos. An agent that is only told 3D is possible draws every scene flat. The
+reference is the agent's only description of the stage, since an agent cannot read the renderer's source, and
+`scripts/tests/test_video_idea_skill.py` holds it to the stage's props. The
 stills of `preview_frames` and the text-layout audit draw a 3D scene in software, in the MCP container.
 
 #### The whole-video questions

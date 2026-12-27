@@ -237,6 +237,34 @@ Puppet History share ([`followCamera.ts`](../09-remotion-project.md#followcamera
 Trap: a camera that never rests repaints every piece on every frame, which costs the CPU renderer two and a
 half times a still stage.
 
+### `src/scenes/installed/stage3dCamera.test.ts`
+
+Covers `stage3dCamera.ts`, the camera of a Freestyle video's 3D scenes
+([`Stage3D`](../09-remotion-project.md#stage3d)).
+
+- A move is at each key on that key's frame with the lens and roll filled in, and holds the first key before it
+  and the last key after it.
+- Between two keys it runs at one pace. It comes to a stop at a key marked `rest`, and passes a middle key
+  without stopping or changing pace at once.
+- A frame's camera is the same whatever frames were asked before. Keys out of order are refused.
+- `screenPoint` puts the camera's target at the frame's centre, says how many pixels a world unit covers at a
+  depth, marks a point behind the camera or off the frame as not visible, and lands where a three.js camera posed
+  by `poseCamera` draws the point, with roll and looking straight down.
+
+Trap: a label placed with its own projection drifts off its thing as the camera rolls or changes lens. The
+label and the stage share one `poseCamera`.
+
+### `src/scenes/installed/stage3dFocus.test.ts`
+
+Covers `Stage3D.tsx::sharpZone`, which gives the stage's focus its sharp zone by rewriting one line of the
+`postprocessing` library's shader.
+
+- The line is found in the installed library, and the rewritten shader starts its blur a sharp zone away.
+- A shader without that line is left as it is.
+
+Trap: a library update that rewords the shader turns the sharp zone off without an error, and every subject
+with depth goes soft at its near and far side. The first case fails then.
+
 ## Storybook Atlas
 
 ### `src/scenes/installed/storybookAtlas/storybookAtlas.test.ts`

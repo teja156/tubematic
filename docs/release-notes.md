@@ -58,9 +58,9 @@ To move an install to a newer version, follow [Upgrading](user-guide/07-upgradin
   rules, the captions, the text and stillness checks and the frame judges apply as in any other video. See
   [Freestyle](https://docs.tubematic.ai/user-guide/visual-styles-and-mascots#freestyle).
 - The idea of a Freestyle video is shown in its video window and in its comments.
-- **Allow 3D**, a switch inside Freestyle. With it on, the agent may draw scenes in 3D where 3D shows the
-  topic better, and it draws them itself: the video takes the look of no 3D style. With it off, the video is
-  2D. You can turn it on only while a renderer's GPU test has passed, on the built-in renderer or a remote
+- **Allow 3D**, a switch inside Freestyle. With it on, the agent films the whole video in 3D: it builds a
+  place for the topic, lights it and moves a camera through it, with shadows, depth of field and glow. It draws
+  everything itself, so the video takes the look of no 3D style. With it off, the video is 2D. You can turn it on only while a renderer's GPU test has passed, on the built-in renderer or a remote
   one. If the GPU stops working afterwards, a video not drawn yet is drawn in 2D, and a video that already
   has 3D scenes still renders, more slowly, on a renderer without a GPU. API clients set it with `allow_3d`
   on a video and `default_allow_3d` on a domain. See

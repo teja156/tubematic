@@ -1171,8 +1171,9 @@ Covers Freestyle's [Allow 3D](../10-scene-authoring.md#allow-3d) switch in the M
 check in `mcp/scene_source.py`, `write_scene_file`, `validate_job`, `get_video`'s `three_d`, and the
 domain default in `upsert_project` and `create_video`.
 
-- A file is a 3D scene when it imports a 3D library, by `import`, a dynamic import, `require` or a
-  re-export. A file of the video's own named `three`, a commented import and ordinary words are not. An
+- A file is a 3D scene when it imports a 3D library or the installed `Stage3D`, by `import`, a dynamic import,
+  `require` or a re-export. A file of the video's own named `three` or `Stage3D`, another installed helper, a
+  commented import and ordinary words are not. An
   import of the Cartoon 3D engine is refused in both positions of the switch and does not mark the video.
 - `get_video` says 3D is off until a person turns it on, allowed with the switch on and a working GPU,
   and 2D with the reason when the GPU has gone. It answers `null` for a video that is not Freestyle.
@@ -1194,6 +1195,9 @@ domain default in `upsert_project` and `create_video`.
 
 Trap: the check that turns the switch on must not run when a stored value is sent again. A GPU that
 stopped working would then refuse every edit of the domain and every approval that carries the switch.
+
+Trap: a scene on the installed stage imports no 3D library, because three.js elements are JSX names. If the
+stage's import did not count, such a scene would be written with the switch off and would leave `drawn_in_3d` at 0.
 
 Trap: an agent has no way to turn a video's switch on. If `update_video` took `allow_3d`, an agent could
 open 3D for a topic to make it easier to draw, which is a person's choice.

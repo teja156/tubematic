@@ -127,6 +127,14 @@ def test_freestyle_hosts_no_inserts_and_is_the_skill_the_agent_view_names():
 
 # Allow 3D (TMDEV-272): a Freestyle video is 2D unless a person turned its switch on.
 
+REFERENCE_3D = SKILLS / "tubematic-freestyle" / "reference" / "3d.md"
+STAGE = REPO / "renderer" / "remotion" / "src" / "scenes" / "installed"
+
+
+def _reference_3d() -> str:
+    return REFERENCE_3D.read_text(encoding="utf-8")
+
+
 def test_the_freestyle_skill_reads_the_videos_3d_setting_and_never_sets_it():
     text = _flat("tubematic-freestyle")
     assert "## 3D" in _text("tubematic-freestyle")
@@ -134,13 +142,34 @@ def test_the_freestyle_skill_reads_the_videos_3d_setting_and_never_sets_it():
     assert "You never set it and you never ask for it" in text
     # off means 2D now, never a wait for the GPU
     assert "draw every scene in 2D" in text and "not waiting for a GPU" in text
-    # on means a person asked for 3D where it fits: the pictures are sorted into 3D and flat before a scene is written,
-    # which is a step of its own and reported at the hand-back. Worded as an option only, it was read and not used.
-    assert "a person asked for 3D where it fits this video" in text
-    assert "write **3D** or **flat** beside each segment" in text
-    assert "name the scenes you drew in 3D" in text
-    assert "A video stays all 2D only when none of its pictures is 3D by nature" in text
-    assert "3D is never a decoration" in text
+
+
+def test_with_3d_allowed_the_whole_video_is_filmed_in_3d():
+    """Told that 3D was possible, the agent drew a planet flat. Told to sort its pictures into 3D and flat, it drew
+    two lightly shaded 3D scenes among four flat diagrams, and the person who had turned the switch on said the
+    video did not look 3D at all. So the switch decides the whole video, and the skill says what 3D has to show."""
+    text = _flat("tubematic-freestyle")
+    assert "When `three_d.allowed` is `true`, this is a 3D video" in text
+    assert "Decide once, for the whole video" in text and "A mix is never the answer" in text
+    # what is flat by nature goes into the place, it does not get a flat scene of its own
+    assert "goes into the place" in text
+    assert "Plan a shot list" in text
+    assert "a camera that travels, light with a direction and a cast shadow" in text
+    # the way out is for the whole video, it is rare, and it is reported
+    assert "Only when nothing in the topic can stand in a place at all is the whole video drawn in 2D" in text
+    assert "say what place the video is filmed in and how the camera moves through it" in text
+    # the old sorting step is gone: it is what produced the mixed video
+    assert "**3D** or **flat**" not in text and "3D by nature" not in text
+
+
+def test_the_freestyle_skill_sends_a_3d_video_to_its_reference_at_every_step():
+    text = _flat("tubematic-freestyle")
+    assert REFERENCE_3D.is_file()
+    # before planning, while looking, and in the list of faults
+    assert "Read `reference/3d.md` in this skill's folder before you plan a picture" in text
+    assert "read `reference/3d.md` first and write the plan as a shot list" in text
+    assert "In a 3D video look at every scene" in text
+    assert "A 3D scene that reads as a drawing" in text
 
 
 def test_the_freestyle_skill_keeps_3d_out_of_the_plain_import_list():
@@ -148,32 +177,75 @@ def test_the_freestyle_skill_keeps_3d_out_of_the_plain_import_list():
     would be used by a video whose switch is off."""
     text = _text("tubematic-freestyle")
     line = next(l for l in text.splitlines() if l.startswith("- You may import"))
-    assert "three" not in line
+    assert "three" not in line and "Stage3D" not in line
     assert "only when the video allows 3D" in _flat("tubematic-freestyle")
 
 
 def test_the_freestyle_skill_gives_3d_no_styles_look():
-    text = _flat("tubematic-freestyle")
-    assert "There is no kit and no house look" in text
+    text = _flat("tubematic-freestyle") + " " + " ".join(_reference_3d().split())
+    assert "there is no kit and no house look" in text
     assert "refused in a Freestyle video whatever `three_d` says" in text
     # it names the two 3D styles only to say they are not this, and sends the agent to neither skill
     assert "tubematic-cartoon3d" not in text and "tubematic-lowpoly-skit" not in text
     assert "cartoon_kit" not in text and "cartoon_still" not in text
+    # the example shows how the parts connect, and says it is not a look to start from
+    assert "Do not start from its ground, its colours or its stones" in text
 
 
-def test_the_freestyle_skills_3d_example_follows_the_checks_on_a_freestyle_scene():
-    """The example is what an agent copies: it must pass the source checks it will be held to."""
+def test_the_3d_reference_names_what_makes_a_frame_read_as_3d():
+    """Craft, with the reason for each point: a list of rules alone produced shaded shapes on a plain ground."""
+    text = " ".join(_reference_3d().split())
+    for sign in ("**The camera travels.**", "**Light comes from somewhere.**", "**Surfaces answer the light differently.**",
+                 "**There is a near, a middle and a far.**", "**It is seen through a lens.**"):
+        assert sign in text
+    for heading in ("## Build a place, then put the subject in it", "## The camera", "## Light", "## Materials",
+                    "## The lens", "## Words and numbers", "## The stage", "## Watching the rushes"):
+        assert heading in _reference_3d()
+    # a zoom on the picture is not a camera move, which is what the first 3D test video did
+    assert "Scaling the picture is not a camera move" in text
+    # every scene is looked at, with two frames a second apart for the camera
+    assert "Look at every scene, never a sample" in text and "two frames a second apart" in text
+
+
+def test_the_3d_references_example_follows_the_checks_on_a_freestyle_scene():
+    """The example is what an agent copies: it must pass the source checks it will be held to, stand on the
+    installed stage, and count as a 3D scene."""
     sys.path.insert(0, str(REPO / "mcp"))
     import scene_source
-    example = re.search(r"```tsx\n(.*?)```", _text("tubematic-freestyle"), re.S).group(1)
+    example = re.search(r"```tsx\n(.*?)```", _reference_3d(), re.S).group(1)
     assert scene_source.uses_3d(example)
     assert scene_source.errors("Scene", example) == []
     assert scene_source.three_d_errors("Scene", example, "") == []
     assert "useCurrentFrame()" in example and "useFrame" not in example
+    assert 'from "../../installed/Stage3D"' in example and "ThreeCanvas" not in example
+    assert "cameraPath(" in example and "screenPoint(" in example and "<KeyLight" in example
+    # the skill itself carries no second example that could drift from this one
+    assert "```tsx" not in _text("tubematic-freestyle")
+
+
+def _props(source: str, interface: str) -> set[str]:
+    body = re.search(r"export interface " + interface + r"\b[^{]*\{(.*?)\n\}", source, re.S).group(1)
+    return set(re.findall(r"^  (\w+)\??:", body, re.M))
+
+
+def test_the_3d_reference_documents_every_prop_of_the_stage():
+    """The reference is the only description of the stage an agent has: it cannot read the renderer's source."""
+    stage = (STAGE / "Stage3D.tsx").read_text(encoding="utf-8")
+    camera = (STAGE / "stage3dCamera.ts").read_text(encoding="utf-8")
+    text = _reference_3d()
+    props = _props(stage, "Stage3DProps") - {"children"}
+    assert {"camera", "surroundings", "background", "fog", "focus", "bloom", "vignette", "exposure", "tone"} <= props
+    for name in props | _props(stage, "KeyLightProps") | _props(stage, "Focus") | _props(stage, "Bloom"):
+        assert f"`{name}`" in text or f"{name}," in text or f"{name}}}" in text, name
+    for name in _props(camera, "Shot") | _props(camera, "ShotKey"):
+        assert name in text, name
+    for value in ('"studio"', '"surroundings"', '"filmic"', '"neutral"', '"agx"'):
+        assert value in text and value in stage
 
 
 def test_the_idea_skill_plans_3d_only_when_the_video_allows_it():
     text = _flat("tubematic-video-idea")
     assert "only when `get_video`'s `three_d.allowed` is `true`" in text
     assert "When it is `false`, plan pictures that work flat" in text
-    assert "may be planned as seen in space" in text
+    # allowed means the whole video is filmed in a place, so each picture is planned as a view of it
+    assert "the whole video is filmed in a place" in text and "what the camera does" in text

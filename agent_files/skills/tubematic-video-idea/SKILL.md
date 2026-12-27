@@ -61,10 +61,11 @@ Rules for each one:
 - It shows the topic's own subject, never a stand-in. A video about how a planet's day can outlast its year
   shows the planet going around its star while it barely turns. It does not show a calendar and a clock.
 - You can draw it. Everything in a Freestyle video is drawn in code (2D shapes, paths, text), and a real,
-  named thing can be a generated photograph when `get_video`'s `illustrated_available` is `true`. A picture may
-  be a 3D scene only when `get_video`'s `three_d.allowed` is `true` (a person turned on the video's
-  **Allow 3D** switch). Then a thing with shape, depth or movement through space may be planned as seen in space:
-  turning, from another side, from far to near. When it is `false`, plan pictures that work flat. Do not plan live footage, a crowd of realistic faces, or a likeness of a real person.
+  named thing can be a generated photograph when `get_video`'s `illustrated_available` is `true`. The video
+  is drawn in 3D only when `get_video`'s `three_d.allowed` is `true` (a person turned on the video's
+  **Allow 3D** switch). Then the whole video is filmed in a place, with light and a camera that moves, so plan each
+  of the three pictures as a view of that place: where it is, what stands in it, and what the camera does (rises
+  over it, travels into it, circles it, pulls back until its size shows). When it is `false`, plan pictures that work flat. Do not plan live footage, a crowd of realistic faces, or a likeness of a real person.
 - When the domain's description asks for a look, imagine the pictures in that look.
 
 Then check the three together: does the middle lead from the opening to the payoff, and would a viewer

@@ -52,7 +52,7 @@ A style used to keep a video's pictures on one track. Here only these do:
   animation, timers, `Math.random`, `useFrame` or network. For randomness use `random("seed")` from `remotion`.
 - You may import `remotion`, `@remotion/paths`, `@remotion/shapes`, `@remotion/noise` and
   `@remotion/google-fonts/<Name>` (call `loadFont("normal", {weights: [...], subsets: ["latin"]})` at module level).
-  `@remotion/three` with `three` only when the video allows 3D (see *3D*).
+  The 3D stage and `three` only when the video allows 3D (see *3D*).
 - The renderer draws the captions over your scenes, word by word, centred at 0.78 of the height. Choose their look
   with `subtitles` (`position`, `fontFamily`, `fontSize`, `color`, `uppercase`, `maxWords` 1 to 7, `background`: `pill`,
   `shadow`, `outline`, `none`). Never draw the narration yourself, and keep what matters out from under them.
@@ -69,70 +69,38 @@ A style used to keep a video's pictures on one track. Here only these do:
 
 ## 3D
 
-`get_video`'s `three_d.allowed` says whether this video may have 3D scenes. A person decides that at the topic with the
+`get_video`'s `three_d.allowed` says whether this video may be drawn in 3D. A person decides that at the topic with the
 **Allow 3D** switch, which needs a renderer with a working GPU. You never set it and you never ask for it.
 
 **When `three_d.allowed` is `false`, draw every scene in 2D.** `three_d.reason` says why: the switch is off, or it is on
-and no renderer's GPU is working now. `write_scene_file` refuses a file that imports `three`, `@remotion/three`,
-`@react-three/fiber` or `postprocessing`. The video is not waiting for a GPU: a 2D video is what is wanted now. Depth can
-still be drawn flat, with perspective, overlap, parallax and shading.
+and no renderer's GPU is working now. `write_scene_file` refuses a file that imports the installed `Stage3D`, `three`,
+`@remotion/three`, `@react-three/fiber` or `postprocessing`. The video is not waiting for a GPU: a 2D video is what is
+wanted now. Depth can still be drawn flat, with perspective, overlap, parallax and shading.
 
-**When `three_d.allowed` is `true`, a person asked for 3D where it fits this video.** They turned the switch on for this
-video, so a flat drawing of a picture that is 3D by nature ignores what they asked for. Before you write a scene, go
-through the idea's three pictures and the script's segments and mark each one:
+**When `three_d.allowed` is `true`, this is a 3D video.** The person who turned the switch on wants a video that looks
+filmed: a place with depth and light, and a camera that moves through it. Read `reference/3d.md` in this skill's folder
+before you plan a picture, and work the way it describes. What it comes to:
 
-- **3D** when what it shows has shape, depth or movement through space: a body that turns or orbits, a view that travels
-  from far to near or from above down to the ground, the inside of a machine, the layers of a structure, a landscape with
-  a horizon and a sky.
-- **Flat** when it is flat by nature: a chart, a counter, a document, a screen, a map seen from straight above, words.
+- **Decide once, for the whole video.** Every scene stands on the 3D stage (`Stage3D`, which the reference documents).
+  A video that cuts between a rendered place and flat diagrams looks like two videos, and the flat ones are what a
+  viewer remembers. What is flat by nature (a figure, a chart, a label, a document) goes into the place: built as a
+  thing that stands in it, or as text over it that follows the thing it names.
+- **Plan a shot list.** For each stretch of narration: where the camera stands, what it looks at, how it moves, and
+  what the words give as the reason for the move.
+- **Every scene shows the five signs of depth:** a camera that travels, light with a direction and a cast shadow,
+  surfaces that answer the light differently, a near, a middle and a far, and a lens. A scene with two of them reads as
+  a diagram with shading.
+- **The look is yours.** The stage is a camera, a light rig and a lens with nothing in front of them: there is no kit
+  and no house look. Invent the place, its colours and its light for this topic.
 
-Draw the 3D ones as 3D scenes and the flat ones in 2D. A video may mix them, and a number or a label over a 3D scene is
-still DOM text. A video stays all 2D only when none of its pictures is 3D by nature. 3D is never a decoration: a spinning
-shape behind a chart is a flat picture with a distraction.
+Only when nothing in the topic can stand in a place at all is the whole video drawn in 2D. That is rare, and the
+hand-back says why. A mix is never the answer.
 
-A 3D scene is a scene of your own, like any other scene of this video:
+The Cartoon 3D scene and its engine belong to the Cartoon 3D and Low-Poly Skit styles, which a person picks. They are
+refused in a Freestyle video whatever `three_d` says. Do not read those styles' skills or their kit.
 
-```tsx
-import { ThreeCanvas } from "@remotion/three";
-import { AbsoluteFill, useCurrentFrame, useVideoConfig } from "remotion";
-
-const Planet = ({ frame }: { frame: number }) => (
-  <mesh rotation={[0.4, frame * 0.01, 0]}>
-    <sphereGeometry args={[1.6, 48, 32]} />
-    <meshStandardMaterial color="#c9792b" roughness={0.9} />
-  </mesh>
-);
-
-export default function Scene() {
-  const frame = useCurrentFrame();
-  const { width, height } = useVideoConfig();
-  return (
-    <AbsoluteFill style={{ background: "#05060f" }}>
-      <ThreeCanvas width={width} height={height} camera={{ fov: 40, position: [0, 0, 7] }}>
-        <ambientLight intensity={0.25} />
-        <directionalLight position={[5, 3, 4]} intensity={2.2} />
-        <Planet frame={frame} />
-      </ThreeCanvas>
-    </AbsoluteFill>
-  );
-}
-```
-
-- Everything in it is yours: the shapes, the materials, the lights, the camera. There is no kit and no house look. The
-  Cartoon 3D scene and its engine belong to the Cartoon 3D and Low-Poly Skit styles, which a person picks. They are
-  refused in a Freestyle video whatever `three_d` says. Do not read those styles' skills or their kit.
-- The frame comes from `useCurrentFrame()` in your component and goes into the 3D parts as a prop. `useFrame` is refused:
-  it runs on the browser's clock. Move the camera the same way, from the frame.
-- Nothing is loaded while a video renders: no model files, textures or environment maps. Build things from three.js
-  geometry, and keep geometry and materials in `useMemo` so a frame does not rebuild them.
-- Labels and numbers are DOM text over the canvas (an `AbsoluteFill` after the `ThreeCanvas`), so the text check can
-  measure them. Place a label from the frame, as you place the thing it names.
-- The captions, the watermark and the safe zones are the same as in 2D.
-- The stills you look at with `preview_frames`, and the text check in `validate_job`, are drawn without a GPU. Keep a
-  scene to what reads on a phone: thousands of triangles, a few lights, shadows only where they show the shape. A
-  post-processing pass is rarely worth its cost.
-- Once the video has a 3D scene, `three_d.drawn` is `true` and the video keeps its 3D scenes if the GPU goes away later:
-  revise them in 3D.
+Once the video has a 3D scene, `three_d.drawn` is `true` and the video keeps its 3D scenes if the GPU goes away later:
+revise them in 3D.
 
 ## What goes wrong
 
@@ -152,22 +120,26 @@ These are the faults freely drawn videos have had. Each one was visible in a sti
 6. **The idea never drawn.** A video that passes frame by frame can still miss its own plan: the opening, the
    middle or the payoff of `idea` is not there, or the pictures never show what the narration is about. The judges
    answer both for the video as a whole.
+7. **A 3D scene that reads as a drawing.** A shaded thing on an empty ground under even light, in front of a camera
+   that stands still or only zooms. `reference/3d.md` names what is missing and ends with how to look for it.
 
 ## Steps
 
 1. Read the idea, the script and the timeline. Write down, for each segment, what is on screen and what
    changes on which word, and beside it the thing the sentence names. When `get_video`'s `three_d.allowed` is
-   `true`, also write **3D** or **flat** beside each segment, as the section *3D* says, before you write a scene. Mark which segments carry the idea's
+   `true`, read `reference/3d.md` first and write the plan as a shot list: beside each segment, where the camera stands,
+   what it looks at and how it moves. Mark which segments carry the idea's
    opening, middle and payoff. The first word of a `turn` or `reopen` changes the picture so that a viewer with
    the sound off notices. The `payoff` gets the idea's payoff picture, and it stays to the last frame.
 2. Write the scenes and the config, and call `validate_job`.
 3. Look with `preview_frames`: frame 0, the turn, the payoff, the last frame, and the frames you are least
    sure of. Fix what you see and look again. Do at least two rounds. The first drawing is never the best one.
    Before you hand back, hold the stills against the idea: is the opening picture in frame 0, the middle picture
-   through the middle, the payoff picture at the end?
+   through the middle, the payoff picture at the end? In a 3D video look at every scene, as the last section
+   of `reference/3d.md` says, and light or dress again any scene that reads as a drawing.
 4. Hand back to the operator, which has the video judged (`judge_frames`) and submits it. Say in one sentence what
-   the video looks like and which canvas it is on. When `three_d.allowed` was `true`, name the scenes you drew in 3D,
-   or say in one sentence why none of the pictures was 3D by nature.
+   the video looks like and which canvas it is on. When `three_d.allowed` was `true`, say what place the video is
+   filmed in and how the camera moves through it, or say in one sentence why nothing in the topic could stand in a place.
 
 If a call returns `scene_work_claimed`, another session is drawing this video: stop and hand back.
 

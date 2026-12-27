@@ -1321,8 +1321,8 @@ def get_video(video_id: str) -> dict:
 
     three_d: for a Freestyle video, whether its scenes may be 3D: {allowed,
     switch, drawn, reason}; null for every other video. allowed is the one to
-    read: true means a scene of your own may be a 3D one (three.js through
-    @remotion/three) where 3D shows the topic better, false means every scene
+    read: true means the video is drawn in 3D, every scene on the installed
+    Stage3D as the tubematic-freestyle skill's section 3D says, false means every scene
     is 2D and write_scene_file refuses a 3D scene, with reason saying why.
     switch is the video's Allow 3D switch, which a person sets at the topic and
     only while a renderer's GPU is working; you never set it. When the GPU has
@@ -8515,8 +8515,8 @@ def write_scene_file(video_id: str, scene_name: str, tsx_content: str) -> dict:
     generalize any hardcoded content into props, commit it), not something
     this tool does.
 
-    On a Freestyle video a 3D scene (a file that imports three, @remotion/three,
-    @react-three or postprocessing) is written only while get_video's
+    On a Freestyle video a 3D scene (a file that imports the installed
+    Stage3D, three, @remotion/three, @react-three or postprocessing) is written only while get_video's
     three_d.allowed is true, and a file that imports the Cartoon 3D engine is
     always refused: both return {"error": ...} with the reason.
 
@@ -10489,7 +10489,7 @@ def _check_cartoon_renderer(row, scenes) -> tuple[str, str]:
             return (f"this video's visual_style is {style or DEFAULT_VISUAL_STYLE!r}, which renders DOM scenes; a "
                     f"Cartoon 3D scene needs visual_style 'cartoon_3d' (or another 3D style: "
                     f"{', '.join(tvs.WORLD_STYLES)}), which a person chooses at the topic. In a Freestyle video, "
-                    "a 3D picture is a scene of your own with @remotion/three, and only while get_video's "
+                    "a 3D picture is a scene of your own on the installed Stage3D, and only while get_video's "
                     "three_d.allowed is true"), ""
         return "", ""
     if world_style or resolved == "cartoon_3d":

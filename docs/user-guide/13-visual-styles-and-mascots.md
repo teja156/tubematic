@@ -205,18 +205,22 @@ it writes the idea.
 style, and a style you pick has no such switch. On a Quick Actions row it is the small **3D** box above the
 style field.
 
-| Switch | What the agent may draw |
+| Switch | What the agent draws |
 |---|---|
-| Off | 2D scenes only. This is where every video starts |
-| On | 2D scenes, and 3D scenes where 3D shows the topic better |
+| Off | A 2D video. This is where every video starts |
+| On | A 3D video: a place with depth and light, filmed by a camera that moves through it |
 
-With the switch on, the agent decides scene by scene. A planet turning as it goes round its star suits 3D. A
-chart or a message thread stays flat. A video can mix both, and a topic with no picture that gains from depth
-stays 2D.
+With the switch on, the agent films the whole video in 3D. It builds a place for the topic, lights it, and plans
+a camera move for each part of the narration: a push in on the thing a sentence names, a pull back to show how
+large something is, a turn around a shape. Surfaces have their own finish, things cast shadows, the distance
+fades, and the lens keeps the subject sharp. A number or a chart is built into the place or shown as a label on
+the thing it belongs to. The agent keeps a video 2D only when nothing in the topic can stand in a place, and it
+says so when it hands the video back.
 
-A 3D scene in a Freestyle video is the agent's own drawing, like its 2D scenes. It is drawn with three.js, the
-3D library that Cartoon 3D and Low-Poly Skit use, and it takes neither of their looks: no inked characters and
-no toy figures. To get one of those looks, pick that style.
+A 3D Freestyle video is the agent's own work, like a 2D one. It is drawn with three.js, the 3D library that
+Cartoon 3D and Low-Poly Skit use, and it takes neither of their looks: no inked characters and no toy figures.
+To get one of those looks, pick that style. To steer the look of a 3D Freestyle video, describe it in the
+domain's description, as for any Freestyle video.
 
 You can turn the switch on only while a renderer's GPU test has passed. The renderer can be the built-in one or
 a [remote renderer](11-remote-renderers.md). Without one, the switch is greyed out and the line under it says

@@ -22,7 +22,7 @@ Run it from the repository root. When each skill runs and how the agent layer wo
 | `tubematic-formula-routing/` | Picks a video's script formula before its script is written, once a Freestyle video's idea is recorded: describes the topic's shape, scores the candidate formulas from the formula files, rotates away from the domain's recent formulas and records the choice |
 | `tubematic-script-writing-skill/` | Writes a video's script as an ordered list of segments, in the formula picked for the video and in the voice of the video's script profile |
 | `tubematic-create-script-writing-skill/` | Builds a script profile: extracts a creator's style from YouTube transcripts and stores it as profile Markdown |
-| `tubematic-freestyle/` | Draws every scene of a Freestyle video for its topic, from its idea, with no visual style |
+| `tubematic-freestyle/` | Draws every scene of a Freestyle video for its topic, from its idea, with no visual style. Its `reference/3d.md` is how a video whose Allow 3D switch is on is filmed in 3D |
 | `tubematic-scene-config/` | Writes `scene-config.json` and the scene TSX files for a voiced video |
 | `tubematic-inserts/` | Places a video's insert scenes for any main style's skill: one insert inside each segment the script marked, in the config's `inserts` list, with the main style held quiet under it |
 | `tubematic-cartoon3d/` | Writes a Cartoon 3D video as TypeScript against the renderer's kit, takes it through the beat gate and submits it |

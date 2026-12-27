@@ -5,8 +5,8 @@ import { FREESTYLE, isMixedScenes, normalizeStyle } from "./visualStyles";
  * Freestyle's Allow 3D switch (TMDEV-272).
  *
  * A Freestyle video has no style: the agent draws every scene itself. With the
- * switch on, a scene may be a 3D one where 3D shows the topic better; with it
- * off the video is 2D. A person sets it at the topic, beside the style, and
+ * switch on, the agent films the whole video in 3D (a lit place and a camera
+ * that moves through it); with it off the video is 2D. A person sets it at the topic, beside the style, and
  * only while some renderer's GPU is working (the API is the authority and
  * refuses otherwise). It exists only inside Freestyle: a style a person picks
  * has no switch.
@@ -25,7 +25,7 @@ export function allow3dGate(gpu: Pick<GpuStatus, "status"> | null | undefined): 
 
 /** The tooltip, the same wherever the switch is. */
 export const ALLOW_3D_TITLE =
-  "Lets the agent draw this Freestyle video in 3D where 3D shows the topic better. " +
+  "The agent films this Freestyle video in 3D: a lit place with a camera that moves through it. " +
   "Off keeps it 2D. Needs a renderer with a working GPU.";
 
 /** A stored or sent switch read as a boolean: the API sends 0 or 1. */

@@ -1029,14 +1029,25 @@ video's idea, three pictures, with the first skill and draws every scene from it
 - Nothing under `agent_files/` names a removed skill, tool or key (`tubematic-style-routing`,
   `tubematic-free-drawing`, `choose_visual_style`, `style_routing`).
 - The Freestyle skill reads the video's `three_d` for [Allow 3D](../10-scene-authoring.md#allow-3d) and
-  never sets it, draws in 2D when it is not allowed and does not wait for a GPU, sorts the pictures into
-  3D and flat as a step of its own when 3D is allowed and names the 3D scenes at the hand-back, and names no
-  3D style's skill or tool. Its plain import list holds no 3D library.
-  Its 3D example passes the source checks a Freestyle scene is held to. The idea skill plans a 3D picture
-  only when the video allows it.
+  never sets it, draws in 2D when it is not allowed and does not wait for a GPU, and names no 3D style's skill
+  or tool. Its plain import list holds no 3D library and no stage.
+- With 3D allowed the skill makes the whole video a 3D one: it decides once for the video, puts what is flat
+  into the place, plans a shot list, names the five signs of depth, and leaves 2D as a rare choice for the whole
+  video that the hand-back explains. It sends the agent to `reference/3d.md` before planning, while looking and
+  from its list of faults.
+- The reference names the five signs and has a section for the place, the camera, light, materials, the lens,
+  words, the stage and looking at the stills. Its example passes the source checks a Freestyle scene is held to,
+  stands on the installed stage and is the only code example in the skill. It documents every prop of `Stage3D`,
+  `KeyLight`, `Focus` and `Bloom` and every field of a camera key, read from the renderer's source.
+- The idea skill plans the three pictures as views of a place only when the video allows 3D.
 - The Freestyle skill draws the idea from `get_video`'s `idea`, looks at no visual style, takes no
   insert scenes, names the two whole-video checks (the idea and the narration) and `judge_frames`,
   and is the authoring skill the Freestyle `agent_view` names with inserts off.
+
+Trap: with 3D allowed, a skill that lets the agent sort pictures into 3D and flat produces a video of a few
+shaded 3D scenes among flat diagrams, which does not read as a 3D video. The switch decides the whole video.
+
+Trap: an agent cannot read the renderer's source, so a stage prop missing from the reference does not exist for it.
 
 Trap: a skill that named styles would prefer the ones it knew about, and a video meant to have no
 style would be drawn in one. The idea skill names none for that reason. A retired skill still named in

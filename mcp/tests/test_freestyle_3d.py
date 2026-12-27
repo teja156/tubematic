@@ -67,6 +67,10 @@ def _read(col, vid=VID, table="videos"):
     'const THREE = require("three");',
     'export { Globe } from "three";',
     'import "three";',
+    # the installed stage is a 3D canvas: a scene on it needs no library import of its own
+    'import Stage3D, { KeyLight, cameraPath } from "../../installed/Stage3D";',
+    'import Stage3D from "../../installed/Stage3D.tsx";',
+    'import Stage3D from "../../../installed/Stage3D";',
 ])
 def test_a_file_that_imports_a_3d_library_is_a_3d_scene(source):
     assert scene_source.uses_3d(source)
@@ -83,6 +87,9 @@ def test_a_file_that_imports_a_3d_library_is_a_3d_scene(source):
     '// import { ThreeCanvas } from "@remotion/three";',     # a comment imports nothing
     '/* import * as THREE from "three"; */ export default () => null;',
     'import { threeWords } from "threejs-not-a-real-package";',
+    'import ImageFX from "../../installed/ImageFX";',
+    'import Stage3D from "./Stage3D";',                       # a file of the video's own with the stage's name
+    'import { Stage3DNotes } from "../../installed/Stage3DNotes";',
 ])
 def test_an_ordinary_file_is_not_a_3d_scene(source):
     assert not scene_source.uses_3d(source)
@@ -334,7 +341,7 @@ def test_the_switch_never_opens_the_cartoon_3d_world(db, allow):
     assert "cartoon_3d style" in server.update_video(VID, resolved_renderer="cartoon_3d")["error"]
     row = {"visual_style": "freestyle", "resolved_renderer": "", "mascot_id": ""}
     err, _ = server._check_cartoon_renderer(row, [{"props": {"cartoon3d": {"beats": []}}}])
-    assert "@remotion/three" in err and "three_d.allowed" in err
+    assert "the installed Stage3D" in err and "three_d.allowed" in err
 
 
 # ── the domain's default and a new video ─────────────────────────────────────

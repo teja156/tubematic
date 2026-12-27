@@ -709,8 +709,8 @@ def cartoon_3d_gpu_error(visual_style: str, gpu_status: str) -> str:
 
 
 # Freestyle's Allow 3D switch (TMDEV-272). A Freestyle video has no style, so the agent draws every scene itself.
-# With the switch on, a scene may be a 3D one, drawn with three.js through @remotion/three in a scene of the
-# video's own: never the Cartoon 3D or Low-Poly Skit world, which are styles a person picks. With it off, a 3D
+# With the switch on, the agent films the video in 3D, drawn with three.js through @remotion/three in scenes of the
+# video's own (on the installed Stage3D): never the Cartoon 3D or Low-Poly Skit world, which are styles a person picks. With it off, a 3D
 # scene is refused. A person turns it on at the topic, and only while some renderer's GPU test has passed
 # ("working", the same gate as Cartoon 3D and the mascots).
 ALLOW_3D_NEEDS_GPU = (

@@ -69,6 +69,8 @@ the import is two levels up: `../../installed/StickFigure`, not `../installed/St
 | File | What it is |
 |---|---|
 | `ImageFX.tsx` | Ken Burns wrapper for a full-bleed image; see below |
+| `Stage3D.tsx` | The 3D canvas of a Freestyle video whose Allow 3D switch is on: the scene's own meshes and lights go inside as children, and the stage poses the `camera` of the frame, lights the scene from `surroundings` built in code, turns on shadows and runs the lens (`focus`, `bloom`, `tone`, `vignette`). Also exports `KeyLight`, `cameraPath` and `screenPoint`. It has no look of its own. Importing it makes a file a 3D scene, which `write_scene_file` accepts only while the video's `three_d.allowed` is true |
+| `stage3dCamera.ts` | The stage's camera maths, pure functions of the frame: `cameraPath` (one curve through a move's keys) and `screenPoint` (where a 3D point is on the frame, for a DOM label). Scenes import them through `Stage3D` |
 | `StickFigure.tsx` | The stick register's figure — `pose`, `expression`, `attire`, `headwear`, `x`, `y`, `scale`, `flip`. Poses are a joint table, and a pose change is a prop change on a frame boundary: it never tweens, which is the register rather than a shortcut |
 | `StickScene.tsx` | White-ground scaffold — optional comic banner title, optional panel frame. Takes your content as children. Paints no background by default, because the renderer already paints the video's canvas |
 | `Entrances.tsx` | `PopIn`, `SlideIn`, `Swap` — the stick register's only three arrivals, at the durations its spec calls for |
