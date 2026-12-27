@@ -36,7 +36,7 @@ import * as THREE from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { DEFAULT_FOV, poseCamera, type Shot, type Vec3 } from "./stage3dCamera";
 
-export { cameraPath, screenPoint, type ScreenPoint, type Shot, type ShotKey, type Vec3 } from "./stage3dCamera";
+export { cameraPath, frameOn, screenPoint, type Framing, type ScreenPoint, type Shot, type ShotKey, type Vec3 } from "./stage3dCamera";
 
 /** What surrounds the scene and lights it from every side: the colours of an open sky and the ground under it,
  *  or `"studio"`, a neutral room with soft lamps (good for an object on a table, wrong for a landscape). */

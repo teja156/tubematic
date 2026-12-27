@@ -250,6 +250,13 @@ Covers `stage3dCamera.ts`, the camera of a Freestyle video's 3D scenes
 - `screenPoint` puts the camera's target at the frame's centre, says how many pixels a world unit covers at a
   depth, marks a point behind the camera or off the frame as not visible, and lands where a three.js camera posed
   by `poseCamera` draws the point, with roll and looking straight down.
+- A camera that tips from level to straight down turns by degrees and keeps a point on its right on the right.
+- `frameOn` puts the subject in the middle of the clear part of the frame, keeps a ball around it inside the edges
+  and above the captions from six directions and lenses, sizes it by `fill`, ignores the length of `from`, frames
+  to another clear part, works as a key of a move and refuses a subject with no size, direction or clear part.
+
+Trap: near vertical the camera's upright has to come from somewhere. Chosen by a threshold, a small change of aim
+spins the picture, and `frameOn`, which aims by small steps, never settles.
 
 Trap: a label placed with its own projection drifts off its thing as the camera rolls or changes lens. The
 label and the stage share one `poseCamera`.

@@ -46,7 +46,9 @@ A style used to keep a video's pictures on one track. Here only these do:
    "sfx": []}
   ```
 
-  The scenes cover every frame with no gap. `canvas` (`dark` or `light`) is the ground under the scenes and
+  The scenes cover every frame with no gap. An entry may carry `"props": {...}`, which its component receives, so
+  one file can draw several entries. What several scenes share (a figure, a ground, a palette) goes in a file of its
+  own, written with `write_scene_file` and imported as `./Name`. `canvas` (`dark` or `light`) is the ground under the scenes and
   sets the captions' colour; it is chosen once. Paint your own ground over it.
 - A frame depends on `useCurrentFrame()` alone: frames are drawn out of order and in parallel. No CSS
   animation, timers, `Math.random`, `useFrame` or network. For randomness use `random("seed")` from `remotion`.
@@ -90,6 +92,9 @@ before you plan a picture, and work the way it describes. What it comes to:
 - **Every scene shows the five signs of depth:** a camera that travels, light with a direction and a cast shadow,
   surfaces that answer the light differently, a near, a middle and a far, and a lens. A scene with two of them reads as
   a diagram with shading.
+- **Stage and light each shot for the frame.** The subject is whole, stands in the clear part of the frame above the
+  captions, and is lit on the side the camera sees. Things stand in depth, never in a row across the frame. A dark
+  place is still lit. The reference's *Staging* and *Light* say how, and `frameOn` frames a subject for you.
 - **The look is yours.** The stage is a camera, a light rig and a lens with nothing in front of them: there is no kit
   and no house look. Invent the place, its colours and its light for this topic.
 
@@ -122,6 +127,9 @@ These are the faults freely drawn videos have had. Each one was visible in a sti
    answer both for the video as a whole.
 7. **A 3D scene that reads as a drawing.** A shaded thing on an empty ground under even light, in front of a camera
    that stands still or only zooms. `reference/3d.md` names what is missing and ends with how to look for it.
+8. **A 3D frame that is dark, flat or crowded.** A subject seen from its unlit side, a night or space scene with no
+   fill, two things lined up over a floating bar, a figure's legs under the captions, a thing shaved by the frame's
+   edge. Each was in a finished video. `reference/3d.md`, *Staging* and *Light*.
 
 ## Steps
 

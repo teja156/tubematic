@@ -344,8 +344,9 @@ status is `working`, and seeds 0 otherwise, so seeding never refuses a video.
 The `tubematic-freestyle` skill's section *3D* tells the agent how to read `three_d`. With 3D allowed it sends the
 agent to the skill's `reference/3d.md`, which is written as craft with a reason for each point: what makes a frame read
 as 3D (a camera that travels, light with a direction and a cast shadow, surfaces with different finishes, a near, a
-middle and a far, and a lens), how to build a place, how to plan camera moves from the narration, how to light, and how
-to look at the stills of every scene. The switch decides the whole video because a video that cuts between rendered
+middle and a far, and a lens), how to build a place, how to stage a shot (in depth, the subject whole and above the caption band), how to plan camera
+moves from the narration, how to light (the side the camera sees, and a dark place), and how to look at the stills of
+every scene. The switch decides the whole video because a video that cuts between rendered
 scenes and flat diagrams reads as two videos. An agent that is only told 3D is possible draws every scene flat. The
 reference is the agent's only description of the stage, since an agent cannot read the renderer's source, and
 `scripts/tests/test_video_idea_skill.py` holds it to the stage's props. The

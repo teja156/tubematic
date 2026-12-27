@@ -2,7 +2,7 @@
 // camera depends on the frame alone, and a label placed with screenPoint lands where the lens puts the thing.
 import { describe, expect, it } from "vitest";
 import * as THREE from "three";
-import { DEFAULT_FOV, cameraPath, poseCamera, screenPoint, type Shot, type ShotKey } from "./stage3dCamera";
+import { CLEAR, DEFAULT_FOV, cameraPath, frameOn, poseCamera, screenPoint, type Framing, type Shot, type ShotKey } from "./stage3dCamera";
 
 const A: ShotKey = { at: 0, position: [0, 1, 10], target: [0, 1, 0] };
 const B: ShotKey = { at: 100, position: [10, 3, 10], target: [2, 1, 0], fov: 25, roll: 4 };
@@ -126,5 +126,104 @@ describe("a point on the frame", () => {
     const p = screenPoint({ position: [0, 10, 0], target: [0, 0, 0] }, [1, 0, 0]);
     expect(Number.isFinite(p.x) && Number.isFinite(p.y)).toBe(true);
     expect(p.x).toBeGreaterThan(540);
+  });
+});
+
+describe("a camera that tips over", () => {
+  it("turns by degrees as it comes to look straight down, and never spins at a small change of aim", () => {
+    // from level to straight down in small steps: a point to the camera's right stays on the right, and moves a little a step
+    let last: number | null = null;
+    for (let i = 0; i <= 200; i++) {
+      const a = (i / 200) * (Math.PI / 2);
+      const shot: Shot = { position: [0, 10 * Math.sin(a), 10 * Math.cos(a)], target: [0, 0, 0] };
+      const p = screenPoint(shot, [1, 0, 0]);
+      expect(p.x).toBeGreaterThan(540);
+      if (last !== null) expect(Math.abs(p.x - last)).toBeLessThan(6);
+      last = p.x;
+    }
+    // looking down from straight above, then aiming a little to one side: the picture shifts, it does not turn
+    const down = screenPoint({ position: [0, 10, 0], target: [0, 0, 0] }, [1, 0, 0]);
+    const aside = screenPoint({ position: [0, 10, 0], target: [0.6, 0, 0.6] }, [1, 0, 0]);
+    expect(Math.hypot(aside.x - down.x, aside.y - down.y)).toBeLessThan(320);
+    expect(aside.x - 540).toBeGreaterThan(0);
+    expect(Math.abs(aside.y - down.y)).toBeLessThan(Math.abs(aside.x - 540) + 200);
+  });
+});
+
+describe("a camera that frames a thing", () => {
+  const W = 1080, H = 1920;
+  // the points of a ball that reach furthest on the frame: along the camera's right and up
+  const rim = (f: Framing, shot: Shot) => {
+    const cam = new THREE.PerspectiveCamera();
+    poseCamera(cam, shot, W / H);
+    const r = new THREE.Vector3().setFromMatrixColumn(cam.matrixWorld, 0), u = new THREE.Vector3().setFromMatrixColumn(cam.matrixWorld, 1);
+    const at = (d: THREE.Vector3, k: number) => screenPoint(shot, [f.subject[0] + d.x * k, f.subject[1] + d.y * k, f.subject[2] + d.z * k]);
+    return { left: at(r, -f.radius).x, right: at(r, f.radius).x, top: at(u, f.radius).y, bottom: at(u, -f.radius).y };
+  };
+  const cases: Framing[] = [
+    { subject: [0, 1, 0], radius: 1.2, from: [0, 0, 1] },
+    { subject: [4, 0.5, -3], radius: 0.4, from: [-3, 1, 6], fov: 28 },
+    { subject: [0, 20, 0], radius: 9, from: [1, 0.3, 1], fov: 50 },
+    { subject: [-2, 3, 5], radius: 2, from: [0.4, 2, 0.3] },
+    { subject: [0, 0, 0], radius: 1, from: [0, 1, 0] },
+    { subject: [1, 1, 1], radius: 0.7, from: [2, -1, 3], fill: 0.5 },
+  ];
+
+  it.each(cases)("puts the subject in the middle of the clear part of the frame", (f) => {
+    const p = screenPoint(frameOn(f), f.subject);
+    expect(p.x).toBeCloseTo(((CLEAR[0] + CLEAR[2]) / 2) * W, 0);
+    expect(p.y).toBeCloseTo(((CLEAR[1] + CLEAR[3]) / 2) * H, 0);
+    expect(p.depth).toBeGreaterThan(f.radius);
+  });
+
+  it.each(cases)("keeps all of it above the captions and inside the edges", (f) => {
+    const e = rim(f, frameOn(f));
+    expect(e.left).toBeGreaterThanOrEqual(CLEAR[0] * W - 1);
+    expect(e.right).toBeLessThanOrEqual(CLEAR[2] * W + 1);
+    expect(e.top).toBeGreaterThanOrEqual(CLEAR[1] * H - 1);
+    expect(e.bottom).toBeLessThanOrEqual(CLEAR[3] * H + 1);
+    // the captions are drawn around 0.78 of the height: the ball ends well above them
+    expect(e.bottom).toBeLessThan(0.72 * H);
+  });
+
+  it("makes the subject as large as the fill says, and the frame's width decides", () => {
+    const f: Framing = { subject: [0, 1, 0], radius: 1.2, from: [0, 0, 1] };
+    const e = rim(f, frameOn(f));
+    const across = (e.right - e.left) / ((CLEAR[2] - CLEAR[0]) * W);
+    expect(across).toBeGreaterThan(0.8);
+    expect(across).toBeLessThanOrEqual(1);
+    const wide = rim(f, frameOn({ ...f, fill: 0.4 }));
+    expect((wide.right - wide.left) / (e.right - e.left)).toBeCloseTo(0.4 / 0.85, 1);
+  });
+
+  it("stands off the way it is told, whatever the length of the direction", () => {
+    const a = frameOn({ subject: [0, 1, 0], radius: 1, from: [3, 0, 4] }), b = frameOn({ subject: [0, 1, 0], radius: 1, from: [30, 0, 40] });
+    for (let i = 0; i < 3; i++) {
+      expect(a.position[i]).toBeCloseTo(b.position[i], 9);
+      expect(a.target[i]).toBeCloseTo(b.target[i], 9);
+    }
+    expect(a.position[0] / a.position[2]).toBeCloseTo(0.75, 9);
+    expect(a.position[1]).toBeCloseTo(1, 9);
+  });
+
+  it("frames to another clear part when the video moves its captions", () => {
+    const f: Framing = { subject: [0, 1, 0], radius: 1, from: [0, 0, 1], clear: [0.06, 0.3, 0.94, 0.95] };
+    const p = screenPoint(frameOn(f), f.subject);
+    expect(p.y).toBeCloseTo(0.625 * H, 0);
+    const e = rim(f, frameOn(f));
+    expect(e.top).toBeGreaterThanOrEqual(0.3 * H - 1);
+  });
+
+  it("works as a key of a move", () => {
+    const f: Framing = { subject: [0, 1, 0], radius: 1, from: [0, 0, 1] };
+    const move = cameraPath([{ at: 0, ...frameOn(f) }, { at: 90, ...frameOn({ ...f, from: [1, 0.4, 1], fill: 0.6 }), rest: true }]);
+    expect(move(0)).toEqual(frameOn(f));
+    expect(screenPoint(move(90), f.subject).visible).toBe(true);
+  });
+
+  it("refuses a thing with no size, no direction or no clear part", () => {
+    expect(() => frameOn({ subject: [0, 0, 0], radius: 0, from: [0, 0, 1] })).toThrow(/radius/);
+    expect(() => frameOn({ subject: [0, 0, 0], radius: 1, from: [0, 0, 0] })).toThrow(/direction/);
+    expect(() => frameOn({ subject: [0, 0, 0], radius: 1, from: [0, 0, 1], clear: [0.5, 0.1, 0.4, 0.7] })).toThrow(/clear/);
   });
 });

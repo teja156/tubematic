@@ -1039,6 +1039,10 @@ video's idea, three pictures, with the first skill and draws every scene from it
   words, the stage and looking at the stills. Its example passes the source checks a Freestyle scene is held to,
   stands on the installed stage and is the only code example in the skill. It documents every prop of `Stage3D`,
   `KeyLight`, `Focus` and `Bloom` and every field of a camera key, read from the renderer's source.
+- The reference says how to light the side the camera sees, expose for the subject and light a dark place, how to
+  stage in depth with whole subjects, and where the caption band is. The lines that advised a key from behind, things
+  side by side and darker colours are absent. Its example frames every key with `frameOn`, and the clear part it
+  states is the one in the code.
 - The idea skill plans the three pictures as views of a place only when the video allows 3D.
 - The Freestyle skill draws the idea from `get_video`'s `idea`, looks at no visual style, takes no
   insert scenes, names the two whole-video checks (the idea and the narration) and `judge_frames`,
@@ -1048,6 +1052,9 @@ Trap: with 3D allowed, a skill that lets the agent sort pictures into 3D and fla
 shaded 3D scenes among flat diagrams, which does not read as a 3D video. The switch decides the whole video.
 
 Trap: an agent cannot read the renderer's source, so a stage prop missing from the reference does not exist for it.
+
+Trap: an agent follows the reference's advice to the letter. A line that suggested a key light from behind produced
+subjects seen from their unlit side.
 
 Trap: a skill that named styles would prefer the ones it knew about, and a video meant to have no
 style would be drawn in one. The idea skill names none for that reason. A retired skill still named in

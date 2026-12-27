@@ -207,6 +207,39 @@ def test_the_3d_reference_names_what_makes_a_frame_read_as_3d():
     assert "Look at every scene, never a sample" in text and "two frames a second apart" in text
 
 
+def test_the_3d_reference_says_how_to_stage_light_and_keep_the_captions_clear():
+    """The first video made from the reference was 3D in every scene and had four faults a person would see: space
+    scenes too dark, two planets lined up over floating bars, captions across a walker's legs, a clock shaved by the
+    frame's edge. Three of them followed the reference's own advice (a key from behind, things side by side, colours
+    mixed darker), so those lines are gone and each fault has its craft."""
+    text = " ".join(_reference_3d().split())
+    assert "## Staging" in _reference_3d()
+    # light: the lit side faces the lens, the subject is exposed, and a dark place is still lit
+    assert "**Light the side the camera sees.**" in text and "move the camera round to the lit side, never the light" in text
+    assert "**Expose for the subject.**" in text and "raise `exposure`" in text
+    assert "**A dark place is lit darkness.**" in text
+    assert "Surroundings in near-black colours give no light at all" in text
+    assert "`background` is separate from `surroundings`" in text
+    # the advice that made the dark and the lined-up frames is gone
+    assert "from behind and to one side of the subject" not in text
+    assert "two things side by side" not in text
+    assert "mix colours a little darker" not in text
+    # staging: depth and a three-quarter view, a measure as a thing, whole subjects
+    assert "**Stage in depth, never in a row.**" in text and "**A measure is a thing in the world.**" in text
+    assert "**Whole, or boldly cut.**" in text and "A thing shaved by the frame's edge looks like a mistake" in text
+    # captions: the band is named with its place, and frameOn keeps a subject out of it
+    assert "**Keep the caption band free.**" in text and "centred at 0.78 of the frame's height" in text
+    assert "a label never enters the caption band" in text
+    assert "`subtitles.position`" in text
+    # and each is looked for in the stills
+    for check in ("Is anything shaved by an edge of the frame?", "Lay a hand over the band from 0.73 to 0.83 of the height",
+                  "Look at the still at the size of a thumbnail", "restage it in depth"):
+        assert check in text, check
+    skill = _flat("tubematic-freestyle")
+    assert "**Stage and light each shot for the frame.**" in skill and "`frameOn` frames a subject for you" in skill
+    assert "A 3D frame that is dark, flat or crowded" in skill
+
+
 def test_the_3d_references_example_follows_the_checks_on_a_freestyle_scene():
     """The example is what an agent copies: it must pass the source checks it will be held to, stand on the
     installed stage, and count as a 3D scene."""
@@ -219,6 +252,8 @@ def test_the_3d_references_example_follows_the_checks_on_a_freestyle_scene():
     assert "useCurrentFrame()" in example and "useFrame" not in example
     assert 'from "../../installed/Stage3D"' in example and "ThreeCanvas" not in example
     assert "cameraPath(" in example and "screenPoint(" in example and "<KeyLight" in example
+    # every key of its move is framed for the clear part of the frame, which is what an agent copies
+    assert example.count("...frameOn(") == 3 and "target:" not in example
     # the skill itself carries no second example that could drift from this one
     assert "```tsx" not in _text("tubematic-freestyle")
 
@@ -239,6 +274,13 @@ def test_the_3d_reference_documents_every_prop_of_the_stage():
         assert f"`{name}`" in text or f"{name}," in text or f"{name}}}" in text, name
     for name in _props(camera, "Shot") | _props(camera, "ShotKey"):
         assert name in text, name
+    framing = _props(camera, "Framing")
+    assert {"subject", "radius", "from", "fill", "clear"} <= framing
+    assert "`frameOn({" + ", ".join(n for n in ("subject", "radius", "from", "fov", "fill", "clear", "roll")) + "})`" in text
+    assert framing == {"subject", "radius", "from", "fov", "fill", "clear", "roll"}
+    # the clear part the reference states is the one the code frames to
+    assert "CLEAR: readonly [number, number, number, number] = [0.06, 0.1, 0.94, 0.7]" in camera
+    assert "`[0.06, 0.1, 0.94, 0.7]` when left out" in " ".join(text.split())
     for value in ('"studio"', '"surroundings"', '"filmic"', '"neutral"', '"agx"'):
         assert value in text and value in stage
 

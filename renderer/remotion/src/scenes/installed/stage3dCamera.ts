@@ -7,7 +7,9 @@
  * stopping unless the key says `rest`, so a move in three legs is one move and not three.
  *
  * Pure functions of the frame, so a frame never depends on the frames drawn before it. `screenPoint` runs the
- * same camera over a point of the world, which is how a DOM label stays on the thing it names.
+ * same camera over a point of the world, which is how a DOM label stays on the thing it names. `frameOn` goes the
+ * other way: from a thing of the world to a camera that holds all of it in the part of the frame that is clear of
+ * the captions and the edges.
  */
 import * as THREE from "three";
 
@@ -76,9 +78,11 @@ const fwd = new THREE.Vector3(), up = new THREE.Vector3();
 export const poseCamera = (camera: THREE.PerspectiveCamera, shot: Shot, aspect: number): void => {
   camera.position.set(...shot.position);
   fwd.set(...shot.target).sub(camera.position).normalize();
-  // straight up or down has no "up" of its own: lean on the z axis there
-  up.set(0, 1, 0);
-  if (Math.abs(fwd.y) > 0.999) up.set(0, 0, -1);
+  // straight up or down has no "up" of its own: lean on the z axis there, and come to it by degrees, so a camera
+  // that tips over the top of a thing turns smoothly and a small change of aim never spins the picture
+  const steep = Math.min(1, Math.max(0, (Math.abs(fwd.y) - 0.8) / 0.19));
+  const lean = steep * steep * (3 - 2 * steep);
+  up.set(0, 1 - lean, -lean).normalize();
   if (shot.roll) up.applyAxisAngle(fwd, THREE.MathUtils.degToRad(shot.roll));
   camera.up.copy(up);
   camera.lookAt(shot.target[0], shot.target[1], shot.target[2]);
@@ -111,4 +115,63 @@ export const screenPoint = (shot: Shot, point: Vec3, width = 1080, height = 1920
   const x = ((v.x + 1) / 2) * width, y = ((1 - v.y) / 2) * height;
   const scale = depth > 0 ? height / (2 * depth * Math.tan(THREE.MathUtils.degToRad(probe.fov) / 2)) : 0;
   return { x, y, depth, scale, visible: depth > 0 && x >= 0 && x <= width && y >= 0 && y <= height };
+};
+
+/** A thing to frame: a ball of the world that holds all of it. */
+export interface Framing {
+  /** The middle of what must be in the picture. */
+  subject: Vec3;
+  /** World units from `subject` to the farthest part of it that must be in the picture. */
+  radius: number;
+  /** Where the camera stands, seen from the subject: only the direction counts, the distance is worked out. */
+  from: Vec3;
+  /** The lens. 35 when left out. */
+  fov?: number;
+  /** How much of the clear part of the frame the ball takes, 0 to 1. 0.85 when left out; lower is a wider view. */
+  fill?: number;
+  /** The part of the frame the ball stays inside, as [left, top, right, bottom] in fractions of the frame. When
+   *  left out it is clear of the edges, the watermark and the captions at their usual height: [0.06, 0.1, 0.94, 0.7].
+   *  A video that moves its captions gives its own. */
+  clear?: readonly [number, number, number, number];
+  roll?: number;
+}
+
+export const CLEAR: readonly [number, number, number, number] = [0.06, 0.1, 0.94, 0.7];
+
+const right = new THREE.Vector3(), upward = new THREE.Vector3(), aim = new THREE.Vector3();
+
+/**
+ * The camera that shows all of a thing, as large as `fill` allows, in the clear part of the frame: above the
+ * captions and inside the edges. It stands off in the direction `from` and aims beside the subject, so the subject
+ * sits in the middle of the clear part and not in the middle of the frame. A key of cameraPath can be one:
+ * `{ at: 0, ...frameOn({ subject, radius, from }) }`.
+ */
+export const frameOn = (f: Framing, width = 1080, height = 1920): Required<Shot> => {
+  if (!(f.radius > 0)) throw new Error("frameOn needs a radius above 0");
+  const [l, t, r, b] = f.clear ?? CLEAR;
+  if (!(r > l && b > t)) throw new Error("frameOn's clear part is [left, top, right, bottom] with right > left and bottom > top");
+  const fov = f.fov ?? DEFAULT_FOV, fill = Math.min(1, Math.max(0.05, f.fill ?? 0.85));
+  const tan = Math.tan(THREE.MathUtils.degToRad(fov) / 2), aspect = width / height;
+  // far enough that the ball fits the clear part both ways (the frame is narrow, so the width usually decides)
+  const fit = f.radius / (fill * tan * Math.min(b - t, (r - l) * aspect));
+  // a ball seen from near looks larger than its radius says: never closer than this, whatever the fill
+  const distance = Math.max(fit, f.radius * 1.2);
+  aim.set(...f.from);
+  if (aim.lengthSq() === 0) throw new Error("frameOn needs a direction in `from`");
+  aim.normalize().multiplyScalar(distance);
+  const position: Vec3 = [f.subject[0] + aim.x, f.subject[1] + aim.y, f.subject[2] + aim.z];
+  // where the subject should land, from the frame's middle: right and up, in half frames
+  const wantX = l + r - 1, wantY = 1 - (t + b);
+  const shot: Required<Shot> = { position, target: [...f.subject] as unknown as Vec3, fov, roll: f.roll ?? 0 };
+  // aim beside the subject until it lands there: turning the camera moves it a little less than the sum says
+  for (let i = 0; i < 6; i++) {
+    poseCamera(probe, shot, aspect);
+    v.set(...f.subject).project(probe);
+    right.setFromMatrixColumn(probe.matrixWorld, 0);
+    upward.setFromMatrixColumn(probe.matrixWorld, 1);
+    const dx = (v.x - wantX) * tan * aspect * distance, dy = (v.y - wantY) * tan * distance;
+    shot.target = [shot.target[0] + right.x * dx + upward.x * dy, shot.target[1] + right.y * dx + upward.y * dy,
+      shot.target[2] + right.z * dx + upward.z * dy];
+  }
+  return shot;
 };
