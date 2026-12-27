@@ -129,27 +129,6 @@ describe("a point on the frame", () => {
   });
 });
 
-describe("a camera that tips over", () => {
-  it("turns by degrees as it comes to look straight down, and never spins at a small change of aim", () => {
-    // from level to straight down in small steps: a point to the camera's right stays on the right, and moves a little a step
-    let last: number | null = null;
-    for (let i = 0; i <= 200; i++) {
-      const a = (i / 200) * (Math.PI / 2);
-      const shot: Shot = { position: [0, 10 * Math.sin(a), 10 * Math.cos(a)], target: [0, 0, 0] };
-      const p = screenPoint(shot, [1, 0, 0]);
-      expect(p.x).toBeGreaterThan(540);
-      if (last !== null) expect(Math.abs(p.x - last)).toBeLessThan(6);
-      last = p.x;
-    }
-    // looking down from straight above, then aiming a little to one side: the picture shifts, it does not turn
-    const down = screenPoint({ position: [0, 10, 0], target: [0, 0, 0] }, [1, 0, 0]);
-    const aside = screenPoint({ position: [0, 10, 0], target: [0.6, 0, 0.6] }, [1, 0, 0]);
-    expect(Math.hypot(aside.x - down.x, aside.y - down.y)).toBeLessThan(320);
-    expect(aside.x - 540).toBeGreaterThan(0);
-    expect(Math.abs(aside.y - down.y)).toBeLessThan(Math.abs(aside.x - 540) + 200);
-  });
-});
-
 describe("a camera that frames a thing", () => {
   const W = 1080, H = 1920;
   // The outline of a ball as the camera sees it: the circle where its sight lines touch the ball, which lies a
@@ -183,8 +162,8 @@ describe("a camera that frames a thing", () => {
 
   it.each(cases)("puts the subject in the middle of the clear part of the frame", (f) => {
     const p = screenPoint(frameOn(f), f.subject);
-    expect(p.x).toBeCloseTo(((CLEAR[0] + CLEAR[2]) / 2) * W, 0);
-    expect(p.y).toBeCloseTo(((CLEAR[1] + CLEAR[3]) / 2) * H, 0);
+    expect(p.x).toBeCloseTo(((CLEAR[0] + CLEAR[2]) / 2) * W, 6);
+    expect(p.y).toBeCloseTo(((CLEAR[1] + CLEAR[3]) / 2) * H, 6);
     expect(p.depth).toBeGreaterThan(f.radius);
   });
 
@@ -210,14 +189,47 @@ describe("a camera that frames a thing", () => {
     expect((wide.right - wide.left) / (e.right - e.left)).toBeCloseTo(0.4 / 0.85, 1);
   });
 
-  it("stands off the way it is told, whatever the length of the direction", () => {
+  it("looks the way it is told, whatever the length of the direction, and steps aside without turning", () => {
     const a = frameOn({ subject: [0, 1, 0], radius: 1, from: [3, 0, 4] }), b = frameOn({ subject: [0, 1, 0], radius: 1, from: [30, 0, 40] });
     for (let i = 0; i < 3; i++) {
       expect(a.position[i]).toBeCloseTo(b.position[i], 9);
       expect(a.target[i]).toBeCloseTo(b.target[i], 9);
     }
-    expect(a.position[0] / a.position[2]).toBeCloseTo(0.75, 9);
-    expect(a.position[1]).toBeCloseTo(1, 9);
+    // its line of sight is `from` reversed: (-3, 0, -4) over 5
+    const d = [a.target[0] - a.position[0], a.target[1] - a.position[1], a.target[2] - a.position[2]], len = Math.hypot(...d);
+    expect(d[0] / len).toBeCloseTo(-0.6, 9);
+    expect(d[1] / len).toBeCloseTo(0, 9);
+    expect(d[2] / len).toBeCloseTo(-0.8, 9);
+    // and it stands below the subject's height, which is what lifts the subject above the middle of the frame
+    expect(a.position[1]).toBeLessThan(1);
+  });
+
+  it("lands every subject where it should from every side and with every lens", () => {
+    // A sweep of 3000 framings from a fixed seed: all directions, straight up and down among them, lenses from 12
+    // to 100 degrees, clear parts anywhere on the frame. An aim that is turned into place misses many of these.
+    let seed = 7;
+    const rnd = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;
+    const tries: Framing[] = [
+      { subject: [0, 1, 0], radius: 1, from: [0, 1, 0] }, { subject: [0, 1, 0], radius: 1, from: [0, -1, 0] },
+      { subject: [0, 1, 0], radius: 1, from: [0.09, 0.55, -0.27], fov: 29 }, { subject: [0, 1, 0], radius: 1, from: [0.24, 0.86, -0.5], fov: 44 },
+    ];
+    for (let i = 0; i < 3000; i++) {
+      const l = rnd() * 0.6, t = rnd() * 0.6;
+      tries.push({
+        subject: [rnd() * 20 - 10, rnd() * 20 - 10, rnd() * 20 - 10], radius: 0.2 + rnd() * 5, fov: 12 + rnd() * 88, fill: 0.3 + rnd() * 0.7,
+        from: [rnd() * 2 - 1, rnd() * 2 - 1, rnd() * 2 - 1 || 0.5],
+        clear: i % 2 ? undefined : [l, t, Math.min(1, l + 0.15 + rnd() * 0.5), Math.min(1, t + 0.15 + rnd() * 0.5)],
+      });
+    }
+    for (const f of tries) {
+      const c = f.clear ?? CLEAR, shot = frameOn(f), p = screenPoint(shot, f.subject);
+      expect(Math.hypot(p.x - ((c[0] + c[2]) / 2) * W, p.y - ((c[1] + c[3]) / 2) * H)).toBeLessThan(0.01);
+      const e = rim(f, shot);
+      expect(e.left).toBeGreaterThanOrEqual(c[0] * W - 1);
+      expect(e.right).toBeLessThanOrEqual(c[2] * W + 1);
+      expect(e.top).toBeGreaterThanOrEqual(c[1] * H - 1);
+      expect(e.bottom).toBeLessThanOrEqual(c[3] * H + 1);
+    }
   });
 
   it("frames to another clear part when the video moves its captions", () => {

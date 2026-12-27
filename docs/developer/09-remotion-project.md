@@ -759,10 +759,11 @@ camera passes a key without stopping unless the key says `rest`, and it runs at 
 the last key. `screenPoint(shot, point)` returns where a point of the world is on the frame and how many pixels a
 world unit covers there, which is how a DOM label follows a 3D thing. `frameOn({subject, radius, from})` returns the
 camera that shows a whole thing in the clear part of the frame, `CLEAR`: inside the edges and above the captions at
-their default height. It works out the distance from the radius and the lens, then turns the camera until the
-subject lands in the middle of that part. All three share `poseCamera` with the stage. `poseCamera` leans the
-camera's upright towards the z axis by degrees as the view comes to vertical, so a camera that tips over a thing
-turns smoothly.
+their default height. It works out the distance from the outline of a ball around the subject as the lens sees it,
+looks along `from` reversed, and steps the whole camera sideways in its own picture plane until the subject is in the
+middle of that part. A step keeps the view direction, so the result is exact from every side, straight up and down
+included, where turning the camera to aim beside the subject would turn the picture. All three share `poseCamera`
+with the stage.
 
 `@remotion/three` draws one frame per Remotion frame: it sets `frameloop` to `never` and calls `advance()` when
 the React tree of that frame has committed. The stage's one `useFrame` callback runs inside that draw at priority

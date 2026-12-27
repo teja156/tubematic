@@ -78,11 +78,9 @@ const fwd = new THREE.Vector3(), up = new THREE.Vector3();
 export const poseCamera = (camera: THREE.PerspectiveCamera, shot: Shot, aspect: number): void => {
   camera.position.set(...shot.position);
   fwd.set(...shot.target).sub(camera.position).normalize();
-  // straight up or down has no "up" of its own: lean on the z axis there, and come to it by degrees, so a camera
-  // that tips over the top of a thing turns smoothly and a small change of aim never spins the picture
-  const steep = Math.min(1, Math.max(0, (Math.abs(fwd.y) - 0.8) / 0.19));
-  const lean = steep * steep * (3 - 2 * steep);
-  up.set(0, 1 - lean, -lean).normalize();
+  // straight up or down has no "up" of its own: lean on the z axis there
+  up.set(0, 1, 0);
+  if (Math.abs(fwd.y) > 0.999) up.set(0, 0, -1);
   if (shot.roll) up.applyAxisAngle(fwd, THREE.MathUtils.degToRad(shot.roll));
   camera.up.copy(up);
   camera.lookAt(shot.target[0], shot.target[1], shot.target[2]);
@@ -142,9 +140,9 @@ const right = new THREE.Vector3(), upward = new THREE.Vector3(), aim = new THREE
 
 /**
  * The camera that shows all of a thing, as large as `fill` allows, in the clear part of the frame: above the
- * captions and inside the edges. It stands off in the direction `from` and aims beside the subject, so the subject
- * sits in the middle of the clear part and not in the middle of the frame. A key of cameraPath can be one:
- * `{ at: 0, ...frameOn({ subject, radius, from }) }`.
+ * captions and inside the edges. It looks along `from` reversed, and stands a little to one side of that line, so
+ * the subject sits in the middle of the clear part and not in the middle of the frame. A key of cameraPath can be
+ * one: `{ at: 0, ...frameOn({ subject, radius, from }) }`.
  */
 export const frameOn = (f: Framing, width = 1080, height = 1920): Required<Shot> => {
   if (!(f.radius > 0)) throw new Error("frameOn needs a radius above 0");
@@ -166,20 +164,19 @@ export const frameOn = (f: Framing, width = 1080, height = 1920): Required<Shot>
   const distance = f.radius * Math.sqrt(1 + 1 / (half * half)) * off * 1.02;
   aim.set(...f.from);
   if (aim.lengthSq() === 0) throw new Error("frameOn needs a direction in `from`");
-  aim.normalize().multiplyScalar(distance);
-  const position: Vec3 = [f.subject[0] + aim.x, f.subject[1] + aim.y, f.subject[2] + aim.z];
-  // where the subject should land, from the frame's middle: right and up, in half frames
-  const wantX = l + r - 1, wantY = 1 - (t + b);
-  const shot: Required<Shot> = { position, target: [...f.subject] as unknown as Vec3, fov, roll: f.roll ?? 0 };
-  // aim beside the subject until it lands there: turning the camera moves it a little less than the sum says
-  for (let i = 0; i < 6; i++) {
-    poseCamera(probe, shot, aspect);
-    v.set(...f.subject).project(probe);
-    right.setFromMatrixColumn(probe.matrixWorld, 0);
-    upward.setFromMatrixColumn(probe.matrixWorld, 1);
-    const dx = (v.x - wantX) * tan * aspect * distance, dy = (v.y - wantY) * tan * distance;
-    shot.target = [shot.target[0] + right.x * dx + upward.x * dy, shot.target[1] + right.y * dx + upward.y * dy,
-      shot.target[2] + right.z * dx + upward.z * dy];
-  }
-  return shot;
+  aim.normalize();
+  // The camera of the plain view: on the line `from`, the subject in the middle of the frame.
+  const plain: Required<Shot> = {
+    position: [f.subject[0] + aim.x * distance, f.subject[1] + aim.y * distance, f.subject[2] + aim.z * distance],
+    target: [f.subject[0], f.subject[1], f.subject[2]], fov, roll: f.roll ?? 0,
+  };
+  poseCamera(probe, plain, aspect);
+  right.setFromMatrixColumn(probe.matrixWorld, 0);
+  upward.setFromMatrixColumn(probe.matrixWorld, 1);
+  // Then the whole camera steps sideways in its own picture plane, without turning: stepping down and left puts
+  // the subject up and right by as much. It keeps looking the way it was told, so the step is exact from any side,
+  // straight up and down too, where turning the camera would turn the picture.
+  const dx = -(l + r - 1) * tan * aspect * distance, dy = -(1 - (t + b)) * tan * distance;
+  const step = (p: Vec3): Vec3 => [p[0] + right.x * dx + upward.x * dy, p[1] + right.y * dx + upward.y * dy, p[2] + right.z * dx + upward.z * dy];
+  return { ...plain, position: step(plain.position), target: step(plain.target) };
 };
