@@ -151,8 +151,9 @@ export const frameOn = (f: Framing, width = 1080, height = 1920): Required<Shot>
   const [l, t, r, b] = f.clear ?? CLEAR;
   if (!(r > l && b > t)) throw new Error("frameOn's clear part is [left, top, right, bottom] with right > left and bottom > top");
   const fov = f.fov ?? DEFAULT_FOV, fill = Math.min(1, Math.max(0.05, f.fill ?? 0.85));
-  if (![...f.subject, ...f.from, f.radius, fov, l, t, r, b].every(Number.isFinite) || fov <= 0 || fov >= 180) {
-    throw new Error("frameOn needs finite numbers and a lens between 0 and 180 degrees");
+  if (![...f.subject, ...f.from, f.radius, fov, fill, f.roll ?? 0, l, t, r, b, width, height].every(Number.isFinite)
+    || fov <= 0 || fov >= 180 || width <= 0 || height <= 0) {
+    throw new Error("frameOn needs finite numbers, a lens between 0 and 180 degrees and a frame with a size");
   }
   const tan = Math.tan(THREE.MathUtils.degToRad(fov) / 2), aspect = width / height;
   // Far enough that the ball fits the clear part both ways (the frame is narrow, so the width usually decides).

@@ -252,5 +252,7 @@ describe("a camera that frames a thing", () => {
     expect(() => frameOn({ subject: [0, 0, 0], radius: 1, from: [0, 0, 1], clear: [0.5, 0.1, 0.4, 0.7] })).toThrow(/clear/);
     expect(() => frameOn({ subject: [0, 0, 0], radius: 1, from: [0, 0, 1], fov: 0 })).toThrow(/lens/);
     expect(() => frameOn({ subject: [0, 0, 0], radius: 1, from: [NaN, 0, 1] })).toThrow(/finite/);
+    expect(() => frameOn({ subject: [0, 0, 0], radius: 1, from: [0, 0, 1], fill: NaN })).toThrow(/finite/);
+    expect(() => frameOn({ subject: [0, 0, 0], radius: 1, from: [0, 0, 1] }, 0, 1920)).toThrow(/size/);
   });
 });
