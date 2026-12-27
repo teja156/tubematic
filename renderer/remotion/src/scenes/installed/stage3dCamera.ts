@@ -151,12 +151,18 @@ export const frameOn = (f: Framing, width = 1080, height = 1920): Required<Shot>
   const [l, t, r, b] = f.clear ?? CLEAR;
   if (!(r > l && b > t)) throw new Error("frameOn's clear part is [left, top, right, bottom] with right > left and bottom > top");
   const fov = f.fov ?? DEFAULT_FOV, fill = Math.min(1, Math.max(0.05, f.fill ?? 0.85));
+  if (![...f.subject, ...f.from, f.radius, fov, l, t, r, b].every(Number.isFinite) || fov <= 0 || fov >= 180) {
+    throw new Error("frameOn needs finite numbers and a lens between 0 and 180 degrees");
+  }
   const tan = Math.tan(THREE.MathUtils.degToRad(fov) / 2), aspect = width / height;
   // Far enough that the ball fits the clear part both ways (the frame is narrow, so the width usually decides).
   // A ball seen from d away looks as wide as one of radius r / sqrt(1 - (r/d)^2) drawn flat at its middle, so the
-  // distance comes from its outline and not from its radius. The 2% is for the little it stretches off the axis.
+  // distance comes from its outline and not from its radius. Away from the middle of the frame a ball is drawn
+  // stretched, by 1 / cos^2 of the angle it stands off the lens's axis, and more on its outer side than its inner:
+  // `off` allows twice that stretch for where it will sit.
   const half = fill * tan * Math.min(b - t, (r - l) * aspect);
-  const distance = f.radius * Math.sqrt(1 + 1 / (half * half)) * 1.02;
+  const off = 1 + 2 * (((l + r - 1) * tan * aspect) ** 2 + ((1 - (t + b)) * tan) ** 2);
+  const distance = f.radius * Math.sqrt(1 + 1 / (half * half)) * off * 1.02;
   aim.set(...f.from);
   if (aim.lengthSq() === 0) throw new Error("frameOn needs a direction in `from`");
   aim.normalize().multiplyScalar(distance);

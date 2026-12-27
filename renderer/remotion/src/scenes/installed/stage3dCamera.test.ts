@@ -228,6 +228,17 @@ describe("a camera that frames a thing", () => {
     expect(e.top).toBeGreaterThanOrEqual(0.3 * H - 1);
   });
 
+  it("keeps the whole outline inside a clear part far from the frame's middle, where a ball is drawn stretched", () => {
+    for (const clear of [[0.1, 0.8, 0.9, 1], [0.05, 0, 0.5, 0.3], [0.5, 0.6, 1, 1]] as const) {
+      const f: Framing = { subject: [0, 1, 0], radius: 1, from: [0, 0, 1], fill: 1, fov: 50, clear };
+      const e = rim(f, frameOn(f));
+      expect(e.left).toBeGreaterThanOrEqual(clear[0] * W - 1);
+      expect(e.right).toBeLessThanOrEqual(clear[2] * W + 1);
+      expect(e.top).toBeGreaterThanOrEqual(clear[1] * H - 1);
+      expect(e.bottom).toBeLessThanOrEqual(clear[3] * H + 1);
+    }
+  });
+
   it("works as a key of a move", () => {
     const f: Framing = { subject: [0, 1, 0], radius: 1, from: [0, 0, 1] };
     const move = cameraPath([{ at: 0, ...frameOn(f) }, { at: 90, ...frameOn({ ...f, from: [1, 0.4, 1], fill: 0.6 }), rest: true }]);
@@ -239,5 +250,7 @@ describe("a camera that frames a thing", () => {
     expect(() => frameOn({ subject: [0, 0, 0], radius: 0, from: [0, 0, 1] })).toThrow(/radius/);
     expect(() => frameOn({ subject: [0, 0, 0], radius: 1, from: [0, 0, 0] })).toThrow(/direction/);
     expect(() => frameOn({ subject: [0, 0, 0], radius: 1, from: [0, 0, 1], clear: [0.5, 0.1, 0.4, 0.7] })).toThrow(/clear/);
+    expect(() => frameOn({ subject: [0, 0, 0], radius: 1, from: [0, 0, 1], fov: 0 })).toThrow(/lens/);
+    expect(() => frameOn({ subject: [0, 0, 0], radius: 1, from: [NaN, 0, 1] })).toThrow(/finite/);
   });
 });
