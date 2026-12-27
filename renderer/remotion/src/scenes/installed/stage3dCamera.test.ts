@@ -152,13 +152,22 @@ describe("a camera that tips over", () => {
 
 describe("a camera that frames a thing", () => {
   const W = 1080, H = 1920;
-  // the points of a ball that reach furthest on the frame: along the camera's right and up
+  // The outline of a ball as the camera sees it: the circle where its sight lines touch the ball, which lies a
+  // little towards the camera and is a little smaller than the ball. Its extremes on the frame, from 72 points.
   const rim = (f: Framing, shot: Shot) => {
-    const cam = new THREE.PerspectiveCamera();
-    poseCamera(cam, shot, W / H);
-    const r = new THREE.Vector3().setFromMatrixColumn(cam.matrixWorld, 0), u = new THREE.Vector3().setFromMatrixColumn(cam.matrixWorld, 1);
-    const at = (d: THREE.Vector3, k: number) => screenPoint(shot, [f.subject[0] + d.x * k, f.subject[1] + d.y * k, f.subject[2] + d.z * k]);
-    return { left: at(r, -f.radius).x, right: at(r, f.radius).x, top: at(u, f.radius).y, bottom: at(u, -f.radius).y };
+    const s = new THREE.Vector3(...f.subject), c = new THREE.Vector3(...shot.position);
+    const to = c.clone().sub(s), d = to.length();
+    to.normalize();
+    const a = new THREE.Vector3().crossVectors(to, Math.abs(to.y) < 0.9 ? new THREE.Vector3(0, 1, 0) : new THREE.Vector3(1, 0, 0)).normalize();
+    const b = new THREE.Vector3().crossVectors(to, a);
+    const mid = s.clone().addScaledVector(to, (f.radius * f.radius) / d), ring = f.radius * Math.sqrt(1 - (f.radius / d) ** 2);
+    const e = { left: Infinity, right: -Infinity, top: Infinity, bottom: -Infinity };
+    for (let i = 0; i < 72; i++) {
+      const p = mid.clone().addScaledVector(a, ring * Math.cos((i * Math.PI) / 36)).addScaledVector(b, ring * Math.sin((i * Math.PI) / 36));
+      const q = screenPoint(shot, [p.x, p.y, p.z]);
+      e.left = Math.min(e.left, q.x); e.right = Math.max(e.right, q.x); e.top = Math.min(e.top, q.y); e.bottom = Math.max(e.bottom, q.y);
+    }
+    return e;
   };
   const cases: Framing[] = [
     { subject: [0, 1, 0], radius: 1.2, from: [0, 0, 1] },
@@ -167,6 +176,9 @@ describe("a camera that frames a thing", () => {
     { subject: [-2, 3, 5], radius: 2, from: [0.4, 2, 0.3] },
     { subject: [0, 0, 0], radius: 1, from: [0, 1, 0] },
     { subject: [1, 1, 1], radius: 0.7, from: [2, -1, 3], fill: 0.5 },
+    // as large as it goes: the ball's outline, wider than its radius seen from this near, still fits
+    { subject: [0, 1, 0], radius: 1, from: [0, 0, 1], fill: 1 },
+    { subject: [3, 2, -4], radius: 2.5, from: [-1, 0.5, 2], fov: 55, fill: 1 },
   ];
 
   it.each(cases)("puts the subject in the middle of the clear part of the frame", (f) => {
@@ -191,7 +203,9 @@ describe("a camera that frames a thing", () => {
     const e = rim(f, frameOn(f));
     const across = (e.right - e.left) / ((CLEAR[2] - CLEAR[0]) * W);
     expect(across).toBeGreaterThan(0.8);
-    expect(across).toBeLessThanOrEqual(1);
+    expect(across).toBeLessThanOrEqual(0.86);
+    const full = rim(f, frameOn({ ...f, fill: 1 }));
+    expect((full.right - full.left) / ((CLEAR[2] - CLEAR[0]) * W)).toBeGreaterThan(0.96);
     const wide = rim(f, frameOn({ ...f, fill: 0.4 }));
     expect((wide.right - wide.left) / (e.right - e.left)).toBeCloseTo(0.4 / 0.85, 1);
   });
