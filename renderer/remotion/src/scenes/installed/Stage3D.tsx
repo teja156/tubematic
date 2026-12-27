@@ -244,7 +244,8 @@ const Lens: React.FC<Omit<Stage3DProps, "children">> = (props) => {
       coc.focusDistance = distance;
       coc.focusRange = Math.max(0.001, f.range ?? distance);
       if (coc.uniforms.focusSharp) coc.uniforms.focusSharp.value = f.sharp ?? distance * 0.3;
-      r.focus.bokehScale = f.blur ?? 3;
+      // the blur is counted in pixels of the buffer: scaled with it, a small preview is as soft as the full frame
+      r.focus.bokehScale = (f.blur ?? 3) * gl.getPixelRatio();
     }
     if (r.bloom) {
       const b: Bloom = typeof p.bloom === "number" ? { strength: p.bloom } : (p.bloom as Bloom);
@@ -276,6 +277,9 @@ const Stage3D: React.FC<Stage3DProps> = ({ children, ...lens }) => {
       width={width}
       height={height}
       shadows={lens.shadows !== false}
+      // R3F never draws below one buffer pixel per CSS pixel by itself, so a preview at half size or the stillness
+      // strip at a fifth would cost a full frame each. The buffer follows the scale the frame is asked at.
+      dpr={typeof window === "undefined" ? 1 : window.devicePixelRatio || 1}
       flat
       gl={{ antialias: false, stencil: false, powerPreference: "high-performance", preserveDrawingBuffer: true }}
       camera={{ fov: lens.camera.fov ?? DEFAULT_FOV, near: lens.near ?? 0.1, far: lens.far ?? 1000, position: [...lens.camera.position] }}

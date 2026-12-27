@@ -765,6 +765,12 @@ the React tree of that frame has committed. The stage's one `useFrame` callback 
 `useFrame` in a scene file because a scene's own callback could read the clock; the stage is installed code and is
 not scanned. No effect in the lens reads the time, and `EffectComposer.render` is given a fixed step.
 
+The WebGL buffer follows the scale a frame is asked at, so a half-size still of `preview_frames` and the
+fifth-size strip of the stillness check cost a fraction of a full frame. React Three Fiber draws at least one
+buffer pixel per CSS pixel unless told otherwise, which made each small picture cost a full frame and timed the
+strip out. The focus blur is counted in buffer pixels, so the stage scales it with the buffer and a small picture is
+as soft as the full frame.
+
 Without a GPU the lens roughly doubles the cost of a frame. Allow 3D needs a working GPU for that reason, and the
 stills an agent looks at are drawn in software.
 
