@@ -179,8 +179,15 @@ const Lens: React.FC<Omit<Stage3DProps, "children">> = (props) => {
       let target: THREE.WebGLRenderTarget | null = null;
       if (s) {
         const pmrem = new THREE.PMREMGenerator(gl);
-        target = pmrem.fromScene(s === "studio" ? new RoomEnvironment() : skyBall(s), 0.03);
+        const around = s === "studio" ? new RoomEnvironment() : skyBall(s);
+        target = pmrem.fromScene(around, 0.03);
         pmrem.dispose();
+        // only the light it gave is kept: a scene whose sky changes would otherwise leave one ball behind per change
+        around.traverse((o) => {
+          const mesh = o as THREE.Mesh;
+          mesh.geometry?.dispose();
+          for (const m of ([] as THREE.Material[]).concat(mesh.material ?? [])) m.dispose();
+        });
       }
       lit.current = { key: litKey, texture: target?.texture ?? null, target };
     }
