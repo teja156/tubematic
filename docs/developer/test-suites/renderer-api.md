@@ -711,10 +711,11 @@ checkpoint for the domains it covers.
   approvals. Finished videos are still approved and scheduled at the limit, and both routes refuse a
   value past `MAX_AUTO_PILOT_IN_FLIGHT`.
 
-Trap: two cases keep the limit from closing for good. A voiced revision keeps its slot and passes
+Trap: three cases keep the limit from closing for good. A voiced revision keeps its slot and passes
 the gate at the limit without using room, so a full set of revisions cannot deadlock. A
 `VIDEO_APPROVED` video with `auto_pilot_hold` set is not counted, because nothing in the dashboard
-clears the hold.
+clears the hold. A `PARTIALLY_PUBLISHED` video is not counted, because it leaves the status only
+when a human marks it published, and a full limit opens when a video reaches that status.
 
 ### `test_autopilot_slot.py`
 

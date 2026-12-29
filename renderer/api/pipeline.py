@@ -2190,7 +2190,9 @@ def in_flight_count(con, project_ids) -> int:
       behind it. Project-scoped, so a human's unrelated manual project cannot
       freeze Auto Pilot. A VIDEO_APPROVED row on auto_pilot_hold is left out:
       it cannot be scheduled and nothing in the dashboard clears the hold, so
-      counting it would shut the gate for good, silently.
+      counting it would shut the gate for good, silently. A PARTIALLY_PUBLISHED
+      row is out for the same reason (TMDEV-273): it is live, and only a human
+      marking it published moves it.
     - Every post waiting to go out at a future time, install-wide and whoever
       scheduled it (TMDEV-143's rule: the calendar is shared). An overdue
       SCHEDULED row or an ambiguous PUBLISHING one in another project is not
@@ -2205,7 +2207,8 @@ def in_flight_count(con, project_ids) -> int:
     if project_ids:
         production = (
             "(project_id IN (%s)"
-            " AND status NOT IN ('PUBLISHED', 'FAILED', 'TOPIC_REJECTED')"
+            " AND status NOT IN ('PUBLISHED', 'PARTIALLY_PUBLISHED', 'FAILED',"
+            " 'TOPIC_REJECTED')"
             " AND (voice_file_path != '' OR status IN (%s))"
             " AND NOT (status = 'VIDEO_APPROVED' AND auto_pilot_hold = 1))"
             % (",".join("?" * len(project_ids)), past_gate))

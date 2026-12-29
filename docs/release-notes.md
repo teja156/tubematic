@@ -19,6 +19,10 @@ To move an install to a newer version, follow [Upgrading](user-guide/07-upgradin
 2. Going back to 2.4.x: a script that uses the new voice tags is voiced there with each tag shown
    as a word in the captions. Before you go back, voice those videos, or request a revision on each
    one that is at **Script Ready** and ask for the tags to be removed.
+3. If you use Auto Pilot with **Most videos in progress** set, check for Partially Published
+   videos before you upgrade. They stop counting towards that limit (see Changed), so an install
+   they were holding back starts voicing new scripts, which costs ElevenLabs credits, as soon as
+   the upgrade finishes. To keep it waiting, pause the pipeline or lower the limit first.
 
 ### Added
 
@@ -35,6 +39,15 @@ To move an install to a newer version, follow [Upgrading](user-guide/07-upgradin
   text in a script is still refused, so a stage direction is never read aloud.
   [Audio tags](https://docs.tubematic.ai/developer/scripting-and-voice#audio-tags-eleven_v3-eleven_v4)
   has the measurements behind the list.
+
+### Changed
+
+- A Partially Published video does not count towards Auto Pilot's **Most videos in progress**
+  limit. Before, it held a place until you marked it Published, so a few such videos left unmarked
+  could fill the limit and stop Auto Pilot from starting new videos. The video still waits for you
+  to post it to the failed accounts and mark it Published.
+  [The in-progress limit](https://docs.tubematic.ai/user-guide/auto-pilot#the-in-progress-limit)
+  lists what counts.
 
 ### Fixed
 
