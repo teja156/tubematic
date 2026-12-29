@@ -216,10 +216,13 @@ def test_one_frame_of_every_scene_is_drawn_alone():
     the playing video draws first too."""
     scenes = [{"startFrame": 0, "durationInFrames": 242}, {"startFrame": 242, "durationInFrames": 260},
               {"startFrame": 502, "durationInFrames": 12}, {"startFrame": 514, "durationInFrames": 300}]
-    assert st.alone_frames({"scenes": scenes}) == [160, 410, 510, 710]
+    assert st.alone_frames({"scenes": scenes}) == [160, 420, 510, 710]
     assert all(f % st.EVERY == 0 for f in st.alone_frames({"scenes": scenes}))
     # a scene too short to hold a picture of the strip after its first frame gives none, and nothing breaks on a bad entry
-    assert st.alone_frames({"scenes": [{"startFrame": 0, "durationInFrames": 8}, {"startFrame": "x"}, {}]}) == []
+    assert st.alone_frames({"scenes": [{"startFrame": 0, "durationInFrames": 8}, {"startFrame": 10, "durationInFrames": 10},
+                                       {"startFrame": "x"}, {}, "x"]}) == []
+    # a short scene that holds one picture after its first frame is compared on it
+    assert st.alone_frames({"scenes": [{"startFrame": 12, "durationInFrames": 10}, {"startFrame": 22, "durationInFrames": 9}]}) == [20, 30]
     assert st.alone_frames({}) == []
     # a video of many scenes is sampled across its whole length
     many = st.alone_frames({"scenes": [{"startFrame": i * 60, "durationInFrames": 60} for i in range(30)]})
@@ -247,10 +250,17 @@ def test_only_a_video_filmed_in_3d_has_frames_drawn_alone(drawing, monkeypatch):
     assert check(False)["played"] == [] and len(drawing["seen"]["args"]) == 4
     out = check(True)
     assert drawing["seen"]["args"][4] == "200,500"
-    assert out["status"] == "ok" and len(out["played"]) == 2 and out["played"][0].startswith("6.7 s, frame 200")
-    # an engine or a renderer from before the measure draws none: nothing is found, nothing breaks
+    assert out["status"] == "ok" and out["why"] == ""
+    assert len(out["played"]) == 2 and out["played"][0].startswith("6.7 s, frame 200")
+    # an engine or a renderer from before the measure, or a strip whose time ran out, draws none or fewer: nothing is
+    # found and nothing breaks, and the record says that those scenes were not compared
+    monkeypatch.setattr(st, "_measure", lambda *a: {"runs": [3, 2, 1], "dark": [0.0] * 3, "alone": [[20, 0.0]]})
+    out = check(True)
+    assert out["status"] == "ok" and out["played"] == [] and out["why"].startswith("1 of the 2 frames")
     monkeypatch.setattr(st, "_measure", lambda *a: {"runs": [3, 2, 1], "dark": [0.0] * 3, "alone": []})
-    assert check(True)["played"] == []
+    out = check(True)
+    assert out["played"] == [] and out["why"].startswith("2 of the 2 frames") and "preview_frames" in out["why"]
+    assert check(False)["why"] == ""
 
 
 # ── drawing it ───────────────────────────────────────────────────────────────

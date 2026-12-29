@@ -96,6 +96,13 @@ PLAYED_FIX = (
 )
 
 
+NOT_COMPARED = (
+    "{missing} of the {asked} frames that are drawn alone to compare with the playing video could not be drawn, so "
+    "those scenes were not compared and nothing is held against the video for them. Look at them yourself: "
+    "preview_frames draws a 3D video's frames as the video plays them."
+)
+
+
 class Unmeasured(Exception):
     """The strip could not be drawn or measured: nothing is known about the video, and nothing is held against it."""
 
@@ -235,17 +242,20 @@ def empty_findings(stretches: list[tuple[float, float, float]], timeline: dict) 
 
 
 def alone_frames(config: dict) -> list[int]:
-    """The frames to draw a second time, alone: one of every scene, two thirds of the way through it (by then the scene
-    has been drawn many times, so what a second draw loses is lost), on a picture of the strip and never the scene's
-    first. Of more scenes than PLAYED_MAX, that many spread evenly over the video."""
+    """The frames to draw a second time, alone: one of every scene, the picture of the strip nearest two thirds of the
+    way through it (by then the scene has been drawn many times, so what a second draw loses is lost) and never the
+    scene's first frame, which the playing video draws first too. A scene so short that the strip has no picture of it
+    after its first frame gives none. Of more scenes than PLAYED_MAX, that many spread evenly over the video."""
     out = []
     for scene in config.get("scenes") or []:
+        if not isinstance(scene, dict):
+            continue
         start, length = scene.get("startFrame"), scene.get("durationInFrames")
         if not all(isinstance(v, int) and not isinstance(v, bool) for v in (start, length)) or start < 0 or length < 1:
             continue
-        frame = (start + length * 2 // 3) // EVERY * EVERY
-        if start < frame < start + length and frame not in out:
-            out.append(frame)
+        inside = range((start // EVERY + 1) * EVERY, start + length, EVERY)
+        if inside:
+            out.append(min(inside, key=lambda f: abs(f - (start + length * 2 / 3))))
     if len(out) > PLAYED_MAX:
         out = [out[i * len(out) // PLAYED_MAX] for i in range(PLAYED_MAX)]
     return out
@@ -271,12 +281,17 @@ def check(jobs_dir, video_id: str, remotion_dir: Path, config: dict, timeline: d
     """What the frame judge's record keeps: {status: "ok", why: "", findings, empty, played}, or {status: "unavailable",
     why, findings: [], empty: [], played: []} when the video could not be measured. `empty` and `played` are filled only
     for a video filmed in 3D (`three_d`): the stretches in which part of its frame is plain black, and the frames that
-    the playing video draws differently from a still."""
+    the playing video draws differently from a still. When some of a 3D video's frames could not be drawn alone (the
+    strip's time ran out, or the renderer is older than the measure), `why` says how many: nothing is held against the
+    video for them, and nobody should think they were compared."""
+    asked = alone_frames(config) if three_d else []
     try:
-        found = measure(jobs_dir, video_id, remotion_dir, config, parent, mascot, alone_frames(config) if three_d else None)
+        found = measure(jobs_dir, video_id, remotion_dir, config, parent, mascot, asked)
     except Unmeasured as e:
         return {"status": "unavailable", "why": str(e)[:500], "findings": [], "empty": [], "played": []}
     rate = FPS / EVERY
-    return {"status": "ok", "why": "", "findings": findings(still_stretches(found["runs"], rate), timeline),
+    missing = len(asked) - len(found["alone"])
+    return {"status": "ok", "why": NOT_COMPARED.format(missing=missing, asked=len(asked)) if missing > 0 else "",
+            "findings": findings(still_stretches(found["runs"], rate), timeline),
             "empty": empty_findings(dark_stretches(found["dark"], rate), timeline) if three_d else [],
             "played": played_findings(found["alone"], timeline) if three_d else []}

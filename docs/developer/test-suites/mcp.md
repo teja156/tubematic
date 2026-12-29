@@ -1810,7 +1810,8 @@ Covers `mcp/frame_judge.py`, the three judge tools and the judge check in `submi
   3D video whose frames all pass, is listed after the judges' findings and the still stretches, and counts as a
   failed round when the author changes the video on reading it. The flag reaches the strip's measure.
 - A frame that plays differently from the frame drawn alone fails a 3D video whose frames all pass, is listed
-  last, and counts as a failed round when the author changes the video on reading it. The stills of a 3D video
+  last, and counts as a failed round when the author changes the video on reading it. Scenes that could not be
+  compared are told to the author and hold nothing back. The stills of a 3D video
   are asked for as the video plays them, and a 2D video's are not.
 - A still picture ([`test_stillness.py`](#test_stillnesspy), a stub here) fails a round whose frames all
   pass, is listed beside the judges' findings, and is told to the author on the first call. Three such
@@ -1845,11 +1846,11 @@ Covers `mcp/stillness.py` and its engine `renderer/remotion/motion-tools/stillne
   with its seconds, its share and the words. Only a video filmed in 3D is measured, and an engine that gives no
   shares finds nothing.
 - The engine gives, for each picture in the strip's `alone/`, the share that differs from the strip's picture of
-  that frame, and skips what is no picture or lies past the strip. One frame of every scene is named, two thirds
-  through it, on a picture of the strip and never the scene's first, and many scenes are sampled across the
-  video. A finding names the second, the frame, the words and the share, and its fix line names the cause seen in
-  a finished video. Only a video filmed in 3D has frames drawn alone, and an engine or a renderer that draws none
-  finds nothing.
+  that frame, and skips what is no picture or lies past the strip. One frame of every scene is named, the strip's
+  picture nearest two thirds through it and never the scene's first frame, a scene too short for one gives none,
+  and many scenes are sampled across the video. A finding names the second, the frame, the words and the share, and its fix line names the cause seen in
+  a finished video. Only a video filmed in 3D has frames drawn alone. An engine or a renderer that draws none or
+  fewer finds nothing in them, and the record says how many scenes were not compared.
 
 Needs: numpy for the engine's tests, and ffmpeg for the one that reads real pictures. Each skips without.
 

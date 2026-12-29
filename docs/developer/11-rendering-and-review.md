@@ -529,12 +529,17 @@ the second draw on, every copy lies at the origin. Two things cover it for a vid
 - Its stills are drawn as the video plays them. `frame_preview.preview` takes `played`, the `still` command line
   takes `--played`, and each frame is drawn after the frame before it on the same page (`drawPlayed`). Both
   `preview_frames` and the judges' stills use it, so what is lost on a second draw is lost in the pictures too.
-- The strip is compared with frames drawn alone. `stillness.alone_frames` names one frame of every scene, two
-  thirds of the way through it and never its first, at most `PLAYED_MAX` (12). `drawStrip` draws each of them a
+  What adds up over many frames is not in them: that is the strip's to find.
+- The strip is compared with frames drawn alone. `stillness.alone_frames` names one frame of every scene, the
+  strip's picture nearest two thirds of the way through it and never its first frame, at most `PLAYED_MAX` (12). A
+  scene too short to hold such a picture is not compared. `drawStrip` draws each of them a
   second time with `renderStill` into `alone/`, in what is left of the strip's budget, and the engine gives the
   share of each that differs from the strip's picture of the same frame. A share of `PLAYED_SHARE` (0.005) or
   more is a finding (`stillness.played_findings`), kept in `judge.json` under `stillness.played` and returned as
-  `played` with `played_note`. It fails the round like a still stretch.
+  `played` with `played_note`. It fails the round like a still stretch. When some of the frames could not be
+  drawn alone, because the strip's budget ran out or the stills server is older than the field, the record's
+  `stillness.why` says how many, `judge_frames` returns it as `played_not_compared`, and nothing is held against
+  the video for them.
 
 A scene that is a function of its frame number gives the same picture both ways: two test videos measured 0 in
 every scene, and one whose columns were rebuilt on each draw measured 0.07 to 0.11 in every scene. The strip

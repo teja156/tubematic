@@ -785,6 +785,14 @@ def test_a_played_frame_is_listed_last_and_a_change_made_on_reading_it_counts(jo
     assert status["failed_rounds"] == 2 and fj._read(job["jobs"], VID)["rounds"][1]["findings"] == PLAYED
 
 
+def test_scenes_that_could_not_be_compared_are_said_and_hold_nothing_back(job):
+    job["still"]["why"] = "2 of the 6 frames that are drawn alone could not be drawn."
+    status = _judge(job, three_d=True)
+    assert status["played_not_compared"].startswith("2 of the 6 frames") and "played" not in status
+    _record(job, _answers(status["frames"]))
+    assert _record(job, _answers(status["frames"], seen="b"))["passed"] is True
+
+
 def test_the_stills_of_a_3d_video_are_drawn_as_the_video_plays_them(job):
     """A still drawn alone is the first thing its page draws, so it showed the columns that the video had lost."""
     _judge(job)

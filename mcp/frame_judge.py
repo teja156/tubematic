@@ -432,6 +432,8 @@ def _status(rec: dict, video_id: str, look: str) -> dict:
     elif v["need"] and _still(rec):
         out["stillness"] = _still(rec)
         out["stillness_note"] = STILLNESS_NOTE
+    if still.get("status") == "ok" and still.get("why"):
+        out["played_not_compared"] = still["why"]
     if v["need"] and _empty(rec):
         out["empty"] = _empty(rec)
         out["empty_note"] = EMPTY_NOTE

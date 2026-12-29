@@ -870,7 +870,7 @@ composed scene as the render will draw them: the main style, any insert, the cap
 and the watermark. It returns a text block naming the frames, then the pictures at half size, and
 keeps them under `<video_id>/preview/` until the next call. It reads the scene source as it is on
 disk, takes no scene-work claim and calls no paid API. A frame of a video filmed in 3D is drawn after the
-frame before it, as a render draws it
+frame before it, on the same page
 ([A frame that plays differently](11-rendering-and-review.md#a-frame-that-plays-differently)). The skills ask the agent to look at the
 opening, the way in and out of each insert, and the turn and payoff frames after
 `write_scene_config`, fix what looks wrong and look again. `submit_render` asks for it
@@ -1246,7 +1246,8 @@ For a Freestyle video with 3D scenes the judges also fail a frame whose captions
 hard to read, that is about a quarter empty or more, whose large figure is a few bare shapes or a toy, or whose
 place reads as a model on a table. The result's `empty` lists the stretches in which a quarter of the frame or
 more is plain black, with `empty_note`, and `played` lists the frames that the playing video draws differently
-from the same frame drawn alone, with `played_note`
+from the same frame drawn alone, with `played_note` (`played_not_compared` says when some scenes could not be
+compared)
 ([A video filmed in 3D](11-rendering-and-review.md#a-video-filmed-in-3d)).
 
 The verdict is keyed to the scene-config, the timeline and the video's own scene source

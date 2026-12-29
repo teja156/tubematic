@@ -296,6 +296,7 @@ def test_the_3d_reference_says_how_a_video_plays_differently_from_its_stills_and
     assert "lies in a heap at the middle of the world" in text
     assert "One frame of every scene is drawn twice, alone and as the video plays up to it" in text
     assert "They cannot show what drifts over many frames" in text
+    assert "**Never straight down or straight up.**" in text
     assert "when a file builds an object with `new` inside an element's `args`" in text
     sys.path.insert(0, str(REPO / "mcp"))
     import scene_source
