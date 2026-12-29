@@ -107,6 +107,11 @@ class Unmeasured(Exception):
     """The strip could not be drawn or measured: nothing is known about the video, and nothing is held against it."""
 
 
+class NotDrawn(Unmeasured):
+    """The command that draws the strip ran and failed. A second try can succeed (a browser that did not start on a
+    busy host); a missing tool, a busy video or a time limit would only fail the same way again."""
+
+
 def _measure(remotion_dir: Path, folder: Path) -> dict:
     """{"runs": [...], "dark": [...], "alone": [...]} from the engine: runs and dark have one entry per picture of the
     strip, alone one [picture, share] per frame that was drawn a second time."""
@@ -148,7 +153,7 @@ def measure(jobs_dir, video_id: str, remotion_dir: Path, config: dict, parent: t
                                timeout=BUDGET_SECS + 120, props=props, public_dir=Path(jobs_dir), external_style=style,
                                video_id=video_id)
         if proc.returncode != 0:
-            raise Unmeasured(f"the strip could not be drawn: {cartoon._fail_text(proc)[-300:]}")
+            raise NotDrawn(f"the strip could not be drawn: {cartoon._fail_text(proc)[-300:]}")
         drawn = cartoon._last_json(proc.stdout).get("drawn")
         found = _measure(remotion_dir, folder)
         if not found["runs"] or len(found["runs"]) != drawn:
@@ -286,15 +291,20 @@ def check(jobs_dir, video_id: str, remotion_dir: Path, config: dict, timeline: d
     video for them, and nobody should think they were compared. A 3D video whose strip cannot be drawn is tried once
     more before it is given up as unavailable."""
     asked = alone_frames(config) if three_d else []
-    # A 3D video's strip is drawn a second time when the first drawing fails: nothing else compares the playing video
-    # with its stills, and a browser that did not start on a busy host has failed a drawing that worked a minute later.
-    for last in (not three_d, True):
+    def draw() -> dict:
+        return measure(jobs_dir, video_id, remotion_dir, config, parent, mascot, asked)
+    try:
         try:
-            found = measure(jobs_dir, video_id, remotion_dir, config, parent, mascot, asked)
-            break
-        except Unmeasured as e:
-            if last:
-                return {"status": "unavailable", "why": str(e)[:500], "findings": [], "empty": [], "played": []}
+            found = draw()
+        except NotDrawn:
+            # A 3D video's strip is drawn a second time when the drawing itself fails: nothing else compares the
+            # playing video with its stills, and a browser that did not start on a busy host has failed a drawing
+            # that worked a minute later.
+            if not three_d:
+                raise
+            found = draw()
+    except Unmeasured as e:
+        return {"status": "unavailable", "why": str(e)[:500], "findings": [], "empty": [], "played": []}
     rate = FPS / EVERY
     missing = len(asked) - len(found["alone"])
     return {"status": "ok", "why": NOT_COMPARED.format(missing=missing, asked=len(asked)) if missing > 0 else "",

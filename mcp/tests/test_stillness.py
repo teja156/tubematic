@@ -249,14 +249,33 @@ def test_a_3d_videos_strip_is_drawn_once_more_before_it_is_given_up(drawing, mon
     def measure(*a):
         calls.append(1)
         if len(calls) % 2:
-            raise st.Unmeasured("the strip could not be drawn: the browser did not start")
+            raise st.NotDrawn("the strip could not be drawn: the browser did not start")
         return {"runs": [3, 2, 1], "dark": [0.0] * 3, "alone": []}
     monkeypatch.setattr(st, "measure", measure)
     assert _check(drawing, three_d=True)["status"] == "ok" and len(calls) == 2
     out = _check(drawing)                                               # a 2D video is not tried twice
     assert out["status"] == "unavailable" and "browser did not start" in out["why"] and len(calls) == 3
-    monkeypatch.setattr(st, "measure", lambda *a: (_ for _ in ()).throw(st.Unmeasured("no")))
-    assert _check(drawing, three_d=True) == {"status": "unavailable", "why": "no", "findings": [], "empty": [], "played": []}
+    # only a drawing that failed is tried again: a busy video, a missing tool or a time limit would fail the same way,
+    # and the reason given is the one that happened
+    again = []
+
+    def busy(*a):
+        again.append(1)
+        raise st.Unmeasured("another tool was drawing the video")
+    monkeypatch.setattr(st, "measure", busy)
+    assert _check(drawing, three_d=True) == {"status": "unavailable", "why": "another tool was drawing the video",
+                                             "findings": [], "empty": [], "played": []}
+    assert len(again) == 1
+    # and a drawing that fails twice is given up
+    monkeypatch.setattr(st, "measure", lambda *a: (_ for _ in ()).throw(st.NotDrawn("no")))
+    assert _check(drawing, three_d=True)["why"] == "no"
+
+
+def test_the_command_that_fails_is_a_drawing_that_can_be_tried_again(drawing):
+    drawing["seen"]["code"] = 1
+    with pytest.raises(st.NotDrawn):
+        st.measure(drawing["jobs"], VID, REMOTION, CONFIG, ("preview", "judge"), False)
+    assert drawing["seen"]["name"] == "strip"
 
 
 def test_only_a_video_filmed_in_3d_has_frames_drawn_alone(drawing, monkeypatch):

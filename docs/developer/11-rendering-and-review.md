@@ -539,8 +539,9 @@ the second draw on, every copy lies at the origin. Two things cover it for a vid
   `played` with `played_note`. It fails the round like a still stretch. When some of the frames could not be
   drawn alone, because the strip's budget ran out or the stills server is older than the field, the record's
   `stillness.why` says how many, `judge_frames` returns it as `played_not_compared`, and nothing is held against
-  the video for them. A 3D video's strip that cannot be drawn is drawn once more before it is recorded as
-  `unavailable`, since nothing else compares the playing video with its stills.
+  the video for them. When the command that draws a 3D video's strip fails, the strip is drawn once more before it is recorded as
+  `unavailable`, since nothing else compares the playing video with its stills. A busy video, a missing tool and a
+  time limit are not tried again.
 
 A scene that is a function of its frame number gives the same picture both ways: two test videos measured 0 in
 every scene, and one whose columns were rebuilt on each draw measured 0.07 to 0.11 in every scene. The strip
