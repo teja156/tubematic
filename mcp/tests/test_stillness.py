@@ -131,6 +131,10 @@ def test_near_black_is_counted_by_what_a_phone_shows(engine):
     pictures[2, :] = (11, 16, 48)                           # the navy of a sky that gives no light
     pictures[3, :] = (43, 63, 122)                          # a night blue that is still a colour
     assert engine.dark_shares(pictures) == [1.0, 0.75, 1.0, 0.0]
+    # a share is given as it is counted: rounded, 24.96% would read as a quarter and fail a video that is under the line
+    under = engine.np.full((1, n, 3), 200, engine.np.int16)
+    under[0, :5176] = 0
+    assert engine.dark_shares(under)[0] == 5176 / n and engine.dark_shares(under)[0] < st.DARK_SHARE
     # green counts most and blue least, as the eye has it
     edge = engine.np.zeros((2, n, 3), engine.np.int16)
     edge[0, :] = (0, 26, 0)

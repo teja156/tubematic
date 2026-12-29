@@ -54,7 +54,7 @@ def run_lengths(pictures: np.ndarray) -> list[int]:
 def dark_shares(pictures: np.ndarray) -> list[float]:
     """For every picture, the share of its pixels that are near black: too dark for a phone to show what is there."""
     luminance = pictures @ np.array([0.2126, 0.7152, 0.0722])
-    return [round(float(share), 3) for share in (luminance < DARK).mean(axis=1)]
+    return [float(share) for share in (luminance < DARK).mean(axis=1)]
 
 
 def main() -> None:
