@@ -1046,6 +1046,8 @@ video's idea, three pictures, with the first skill and draws every scene from it
 - The reference says how to build a figure for its size or keep it small, how to fill the tall frame with no black
   void, and where the captions' foreground lies. It lists what a 3D video is checked for, and the test reads the
   numbers and the judges' wording from the code: the share and seconds of black, the three defects, the warning.
+- The reference warns of what a still cannot show: a thing set up once that does not survive the next frame's
+  render, with the instanced mesh as the case.
 - The idea skill plans the three pictures as views of a place only when the video allows 3D.
 - The Freestyle skill draws the idea from `get_video`'s `idea`, looks at no visual style, takes no
   insert scenes, names the two whole-video checks (the idea and the narration) and `judge_frames`,
@@ -1055,6 +1057,10 @@ Trap: with 3D allowed, a skill that lets the agent sort pictures into 3D and fla
 shaded 3D scenes among flat diagrams, which does not read as a 3D video. The switch decides the whole video.
 
 Trap: an agent cannot read the renderer's source, so a stage prop missing from the reference does not exist for it.
+
+Trap: `preview_frames` and the judges' stills each draw one frame on a fresh page, and the render draws frame
+after frame on one page. A scene that loses what an effect set once is right in every still and wrong in the video.
+No check sees it today.
 
 Trap: an agent follows the reference's advice to the letter. A line that suggested a key light from behind produced
 subjects seen from their unlit side.

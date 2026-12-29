@@ -282,6 +282,20 @@ def test_the_3d_reference_says_how_to_build_a_figure_fill_the_frame_and_what_is_
     assert "A 3D frame with a void, or a toy for a person" in skill
 
 
+def test_the_3d_reference_warns_of_what_a_still_cannot_show():
+    """A finished video had its hall's columns and arches in one heap at the middle of the floor. Every preview
+    still and every judge's still showed them in place: the scene set the places of an instanced mesh once in an
+    effect, gave the mesh a new geometry in its args, and so lost the places on the second frame it rendered."""
+    text = " ".join(_reference_3d().split())
+    assert "a still draws it once" in text and "right in every still and wrong in the video" in text
+    assert "an `<instancedMesh>` whose `args` hold a `new` geometry" in text
+    assert "mount it with `<primitive object={...} />`" in text
+    assert "A still is one frame drawn alone" in text
+    # the reference's own example builds what it builds once in useMemo and sets nothing in an effect
+    example = re.search(r"```tsx\n(.*?)```", _reference_3d(), re.S).group(1)
+    assert "useEffect" not in example and "useLayoutEffect" not in example and "instancedMesh" not in example
+
+
 def test_the_3d_references_example_follows_the_checks_on_a_freestyle_scene():
     """The example is what an agent copies: it must pass the source checks it will be held to, stand on the
     installed stage, and count as a 3D scene."""
