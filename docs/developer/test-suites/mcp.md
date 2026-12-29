@@ -1197,7 +1197,10 @@ Trap: the check that turns the switch on must not run when a stored value is sen
 stopped working would then refuse every edit of the domain and every approval that carries the switch.
 
 Also here: `validate_job` warns a 3D video none of whose cameras is framed with `frameOn`, counts a call in a
-shared file, ignores one in a comment and tells a 2D video nothing.
+shared file, ignores one in a comment and tells a 2D video nothing. It warns of an object built with `new`
+inside an element's `args` (built once and passed, plain numbers and a commented line are left alone) and of a 3D
+video whose captions have neither a plate nor an outline. `preview_frames` asks for a 3D video's frames as the
+video plays them and for a 2D video's alone.
 
 Trap: a scene on the installed stage imports no 3D library, because three.js elements are JSX names. If the
 stage's import did not count, such a scene would be written with the switch off and would leave `drawn_in_3d` at 0.
@@ -1750,6 +1753,7 @@ command line, so nothing is bundled or rendered.
   `mascotPath` for a video with a mascot, with the pinned code staged beside the pictures. A mascot
   file left by an earlier call is removed when the video has no mascot, and one that is a planted
   symlink is replaced, never written through.
+- With `played` the command line is given `--played` before the frames, and without it nothing more.
 - A call clears the previous call's pictures. A Cartoon 3D video is sent to `cartoon_still`. A missing
   job file names the step that writes it. A symlinked `preview/` or job file is refused before anything is written.
 - `preview/record.json` holds the hash of the scene-config and timeline looked at, `ok` or `unavailable`.
@@ -1801,10 +1805,13 @@ Covers `mcp/frame_judge.py`, the three judge tools and the judge check in `submi
 - `submit_render` and `judge_frames` give the judges the idea of a Freestyle video that has one and
   nobody else's: not a style a person chose, a mixed-scenes video or a Freestyle video with no idea
   yet. A Freestyle video's look is Freestyle's review, and a mixed-scenes video's the generic one.
-- The judges of a video filmed in 3D are told of its three defects under `clean`, and no other video's judges
+- The judges of a video filmed in 3D are told of its five defects under `clean`, and no other video's judges
   are. A verdict given before the video was 3D is judged again without a round charged. An empty stretch fails a
   3D video whose frames all pass, is listed after the judges' findings and the still stretches, and counts as a
   failed round when the author changes the video on reading it. The flag reaches the strip's measure.
+- A frame that plays differently from the frame drawn alone fails a 3D video whose frames all pass, is listed
+  last, and counts as a failed round when the author changes the video on reading it. The stills of a 3D video
+  are asked for as the video plays them, and a 2D video's are not.
 - A still picture ([`test_stillness.py`](#test_stillnesspy), a stub here) fails a round whose frames all
   pass, is listed beside the judges' findings, and is told to the author on the first call. Three such
   rounds hand the video over, also when the author changes it at once each time, and judges still look
@@ -1837,6 +1844,12 @@ Covers `mcp/stillness.py` and its engine `renderer/remotion/motion-tools/stillne
   of the frame black for two seconds is an empty stretch, one lit picture ends a stretch, and a stretch is named
   with its seconds, its share and the words. Only a video filmed in 3D is measured, and an engine that gives no
   shares finds nothing.
+- The engine gives, for each picture in the strip's `alone/`, the share that differs from the strip's picture of
+  that frame, and skips what is no picture or lies past the strip. One frame of every scene is named, two thirds
+  through it, on a picture of the strip and never the scene's first, and many scenes are sampled across the
+  video. A finding names the second, the frame, the words and the share, and its fix line names the cause seen in
+  a finished video. Only a video filmed in 3D has frames drawn alone, and an engine or a renderer that draws none
+  finds nothing.
 
 Needs: numpy for the engine's tests, and ffmpeg for the one that reads real pictures. Each skips without.
 

@@ -45,7 +45,7 @@ script = os.path.basename(sys.argv[1])
 if script == "build.mjs":
     sys.exit(0)
 plan = json.load(open({str(plan_file)!r}))
-outdir, frames = sys.argv[3], sys.argv[4:]
+outdir, frames = sys.argv[3], [a for a in sys.argv[4:] if a != "--played"]
 with open({str(log_file)!r}, "a") as fh:
     fh.write(json.dumps({{"script": script, "argv": sys.argv[2:],
         "env": {{k: os.environ.get(k) for k in ("BEAT_PROPS", "CARTOON_PUBLIC_DIR", "STILLS_SERVER")}}}}) + "\\n")
@@ -107,6 +107,15 @@ def test_frames_are_drawn_under_the_preview_folder_and_named_by_frame(fake_node,
     assert call["script"] == "still.mjs"
     assert Path(call["argv"][0]) == jobs / VID and Path(call["argv"][1]) == jobs / VID / "preview"
     assert call["argv"][2:] == ["0", "45", "119"]
+
+
+def test_a_3d_videos_frames_are_asked_for_as_the_video_plays_them(fake_node, jobs):
+    """A still drawn alone showed a row of columns that the finished video had lost: the command line is told to
+    draw each frame after the frame before it."""
+    _, remotion, log = fake_node
+    assert [p.name for p in _preview(jobs, remotion, [45, 119], played=True)] == ["f0045.png", "f0119.png"]
+    _preview(jobs, remotion, [45])
+    assert [c["argv"][2:] for c in _calls(log)] == [["--played", "45", "119"], ["45"]]
 
 
 @pytest.mark.parametrize("frames", [[], list(range(7)), [-1], [1.5], ["3"], [True], [120], [5000], "3", None])

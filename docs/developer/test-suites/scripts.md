@@ -1045,9 +1045,14 @@ video's idea, three pictures, with the first skill and draws every scene from it
   states is the one in the code.
 - The reference says how to build a figure for its size or keep it small, how to fill the tall frame with no black
   void, and where the captions' foreground lies. It lists what a 3D video is checked for, and the test reads the
-  numbers and the judges' wording from the code: the share and seconds of black, the three defects, the warning.
-- The reference warns of what a still cannot show: a thing set up once that does not survive the next frame's
-  render, with the instanced mesh as the case.
+  numbers and the judges' wording from the code: the share and seconds of black, the defects, the warning.
+- The reference says how a video plays differently from its stills (a thing set up once that does not survive
+  the next frame's render, with the instanced mesh as the case), that a 3D video's stills are drawn as the video
+  plays them, and that the round compares a frame of every scene both ways. Its example passes the check for an
+  object rebuilt in `args`.
+- The reference says how captions stay readable over a place, what gives a model of a place away and what makes a
+  figure a toy, and the test reads the judges' wording and the weak caption looks from the code. The line that
+  asked whether a figure would pass in a toy shop is absent.
 - The idea skill plans the three pictures as views of a place only when the video allows 3D.
 - The Freestyle skill draws the idea from `get_video`'s `idea`, looks at no visual style, takes no
   insert scenes, names the two whole-video checks (the idea and the narration) and `judge_frames`,

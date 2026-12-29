@@ -10,6 +10,8 @@ What matters here:
     rules out the empty change (scenery, a camera move over nothing new).
   * Whatever goes wrong while drawing or measuring ends as "unavailable", never
     as a failed video and never as an exception out of judge_frames.
+  * A video filmed in 3D is also measured for what a still cannot show: a frame
+    that the playing video draws differently from the frame drawn alone.
 
 Run from repo root: pytest mcp/tests/
 """
@@ -175,9 +177,9 @@ def test_an_empty_stretch_is_named_with_its_seconds_its_share_and_the_words():
 
 def test_only_a_video_filmed_in_3d_is_measured_for_empty_black(drawing, monkeypatch):
     """A 2D Freestyle video on the dark canvas has black as its ground: nothing is held against it."""
-    monkeypatch.setattr(st, "_measure", lambda *a: {"runs": [3, 2, 1], "dark": [0.6, 0.6, 0.6]})
+    monkeypatch.setattr(st, "_measure", lambda *a: {"runs": [3, 2, 1], "dark": [0.6, 0.6, 0.6], "alone": []})
     assert _check(drawing)["empty"] == []
-    monkeypatch.setattr(st, "_measure", lambda *a: {"runs": [9 - i for i in range(9)], "dark": [0.6] * 9})
+    monkeypatch.setattr(st, "_measure", lambda *a: {"runs": [9 - i for i in range(9)], "dark": [0.6] * 9, "alone": []})
 
     def nine(remotion_dir, name, args, *, timeout, props, public_dir, external_style, video_id):
         return subprocess.CompletedProcess(args, 0, json.dumps({"drawn": 9}) + "\n", "")
@@ -186,8 +188,69 @@ def test_only_a_video_filmed_in_3d_is_measured_for_empty_black(drawing, monkeypa
     out = _check(drawing, three_d=True)
     assert out["status"] == "ok" and out["empty"][0].startswith("0.0-3.0 s: about 60% of the frame is plain black")
     # an engine from before the measure gives no shares: nothing is found, nothing breaks
-    monkeypatch.setattr(st, "_measure", lambda *a: {"runs": [9 - i for i in range(9)], "dark": []})
+    monkeypatch.setattr(st, "_measure", lambda *a: {"runs": [9 - i for i in range(9)], "dark": [], "alone": []})
     assert _check(drawing, three_d=True)["empty"] == []
+
+
+# ── a frame that plays differently from its still (TMDEV-272) ────────────────
+
+def test_the_engine_measures_how_much_of_a_frame_drawn_alone_differs_from_the_played_one(engine, tmp_path, monkeypatch):
+    """A hall's columns lay in a heap in the finished video and stood in every still: 7 to 11% of the frame."""
+    played = _pictures(engine, .5, .5, .5, .5)
+    alone = {"00001.png": _pictures(engine, .5), "00003.png": _pictures(engine, .58)}
+    (tmp_path / "alone").mkdir()
+    for name in (*alone, "notes.txt", "00009.png"):               # one that is no picture, one past the strip's end
+        (tmp_path / "alone" / name).write_bytes(b"x")
+    monkeypatch.setattr(engine, "read", lambda source: alone[os.path.basename(source[-1])])
+    found = engine.alone_shares(played, str(tmp_path))
+    assert [i for i, _ in found] == [1, 3] and found[0][1] == 0.0 and abs(found[1][1] - 0.08) < 0.001
+    # a strip drawn without them (a 2D video, an older renderer) has none
+    assert engine.alone_shares(played, str(tmp_path / "nowhere")) == []
+    # a change of tone nobody sees is no difference
+    faint = _pictures(engine, .5)[0] // 200 * (200 - engine.LEVELS)
+    assert engine.differing(faint, played[0]) == 0.0
+
+
+def test_one_frame_of_every_scene_is_drawn_alone():
+    """Two thirds into the scene: by then it has been drawn many times, and it is never the scene's first frame, which
+    the playing video draws first too."""
+    scenes = [{"startFrame": 0, "durationInFrames": 242}, {"startFrame": 242, "durationInFrames": 260},
+              {"startFrame": 502, "durationInFrames": 12}, {"startFrame": 514, "durationInFrames": 300}]
+    assert st.alone_frames({"scenes": scenes}) == [160, 410, 510, 710]
+    assert all(f % st.EVERY == 0 for f in st.alone_frames({"scenes": scenes}))
+    # a scene too short to hold a picture of the strip after its first frame gives none, and nothing breaks on a bad entry
+    assert st.alone_frames({"scenes": [{"startFrame": 0, "durationInFrames": 8}, {"startFrame": "x"}, {}]}) == []
+    assert st.alone_frames({}) == []
+    # a video of many scenes is sampled across its whole length
+    many = st.alone_frames({"scenes": [{"startFrame": i * 60, "durationInFrames": 60} for i in range(30)]})
+    assert len(many) == st.PLAYED_MAX and many[0] == 40 and many[-1] > 25 * 60 and many == sorted(many)
+
+
+def test_a_frame_that_plays_differently_is_named_with_its_second_and_how_to_fix_it():
+    assert st.played_findings([[16, 0.0], [41, 0.004]], TIMELINE) == []
+    found = st.played_findings([[41, 0.1124], [16, 0.0], [75, 0.005]], TIMELINE)
+    assert len(found) == 3 and found[-1] == st.PLAYED_FIX
+    assert found[0].startswith('13.7 s, frame 410 (the narrator says "w26 w27 w28 w29"): about 11% of the picture is different')
+    assert "The finished video shows the played picture." in found[0]
+    assert found[1].startswith("25.0 s, frame 750") and "about 1% of the picture" in found[1]
+    # the cause that was in a finished video is named, and what would hide the fault is ruled out
+    for said in ("args={[new THREE", "useMemo", "preview_frames", "Covering the place, cutting the scene or moving the camera away is no fix"):
+        assert said in st.PLAYED_FIX
+
+
+def test_only_a_video_filmed_in_3d_has_frames_drawn_alone(drawing, monkeypatch):
+    config = {**CONFIG, "scenes": [{"startFrame": 0, "durationInFrames": 300}, {"startFrame": 300, "durationInFrames": 300}]}
+
+    def check(three_d):
+        return st.check(drawing["jobs"], VID, REMOTION, config, TIMELINE, ("preview", "judge"), False, three_d=three_d)
+    monkeypatch.setattr(st, "_measure", lambda *a: {"runs": [3, 2, 1], "dark": [0.0] * 3, "alone": [[20, 0.09], [50, 0.0]]})
+    assert check(False)["played"] == [] and len(drawing["seen"]["args"]) == 4
+    out = check(True)
+    assert drawing["seen"]["args"][4] == "200,500"
+    assert out["status"] == "ok" and len(out["played"]) == 2 and out["played"][0].startswith("6.7 s, frame 200")
+    # an engine or a renderer from before the measure draws none: nothing is found, nothing breaks
+    monkeypatch.setattr(st, "_measure", lambda *a: {"runs": [3, 2, 1], "dark": [0.0] * 3, "alone": []})
+    assert check(True)["played"] == []
 
 
 # ── drawing it ───────────────────────────────────────────────────────────────
@@ -208,7 +271,7 @@ def drawing(tmp_path, monkeypatch):
         seen.update(name=name, args=args, props=props, folder=folder, config=json.loads((folder / "scene-config.json").read_text()))
         return subprocess.CompletedProcess(args, seen.get("code", 0), json.dumps({"drawn": 3}) + "\n", "it broke")
     monkeypatch.setattr(cartoon, "run_cli", run_cli)
-    monkeypatch.setattr(st, "_measure", lambda remotion_dir, folder: {"runs": [3, 2, 1], "dark": [0.0, 0.0, 0.0]})
+    monkeypatch.setattr(st, "_measure", lambda remotion_dir, folder: {"runs": [3, 2, 1], "dark": [0.0, 0.0, 0.0], "alone": []})
     return {"jobs": jobs, "judge": judge, "seen": seen}
 
 
@@ -217,7 +280,7 @@ def _check(d, mascot=False, three_d=False):
 
 
 def test_the_strip_is_the_video_without_captions_and_watermark(drawing):
-    assert _check(drawing, mascot=True) == {"status": "ok", "why": "", "findings": [], "empty": []}
+    assert _check(drawing, mascot=True) == {"status": "ok", "why": "", "findings": [], "empty": [], "played": []}
     seen = drawing["seen"]
     assert seen["config"] == {**CONFIG, "subtitles": {"enabled": False}}
     assert seen["props"]["watermark"] is False
@@ -231,8 +294,9 @@ def test_whatever_goes_wrong_is_unavailable_and_never_a_failed_video(drawing, mo
     drawing["seen"]["code"] = 1
     out = _check(drawing)
     assert out["status"] == "unavailable" and "it broke" in out["why"] and out["findings"] == [] and out["empty"] == []
+    assert out["played"] == []
     drawing["seen"]["code"] = 0
-    monkeypatch.setattr(st, "_measure", lambda *a: {"runs": [2, 1], "dark": [0.0, 0.0]})
+    monkeypatch.setattr(st, "_measure", lambda *a: {"runs": [2, 1], "dark": [0.0, 0.0], "alone": []})
     assert "3 pictures were drawn and 2 could be read" in _check(drawing)["why"]
 
     def boom(*a, **k):
@@ -262,5 +326,9 @@ def test_the_engine_reads_a_strip_as_the_command_line_writes_it(tmp_path, monkey
     subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "color=black:s=216x384:r=3:d=2", "-f", "lavfi", "-i",
                     "color=white:s=216x384:r=3:d=1", "-filter_complex", "concat=n=2", "-start_number", "0",
                     str(tmp_path / "%05d.png")], check=True)
+    (tmp_path / "alone").mkdir()
+    shutil.copy(tmp_path / "00007.png", tmp_path / "alone" / "00002.png")      # white where the strip is black
+    shutil.copy(tmp_path / "00007.png", tmp_path / "alone" / "00008.png")
     assert st._measure(REMOTION, tmp_path) == {"runs": [6, 5, 4, 3, 2, 1, 3, 2, 1],
-                                               "dark": [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 0.0, 0.0, 0.0]}
+                                               "dark": [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 0.0, 0.0, 0.0],
+                                               "alone": [[2, 1.0], [8, 0.0]]}

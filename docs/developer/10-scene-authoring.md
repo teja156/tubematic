@@ -282,6 +282,8 @@ A template's code was tested once for every video, and a freely drawn scene is n
 | The scenes draw the same frame every time: no randomness, clock, timer, CSS animation, `useFrame`, web address or network call | `mcp/scene_source.py`, in `validate_job`, over the source and the config's scenes | An error |
 | No turbulence, displacement or backdrop filter, which can multiply the render time without a GPU | `mcp/scene_source.py`, in `validate_job` | A warning |
 | A video with a 3D scene frames a camera with `frameOn` somewhere in its files | `scene_source.framing_warnings`, in `validate_job` | A warning |
+| No object is built with `new` inside an element's `args`, which makes the element again on every frame and loses what was set on it once | `scene_source.rebuilt`, in `validate_job` | A warning |
+| A video with a 3D scene gives its captions a plate or an outline (`subtitles.background` is not `shadow` or `none`) | `scene_source.caption_warnings`, in `validate_job` | A warning |
 | The captions are the renderer's. The stillness check leaves those out, and captions drawn in a scene would count as movement | `write_scene_config` refuses `subtitles.enabled: false` | An error |
 | Text overlaps and safe zones, measured every two seconds in a scene longer than 30 seconds | `mcp/text_audit.py::plan_passes` | A warning |
 | The pictures show what is said, are free of defects and do not stand still, and the video shows its narration and its idea | [The frame judge](11-rendering-and-review.md#the-frame-judge) | Holds the video back |

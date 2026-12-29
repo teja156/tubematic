@@ -13,8 +13,10 @@
 //
 // Requests: POST /still  {"composition": "Composition", "frame": 83, "props": {...}, "out": "/abs/path.png", "scale": 0.5}
 //           POST /stills {"composition", "props", "frames": [83, 200], "outDir": "/abs/dir", "scale", "prefix": "f"}
-//           POST /strip  {"composition", "props", "every": 10, "outDir": "/abs/dir", "scale", "budgetMs"}: every 10th frame, for the
-//                        stillness check (mcp/stillness.py), as 00000.png on in a folder that holds none of them yet
+//                        either with "played": true draws each frame after the frame before it, as the video shows it
+//           POST /strip  {"composition", "props", "every": 10, "outDir": "/abs/dir", "scale", "budgetMs", "alone": [120]}: every 10th
+//                        frame, for the stillness check (mcp/stillness.py), as 00000.png on in a folder that holds none of them
+//                        yet; the frames in `alone` are drawn once more, each on a fresh page, into <outDir>/alone/
 //           POST /rebundle                 (after the project's own source changes; public files need none)
 // The generated source tree (src/scenes/generated/, the agent's per-video TypeScript) is bundled into the serve
 // URL, so every request first compares a stamp of that tree (every file's path, size and mtime) with the one the
@@ -36,7 +38,7 @@ import path from "node:path";
 import fs from "node:fs";
 import os from "node:os";
 import { planRequest, stripError } from "./out-path.mjs";
-import { drawStrip } from "./strip.mjs";
+import { drawPlayed, drawStrip } from "./strip.mjs";
 import { syncMergedPublic } from "./merged-public.mjs";
 import { bundle } from "@remotion/bundler";
 import { makeCancelSignal, openBrowser, renderFrames, renderStill, selectComposition } from "@remotion/renderer";
@@ -135,17 +137,22 @@ const ensureBrowser = async () => {
 // a 1080x1920 frame of this look compresses to ~0.5-3 MB; a near-uniform frame (a lost WebGL context, a frame that
 // never drew) is a few KB. Seen once in ~40 renders: retry it once with a fresh browser.
 const MIN_PNG_BYTES = 40_000;
-const one = async (composition, inputProps, frame, out, scale, attempt = 0) => {
+const one = async (composition, inputProps, frame, out, scale, played, attempt = 0) => {
   const logs = [];
   const common = { serveUrl, inputProps, puppeteerInstance: await ensureBrowser(), ...browserOptions, timeoutInMilliseconds: TIMEOUT_MS };
   const comp = await selectComposition({ ...common, id: composition });
-  await renderStill({ ...common, composition: comp, output: out, frame, scale, imageFormat: "png", onBrowserLog: (l) => logs.push(`${l.type}: ${l.text}`) });
+  const onBrowserLog = (l) => logs.push(`${l.type}: ${l.text}`);
+  if (played) {
+    fs.writeFileSync(out, await drawPlayed({ renderFrames }, common, { composition: comp, props: inputProps, frame, scale, onBrowserLog }));
+  } else {
+    await renderStill({ ...common, composition: comp, output: out, frame, scale, imageFormat: "png", onBrowserLog });
+  }
   const bytes = fs.statSync(out).size;
   if (bytes < MIN_PNG_BYTES * Math.max(0.1, scale * scale) && attempt === 0) {
     console.log(`[stills] frame ${frame} came out near-empty (${bytes} bytes): retrying with a fresh browser`);
     try { await browser?.close({ silent: true }); } catch { /* already gone */ }
     browser = null;
-    return one(composition, inputProps, frame, out, scale, 1);
+    return one(composition, inputProps, frame, out, scale, played, 1);
   }
   return logs;
 };
@@ -222,15 +229,15 @@ const server = http.createServer(async (req, res) => {
         if (again.error) throw Object.assign(new Error(again.error), { refused: true });
         if (strip) {
           const bench = { serveUrl, puppeteerInstance: await ensureBrowser(), ...browserOptions, timeoutInMilliseconds: TIMEOUT_MS };
-          const drawn = await drawStrip({ renderFrames, selectComposition, makeCancelSignal }, bench,
-            { composition: comp, props, every: b.every, outDir: b.outDir, scale, budgetMs: b.budgetMs });
+          const drawn = await drawStrip({ renderFrames, renderStill, selectComposition, makeCancelSignal }, bench,
+            { composition: comp, props, every: b.every, outDir: b.outDir, scale, budgetMs: b.budgetMs, alone: b.alone ?? [] });
           return { ok: true, drawn, ms: Date.now() - t };
         }
         const outs = [];
         const logs = [];
         for (const { frame, out } of again.targets) {
           fs.mkdirSync(path.dirname(out), { recursive: true });
-          logs.push(...(await one(comp, props, frame, out, scale)));
+          logs.push(...(await one(comp, props, frame, out, scale, b.played === true)));
           outs.push(out);
         }
         if (req.url === "/still") return { ok: true, out: outs[0], ms: Date.now() - t, logs };

@@ -62,9 +62,10 @@ To move an install to a newer version, follow [Upgrading](user-guide/07-upgradin
   place for the topic, lights it and moves a camera through it, with shadows, depth of field and glow. It draws
   everything itself, so the video takes the look of no 3D style. With it off, the video is 2D. You can turn it on only while a renderer's GPU test has passed, on the built-in renderer or a remote
   one. If the GPU stops working afterwards, a video not drawn yet is drawn in 2D, and a video that already
-  has 3D scenes still renders, more slowly, on a renderer without a GPU. A 3D video is checked for three more
-  things before it renders: captions that lie across the subject, a part of the frame left plain black, and a
-  large figure built from a few bare shapes. API clients set it with `allow_3d`
+  has 3D scenes still renders, more slowly, on a renderer without a GPU. A 3D video is checked for more
+  than a 2D one before it renders: captions that lie across the subject or are hard to read, a part of the frame
+  left plain black, a large figure built from a few bare shapes or looking like a toy, a place that looks like
+  a model on a table, and a frame that the playing video draws differently from its preview. API clients set it with `allow_3d`
   on a video and `default_allow_3d` on a domain. See
   [Allow 3D](https://docs.tubematic.ai/user-guide/visual-styles-and-mascots#allow-3d).
 - The frame judges now check the video as a whole, after its frames. They answer whether the pictures,

@@ -93,6 +93,38 @@ def framing_warnings(sources) -> list[str]:
     return []
 
 
+# A scene is drawn again for every frame. An object built with `new` inside a 3D element's `args` makes the element
+# again each time, and whatever was set on it once (the places of an instanced mesh, in an effect) is gone from the
+# second frame on. A still is the first draw, so no still shows it: a finished video lost a hall's columns that way
+# (TMDEV-272). The frame judge measures it (mcp/stillness.py); this names the usual cause when the file is checked.
+REBUILT = (
+    (re.compile(r"\bargs\s*=\s*\{\s*\[[^\]]*?\bnew\s"),
+     "builds an object with `new` inside `args`, so the thing it belongs to is made again on every frame. That is slow, "
+     "and whatever an effect or a ref set on it once (the places of an instanced mesh) is lost from the second frame "
+     "on, which no still shows and the finished video does. Build the object once in useMemo and pass that"),
+)
+
+# Captions over a filmed place need something that parts the words from the picture (TMDEV-272): a finished video's
+# white captions with a soft shadow could not be read over a bright honeycomb.
+_WEAK_CAPTIONS = ("shadow", "none")
+CAPTION_WARNING = (
+    "This video is filmed in 3D and its captions have subtitles.background \"{background}\", which puts nothing "
+    "between the words and the picture. Over a bright or busy part of a place they cannot be read. Use \"outline\" "
+    "(a thick dark edge round each letter) or \"pill\" (a plate behind the words), unless every scene keeps the "
+    "caption band (0.73 to 0.83 of the frame's height) dark and calm: the judges fail a frame whose captions are hard "
+    "to read.")
+
+
+def caption_warnings(sources, config) -> list[str]:
+    """What a Freestyle video filmed in 3D is told about its captions' look: one warning when they have neither a
+    plate nor an outline."""
+    subtitles = config.get("subtitles") if isinstance(config, dict) else None
+    background = subtitles.get("background") if isinstance(subtitles, dict) else None
+    if background in _WEAK_CAPTIONS and subtitles.get("enabled") is not False and any(uses_3d(s) for s in sources):
+        return [CAPTION_WARNING.format(background=background)]
+    return []
+
+
 def _found(rules, name: str, source: str) -> list[str]:
     text = _COMMENT.sub(" ", source)
     return [f"Scene '{name}' {why}." for rx, why in rules if rx.search(text)]
@@ -110,3 +142,7 @@ def addresses(name: str, strings) -> list[str]:
 
 def slow(name: str, source: str) -> list[str]:
     return _found(SLOW, name, source)
+
+
+def rebuilt(name: str, source: str) -> list[str]:
+    return _found(REBUILT, name, source)

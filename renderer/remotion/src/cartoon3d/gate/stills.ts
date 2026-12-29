@@ -17,7 +17,7 @@ import * as path from "node:path";
 // @ts-expect-error a plain .mjs module beside the stills server, bundled into the command lines by esbuild
 import { syncMergedPublic } from "../../../cartoon-tools/merged-public.mjs";
 // @ts-expect-error a plain .mjs module shared with the stills server
-import { drawStrip } from "../../../cartoon-tools/strip.mjs";
+import { drawPlayed, drawStrip } from "../../../cartoon-tools/strip.mjs";
 // @ts-expect-error a plain .mjs module shared with the Node scripts
 import { overrideFromEnv } from "../../../webpack-override.mjs";
 
@@ -47,7 +47,7 @@ const flagsOf = () => {
 
 /** the stills server (STILLS_SERVER, in production the render worker's, on the GPU), when it answers; false when
  *  there is none, and the stills render here on whatever GATE_GL names (software GL by default) */
-const viaServer = (jobs: StillJob[], scale: number): boolean => {
+const viaServer = (jobs: StillJob[], scale: number, played: boolean): boolean => {
   const server = process.env.STILLS_SERVER;
   if (!server) return false;
   const curl = (route: string, body?: string) =>
@@ -58,7 +58,7 @@ const viaServer = (jobs: StillJob[], scale: number): boolean => {
   // as they are written, and the project source does not change while an install runs
   for (const j of jobs) {
     fs.mkdirSync(path.dirname(j.out), { recursive: true });
-    const r = curl("/still", JSON.stringify({ composition: j.composition, props: j.props, frame: j.frame, out: j.out, scale,
+    const r = curl("/still", JSON.stringify({ composition: j.composition, props: j.props, frame: j.frame, out: j.out, scale, played,
       externalStyle: externalStyle(), renderVideo: renderVideo() }));
     // a server that could not bundle or open its browser cannot draw: render every still here instead
     if (/"startFailed":true/.test(r.stdout)) return false;
@@ -116,10 +116,12 @@ const onThisMachine = async (root: string, work: (bench: Bench) => Promise<void>
   }
 };
 
-/** renders every job; throws on the first failure */
-export const renderStills = async (root: string, jobs: StillJob[], scale = 0.5): Promise<void> => {
+/** renders every job; throws on the first failure. `played` draws each frame after the frame before it, on the same
+ *  page, as the finished video shows it (cartoon-tools/strip.mjs::drawPlayed); a stills server older than that draws
+ *  the frame alone. */
+export const renderStills = async (root: string, jobs: StillJob[], scale = 0.5, played = false): Promise<void> => {
   if (!jobs.length) return;
-  if (viaServer(jobs, scale)) return;
+  if (viaServer(jobs, scale, played)) return;
   await onThisMachine(root, async (bench) => {
     // one selectComposition per distinct (composition, props)
     const groups = new Map<string, StillJob[]>();
@@ -133,7 +135,8 @@ export const renderStills = async (root: string, jobs: StillJob[], scale = 0.5):
       const composition = await selectComposition({ ...common, id: g[0].composition });
       for (const j of g) {
         fs.mkdirSync(path.dirname(j.out), { recursive: true });
-        await renderStill({ ...common, composition, output: j.out, frame: j.frame, scale, imageFormat: "png" });
+        if (played) fs.writeFileSync(j.out, await drawPlayed({ renderFrames }, bench, { composition, props: common.inputProps, frame: j.frame, scale }));
+        else await renderStill({ ...common, composition, output: j.out, frame: j.frame, scale, imageFormat: "png" });
         if (!fs.existsSync(j.out)) throw new Error(`no still written for ${j.out}`);
       }
     }
@@ -151,6 +154,8 @@ export interface StripJob {
   scale: number;
   /** milliseconds after which the drawing is given up */
   budgetMs: number;
+  /** frames of the strip to draw once more, each on a page that has drawn nothing before, into <outDir>/alone/ */
+  alone?: number[];
 }
 
 /** the strip from the stills server: how many pictures it drew, or null when there is no server, it cannot draw or it is
@@ -173,7 +178,7 @@ export const renderStrip = async (root: string, job: StripJob): Promise<number> 
   if (served !== null) return served;
   let drawn = 0;
   await onThisMachine(root, async (bench) => {
-    drawn = await drawStrip({ renderFrames, selectComposition, makeCancelSignal }, bench, job);
+    drawn = await drawStrip({ renderFrames, renderStill, selectComposition, makeCancelSignal }, bench, job);
   });
   return drawn;
 };

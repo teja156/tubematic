@@ -6197,8 +6197,10 @@ def validate_job(video_id: str) -> dict:
             errors.extend(scene_source.errors(path.stem, source))
             errors.extend(scene_source.three_d_errors(path.stem, source, no_3d))
             slow_scenes.extend(scene_source.slow(path.stem, source))
+            slow_scenes.extend(scene_source.rebuilt(path.stem, source))
         slow_scenes.extend(scene_source.framing_warnings(sources))
         parsed = locals().get("scene_config")
+        slow_scenes.extend(scene_source.caption_warnings(sources, parsed))
         for scene in parsed.get("scenes") or [] if isinstance(parsed, dict) else []:
             if isinstance(scene, dict):
                 errors.extend(scene_source.addresses(str(scene.get("src", "?")), _iter_strings(scene.get("props", {}))))
@@ -10609,7 +10611,8 @@ def preview_frames(video_id: str, frames: list[int]):
     fix what looks wrong, then look again. One to six frame numbers per call
     (0 to total_frames - 1); the pictures are returned at half size and kept
     under the video's preview/ folder until the next call. They show the scene
-    source as it is on disk now. A pure look: it takes no scene-work claim and
+    source as it is on disk now. A frame of a video filmed in 3D is drawn after
+    the frame before it, which is how the finished video draws it. A pure look: it takes no scene-work claim and
     costs no API credit, but each frame costs CPU on a shared host, so ask for
     the frames you will act on, not every beat.
 
@@ -10630,7 +10633,8 @@ def preview_frames(video_id: str, frames: list[int]):
     watermark = _get_setting("watermark_enabled", "true").lower() == "true"
     try:
         drawn = frame_preview.preview(JOBS_DIR, video_id, _CARTOON_REMOTION, frames,
-                                      watermark=watermark, mascot_code=code or None)
+                                      watermark=watermark, mascot_code=code or None,
+                                      played=bool(_freestyle_3d_now(video_id)))
     except frame_preview.PreviewError as e:
         return {"error": str(e)}
     from fastmcp.utilities.types import Image as MCPImage

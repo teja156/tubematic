@@ -310,6 +310,72 @@ def test_validate_job_reads_every_file_of_a_freestyle_video_for_3d(db, quiet, al
         assert "Globe" in found[0] and refused in found[0]
 
 
+# ── what a still does not show, and captions over a place ────────────────────
+
+COLUMNS = STAGE + """
+export default function Hall() {
+  const ref = useRef(null);
+  useLayoutEffect(() => { place(ref.current); }, []);
+  return <instancedMesh ref={ref} args={[new THREE.CylinderGeometry(0.24, 0.27, 9, 14), iron, 40]} castShadow />;
+}"""
+
+
+def test_an_object_built_anew_inside_args_is_told():
+    """The cause of a hall that lost its columns in the finished video: the mesh was made again on every frame."""
+    told = scene_source.rebuilt("Hall", COLUMNS)
+    assert len(told) == 1 and told[0].startswith("Scene 'Hall' builds an object with `new` inside `args`")
+    assert "which no still shows" in told[0] and "useMemo" in told[0]
+    assert scene_source.rebuilt("Hall", COLUMNS.replace("args={[new", "args = { [ new")) == told
+    # built once and passed, numbers in args, and a `new` elsewhere on the line are all fine
+    once = COLUMNS.replace("args={[new THREE.CylinderGeometry(0.24, 0.27, 9, 14), iron, 40]}", "args={[shaft, iron, 40]}")
+    assert scene_source.rebuilt("Hall", once) == []
+    assert scene_source.rebuilt("A", "<boxGeometry args={[1, 2, 1]} /> ; const v = useMemo(() => new THREE.Vector3(), []);") == []
+    assert scene_source.rebuilt("A", "// <mesh args={[new THREE.BoxGeometry()]} />\nexport default () => null;") == []
+
+
+def test_a_3d_video_whose_captions_have_neither_plate_nor_outline_is_told():
+    """White captions with a soft shadow could not be read over a bright patterned surface in a finished video."""
+    for weak in ("shadow", "none"):
+        told = scene_source.caption_warnings([STAGE], {"subtitles": {"background": weak}})
+        assert len(told) == 1 and f'subtitles.background "{weak}"' in told[0]
+        assert '"outline"' in told[0] and '"pill"' in told[0] and "0.73 to 0.83" in told[0]
+    for fine in ({"subtitles": {"background": "outline"}}, {"subtitles": {"background": "pill"}}, {"subtitles": {}}, {},
+                 {"subtitles": {"background": "shadow", "enabled": False}}, {"subtitles": "x"}, None):
+        assert scene_source.caption_warnings([STAGE], fine) == []
+    # a 2D video draws its own calm ground and is told nothing
+    assert scene_source.caption_warnings([FLAT], {"subtitles": {"background": "shadow"}}) == []
+
+
+def test_validate_job_warns_of_a_rebuilt_object_and_of_weak_captions_in_a_3d_video(db, quiet):
+    store_builtin_probe(WORKING)
+    _video(allow=1)
+    _job({"Main.tsx": COLUMNS})
+    job = server.JOBS_DIR / VID / "scene-config.json"
+    config = json.loads(job.read_text())
+    job.write_text(json.dumps({**config, "subtitles": {"maxWords": 4, "background": "shadow"}}))
+    out = server.validate_job(VID)
+    assert any("inside `args`" in w for w in out["warnings"]) and any('subtitles.background "shadow"' in w for w in out["warnings"])
+    assert not any("inside `args`" in e or "subtitles.background" in e for e in out["errors"])
+    job.write_text(json.dumps({**config, "subtitles": {"maxWords": 4, "background": "outline"}}))
+    assert not any("subtitles.background" in w for w in server.validate_job(VID)["warnings"])
+
+
+def test_preview_frames_draws_a_3d_video_as_it_plays_and_a_2d_one_alone(db, monkeypatch):
+    seen = []
+
+    def preview(jobs_dir, video_id, remotion_dir, frames, *, watermark, mascot_code, played=False):
+        seen.append(played)
+        return []
+    monkeypatch.setattr(server.frame_preview, "preview", preview)
+    store_builtin_probe(WORKING)
+    _video(allow=1)
+    _job({"Main.tsx": STAGE + "export default () => null;"})
+    server.preview_frames(VID, [0])
+    _job({"Main.tsx": FLAT})
+    server.preview_frames(VID, [0])
+    assert seen == [True, False]
+
+
 def test_validate_job_warns_a_3d_video_whose_cameras_are_all_placed_by_hand(db, quiet):
     store_builtin_probe(WORKING)
     _video(allow=1)

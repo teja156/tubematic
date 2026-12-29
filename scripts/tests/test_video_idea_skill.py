@@ -269,12 +269,12 @@ def test_the_3d_reference_says_how_to_build_a_figure_fill_the_frame_and_what_is_
     assert "about a quarter of it or more is empty" in text and "about a quarter of it or more is plain black" in frame_judge.THREE_D_DEFECTS
     assert "its captions lie across the subject" in text and "The captions lie across the subject" in frame_judge.THREE_D_DEFECTS
     assert "is a few bare shapes" in text and "built from a few bare shapes" in frame_judge.THREE_D_DEFECTS
-    assert "`validate_job` warns when no camera in the video is framed with `frameOn`" in text
+    assert "`validate_job` warns when no camera in the video is framed with `frameOn`," in text
     assert "none of its cameras is framed with frameOn" in scene_source.FRAMING_WARNING
     # the band the warning and the reference name is one band
     assert "0.73 to 0.83" in scene_source.FRAMING_WARNING and "0.73 to 0.83" in text
     # and each is looked for in the stills before the judges see them
-    for check in ("Is the frame filled from top to bottom?", "is it a capsule with a ball on it?"):
+    for check in ("Is the frame filled from top to bottom?", "Is it a capsule with a ball on it?"):
         assert check in text, check
     skill = _flat("tubematic-freestyle")
     assert "**Build a figure for the size it is seen at, or keep it small.**" in skill
@@ -282,18 +282,70 @@ def test_the_3d_reference_says_how_to_build_a_figure_fill_the_frame_and_what_is_
     assert "A 3D frame with a void, or a toy for a person" in skill
 
 
-def test_the_3d_reference_warns_of_what_a_still_cannot_show():
+def test_the_3d_reference_says_how_a_video_plays_differently_from_its_stills_and_what_finds_it():
     """A finished video had its hall's columns and arches in one heap at the middle of the floor. Every preview
     still and every judge's still showed them in place: the scene set the places of an instanced mesh once in an
-    effect, gave the mesh a new geometry in its args, and so lost the places on the second frame it rendered."""
+    effect, gave the mesh a new geometry in its args, and so lost the places on the second frame it rendered. The
+    stills of a 3D video are now drawn as the video plays them and the judge's round measures the difference, and
+    the reference says both as the code has them."""
     text = " ".join(_reference_3d().split())
-    assert "a still draws it once" in text and "right in every still and wrong in the video" in text
+    assert "right the first time it is drawn and wrong in the video" in text
     assert "an `<instancedMesh>` whose `args` hold a `new` geometry" in text
     assert "mount it with `<primitive object={...} />`" in text
-    assert "A still is one frame drawn alone" in text
+    assert "`preview_frames` draws a 3D video's frames the way the video plays them (after the frame before)" in text
+    assert "lies in a heap at the middle of the world" in text
+    assert "One frame of every scene is drawn twice, alone and as the video plays up to it" in text
+    assert "They cannot show what drifts over many frames" in text
+    assert "when a file builds an object with `new` inside an element's `args`" in text
+    sys.path.insert(0, str(REPO / "mcp"))
+    import scene_source
+    import stillness
+    assert "inside `args`" in scene_source.REBUILT[0][1]
+    assert 0 < stillness.PLAYED_SHARE <= 0.01 and stillness.PLAYED_MAX >= 6
     # the reference's own example builds what it builds once in useMemo and sets nothing in an effect
     example = re.search(r"```tsx\n(.*?)```", _reference_3d(), re.S).group(1)
     assert "useEffect" not in example and "useLayoutEffect" not in example and "instancedMesh" not in example
+    assert scene_source.rebuilt("Example", example) == []
+    skill = _flat("tubematic-freestyle")
+    assert "A 3D video that plays differently from its stills" in skill
+
+
+def test_the_3d_reference_says_how_captions_are_read_a_place_is_no_model_and_a_figure_no_toy():
+    """Three more faults a person named in finished 3D videos: captions that were hard to read over a bright, busy
+    surface, a canal that looked like a model on a table, and a man who looked like a toy. Each is craft in the
+    reference, a defect the judges are told of, and (for the captions) a warning from validate_job."""
+    text = " ".join(_reference_3d().split())
+    sys.path.insert(0, str(REPO / "mcp"))
+    import frame_judge
+    import scene_source
+    # captions: a plate or an outline, and a quiet band under them
+    assert "**Make the captions readable over the place.**" in text
+    assert 'Set `subtitles.background` to `"outline"`' in text and '`"pill"`' in text
+    assert "has no fine bright pattern" in text and "Read every caption in your stills at the size of a thumbnail" in text
+    assert scene_source._WEAK_CAPTIONS == ("shadow", "none") and '`"shadow"` and `"none"`' in text
+    assert "or are hard to read against the picture" in text and "The captions are hard to read" in frame_judge.THREE_D_DEFECTS
+    # a place: what gives a model away, each with what to do
+    assert "**A place, never a model of one.**" in text
+    for cause in ("**The world ends.**", "**It was shrunk to fit.**", "**Nothing in it is small.**", "**The surfaces are plain.**",
+                  "**It is seen from above.**", "**The focus is shallow.**", "**Things move too fast.**"):
+        assert cause in text, cause
+    assert "Never show the edge of what you built" in text and "Then go down and stand in it" in text
+    assert "when the place reads as a model on a table" in text and "The place reads as a model on a table" in frame_judge.THREE_D_DEFECTS
+    # a figure: what makes a toy, and its opposite
+    assert "Know what makes a figure a toy, and build the opposite" in text
+    for part in ("is not a ball: an egg that narrows to the chin", "Limbs are long and thin", "Clothes are layers that stand off the body",
+                 "Shiny, bright and smooth is plastic", "a field of cones or pegs is a board game"):
+        assert part in text, part
+    assert "or reads as a toy" in text and "reads as a toy or a game piece" in frame_judge.THREE_D_DEFECTS
+    # the line that asked for a toy is gone
+    assert "toy shop" not in text
+    # and each is looked for in the stills
+    for check in ("Is it a toy:", "or like a model of it on a table?", "Read the captions in every still, small"):
+        assert check in text, check
+    skill = _flat("tubematic-freestyle")
+    assert "**Film a place, never a model of one.**" in skill and "**Captions that can be read.**" in skill
+    assert "does not read as a toy" in skill
+    assert "3D captions that sink into the picture, a place that is a model, a person who is a toy" in skill
 
 
 def test_the_3d_references_example_follows_the_checks_on_a_freestyle_scene():

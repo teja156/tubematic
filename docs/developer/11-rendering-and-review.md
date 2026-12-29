@@ -393,11 +393,15 @@ child process. A remote renderer has no `/jobs` volume and runs none.
   every file a request would write before it bundles or opens a browser, and the server answers 400
   to a path outside `/jobs/<video_id>/cartoon/` and `/jobs/<video_id>/preview/`, a path through any symlink, or frames that are not
   non-negative integers. A `/strip` request names a folder, held to the same rule (`stripError`), and its
-  pictures are written only as new files. It checks again once the request's turn comes, since renders are
+  pictures are written only as new files. Its optional `alone` lists up to 24 frames to draw a second time into
+  the folder's `alone/` ([A video filmed in 3D](#a-video-filmed-in-3d)). It checks again once the request's turn comes, since renders are
   serialised, and then writes only the files that were checked.
 - It listens on `TUBEMATIC_STILLS_PORT` (4455) on the Compose network only. The MCP container
   reaches it as `TUBEMATIC_STILLS_SERVER`, and renders its stills locally when it does not answer.
 - It renders one still at a time and shares the GPU with renders.
+- A `/still` or `/stills` request with `"played": true` draws each frame after the frame before it, on one page
+  (`cartoon-tools/strip.mjs::drawPlayed`), which is how a render draws it. `preview_frames` and the frame judge
+  ask for that for a video filmed in 3D. A server from before this field draws the frame alone.
 - Before every still it compares a stamp of the generated source tree (each file's path, size and
   mtime) with the one its bundle was made from, and bundles again when they differ. An edit to a
   video's code costs its next still about twenty seconds. A request names its video
@@ -490,16 +494,20 @@ than `BUDGET_SECS` (300), is recorded as `unavailable` with the reason and holds
 
 ### A video filmed in 3D
 
-A Freestyle video with 3D scenes ([Allow 3D](10-scene-authoring.md#allow-3d)) is held to three more things.
+A Freestyle video with 3D scenes ([Allow 3D](10-scene-authoring.md#allow-3d)) is held to more than a 2D one.
 `judge_frames` passes `three_d` to the judge when the video's own files hold a 3D scene
 (`server.py::_freestyle_3d_now`), and the record keeps it, so a verdict given before the video had a 3D scene is
 drawn and judged again.
 
-The judges are told of three defects of a frame (`frame_judge.THREE_D_DEFECTS`), under the `clean` question:
+The judges are told of five defects of a frame (`frame_judge.THREE_D_DEFECTS`), under the `clean` question:
 
 - The captions lie across the subject: a person, an animal, a face, a label or the thing the narrator is naming.
 - About a quarter of the frame or more is empty: plain black, or one flat colour with nothing in it.
-- A person, an animal or an object that is large in the frame is built from a few bare shapes.
+- A person, an animal or an object that is large in the frame is built from a few bare shapes, or reads as a toy.
+  A crowd of cones or pegs is a defect at any size.
+- The captions are hard to read against a bright, patterned or busy picture.
+- The place reads as a model on a table: land that ends at a cut edge, a large place seen small from above
+  with no horizon, plain ground, nothing that gives its size.
 
 The strip of the stillness check is measured a second time. The engine gives, for every picture, the share of
 its pixels whose luminance is under `DARK` (18 of 255). A stretch of `DARK_SECS` (2) or longer in which
@@ -510,6 +518,29 @@ picture. A 2D video on the dark canvas has black as its ground and is not measur
 
 The numbers come from frames of test videos: a black sky or a void under a cave roof covered 0.30 to 0.90 of the
 frame, and a frame filled with ground, floor or haze 0.00 to 0.21, which is shadow and the vignette's corners.
+
+#### A frame that plays differently
+
+A still is the first thing its page draws. A render draws frame after frame on one page, so a scene that loses
+something when it is drawn a second time looks right in a still and wrong in the video. The usual cause is an
+instanced mesh that gets a new geometry in its `args` on every draw, with its places set once in an effect: from
+the second draw on, every copy lies at the origin. Two things cover it for a video filmed in 3D:
+
+- Its stills are drawn as the video plays them. `frame_preview.preview` takes `played`, the `still` command line
+  takes `--played`, and each frame is drawn after the frame before it on the same page (`drawPlayed`). Both
+  `preview_frames` and the judges' stills use it, so what is lost on a second draw is lost in the pictures too.
+- The strip is compared with frames drawn alone. `stillness.alone_frames` names one frame of every scene, two
+  thirds of the way through it and never its first, at most `PLAYED_MAX` (12). `drawStrip` draws each of them a
+  second time with `renderStill` into `alone/`, in what is left of the strip's budget, and the engine gives the
+  share of each that differs from the strip's picture of the same frame. A share of `PLAYED_SHARE` (0.005) or
+  more is a finding (`stillness.played_findings`), kept in `judge.json` under `stillness.played` and returned as
+  `played` with `played_note`. It fails the round like a still stretch.
+
+A scene that is a function of its frame number gives the same picture both ways: two test videos measured 0 in
+every scene, and one whose columns were rebuilt on each draw measured 0.07 to 0.11 in every scene. The strip
+catches what two draws do not show, such as a value that is added to on every frame. `validate_job` names the
+usual cause earlier, as a warning, when a file builds an object with `new` inside an element's `args`
+(`scene_source.rebuilt`).
 
 ## Logs
 

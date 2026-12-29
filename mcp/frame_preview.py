@@ -165,10 +165,15 @@ def _clear(folder: Path) -> None:
 
 
 def preview(jobs_dir, video_id: str, remotion_dir: Path, frames, *, watermark: bool,
-            mascot_code: str | None, subdir: str = "", most: int = MAX_FRAMES_PER_CALL) -> list[Path]:
+            mascot_code: str | None, subdir: str = "", most: int = MAX_FRAMES_PER_CALL,
+            played: bool = False) -> list[Path]:
     """Draw `frames`, returning the PNG paths in the order asked. `mascot_code`
     is the pinned version's drawing code of the video's mascot (None for a video
     without one). Raises PreviewError.
+
+    played: draw each frame after the frame before it, on the same page, which
+    is how the finished video draws it (a video filmed in 3D, TMDEV-272: a scene
+    that loses something on its second draw looks right in a frame drawn alone).
 
     subdir: a folder inside preview/ to draw into instead (the frame judge's
     stills, kept apart from the author's looks). Such a call records no look:
@@ -220,7 +225,7 @@ def preview(jobs_dir, video_id: str, remotion_dir: Path, frames, *, watermark: b
         why = ""
         try:
             try:
-                proc = cartoon.run_cli(remotion_dir, "still", [str(tjobs.job_dir(jobs_dir, video_id)), str(folder), *map(str, clean)],
+                proc = cartoon.run_cli(remotion_dir, "still", [str(tjobs.job_dir(jobs_dir, video_id)), str(folder), *(["--played"] if played else []), *map(str, clean)],
                                        timeout=TIMEOUT_SECS, props=props, public_dir=Path(jobs_dir),
                                        external_style=external_styles.config_style(config), video_id=video_id)
             except (cartoon.CartoonError, OSError, subprocess.SubprocessError) as e:

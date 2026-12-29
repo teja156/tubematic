@@ -97,8 +97,14 @@ before you plan a picture, and work the way it describes. What it comes to:
   place, and no part of it is a black void. Things stand in depth, never in a row across the frame. A dark place is
   still lit. The reference's *Staging* and *Light* say how, and `frameOn` frames a subject for you.
 - **Build a figure for the size it is seen at, or keep it small.** A person, an animal or a machine that is large in
-  the frame has joints, hands, a face or a visor, clothing, fittings. A simple figure stays small and far. The
-  reference's *Figures and things*.
+  the frame has joints, hands, a face or a visor, clothing, fittings, and does not read as a toy: a small head that is
+  no ball, a shaped body, long tapering limbs, clothes that hang, a cloth and skin finish, a pose. A simple figure
+  stays small and far. The reference's *Figures and things*.
+- **Film a place, never a model of one.** The ground runs past the frame to a horizon, big things keep their real
+  size and have small things beside them, and the camera stands in the place. A view from high above is a few
+  seconds on the way down. The reference's *Build a place*.
+- **Captions that can be read.** A 3D video's scene-config sets `subtitles.background` to `"outline"` or `"pill"`, and
+  the picture under the caption band is calm and a step darker than the subject. The reference's *Staging*.
 - **The look is yours.** The stage is a camera, a light rig and a lens with nothing in front of them: there is no kit
   and no house look. Invent the place, its colours and its light for this topic.
 
@@ -138,6 +144,14 @@ These are the faults freely drawn videos have had. Each one was visible in a sti
    half a minute, and a caver built from a capsule and a ball filling the last shot with the captions across him.
    Both were in a finished video, and both now fail a round: the judges and a measure of the whole video look for
    them (`reference/3d.md`, *Figures and things*, *Staging*, and the list of what is checked).
+10. **A 3D video that plays differently from its stills.** A row of columns stood in every still and lay in one heap in
+    the finished video: their mesh was made anew on every frame and had its places set once.
+    `preview_frames` now draws a 3D video's frames as the video plays them, and `judge_frames` fails a round in which a
+    frame drawn alone and the same frame played differ (`reference/3d.md`, *What the machine holds you to*).
+11. **3D captions that sink into the picture, a place that is a model, a person who is a toy.** White captions with
+    a soft shadow over a bright patterned surface, a landscape seen from above as a green slab in a flat blue sea, a
+    man with a ball for a head among a crowd of cones. All three were in finished videos, and the judges fail a frame
+    for each (`reference/3d.md`, *Staging*, *Build a place*, *Figures and things*).
 
 ## Steps
 

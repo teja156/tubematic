@@ -126,4 +126,12 @@ describe("stripError", () => {
     for (const scale of [0, 9, "0.2", undefined, NaN]) expect(stripError(PUBLIC, { ...ok, scale })).toMatch(/scale/);
     for (const budgetMs of [0, 1e9, null, undefined]) expect(stripError(PUBLIC, { ...ok, budgetMs })).toMatch(/budgetMs/);
   });
+
+  it("takes a short list of frames to draw alone, and nothing else under that name", () => {
+    expect(stripError(PUBLIC, { ...ok, alone: [160, 410] })).toBeNull();
+    expect(stripError(PUBLIC, { ...ok, alone: [] })).toBeNull();
+    for (const alone of [[-10], [1.5], ["160"], "160", { 0: 160 }, Array.from({ length: 25 }, (_, i) => i * 10), null]) {
+      expect(stripError(PUBLIC, { ...ok, alone }), JSON.stringify(alone)).toMatch(/alone/);
+    }
+  });
 });

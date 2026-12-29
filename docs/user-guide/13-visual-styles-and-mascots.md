@@ -217,9 +217,12 @@ fades, and the lens keeps the subject sharp. A number or a chart is built into t
 the thing it belongs to. The agent keeps a video 2D only when nothing in the topic can stand in a place, and it
 says so when it hands the video back.
 
-Before a 3D video renders it is checked for three more things than a 2D one: captions that lie across the
-subject, a part of the frame left plain black, and a person or object that is large in the frame and built from
-a few bare shapes. A video that fails is drawn again, up to three rounds, like any other finding of the judges.
+Before a 3D video renders it is checked for more than a 2D one: captions that lie across the subject or are
+hard to read over the picture, a part of the frame left plain black, a person or object that is large in the
+frame and built from a few bare shapes or looking like a toy, and a place that looks like a model on a table.
+The video is also played through and compared with its previews, so a thing that is in every preview and
+missing from the finished video is found. A video that fails is drawn again, up to three rounds, like any other
+finding of the judges.
 
 A 3D Freestyle video is the agent's own work, like a 2D one. It is drawn with three.js, the 3D library that
 Cartoon 3D and Low-Poly Skit use, and it takes neither of their looks: no inked characters and no toy figures.
