@@ -65,6 +65,8 @@ PLAYED_SHARE = 0.005
 # How many frames are drawn a second time: one of every scene, at most this many.
 PLAYED_MAX = 12
 SAYS_CHARS = 160
+# What the strip's command says when its time budget is spent (cartoon-tools/strip.mjs::drawStrip).
+OUT_OF_TIME = "the strip was not drawn within"
 
 FIX = (
     "To fix a still stretch, make the picture tell the quoted words as they are spoken, so that a viewer with the sound "
@@ -153,7 +155,9 @@ def measure(jobs_dir, video_id: str, remotion_dir: Path, config: dict, parent: t
                                timeout=BUDGET_SECS + 120, props=props, public_dir=Path(jobs_dir), external_style=style,
                                video_id=video_id)
         if proc.returncode != 0:
-            raise NotDrawn(f"the strip could not be drawn: {cartoon._fail_text(proc)[-300:]}")
+            # a strip that ran out of its time (cartoon-tools/strip.mjs says so) would run out of it again
+            spent = OUT_OF_TIME in (proc.stderr or "") + (proc.stdout or "")
+            raise (Unmeasured if spent else NotDrawn)(f"the strip could not be drawn: {cartoon._fail_text(proc)[-300:]}")
         drawn = cartoon._last_json(proc.stdout).get("drawn")
         found = _measure(remotion_dir, folder)
         if not found["runs"] or len(found["runs"]) != drawn:

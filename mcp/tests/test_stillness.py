@@ -278,6 +278,20 @@ def test_the_command_that_fails_is_a_drawing_that_can_be_tried_again(drawing):
     assert drawing["seen"]["name"] == "strip"
 
 
+def test_a_strip_that_ran_out_of_time_is_not_tried_again(drawing, monkeypatch):
+    """It would run out of time again, and a 3D video would wait twice the budget to learn nothing."""
+    calls = []
+
+    def run_cli(remotion_dir, name, args, *, timeout, props, public_dir, external_style, video_id):
+        calls.append(name)
+        return subprocess.CompletedProcess(args, 1, "", "the strip was not drawn within 300 s (195 pictures were)")
+    monkeypatch.setattr(cartoon, "run_cli", run_cli)
+    out = _check(drawing, three_d=True)
+    assert out["status"] == "unavailable" and "not drawn within 300 s" in out["why"] and calls == ["strip"]
+    # the words are the strip tool's own
+    assert st.OUT_OF_TIME in (REMOTION / "cartoon-tools" / "strip.mjs").read_text()
+
+
 def test_only_a_video_filmed_in_3d_has_frames_drawn_alone(drawing, monkeypatch):
     config = {**CONFIG, "scenes": [{"startFrame": 0, "durationInFrames": 300}, {"startFrame": 300, "durationInFrames": 300}]}
 
