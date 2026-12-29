@@ -428,7 +428,9 @@ def _status(rec: dict, video_id: str, look: str) -> dict:
     still = rec.get("stillness") or {}
     if still.get("status") == "unavailable":
         out["stillness"] = (f"not measured, so nothing is held against the video for it: {still.get('why')}. Look for "
-                            "stretches where the picture does not change yourself.")
+                            "stretches where the picture does not change yourself."
+                            + (" Nothing compared the playing video with its stills either: look at two frames of every "
+                               "scene far apart for a thing that is missing or lies in a heap." if rec.get("three_d") else ""))
     elif v["need"] and _still(rec):
         out["stillness"] = _still(rec)
         out["stillness_note"] = STILLNESS_NOTE

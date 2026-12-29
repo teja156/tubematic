@@ -241,6 +241,24 @@ def test_a_frame_that_plays_differently_is_named_with_its_second_and_how_to_fix_
         assert said in st.PLAYED_FIX
 
 
+def test_a_3d_videos_strip_is_drawn_once_more_before_it_is_given_up(drawing, monkeypatch):
+    """A browser that did not start on a busy host failed a strip that drew a minute later, and an unmeasured video
+    has nothing held against it: for a 3D video that would let through what only the strip can find."""
+    calls = []
+
+    def measure(*a):
+        calls.append(1)
+        if len(calls) % 2:
+            raise st.Unmeasured("the strip could not be drawn: the browser did not start")
+        return {"runs": [3, 2, 1], "dark": [0.0] * 3, "alone": []}
+    monkeypatch.setattr(st, "measure", measure)
+    assert _check(drawing, three_d=True)["status"] == "ok" and len(calls) == 2
+    out = _check(drawing)                                               # a 2D video is not tried twice
+    assert out["status"] == "unavailable" and "browser did not start" in out["why"] and len(calls) == 3
+    monkeypatch.setattr(st, "measure", lambda *a: (_ for _ in ()).throw(st.Unmeasured("no")))
+    assert _check(drawing, three_d=True) == {"status": "unavailable", "why": "no", "findings": [], "empty": [], "played": []}
+
+
 def test_only_a_video_filmed_in_3d_has_frames_drawn_alone(drawing, monkeypatch):
     config = {**CONFIG, "scenes": [{"startFrame": 0, "durationInFrames": 300}, {"startFrame": 300, "durationInFrames": 300}]}
 

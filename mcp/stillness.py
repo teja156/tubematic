@@ -283,12 +283,18 @@ def check(jobs_dir, video_id: str, remotion_dir: Path, config: dict, timeline: d
     for a video filmed in 3D (`three_d`): the stretches in which part of its frame is plain black, and the frames that
     the playing video draws differently from a still. When some of a 3D video's frames could not be drawn alone (the
     strip's time ran out, or the renderer is older than the measure), `why` says how many: nothing is held against the
-    video for them, and nobody should think they were compared."""
+    video for them, and nobody should think they were compared. A 3D video whose strip cannot be drawn is tried once
+    more before it is given up as unavailable."""
     asked = alone_frames(config) if three_d else []
-    try:
-        found = measure(jobs_dir, video_id, remotion_dir, config, parent, mascot, asked)
-    except Unmeasured as e:
-        return {"status": "unavailable", "why": str(e)[:500], "findings": [], "empty": [], "played": []}
+    # A 3D video's strip is drawn a second time when the first drawing fails: nothing else compares the playing video
+    # with its stills, and a browser that did not start on a busy host has failed a drawing that worked a minute later.
+    for last in (not three_d, True):
+        try:
+            found = measure(jobs_dir, video_id, remotion_dir, config, parent, mascot, asked)
+            break
+        except Unmeasured as e:
+            if last:
+                return {"status": "unavailable", "why": str(e)[:500], "findings": [], "empty": [], "played": []}
     rate = FPS / EVERY
     missing = len(asked) - len(found["alone"])
     return {"status": "ok", "why": NOT_COMPARED.format(missing=missing, asked=len(asked)) if missing > 0 else "",

@@ -1850,7 +1850,8 @@ Covers `mcp/stillness.py` and its engine `renderer/remotion/motion-tools/stillne
   picture nearest two thirds through it and never the scene's first frame, a scene too short for one gives none,
   and many scenes are sampled across the video. A finding names the second, the frame, the words and the share, and its fix line names the cause seen in
   a finished video. Only a video filmed in 3D has frames drawn alone. An engine or a renderer that draws none or
-  fewer finds nothing in them, and the record says how many scenes were not compared.
+  fewer finds nothing in them, and the record says how many scenes were not compared. A 3D video's strip is drawn
+  once more when the first drawing fails, and a 2D video's is not.
 
 Needs: numpy for the engine's tests, and ffmpeg for the one that reads real pictures. Each skips without.
 
