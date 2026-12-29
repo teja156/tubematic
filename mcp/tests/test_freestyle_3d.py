@@ -107,6 +107,26 @@ def test_a_3d_styles_engine_is_refused_whatever_the_switch_says(path):
     assert not scene_source.uses_3d(source)
 
 
+# ── how a 3D video frames its subject ────────────────────────────────────────
+
+STAGE = 'import Stage3D, { cameraPath } from "../../installed/Stage3D";\n'
+
+
+def test_a_3d_video_that_never_frames_a_subject_with_frameon_is_told():
+    """A warning: a camera worked out some other way can be a good one, and the judges look either way."""
+    by_hand = STAGE + "const move = cameraPath([{ at: 0, position: [0, 1, 9], target: [0, 1, 0] }]);"
+    assert scene_source.framing_warnings([by_hand]) == [scene_source.FRAMING_WARNING]
+    assert "frameOn({subject, radius, from})" in scene_source.FRAMING_WARNING
+    assert "0.73 to 0.83" in scene_source.FRAMING_WARNING
+    # one call anywhere in the video's files is enough: a shared file may hold the cameras
+    kit = 'import { frameOn } from "../../installed/Stage3D";\nexport const wide = frameOn({ subject: [0, 1, 0], radius: 2, from: [1, 0, 1] });'
+    assert scene_source.framing_warnings([by_hand, kit]) == []
+    assert scene_source.framing_warnings([by_hand, "// frameOn({ subject })\nexport const x = 1;"]) == [scene_source.FRAMING_WARNING]
+    assert scene_source.framing_warnings([by_hand.replace("cameraPath([", "cameraPath([{ at: 0, ...frameOn ({ subject: [0, 1, 0], radius: 1, from: [0, 0, 1] }) }, ")]) == []
+    # a 2D video is told nothing, and neither is a video with no files
+    assert scene_source.framing_warnings([FLAT]) == [] and scene_source.framing_warnings([]) == []
+
+
 # ── what the agent is told ───────────────────────────────────────────────────
 
 def test_get_video_says_3d_is_off_until_a_person_turns_it_on(db):
@@ -288,6 +308,22 @@ def test_validate_job_reads_every_file_of_a_freestyle_video_for_3d(db, quiet, al
     assert bool(found) is bool(refused)
     if refused:
         assert "Globe" in found[0] and refused in found[0]
+
+
+def test_validate_job_warns_a_3d_video_whose_cameras_are_all_placed_by_hand(db, quiet):
+    store_builtin_probe(WORKING)
+    _video(allow=1)
+    by_hand = STAGE + "export default () => null;"
+    _job({"Main.tsx": by_hand})
+    out = server.validate_job(VID)
+    assert scene_source.FRAMING_WARNING in out["warnings"] and scene_source.FRAMING_WARNING not in out["errors"]
+    # a camera framed in a shared file is enough, and a 2D video is told nothing
+    _job({"Main.tsx": by_hand, "Cameras.tsx": 'import { frameOn } from "../../installed/Stage3D";\n'
+                                             'export const wide = frameOn({ subject: [0, 1, 0], radius: 2, from: [1, 0, 1] });'})
+    assert scene_source.FRAMING_WARNING not in server.validate_job(VID)["warnings"]
+    (server.SCENES_DIR / VID / "Cameras.tsx").unlink()
+    _job({"Main.tsx": FLAT})
+    assert scene_source.FRAMING_WARNING not in server.validate_job(VID)["warnings"]
 
 
 def test_validate_job_refuses_the_engine_on_a_freestyle_video_with_the_switch_on(db, quiet):

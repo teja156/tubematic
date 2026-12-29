@@ -73,6 +73,26 @@ def three_d_errors(name: str, source: str, refusal: str) -> list[str]:
     return out
 
 
+# A camera placed by hand has put a 3D video's subject under the captions and against the frame's edge (TMDEV-272).
+# frameOn (scenes/installed/stage3dCamera.ts) frames a subject whole in the clear part of the frame, so a 3D video
+# that never calls it is told. A warning: a camera worked out some other way can be a good one.
+_FRAME_ON = re.compile(r"\bframeOn\s*\(")
+FRAMING_WARNING = (
+    "This video is filmed in 3D and none of its cameras is framed with frameOn. Cameras placed by hand have put "
+    "the subject under the captions and against the frame's edge. Frame the keys of each move with "
+    "frameOn({subject, radius, from}), or look at every scene's stills for a subject under the captions (the band "
+    "from 0.73 to 0.83 of the frame's height) before the judges do: they fail a frame whose captions cross its subject.")
+
+
+def framing_warnings(sources) -> list[str]:
+    """What a Freestyle video is told about how its 3D scenes are framed, from all of its files together: one
+    warning when it has a 3D scene and no file calls frameOn."""
+    sources = list(sources)
+    if any(uses_3d(s) for s in sources) and not any(_FRAME_ON.search(_COMMENT.sub(" ", s)) for s in sources):
+        return [FRAMING_WARNING]
+    return []
+
+
 def _found(rules, name: str, source: str) -> list[str]:
     text = _COMMENT.sub(" ", source)
     return [f"Scene '{name}' {why}." for rx, why in rules if rx.search(text)]

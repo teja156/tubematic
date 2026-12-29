@@ -281,6 +281,7 @@ A template's code was tested once for every video, and a freely drawn scene is n
 |---|---|---|
 | The scenes draw the same frame every time: no randomness, clock, timer, CSS animation, `useFrame`, web address or network call | `mcp/scene_source.py`, in `validate_job`, over the source and the config's scenes | An error |
 | No turbulence, displacement or backdrop filter, which can multiply the render time without a GPU | `mcp/scene_source.py`, in `validate_job` | A warning |
+| A video with a 3D scene frames a camera with `frameOn` somewhere in its files | `scene_source.framing_warnings`, in `validate_job` | A warning |
 | The captions are the renderer's. The stillness check leaves those out, and captions drawn in a scene would count as movement | `write_scene_config` refuses `subtitles.enabled: false` | An error |
 | Text overlaps and safe zones, measured every two seconds in a scene longer than 30 seconds | `mcp/text_audit.py::plan_passes` | A warning |
 | The pictures show what is said, are free of defects and do not stand still, and the video shows its narration and its idea | [The frame judge](11-rendering-and-review.md#the-frame-judge) | Holds the video back |
@@ -344,9 +345,11 @@ status is `working`, and seeds 0 otherwise, so seeding never refuses a video.
 The `tubematic-freestyle` skill's section *3D* tells the agent how to read `three_d`. With 3D allowed it sends the
 agent to the skill's `reference/3d.md`, which is written as craft with a reason for each point: what makes a frame read
 as 3D (a camera that travels, light with a direction and a cast shadow, surfaces with different finishes, a near, a
-middle and a far, and a lens), how to build a place, how to stage a shot (in depth, the subject whole and above the caption band), how to plan camera
-moves from the narration, how to light (the side the camera sees, and a dark place), and how to look at the stills of
-every scene. The switch decides the whole video because a video that cuts between rendered
+middle and a far, and a lens), how to build a place, how to build a figure for the size it is seen at or keep it small, how to stage a shot (in depth,
+the tall frame filled, the subject whole and above the caption band), how to plan camera moves from the narration, how
+to light (the side the camera sees, and a dark place), and how to look at the stills of every scene. A 3D video is
+also checked for three of these by the judges and a measure
+([A video filmed in 3D](11-rendering-and-review.md#a-video-filmed-in-3d)), and the reference states those checks. The switch decides the whole video because a video that cuts between rendered
 scenes and flat diagrams reads as two videos. An agent that is only told 3D is possible draws every scene flat. The
 reference is the agent's only description of the stage, since an agent cannot read the renderer's source, and
 `scripts/tests/test_video_idea_skill.py` holds it to the stage's props. The

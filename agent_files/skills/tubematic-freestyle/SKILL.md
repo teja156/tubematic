@@ -93,8 +93,12 @@ before you plan a picture, and work the way it describes. What it comes to:
   surfaces that answer the light differently, a near, a middle and a far, and a lens. A scene with two of them reads as
   a diagram with shading.
 - **Stage and light each shot for the frame.** The subject is whole, stands in the clear part of the frame above the
-  captions, and is lit on the side the camera sees. Things stand in depth, never in a row across the frame. A dark
-  place is still lit. The reference's *Staging* and *Light* say how, and `frameOn` frames a subject for you.
+  captions in every scene, and is lit on the side the camera sees. The frame is filled from top to bottom with the
+  place, and no part of it is a black void. Things stand in depth, never in a row across the frame. A dark place is
+  still lit. The reference's *Staging* and *Light* say how, and `frameOn` frames a subject for you.
+- **Build a figure for the size it is seen at, or keep it small.** A person, an animal or a machine that is large in
+  the frame has joints, hands, a face or a visor, clothing, fittings. A simple figure stays small and far. The
+  reference's *Figures and things*.
 - **The look is yours.** The stage is a camera, a light rig and a lens with nothing in front of them: there is no kit
   and no house look. Invent the place, its colours and its light for this topic.
 
@@ -130,6 +134,10 @@ These are the faults freely drawn videos have had. Each one was visible in a sti
 8. **A 3D frame that is dark, flat or crowded.** A subject seen from its unlit side, a night or space scene with no
    fill, two things lined up over a floating bar, a figure's legs under the captions, a thing shaved by the frame's
    edge. Each was in a finished video. `reference/3d.md`, *Staging* and *Light*.
+9. **A 3D frame with a void, or a toy for a person.** The lower third of the frame plain black under a cave roof for
+   half a minute, and a caver built from a capsule and a ball filling the last shot with the captions across him.
+   Both were in a finished video, and both now fail a round: the judges and a measure of the whole video look for
+   them (`reference/3d.md`, *Figures and things*, *Staging*, and the list of what is checked).
 
 ## Steps
 

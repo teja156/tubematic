@@ -1240,6 +1240,11 @@ round beside the judges' findings. The result's `stillness` lists the stretches 
 sets of findings cost one round. When the video could not be measured, `stillness` says why and nothing
 is held against it.
 
+For a Freestyle video with 3D scenes the judges also fail a frame whose captions lie across the subject, that is
+about a quarter empty or more, or whose large figure is a few bare shapes, and the result's `empty` lists the
+stretches in which a quarter of the frame or more is plain black, with `empty_note`
+([A video filmed in 3D](11-rendering-and-review.md#a-video-filmed-in-3d)).
+
 The verdict is keyed to the scene-config, the timeline and the video's own scene source
 (`frame_judge.content_key`), so anything that changes the picture needs new stills and new
 judges. When the stills cannot be drawn, the tool records `unavailable` and the check passes, so a

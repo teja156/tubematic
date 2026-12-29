@@ -11,6 +11,11 @@ and what to change.
 The measure is a floor. A change that says nothing would pass it, so the fix line rules the empty ones out and
 the judges look at a frame of every sentence again in the next round.
 
+The same strip answers a second question for a video filmed in 3D (TMDEV-272): is part of the frame empty? The engine
+gives the share of every picture that is near black, and a stretch of DARK_SECS in which DARK_SHARE of the frame or more
+is black fails the round like a still stretch. A person who turned Allow 3D on watched a cave video whose lower third
+was a black void for half a minute. A video drawn in 2D on a dark canvas is not measured this way: black is its ground.
+
 The captions are turned off in a copy of the scene-config and not with a render prop, so a renderer
 older than this check draws the strip too. A strip that cannot be drawn or measured is reported and
 never blocks (Unmeasured).
@@ -40,6 +45,11 @@ SCALE = 0.2             # of 1080x1920; the measure shrinks it to 108x192
 BUDGET_SECS = 300       # drawing time after which the check gives up
 MEASURE_SECS = 120
 MAX_LISTED = 8
+# Near-black pixels of the frame at or over this share, for this long, are an empty part of a 3D video's frame.
+# Measured on the test videos: a black sky or a black void under a cave ceiling is 0.30 to 0.90 of the frame,
+# and a frame filled with ground, floor or haze is 0.00 to 0.21 (shadows and the vignette's corners).
+DARK_SHARE = 0.25
+DARK_SECS = 2.0
 SAYS_CHARS = 160
 
 FIX = (
@@ -51,11 +61,22 @@ FIX = (
 )
 
 
+EMPTY_FIX = (
+    "To fix an empty stretch, fill the frame from its top to its bottom with the place: lit ground, a floor, water or a "
+    "wall under the subject and running towards the camera, sky, a ceiling or haze above it, and something near the lens. "
+    "A place without a ground (space, deep water, a cave's void) gets a surface that belongs to it, or a camera that "
+    "stands higher and looks down so the ground fills the lower frame. Lighter fill is part of it: surroundings in a "
+    "deep colour that is still a colour, and exposure. These are not fixes: specks, stars or dust scattered over the "
+    "black, a vignette, a gradient laid over the picture, or the subject stretched until it fills the frame."
+)
+
+
 class Unmeasured(Exception):
     """The strip could not be drawn or measured: nothing is known about the video, and nothing is held against it."""
 
 
-def _measure(remotion_dir: Path, folder: Path) -> list[int]:
+def _measure(remotion_dir: Path, folder: Path) -> dict:
+    """{"runs": [...], "dark": [...]} from the engine, one entry per picture of the strip."""
     engine = remotion_dir / "motion-tools" / "stillness.py"
     python = shutil.which("python3") or shutil.which("python")
     if not engine.is_file() or not python or not shutil.which("ffmpeg"):
@@ -63,11 +84,13 @@ def _measure(remotion_dir: Path, folder: Path) -> list[int]:
     proc = subprocess.run([python, "-I", str(engine), str(folder)], capture_output=True, text=True, timeout=MEASURE_SECS)
     if proc.returncode != 0:
         raise Unmeasured(f"the strip could not be measured: {cartoon._fail_text(proc)[-300:]}")
-    return json.loads(proc.stdout)["runs"]
+    out = json.loads(proc.stdout)
+    return {"runs": out["runs"], "dark": out.get("dark") or []}
 
 
-def runs(jobs_dir, video_id: str, remotion_dir: Path, config: dict, parent: tuple[str, ...], mascot: bool) -> list[int]:
-    """Draw the strip and measure it: for each picture, how many pictures the screen stays the same from it on.
+def measure(jobs_dir, video_id: str, remotion_dir: Path, config: dict, parent: tuple[str, ...], mascot: bool) -> dict:
+    """Draw the strip and measure it: {"runs", "dark"}. runs is, for each picture, how many pictures the screen stays
+    the same from it on; dark is the share of each picture that is near black.
     `parent` is the folder under the job (the judge's) that the strip's folder is made in and removed from again;
     `mascot` says the judge's stills staged the mascot's code there. Raises Unmeasured."""
     try:
@@ -93,8 +116,8 @@ def runs(jobs_dir, video_id: str, remotion_dir: Path, config: dict, parent: tupl
             raise Unmeasured(f"the strip could not be drawn: {cartoon._fail_text(proc)[-300:]}")
         drawn = cartoon._last_json(proc.stdout).get("drawn")
         found = _measure(remotion_dir, folder)
-        if not found or len(found) != drawn:
-            raise Unmeasured(f"{drawn} pictures were drawn and {len(found)} could be read")
+        if not found["runs"] or len(found["runs"]) != drawn:
+            raise Unmeasured(f"{drawn} pictures were drawn and {len(found['runs'])} could be read")
         return found
     except (cartoon.CartoonError, OSError, ValueError, KeyError, subprocess.SubprocessError) as e:
         raise Unmeasured(str(e) or e.__class__.__name__)
@@ -155,12 +178,43 @@ def findings(stretches: list[tuple[float, float]], timeline: dict) -> list[str]:
     return out + [FIX] if out else []
 
 
+def dark_stretches(shares: list[float], rate: float) -> list[tuple[float, float, float]]:
+    """The stretches in which DARK_SHARE of the frame or more is near black for DARK_SECS or longer, in time order, as
+    (from, to, share) with the seconds and the stretch's mean share."""
+    out, start = [], None
+    for i, share in enumerate(list(shares) + [0.0]):
+        if share >= DARK_SHARE:
+            start = i if start is None else start
+        elif start is not None:
+            if (i - start) / rate >= DARK_SECS:
+                out.append((start / rate, i / rate, sum(shares[start:i]) / (i - start)))
+            start = None
+    return out
+
+
+def empty_findings(stretches: list[tuple[float, float, float]], timeline: dict) -> list[str]:
+    """One line per empty stretch, then the one on how to fix them; [] when there is none. A video with many lists the
+    longest MAX_LISTED."""
+    listed = sorted(sorted(stretches, key=lambda s: s[0] - s[1])[:MAX_LISTED])
+    out = []
+    for a, b, share in listed:
+        said = _says(timeline, a, b)
+        meanwhile = f' while the narrator says "{said}"' if said else " while nothing is said"
+        out.append(f"{a:.1f}-{b:.1f} s: about {round(share * 100)}% of the frame is plain black for {b - a:.1f} s{meanwhile}.")
+    if len(stretches) > len(listed):
+        out.append(f"{len(stretches) - len(listed)} shorter empty stretches are not listed.")
+    return out + [EMPTY_FIX] if out else []
+
+
 def check(jobs_dir, video_id: str, remotion_dir: Path, config: dict, timeline: dict, parent: tuple[str, ...],
-          mascot: bool) -> dict:
-    """What the frame judge's record keeps: {status: "ok", why: "", findings}, or {status: "unavailable", why,
-    findings: []} when the video could not be measured."""
+          mascot: bool, three_d: bool = False) -> dict:
+    """What the frame judge's record keeps: {status: "ok", why: "", findings, empty}, or {status: "unavailable", why,
+    findings: [], empty: []} when the video could not be measured. `empty` is filled only for a video filmed in 3D
+    (`three_d`): the stretches in which part of its frame is plain black."""
     try:
-        lengths = runs(jobs_dir, video_id, remotion_dir, config, parent, mascot)
+        found = measure(jobs_dir, video_id, remotion_dir, config, parent, mascot)
     except Unmeasured as e:
-        return {"status": "unavailable", "why": str(e)[:500], "findings": []}
-    return {"status": "ok", "why": "", "findings": findings(still_stretches(lengths, FPS / EVERY), timeline)}
+        return {"status": "unavailable", "why": str(e)[:500], "findings": [], "empty": []}
+    rate = FPS / EVERY
+    return {"status": "ok", "why": "", "findings": findings(still_stretches(found["runs"], rate), timeline),
+            "empty": empty_findings(dark_stretches(found["dark"], rate), timeline) if three_d else []}

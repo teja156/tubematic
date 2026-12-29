@@ -228,7 +228,8 @@ def test_the_3d_reference_says_how_to_stage_light_and_keep_the_captions_clear():
     assert "**Stage in depth, never in a row.**" in text and "**A measure is a thing in the world.**" in text
     assert "**Whole, or boldly cut.**" in text and "A thing shaved by the frame's edge looks like a mistake" in text
     # captions: the band is named with its place, and frameOn keeps a subject out of it
-    assert "**Keep the caption band free.**" in text and "centred at 0.78 of the frame's height" in text
+    assert "**Keep the caption band free of the subject, in every scene.**" in text
+    assert "centred at 0.78 of the frame's height" in text
     assert "a label never enters the caption band" in text
     assert "`subtitles.position`" in text
     # and each is looked for in the stills
@@ -238,6 +239,47 @@ def test_the_3d_reference_says_how_to_stage_light_and_keep_the_captions_clear():
     skill = _flat("tubematic-freestyle")
     assert "**Stage and light each shot for the frame.**" in skill and "`frameOn` frames a subject for you" in skill
     assert "A 3D frame that is dark, flat or crowded" in skill
+
+
+def test_the_3d_reference_says_how_to_build_a_figure_fill_the_frame_and_what_is_checked():
+    """A person who watched the third test video gave it 6 of 10 and named three things for every 3D video: build
+    people and objects with more detail or keep them small, fill the whole tall frame with no empty black, and keep
+    the subject clear of the captions in every scene. Each is craft in the reference and a check in the machine, and
+    the reference states the checks as the code has them."""
+    text = " ".join(_reference_3d().split())
+    assert "## Figures and things" in _reference_3d()
+    # figures: built for their size, or small
+    assert "**Build it for the size it is seen at.**" in text and "**Or keep it small.**" in text
+    assert "A person is a chain of joints" in text and "A blank ball is not a face" in text
+    assert "Never let a simple figure grow large because the camera pushed in" in text
+    assert "A machine or an object that is the subject gets its second level of form" in text
+    # the frame: filled from top to bottom, no black void, in a cave and in space too
+    assert "**Fill the tall frame.**" in text and "Black is not a background" in text
+    assert "in a cave and in space too" in text
+    # the captions: over the place's foreground, and frameOn is how a camera is placed
+    assert "Under that band lies the place's foreground" in text
+    assert "every key of a move that has a subject is a `frameOn`" in text
+    # what is checked, as the code checks it
+    sys.path.insert(0, str(REPO / "mcp"))
+    import frame_judge
+    import scene_source
+    import stillness
+    assert (stillness.DARK_SHARE, stillness.DARK_SECS) == (0.25, 2.0)
+    assert "a quarter of the frame or more plain black for two seconds fails the round" in text
+    assert "about a quarter of it or more is empty" in text and "about a quarter of it or more is plain black" in frame_judge.THREE_D_DEFECTS
+    assert "its captions lie across the subject" in text and "The captions lie across the subject" in frame_judge.THREE_D_DEFECTS
+    assert "is a few bare shapes" in text and "built from a few bare shapes" in frame_judge.THREE_D_DEFECTS
+    assert "`validate_job` warns when no camera in the video is framed with `frameOn`" in text
+    assert "none of its cameras is framed with frameOn" in scene_source.FRAMING_WARNING
+    # the band the warning and the reference name is one band
+    assert "0.73 to 0.83" in scene_source.FRAMING_WARNING and "0.73 to 0.83" in text
+    # and each is looked for in the stills before the judges see them
+    for check in ("Is the frame filled from top to bottom?", "is it a capsule with a ball on it?"):
+        assert check in text, check
+    skill = _flat("tubematic-freestyle")
+    assert "**Build a figure for the size it is seen at, or keep it small.**" in skill
+    assert "no part of it is a black void" in skill and "above the captions in every scene" in skill
+    assert "A 3D frame with a void, or a toy for a person" in skill
 
 
 def test_the_3d_references_example_follows_the_checks_on_a_freestyle_scene():

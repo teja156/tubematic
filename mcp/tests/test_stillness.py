@@ -121,6 +121,71 @@ def test_a_slow_move_adds_up_and_a_small_loop_does_not(engine):
     assert engine.run_lengths(_pictures(engine, *loop))[0] == 20
 
 
+# ── an empty part of a 3D video's frame (TMDEV-272) ──────────────────────────
+
+def test_near_black_is_counted_by_what_a_phone_shows(engine):
+    """A pixel is near black by its luminance, so a navy that reads as black counts and a dim colour does not."""
+    n = engine.WIDTH * engine.HEIGHT
+    pictures = engine.np.zeros((4, n, 3), engine.np.int16)
+    pictures[1, : n // 4] = (200, 180, 160)                 # a quarter lit: three quarters black
+    pictures[2, :] = (11, 16, 48)                           # the navy of a sky that gives no light
+    pictures[3, :] = (43, 63, 122)                          # a night blue that is still a colour
+    assert engine.dark_shares(pictures) == [1.0, 0.75, 1.0, 0.0]
+    # green counts most and blue least, as the eye has it
+    edge = engine.np.zeros((2, n, 3), engine.np.int16)
+    edge[0, :] = (0, 26, 0)
+    edge[1, :] = (0, 0, 240)
+    assert engine.dark_shares(edge) == [0.0, 1.0]
+
+
+def test_a_quarter_of_the_frame_black_for_two_seconds_is_an_empty_stretch():
+    assert (st.DARK_SHARE, st.DARK_SECS) == (0.25, 2.0)
+    full, void = [0.05], [0.33]
+    # six pictures are two seconds at three a second: five are not
+    assert st.dark_stretches(full * 3 + void * 5 + full * 3, RATE) == []
+    assert st.dark_stretches(full * 3 + void * 6 + full * 3, RATE) == [(1.0, 3.0, pytest.approx(0.33))]
+    # the share is the line, and a stretch that runs to the end of the video counts
+    assert st.dark_stretches([0.24] * 30, RATE) == []
+    assert st.dark_stretches([0.05] * 3 + [0.25] * 9, RATE) == [(1.0, 4.0, pytest.approx(0.25))]
+    # one lit picture ends a stretch: two short dark shots are no stretch
+    assert st.dark_stretches(void * 5 + full + void * 5, RATE) == []
+    # the mean of a stretch is reported, and stretches come in time order
+    found = st.dark_stretches([0.3, 0.5, 0.7, 0.7, 0.5, 0.3] + full * 2 + [0.9] * 12, RATE)
+    assert found == [(0.0, 2.0, pytest.approx(0.5)), (pytest.approx(8 / 3), pytest.approx(20 / 3), pytest.approx(0.9))]
+    assert st.dark_stretches([], RATE) == []
+
+
+def test_an_empty_stretch_is_named_with_its_seconds_its_share_and_the_words():
+    out = st.empty_findings([(3.0, 7.0, 0.352)], TIMELINE)
+    assert len(out) == 2 and out[1] == st.EMPTY_FIX
+    assert out[0].startswith("3.0-7.0 s: about 35% of the frame is plain black for 4.0 s while the narrator says \"w6 ")
+    assert st.empty_findings([(23.0, 45.0, 0.9)], TIMELINE)[0].endswith("for 22.0 s while nothing is said.")
+    assert st.empty_findings([], TIMELINE) == []
+    many = [(i * 10.0, i * 10.0 + 2 + i * 0.1, 0.4) for i in range(st.MAX_LISTED + 3)]
+    listed = st.empty_findings(many, TIMELINE)
+    assert len(listed) == st.MAX_LISTED + 2 and listed[-2] == "3 shorter empty stretches are not listed."
+    # what does not fix it is said, because each one would pass the measure or hide the fault
+    for wrong in ("specks, stars or dust", "a vignette", "the subject stretched"):
+        assert wrong in st.EMPTY_FIX
+
+
+def test_only_a_video_filmed_in_3d_is_measured_for_empty_black(drawing, monkeypatch):
+    """A 2D Freestyle video on the dark canvas has black as its ground: nothing is held against it."""
+    monkeypatch.setattr(st, "_measure", lambda *a: {"runs": [3, 2, 1], "dark": [0.6, 0.6, 0.6]})
+    assert _check(drawing)["empty"] == []
+    monkeypatch.setattr(st, "_measure", lambda *a: {"runs": [9 - i for i in range(9)], "dark": [0.6] * 9})
+
+    def nine(remotion_dir, name, args, *, timeout, props, public_dir, external_style, video_id):
+        return subprocess.CompletedProcess(args, 0, json.dumps({"drawn": 9}) + "\n", "")
+    monkeypatch.setattr(cartoon, "run_cli", nine)
+    assert _check(drawing)["empty"] == []
+    out = _check(drawing, three_d=True)
+    assert out["status"] == "ok" and out["empty"][0].startswith("0.0-3.0 s: about 60% of the frame is plain black")
+    # an engine from before the measure gives no shares: nothing is found, nothing breaks
+    monkeypatch.setattr(st, "_measure", lambda *a: {"runs": [9 - i for i in range(9)], "dark": []})
+    assert _check(drawing, three_d=True)["empty"] == []
+
+
 # ── drawing it ───────────────────────────────────────────────────────────────
 
 CONFIG = {"totalFrames": 600, "scenes": [], "subtitles": {"maxWords": 3}}
@@ -139,16 +204,16 @@ def drawing(tmp_path, monkeypatch):
         seen.update(name=name, args=args, props=props, folder=folder, config=json.loads((folder / "scene-config.json").read_text()))
         return subprocess.CompletedProcess(args, seen.get("code", 0), json.dumps({"drawn": 3}) + "\n", "it broke")
     monkeypatch.setattr(cartoon, "run_cli", run_cli)
-    monkeypatch.setattr(st, "_measure", lambda remotion_dir, folder: [3, 2, 1])
+    monkeypatch.setattr(st, "_measure", lambda remotion_dir, folder: {"runs": [3, 2, 1], "dark": [0.0, 0.0, 0.0]})
     return {"jobs": jobs, "judge": judge, "seen": seen}
 
 
-def _check(d, mascot=False):
-    return st.check(d["jobs"], VID, REMOTION, CONFIG, TIMELINE, ("preview", "judge"), mascot)
+def _check(d, mascot=False, three_d=False):
+    return st.check(d["jobs"], VID, REMOTION, CONFIG, TIMELINE, ("preview", "judge"), mascot, three_d=three_d)
 
 
 def test_the_strip_is_the_video_without_captions_and_watermark(drawing):
-    assert _check(drawing, mascot=True) == {"status": "ok", "why": "", "findings": []}
+    assert _check(drawing, mascot=True) == {"status": "ok", "why": "", "findings": [], "empty": []}
     seen = drawing["seen"]
     assert seen["config"] == {**CONFIG, "subtitles": {"enabled": False}}
     assert seen["props"]["watermark"] is False
@@ -161,9 +226,9 @@ def test_the_strip_is_the_video_without_captions_and_watermark(drawing):
 def test_whatever_goes_wrong_is_unavailable_and_never_a_failed_video(drawing, monkeypatch):
     drawing["seen"]["code"] = 1
     out = _check(drawing)
-    assert out["status"] == "unavailable" and "it broke" in out["why"] and out["findings"] == []
+    assert out["status"] == "unavailable" and "it broke" in out["why"] and out["findings"] == [] and out["empty"] == []
     drawing["seen"]["code"] = 0
-    monkeypatch.setattr(st, "_measure", lambda *a: [2, 1])
+    monkeypatch.setattr(st, "_measure", lambda *a: {"runs": [2, 1], "dark": [0.0, 0.0]})
     assert "3 pictures were drawn and 2 could be read" in _check(drawing)["why"]
 
     def boom(*a, **k):
@@ -193,4 +258,5 @@ def test_the_engine_reads_a_strip_as_the_command_line_writes_it(tmp_path, monkey
     subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "color=black:s=216x384:r=3:d=2", "-f", "lavfi", "-i",
                     "color=white:s=216x384:r=3:d=1", "-filter_complex", "concat=n=2", "-start_number", "0",
                     str(tmp_path / "%05d.png")], check=True)
-    assert st._measure(REMOTION, tmp_path) == [6, 5, 4, 3, 2, 1, 3, 2, 1]
+    assert st._measure(REMOTION, tmp_path) == {"runs": [6, 5, 4, 3, 2, 1, 3, 2, 1],
+                                               "dark": [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 0.0, 0.0, 0.0]}

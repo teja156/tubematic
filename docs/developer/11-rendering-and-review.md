@@ -488,6 +488,29 @@ answers. A round with such a finding fails when its judges have answered, counts
 and ends in the same hand-over to a person. A strip that cannot be drawn or measured, or takes longer
 than `BUDGET_SECS` (300), is recorded as `unavailable` with the reason and holds nothing back.
 
+### A video filmed in 3D
+
+A Freestyle video with 3D scenes ([Allow 3D](10-scene-authoring.md#allow-3d)) is held to three more things.
+`judge_frames` passes `three_d` to the judge when the video's own files hold a 3D scene
+(`server.py::_freestyle_3d_now`), and the record keeps it, so a verdict given before the video had a 3D scene is
+drawn and judged again.
+
+The judges are told of three defects of a frame (`frame_judge.THREE_D_DEFECTS`), under the `clean` question:
+
+- The captions lie across the subject: a person, an animal, a face, a label or the thing the narrator is naming.
+- About a quarter of the frame or more is empty: plain black, or one flat colour with nothing in it.
+- A person, an animal or an object that is large in the frame is built from a few bare shapes.
+
+The strip of the stillness check is measured a second time. The engine gives, for every picture, the share of
+its pixels whose luminance is under `DARK` (18 of 255). A stretch of `DARK_SECS` (2) or longer in which
+`DARK_SHARE` (0.25) of the frame or more is that dark is a finding (`stillness.dark_stretches`), kept in
+`judge.json` under `stillness.empty` and returned as `empty`. It fails the round like a still stretch. The fix
+line names what is no answer: specks or stars scattered over the black, a vignette, a gradient laid over the
+picture. A 2D video on the dark canvas has black as its ground and is not measured this way.
+
+The numbers come from frames of test videos: a black sky or a void under a cave roof covered 0.30 to 0.90 of the
+frame, and a frame filled with ground, floor or haze 0.00 to 0.21, which is shadow and the vignette's corners.
+
 ## Logs
 
 The renderer logs a failed render's output to its own stdout

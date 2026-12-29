@@ -1196,6 +1196,9 @@ domain default in `upsert_project` and `create_video`.
 Trap: the check that turns the switch on must not run when a stored value is sent again. A GPU that
 stopped working would then refuse every edit of the domain and every approval that carries the switch.
 
+Also here: `validate_job` warns a 3D video none of whose cameras is framed with `frameOn`, counts a call in a
+shared file, ignores one in a comment and tells a 2D video nothing.
+
 Trap: a scene on the installed stage imports no 3D library, because three.js elements are JSX names. If the
 stage's import did not count, such a scene would be written with the switch off and would leave `drawn_in_3d` at 0.
 
@@ -1798,6 +1801,10 @@ Covers `mcp/frame_judge.py`, the three judge tools and the judge check in `submi
 - `submit_render` and `judge_frames` give the judges the idea of a Freestyle video that has one and
   nobody else's: not a style a person chose, a mixed-scenes video or a Freestyle video with no idea
   yet. A Freestyle video's look is Freestyle's review, and a mixed-scenes video's the generic one.
+- The judges of a video filmed in 3D are told of its three defects under `clean`, and no other video's judges
+  are. A verdict given before the video was 3D is judged again without a round charged. An empty stretch fails a
+  3D video whose frames all pass, is listed after the judges' findings and the still stretches, and counts as a
+  failed round when the author changes the video on reading it. The flag reaches the strip's measure.
 - A still picture ([`test_stillness.py`](#test_stillnesspy), a stub here) fails a round whose frames all
   pass, is listed beside the judges' findings, and is told to the author on the first call. Three such
   rounds hand the video over, also when the author changes it at once each time, and judges still look
@@ -1826,6 +1833,10 @@ Covers `mcp/stillness.py` and its engine `renderer/remotion/motion-tools/stillne
   mascot, and its folder is removed.
 - A failed or slow drawing, a missing picture and a busy video all end as `unavailable` and release the
   video's lock. A link in the folder's place is not followed.
+- Near black is counted by luminance, so a navy that reads as black counts and a dim colour does not. A quarter
+  of the frame black for two seconds is an empty stretch, one lit picture ends a stretch, and a stretch is named
+  with its seconds, its share and the words. Only a video filmed in 3D is measured, and an engine that gives no
+  shares finds nothing.
 
 Needs: numpy for the engine's tests, and ffmpeg for the one that reads real pictures. Each skips without.
 

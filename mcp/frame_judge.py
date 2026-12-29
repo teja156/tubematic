@@ -25,6 +25,12 @@ that stands still too long fails the round like a frame the judges failed, and
 the findings are listed together. A video that could not be measured is judged
 on its stills alone, and the status says so.
 
+A video filmed in 3D (a Freestyle video with 3D scenes, TMDEV-272) is held to three more things, because each was
+a fault a person saw in a finished one: the captions lay across the subject, a third of the frame was a black void,
+and a figure that filled the frame was a capsule with a ball on it. The judges are told of the three as defects of a
+frame (THREE_D_DEFECTS), and the strip that measures stillness also measures how much of the frame is plain black
+(stillness.py). A stretch that is found empty fails the round like a still one.
+
 A video that the judges fail MAX_ROUNDS times is handed to a person instead of
 being held: submit_render lets it through and says so, with the open
 findings, so a video the agent cannot fix reaches a human and never loops.
@@ -74,6 +80,23 @@ TEXT_MAX_CHARS = 400
 GENERIC_LOOK = (
     "- The video is drawn scene by scene in a mix of treatments (photographs, drawn figures, diagrams, text), on one "
     "ground colour throughout. A change of treatment between scenes is intended.\n"
+)
+
+
+# What a judge is told of a video filmed in 3D, after the defects every frame is held to.
+THREE_D_DEFECTS = (
+    "This video is filmed in 3D: a place with depth and light, seen through a moving camera. For it, clean is also "
+    "false for any of these three:\n"
+    "   a. The captions lie across the subject: across a person, an animal or a face, across the thing the narrator "
+    "is naming, or across a label. Captions belong over ground, a floor, water, sky or a plain part of a large thing. "
+    "They may cross the plain lower part of something tall, never the part the words are about.\n"
+    "   b. A large part of the frame is empty: about a quarter of it or more is plain black, or one flat colour with "
+    "nothing in it, above, below or beside the subject. A lit ground, a sky with haze or clouds and a wall with a "
+    "surface are not empty. A black area with a few specks or stars on it is.\n"
+    "   c. A person, an animal or an object that is large in the frame is built from a few bare shapes, such as a "
+    "capsule for a body and a ball for a head, with none of the parts a viewer expects at that size (limbs with "
+    "joints, hands, a face or a visor, clothing, the fittings of a machine). A figure that is small or far away may "
+    "be simple.\n"
 )
 
 
@@ -289,6 +312,12 @@ def _still(rec: dict) -> list[str]:
     return (rec.get("stillness") or {}).get("findings") or []
 
 
+def _empty(rec: dict) -> list[str]:
+    """The stretches in which part of a 3D video's frame is plain black; [] for every other video, when none was
+    found, or when the strip could not be measured."""
+    return (rec.get("stillness") or {}).get("empty") or []
+
+
 def verdict(rec: dict) -> dict:
     """What the judges have decided for the record's frames and for the video
     as a whole, together with the stillness check: {passed, need, judges, tie,
@@ -330,11 +359,12 @@ def verdict(rec: dict) -> dict:
     for c in off:
         findings.append(_video_finding(c, next((j["video"] for j in judges if not _video_ok(j, c)), {})))
     who = "the author judged its own frames (no subagent)" if solo else f"{n} judges"
-    still = _still(rec)
+    still, empty = _still(rec), _empty(rec)
     failed = ([f"frame{'s' if len(fails) > 1 else ''} {', '.join(map(str, fails))} ({who})"] if fails else []) \
-        + [VIDEO_FAILS[c] for c in off] + (["the picture stands still too long"] if still else [])
+        + [VIDEO_FAILS[c] for c in off] + (["the picture stands still too long"] if still else []) \
+        + (["part of the frame is empty black"] if empty else [])
     whole = "".join({NARRATION: ", the pictures match the narration", IDEA: " and the idea is on screen"}[c] for c in checks)
-    out.update(passed=not failed, fails=fails + off, findings=findings + still,
+    out.update(passed=not failed, fails=fails + off, findings=findings + still + empty,
                summary="FAIL: " + "; ".join(failed) if failed
                else f"PASS: {who}, every one of {len(frames)} frames shows what is said and is clean{whole}")
     return out
@@ -361,7 +391,7 @@ def _left_round(rec: dict) -> dict | None:
         if said:
             fails.append(c)
             findings.append(_video_finding(c, said))
-    findings += _still(rec)
+    findings += _still(rec) + _empty(rec)
     if not findings:
         return None
     return {"key": rec.get("key"), "at": _now(), "fails": fails, "findings": findings, "judges": len(judges)}
@@ -382,9 +412,12 @@ def _status(rec: dict, video_id: str, look: str) -> dict:
     elif v["need"] and _still(rec):
         out["stillness"] = _still(rec)
         out["stillness_note"] = STILLNESS_NOTE
+    if v["need"] and _empty(rec):
+        out["empty"] = _empty(rec)
+        out["empty_note"] = EMPTY_NOTE
     if v["need"]:
         out["judge_prompt"] = judge_prompt(video_id, rec.get("frames") or [], look,
-                                           rec.get("idea") if IDEA in _checks(rec) else None)
+                                           rec.get("idea") if IDEA in _checks(rec) else None, bool(rec.get("three_d")))
         out["how"] = HOW
     elif not v["passed"]:
         out["next"] = (
@@ -403,6 +436,12 @@ STILLNESS_NOTE = (
     "counts as a failed round too."
 )
 
+EMPTY_NOTE = (
+    "Part of the frame is plain black for the stretches listed, so this round will fail whatever the judges say. Still "
+    "have both judges answer before you change anything: their findings and these are then fixed together and cost one "
+    "round. A change made now counts as a failed round too."
+)
+
 HOW = (
     "Start a FRESH subagent whose entire prompt is judge_prompt, verbatim, with nothing before or after it. It reads "
     "the stills and records its own answers. When it has finished, call judge_frames again: the status says whether "
@@ -414,9 +453,9 @@ HOW = (
 )
 
 
-def judge_prompt(video_id: str, frames: list[dict], look: str, idea: dict | None = None) -> str:
+def judge_prompt(video_id: str, frames: list[dict], look: str, idea: dict | None = None, three_d: bool = False) -> str:
     """What one judge is given. `idea` is a Freestyle video's {"opening", "middle", "payoff"}; None asks
-    the whole-video narration question alone."""
+    the whole-video narration question alone. `three_d` adds the three defects a video filmed in 3D is held to."""
     lines = [
         "You are the frame judge for a narrated vertical Short (1080x1920). You have no other context and need "
         "none. You are given still frames of the finished video, each with the words the narrator is saying at "
@@ -439,6 +478,10 @@ def judge_prompt(video_id: str, frames: list[dict], look: str, idea: dict | None
         "read on a phone; content hidden under the captions or the watermark; an empty or nearly empty frame; a "
         "missing or broken image (a grey box, a placeholder, an error message); garbled lettering; a drawing or "
         "colours that plainly belong to a different style from the other frames.",
+    ]
+    if three_d:
+        lines.append("   " + THREE_D_DEFECTS.rstrip())
+    lines += [
         "",
         "The frames:",
     ]
@@ -480,12 +523,14 @@ def judge_prompt(video_id: str, frames: list[dict], look: str, idea: dict | None
 # ── The tools' work ──────────────────────────────────────────────────────────
 
 def judge(jobs_dir, video_id: str, remotion_dir: Path, scenes_dir, *, watermark: bool, mascot_code: str | None,
-          look: str, idea: dict | None = None) -> dict:
+          look: str, idea: dict | None = None, three_d: bool = False) -> dict:
     """The status of the video's verdict, drawing the stills first when the
     video has changed since the last ones (which starts a new round: the old
     judges' answers were about another picture). `idea` is the video's written
     idea, or None when it has none: the judges are then asked about the
-    narration alone. A round left that way after a
+    narration alone. `three_d` says the video is filmed in 3D: its judges are told of
+    the three 3D defects and its strip is measured for empty black, and a record made
+    without them is drawn again. A round left that way after a
     judge failed a frame, or the picture stood still, is counted as failed, and
     `note` says so. Raises JudgeError."""
     try:
@@ -499,12 +544,13 @@ def judge(jobs_dir, video_id: str, remotion_dir: Path, scenes_dir, *, watermark:
         raise JudgeError("this is a 3D world video: its judges are the beat gate's (cartoon_beat_gate)")
     rec = _read(jobs_dir, video_id)
     checks = [NARRATION] + ([IDEA] if idea else [])
-    if rec.get("key") == key and rec.get("frames") and (rec.get("idea") or None) == (idea or None):
+    if (rec.get("key") == key and rec.get("frames") and (rec.get("idea") or None) == (idea or None)
+            and bool(rec.get("three_d")) == bool(three_d)):
         return _status(rec, video_id, look)
     frames = pick_frames(config, timeline)
     left = _left_round(rec)
     new = {"key": key, "at": _now(), "frames": frames, "judges": [], "reads": [], "checks": checks, "idea": idea or None,
-           "rounds": (rec.get("rounds") or []) + ([left] if left else []), "status": "ok", "why": ""}
+           "three_d": bool(three_d), "rounds": (rec.get("rounds") or []) + ([left] if left else []), "status": "ok", "why": ""}
     try:
         frame_preview.preview(jobs_dir, video_id, remotion_dir, [f["frame"] for f in frames], watermark=watermark,
                               mascot_code=mascot_code, subdir=JUDGE_DIR, most=MAX_FRAMES)
@@ -514,14 +560,15 @@ def judge(jobs_dir, video_id: str, remotion_dir: Path, scenes_dir, *, watermark:
         raise JudgeError(str(e))
     else:
         new["stillness"] = stillness.check(jobs_dir, video_id, remotion_dir, config, timeline,
-                                           (frame_preview.PREVIEW_DIR, JUDGE_DIR), mascot=bool(mascot_code))
+                                           (frame_preview.PREVIEW_DIR, JUDGE_DIR), mascot=bool(mascot_code),
+                                           three_d=bool(three_d))
     _write(jobs_dir, video_id, new)
     out = _status(new, video_id, look)
     if left:
         frames_left = [f for f in left["fails"] if f not in VIDEO_CHECKS]
         why = (f"a judge failed frame{'s' if len(frames_left) > 1 else ''} {', '.join(map(str, frames_left))}"
                if frames_left else "a judge found that " + VIDEO_FAILS[left["fails"][0]]
-               if left["fails"] else "the picture was found to stand still")
+               if left["fails"] else "the picture was found to stand still or to be partly empty")
         out["note"] = (f"You changed the video after {why} and before the judges had decided that round, so it counts as "
                        f"failed round {len(new['rounds'])} of {MAX_ROUNDS}.")
     return out

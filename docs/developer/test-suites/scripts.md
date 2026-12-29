@@ -1043,6 +1043,9 @@ video's idea, three pictures, with the first skill and draws every scene from it
   stage in depth with whole subjects, and where the caption band is. The lines that advised a key from behind, things
   side by side and darker colours are absent. Its example frames every key with `frameOn`, and the clear part it
   states is the one in the code.
+- The reference says how to build a figure for its size or keep it small, how to fill the tall frame with no black
+  void, and where the captions' foreground lies. It lists what a 3D video is checked for, and the test reads the
+  numbers and the judges' wording from the code: the share and seconds of black, the three defects, the warning.
 - The idea skill plans the three pictures as views of a place only when the video allows 3D.
 - The Freestyle skill draws the idea from `get_video`'s `idea`, looks at no visual style, takes no
   insert scenes, names the two whole-video checks (the idea and the narration) and `judge_frames`,

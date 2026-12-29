@@ -6186,15 +6186,18 @@ def validate_job(video_id: str) -> dict:
             own = [p for p in tjobs.scene_dir(SCENES_DIR, video_id).rglob("*.ts*") if p.is_file() and not p.is_symlink()]
         except (tjobs.UnsafePath, OSError):
             own = []
+        sources: list[str] = []
         for path in sorted({*typecheck_files, *own}):
             try:
                 source = path.read_text(encoding="utf-8")
             except (OSError, ValueError) as e:
                 errors.append(f"Scene '{path.stem}' could not be read: {e}")
                 continue
+            sources.append(source)
             errors.extend(scene_source.errors(path.stem, source))
             errors.extend(scene_source.three_d_errors(path.stem, source, no_3d))
             slow_scenes.extend(scene_source.slow(path.stem, source))
+        slow_scenes.extend(scene_source.framing_warnings(sources))
         parsed = locals().get("scene_config")
         for scene in parsed.get("scenes") or [] if isinstance(parsed, dict) else []:
             if isinstance(scene, dict):
@@ -10693,7 +10696,12 @@ def judge_frames(video_id: str) -> dict:
 
     Returns {passed, need, judges, tie, fails, findings, summary, frames,
     failed_rounds, max_rounds, judge_prompt?, how?, next?, note?,
-    stillness?, stillness_note?, unavailable?}, or {error}.
+    stillness?, stillness_note?, empty?, empty_note?, unavailable?}, or
+    {error}. A Freestyle video with 3D scenes is held to three more things:
+    its judges also fail a frame whose captions lie across the subject, that
+    is a quarter or more empty, or whose large figure is a few bare shapes,
+    and `empty` lists the stretches in which a quarter of the frame or more
+    is plain black, which fail the round like a still stretch.
     """
     def run():
         with _conn() as con:
@@ -10703,7 +10711,7 @@ def judge_frames(video_id: str) -> dict:
         return frame_judge.judge(JOBS_DIR, video_id, _CARTOON_REMOTION, SCENES_DIR,
                                  watermark=_get_setting("watermark_enabled", "true").lower() == "true",
                                  mascot_code=code or None, look=_judge_look(video_id),
-                                 idea=_judge_idea(video_id))
+                                 idea=_judge_idea(video_id), three_d=bool(_freestyle_3d_now(video_id)))
     return _judge_call(video_id, run)
 
 
