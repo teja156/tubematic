@@ -488,6 +488,12 @@ def voice_text(ffmpeg: str, tts_text: str, speak) -> dict:
         raise SpeechServerError("there is no text to speak", None)
     parts.append(silence(TAIL_OUT))
     pcm = np.concatenate(parts)
+    # The words cover the recording, as an ElevenLabs alignment's do: the
+    # recogniser can time the first word late or the last one early (a breath,
+    # room noise in a cloned voice), and validate_job allows five frames
+    # between each end of the audio and the script's first and last segment.
+    words[0]["start"] = 0.0
+    words[-1]["end"] = len(pcm) / RATE
     return {"pcm": pcm, "words": words, "duration": len(pcm) / RATE,
             "aligned": (timed / total if total else 0.0) if aligned else None,
             "characters": characters}

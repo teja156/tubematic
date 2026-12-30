@@ -1044,6 +1044,9 @@ it heard to the piece's own words:
   covers a name and a spelling such as "metres".
 - Every other word is spread by length between the timed words around it, so one misheard word
   never moves the rest.
+- The first word of a run starts with the recording and the last one ends with it, as the words of
+  an ElevenLabs alignment do. `validate_job` allows five frames between each end of the audio and
+  the script's first and last segment, and a recogniser can time a word well inside its piece.
 
 The words written to `timeline.json` are the script's own, as for ElevenLabs. Their count equals the
 count `_lockstep_segment_frames` expects by construction, because both come from the same text.

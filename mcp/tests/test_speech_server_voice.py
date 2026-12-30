@@ -236,9 +236,25 @@ def test_the_recogniser_times_the_words_when_there_is_one(env, monkeypatch):
     # Heard at 0.30 s and 0.90 s of the piece; 0.16 s was cut from its start
     # and the run opens with LEAD_IN.
     cut = 0.2 - ts.TRIM_PAD
-    assert words[0]["startFrame"] == round((ts.LEAD_IN + 0.30 - cut) * server.FPS)
+    assert words[0]["endFrame"] == round((ts.LEAD_IN + 0.50 - cut) * server.FPS)
     assert words[1]["startFrame"] == round((ts.LEAD_IN + 0.90 - cut) * server.FPS)
     assert json.loads(_events("v1")[0]["raw_usage"])["aligned"] == 1.0
+
+
+def test_the_segments_of_a_server_voice_reach_both_ends_of_the_recording(env, monkeypatch):
+    """validate_job refuses a timeline whose first segment starts, or whose
+    last one ends, more than five frames from the ends of the audio. Here the
+    recogniser hears the first word 0.3 s into the speech and the last one end
+    0.4 s before the speech does, as with a cloned voice that has room noise:
+    such a video was voiced and could then never be queued for render."""
+    monkeypatch.setattr(ts, "recogniser_available", lambda: True)
+    monkeypatch.setattr(ts, "recognise", lambda pcm: [("hello", 0.50, 0.60), ("there", 0.70, 0.80)])
+    monkeypatch.setattr(ts, "synthesize", lambda *a, **k: _tone(1.0, lead=0.2, tail=0.2))
+    _video("v1", [_seg("a", "Hello there.")])
+    server.generate_voice("v1", "")
+    tl = _timeline("v1")
+    assert tl["segments"][0]["startFrame"] == 0
+    assert tl["segments"][-1]["endFrame"] == tl["totalFrames"]
 
 
 # ── Both providers in one install ─────────────────────────────────────────────
