@@ -343,6 +343,8 @@ Covers [the settings page](../15-dashboard.md#the-settings-page) against the rea
 - A voice's speed persists on every model, `eleven_v4` included, and the API refuses one past the
   roster range with a `400`.
 - A voice on the user's own speech server is added with its model name and stored on the roster.
+  The add row, the stored voice's row and the address on API Keys each show the **Experimental**
+  tag.
   The roster warns while no server address is set, a malformed address is refused with the API's
   reason beside the field, and a good one is stored and clears the warning. Nothing here reaches a
   speech server, so only the API's address check and the stored values are covered.

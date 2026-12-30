@@ -615,6 +615,28 @@ function PreferencesEditor({
 
 // ── Row helper ────────────────────────────────────────────────────────────────
 
+/** The amber "Experimental" tag, placed beside the control that turns an experimental feature on. */
+function ExperimentalTag({ testId }: { testId: string }) {
+  return (
+    <span
+      data-testid={testId}
+      style={{
+        fontFamily: "var(--mono)",
+        fontSize: 9.5,
+        letterSpacing: "0.16em",
+        textTransform: "uppercase",
+        padding: "3px 8px",
+        border: "1px solid color-mix(in oklab, var(--amber) 40%, transparent)",
+        background: "color-mix(in oklab, var(--amber) 10%, transparent)",
+        color: "var(--amber)",
+        whiteSpace: "nowrap",
+      }}
+    >
+      Experimental
+    </span>
+  );
+}
+
 function Row({ label, note, children }: { label: string; note?: string; children: React.ReactNode }) {
   return (
     <div style={{ display: "flex", alignItems: "center", gap: 16, padding: "10px 0", borderBottom: "1px solid var(--border)" }}>
@@ -973,22 +995,7 @@ function SettingsBody() {
         <Row label="Gemini review" note="Off by default. Sends each rendered video to Gemini to look for defects, and back for revision if it finds any (needs the Gemini key). If the review itself fails, the video still goes to your review as if it had passed — so check its comments to see whether a review ran.">
           {/* Experimental (TMDEV-165): named beside the switch, not only in
               the heading, because this is where review is turned on. */}
-          <span
-            data-testid="ai-review-experimental"
-            style={{
-              fontFamily: "var(--mono)",
-              fontSize: 9.5,
-              letterSpacing: "0.16em",
-              textTransform: "uppercase",
-              padding: "3px 8px",
-              border: "1px solid color-mix(in oklab, var(--amber) 40%, transparent)",
-              background: "color-mix(in oklab, var(--amber) 10%, transparent)",
-              color: "var(--amber)",
-              whiteSpace: "nowrap",
-            }}
-          >
-            Experimental
-          </span>
+          <ExperimentalTag testId="ai-review-experimental" />
           <SaveStatus status={statuses.get("gemini_review_enabled")} testId="status-toggle-gemini-review" />
           <button
             data-testid="toggle-gemini-review"
@@ -1184,8 +1191,8 @@ function SettingsBody() {
       <SectionLabel label="Voice & Pronunciation" />
       <div style={{ marginBottom: 8, fontFamily: "var(--mono)", fontSize: 10, color: "var(--mute)", letterSpacing: "0.04em" }}>
         Named voices available for TTS (up to {MAX_VOICES}), each with the model it speaks with: an
-        ElevenLabs model, or Own server for a voice on your own speech server, which needs its
-        address on the API Keys tab. Mark one as the default — used whenever a video doesn&apos;t
+        ElevenLabs model, or Own server (experimental) for a voice on your own speech server, which
+        needs its address on the API Keys tab. Mark one as the default — used whenever a video doesn&apos;t
         have its own voice picked. Describe what a voice suits and the agent chooses by it: the
         voice of a video nobody picked one for, and the voice of each character in a dialogue.
       </div>
@@ -1213,6 +1220,8 @@ function SettingsBody() {
         so changing a voice&apos;s model can stop scripts already written for it from being approved
         with it — request a revision on those. A voice on Own server (Chatterbox) takes the lexicon,
         &lt;respell&gt; tags and &lt;break&gt; pauses, but no &lt;ipa&gt;, &lt;phoneme&gt; or [pause] tags.
+        Voicing on Own server (Chatterbox) is experimental: its captions are timed less exactly than
+        with ElevenLabs.
       </div>
         </TabsContent>
 
@@ -1447,8 +1456,10 @@ function SettingsBody() {
           <Row
             key="speech_api_url"
             label="Chatterbox server address"
-            note="Optional. The address of your own speech server, for voices that are not on ElevenLabs. Any server that answers OpenAI's speech route works, for example http://host.docker.internal:8004. Tubematic does not install Chatterbox."
+            note="Experimental and optional. The address of your own speech server, for voices that are not on ElevenLabs. Any server that answers OpenAI's speech route works, for example http://host.docker.internal:8004. Tubematic does not install Chatterbox."
           >
+            {/* Voicing with a speech server is experimental: tagged here, where it is turned on. */}
+            <ExperimentalTag testId="speech-server-experimental" />
             <TextInput
               value={val("speech_api_url")}
               testId="input-speech-api-url"
@@ -1900,6 +1911,7 @@ function VoiceRow({
           style={{ ...inputStyle, width: 110 }}
         />
       )}
+      {server && <ExperimentalTag testId={`voice-server-experimental-${index}`} />}
       <SpeedSelect
         testId={`voice-speed-${index}`}
         model={voice.model_id}
@@ -2085,6 +2097,7 @@ function VoicesEditor({
               style={{ ...inputStyle, width: 110 }}
             />
           )}
+          {newServer && <ExperimentalTag testId="voice-add-server-experimental" />}
           <SpeedSelect
             testId="voice-add-speed"
             model={newModel}

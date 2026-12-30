@@ -338,7 +338,7 @@ confirmation.
 | Key | Type | Default | Read by |
 |---|---|---|---|
 | `elevenlabs_api_key` | secret | `""` | Voice generation and voice previews, for voices on ElevenLabs models |
-| `speech_api_url` | str | `""` | The address of the install's own speech server, for voices on its models. `""` means none. See [the rules](08-scripting-and-voice.md#the-request) |
+| `speech_api_url` | str | `""` | The address of the install's own speech server (experimental), for voices on its models. `""` means none. See [the rules](08-scripting-and-voice.md#the-request) |
 | `speech_api_key` | secret | `""` | Sent to that server as a Bearer token. Optional |
 | `gemini_api_key` | secret | `""` | Topic mining and AI review. Optional |
 | `openai_api_key` | secret | `""` | Scene images and `illustrated` characters. Required |

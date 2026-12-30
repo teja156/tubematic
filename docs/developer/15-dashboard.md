@@ -983,7 +983,10 @@ page body clips horizontal overflow.
 - The model picker has one more entry, **Own server (Chatterbox)**, for a voice spoken by the
   install's own speech server. Choosing it shows a text field for the server's model name, checked
   with a copy of `voice_models.py::is_server_model`. A roster with such a voice and no
-  `speech_api_url` shows a warning. The address and the key are two rows on API Keys.
+  `speech_api_url` shows a warning. The address and the key are two rows on API Keys. Voicing with
+  a speech server is experimental, and `ExperimentalTag` says so beside the address, beside each
+  server voice's model name and in the add row once **Own server (Chatterbox)** is chosen. The same
+  tag marks AI review.
 - Preferences is one textbox (`PreferencesEditor`) with a live count against the 6000-character
   cap. It keeps its own text, so the answer to an earlier save never replaces what is being typed.
   The API stores the text trimmed, and an answer that is only the box's text trimmed leaves the box

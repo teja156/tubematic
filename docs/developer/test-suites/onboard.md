@@ -255,6 +255,9 @@ questions to the roster row. Each ElevenLabs case is a negative control.
 - An ElevenLabs install is asked what it was asked before plus the provider question, and a
   Chatterbox install is never asked for the ElevenLabs key. The model name is advanced. The
   provider answer given in the same step decides, as for the postforme key.
+- The provider pick list shows `chatterbox (experimental)` and answers `chatterbox`, the value
+  every later question's condition reads. The roster editor's speech-server choice and the voice
+  list's help text carry the same word.
 - The voice question is a pick from the names the server listed and plain text otherwise, and
   blank is refused.
 - A re-run pre-fills the provider (a stored address with no ElevenLabs key means Chatterbox), and

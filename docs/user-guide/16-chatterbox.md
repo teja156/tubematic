@@ -1,6 +1,6 @@
 # Voicing with Chatterbox
 
-How to voice your videos with Chatterbox, a free open source voice model, through a speech server you run yourself. ElevenLabs keeps working, and you can use both in one install.
+How to voice your videos with Chatterbox, a free open source voice model, through a speech server you run yourself. Voicing with Chatterbox is experimental. ElevenLabs keeps working, and you can use both in one install.
 
 ## What it is and when to pick it
 
@@ -11,6 +11,16 @@ Chatterbox has no server and no login of its own. People run community servers t
 Pick it when you want voiceovers that cost nothing per video, or when you want to clone a voice from a short clip. Keep ElevenLabs when you want delivery tags in the script, exact pronunciation control, or the most reliable caption timing.
 
 Every Chatterbox recording carries an inaudible watermark (Resemble's PerTh). You cannot turn it off.
+
+### Why it is experimental
+
+Onboarding lists the choice as `chatterbox (experimental)`, and **Settings** shows an **Experimental** tag beside the server address and beside every voice on your server. Three things stand behind the label:
+
+- Captions and scene timing come from a speech recogniser, so they are less exact than with ElevenLabs, and exact only for English. See [Caption timing](#caption-timing).
+- Voicing is slow without a GPU on the server.
+- Nobody maintains Chatterbox, and each community server behaves a little differently.
+
+An ElevenLabs voice is the dependable choice for a video you plan to publish without checking its captions.
 
 ## What you need
 
@@ -52,7 +62,7 @@ The server must listen on an address the containers can reach. A server bound on
 ### During onboarding
 
 1. Run `python3 onboard.py` from the install directory.
-2. At the first question of the keys step, **Voice provider**, choose `chatterbox`.
+2. At the first question of the keys step, **Voice provider**, choose `chatterbox (experimental)`.
 3. Enter the **Chatterbox server address**.
 4. Enter the **Chatterbox server key**, or leave it blank if your server has none.
 5. Pick the **Voice on your server**. The wizard contacts your server once to check the address and read its voice names. It shows a pick list when the server lists its voices, and asks you to type the name otherwise.

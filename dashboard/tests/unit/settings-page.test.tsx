@@ -668,6 +668,9 @@ describe("SettingsPage", () => {
     expect(legend).toMatch(/Every ElevenLabs model takes the pronunciation lexicon/);
     expect(legend).toMatch(/Own server \(Chatterbox\)/);
     expect(legend).toMatch(/no <ipa>, <phoneme> or \[pause\] tags/);
+    // Chatterbox voicing is experimental, and both texts say so.
+    expect(intro.textContent).toMatch(/Own server \(experimental\)/);
+    expect(legend).toMatch(/Voicing on Own server \(Chatterbox\) is experimental/);
     // The ElevenLabs sentences are still there, unchanged.
     expect(legend).toMatch(/eleven_v3\/eleven_v4 exact IPA/);
   });
@@ -697,6 +700,9 @@ describe("SettingsPage", () => {
     // The ElevenLabs row beside it is unchanged.
     expect((screen.getByTestId("voice-model-0") as HTMLSelectElement).value).toBe("eleven_multilingual_v2");
     expect(screen.queryByTestId("voice-server-model-0")).toBeNull();
+    // Only the server voice carries the Experimental tag.
+    expect(screen.getByTestId("voice-server-experimental-1").textContent).toBe("Experimental");
+    expect(screen.queryByTestId("voice-server-experimental-0")).toBeNull();
   });
 
   it("choosing Own server on an ElevenLabs voice sets its model to chatterbox", async () => {
@@ -765,8 +771,10 @@ describe("SettingsPage", () => {
     const fetchMock = vi.mocked(fetch);
     await renderTab("voice");
     expect(screen.queryByTestId("voice-add-server-model")).toBeNull();
+    expect(screen.queryByTestId("voice-add-server-experimental")).toBeNull();
     fireEvent.change(screen.getByTestId("voice-add-model"), { target: { value: "__server__" } });
     expect((screen.getByTestId("voice-add-server-model") as HTMLInputElement).value).toBe("chatterbox");
+    expect(screen.getByTestId("voice-add-server-experimental").textContent).toBe("Experimental");
     expect((screen.getByTestId("voice-add-id") as HTMLInputElement).placeholder)
       .toBe("voice name on your server");
     fireEvent.change(screen.getByTestId("voice-add-server-model"), { target: { value: "chatterbox-turbo" } });
@@ -1528,6 +1536,9 @@ describe("SettingsPage — API keys", () => {
     }
     const rowText = (id: string) => screen.getByTestId(id).closest("div[style*='border-bottom']")!.textContent!;
     expect(rowText("input-speech-api-url")).toContain("Chatterbox server address");
+    // Chatterbox voicing is experimental: tagged beside the address, where it is turned on, and said in its note.
+    expect(screen.getByTestId("speech-server-experimental").textContent).toBe("Experimental");
+    expect(rowText("input-speech-api-url")).toContain("Experimental and optional.");
     expect(rowText("input-speech-api-url")).toContain("http://host.docker.internal:8004. Tubematic does not install Chatterbox.");
     expect(rowText("input-speech-api-key")).toContain("Sent to your speech server as a Bearer token. Leave it empty when your server has no key.");
     // The ElevenLabs note no longer says it is required to voice a video.

@@ -11,7 +11,7 @@ python3 onboard.py --install-agent claude    # or: codex, opencode
 - New here? Start with the [Quickstart](docs/quickstart.md).
 - The full guide is [Installing](docs/user-guide/02-installing.md). It covers the
   [prerequisites and API keys](docs/user-guide/02-installing.md#prerequisites) (a voice comes from ElevenLabs or from
-  [your own speech server](docs/user-guide/16-chatterbox.md)),
+  [your own speech server](docs/user-guide/16-chatterbox.md), which is experimental),
   [checking the install](docs/user-guide/02-installing.md#check-the-install),
   [network exposure](docs/user-guide/02-installing.md#network-exposure) and
   [install problems](docs/user-guide/02-installing.md#install-problems).

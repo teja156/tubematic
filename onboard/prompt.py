@@ -226,6 +226,9 @@ def ask_field(f: Field, current_value: str, all_values: dict,
             # prompt rather than handing questionary an empty list.
             return ""
         default = current_value if current_value in choices else (choices[0] if choices else None)
+        if f.choice_labels:
+            # The list shows the label; the answer and the default stay the value.
+            choices = [questionary.Choice(title=f.choice_labels.get(c, c), value=c) for c in choices]
         val = questionary.select(
             f"{f.label}:", choices=choices, default=default,
             instruction=HINTS["select"], style=ASK_STYLE, qmark=QMARK, pointer=POINTER,
@@ -290,7 +293,7 @@ def ask_field(f: Field, current_value: str, all_values: dict,
 
 # The model question's extra choice: the voice is spoken by the install's own
 # speech server, whose model name is asked next.
-SERVER_MODEL_CHOICE = "your own speech server (Chatterbox)"
+SERVER_MODEL_CHOICE = "your own speech server (Chatterbox, experimental)"
 
 
 def _model_choice(model_id: str) -> str:

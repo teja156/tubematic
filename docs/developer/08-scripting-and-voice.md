@@ -985,6 +985,8 @@ A roster voice whose model is not an ElevenLabs model is spoken by the server at
 `speech_api_url` setting: Chatterbox, or any server that answers OpenAI's `POST /v1/audio/speech`.
 Chatterbox ships no server and no login, so the community servers around it copy that route, and
 talking to the route reaches all of them. The user runs the server. Tubematic installs none.
+Onboarding and the Settings page label this path experimental, because its word timings come from a
+recogniser and the model is unmaintained.
 `tubematic_core/speech_server.py` holds the client, shared by `generate_voice` and the voice
 preview.
 

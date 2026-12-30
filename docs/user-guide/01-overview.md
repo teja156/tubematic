@@ -80,7 +80,7 @@ Tubematic is free. The services it calls charge you:
 | Service | Charged for | When |
 |---|---|---|
 | ElevenLabs | The voiceover, by script length, from your plan's credits | After you approve a script |
-| Your own speech server | Nothing. See [Voicing with Chatterbox](16-chatterbox.md) | After you approve a script |
+| Your own speech server (experimental) | Nothing. See [Voicing with Chatterbox](16-chatterbox.md) | After you approve a script |
 | OpenAI | Each scene image, and each character pose in the Illustrated style | While the agent writes scenes |
 | Your agent's provider | Each agent session: a script, a set of scenes, a revision, a research run | Whenever the agent works |
 | Gemini, if you add a key | Finding topics in YouTube videos, and AI review | During research, and after each render |

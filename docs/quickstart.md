@@ -19,8 +19,8 @@ You need:
   finishes without Node, and the agent then writes scenes without that skill.
 - One agent CLI, installed and logged in: Claude Code (`claude`), Codex (`codex`) or OpenCode v2
   (`opencode`).
-- An OpenAI API key, and a voice: an ElevenLabs API key, or a speech server you run yourself (see
-  [Voicing with Chatterbox](user-guide/16-chatterbox.md)). The OpenAI key's project needs billing enabled.
+- An OpenAI API key, and a voice: an ElevenLabs API key, or a speech server you run yourself, which is
+  experimental (see [Voicing with Chatterbox](user-guide/16-chatterbox.md)). The OpenAI key's project needs billing enabled.
 
 On Ubuntu, [Preparing an Ubuntu machine](user-guide/02-installing.md#preparing-an-ubuntu-machine) has
 the commands for Docker, `python3-venv` and Node.js.

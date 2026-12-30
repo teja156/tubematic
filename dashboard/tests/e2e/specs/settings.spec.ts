@@ -324,14 +324,18 @@ test.describe("Settings page", () => {
       await page.getByTestId("voice-add-id").fill("Emily.wav");
       await page.getByTestId("voice-add-model").selectOption("__server__");
       await expect(page.getByTestId("voice-add-server-model")).toHaveValue("chatterbox");
+      // Voicing with a speech server is experimental, and the row says so once it is chosen.
+      await expect(page.getByTestId("voice-add-server-experimental")).toHaveText(/experimental/i);
       await page.getByTestId("voice-add").click();
       await settled(page);
       expect((await getSettings()).elevenlabs_voices).toEqual([
         { name: "Emily", voice_id: "Emily.wav", model_id: "chatterbox" }]);
+      await expect(page.getByTestId("voice-server-experimental-0")).toHaveText(/experimental/i);
       // No address yet: the roster says so.
       await expect(page.getByTestId("voice-server-address-missing")).toBeVisible();
 
       await page.getByTestId("tab-api-keys").click();
+      await expect(page.getByTestId("speech-server-experimental")).toHaveText(/experimental/i);
       // A malformed address is refused with the API's reason beside the field.
       await page.getByTestId("input-speech-api-url").fill("not a url");
       await page.getByTestId("input-speech-api-url").blur();

@@ -82,7 +82,7 @@ For each voice you set:
 
 - a name, which is what the pickers show,
 - the voice's ID: its ElevenLabs ID from your ElevenLabs voice library, or its name on your speech server,
-- the model it speaks with: an ElevenLabs model, or **Own server (Chatterbox)**, which shows a model name field (default `chatterbox`),
+- the model it speaks with: an ElevenLabs model, or **Own server (Chatterbox)**, which shows a model name field (default `chatterbox`) and an **Experimental** tag,
 - its speed, from 0.70x to 1.20x. 1.00x is ElevenLabs' normal pace,
 - a description, in the box under the voice. It is optional and holds up to 300 characters.
 
@@ -218,7 +218,7 @@ disk. A failed video cannot be retried once it is archived.
 
 ## API Keys
 
-One field each for ElevenLabs, Gemini, OpenAI, youtube-transcript.io and postforme.dev, and two for your own speech server: **Chatterbox server address** and **Chatterbox server key**, right after ElevenLabs. See [Voicing with Chatterbox](16-chatterbox.md).
+One field each for ElevenLabs, Gemini, OpenAI, youtube-transcript.io and postforme.dev, and two for your own speech server: **Chatterbox server address** and **Chatterbox server key**, right after ElevenLabs. The address carries an **Experimental** tag, because voicing with your own server is experimental. See [Voicing with Chatterbox](16-chatterbox.md).
 
 A stored key shows as dots and its last four characters. Type over it to replace it, or clear the
 field to remove it. The key saves when you press Enter or click elsewhere, and is used from the

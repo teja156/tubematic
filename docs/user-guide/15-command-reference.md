@@ -48,7 +48,7 @@ The wizard asks these by default:
 | Question | Default | Required |
 |---|---|---|
 | Dashboard password, twice | None. At least 12 characters | Yes |
-| Voice provider: `elevenlabs` or `chatterbox` | `elevenlabs` | Yes |
+| Voice provider: `elevenlabs` or `chatterbox (experimental)` | `elevenlabs` | Yes |
 | ElevenLabs API key, asked for `elevenlabs` | None | Yes |
 | Chatterbox server address, asked for `chatterbox` | None | Yes |
 | Chatterbox server key, asked for `chatterbox` | None | No |

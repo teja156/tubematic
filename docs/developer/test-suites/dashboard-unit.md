@@ -276,13 +276,16 @@ Covers `app/settings/page.tsx`, [the settings page](../15-dashboard.md#the-setti
   trimmed, and a `400` from the API shows its reason beside the field and keeps what was typed. The
   key is a masked secret like the others: the mask round-trips as no change, and clearing it sends
   an empty string because the key is optional. The ElevenLabs note says the key is needed only for
-  voices on ElevenLabs models, and the other keys' notes are unchanged.
+  voices on ElevenLabs models, and the other keys' notes are unchanged. The address row carries the
+  **Experimental** tag and its note opens with the word, because that row turns the feature on.
 - Own speech server, Voice tab: a voice whose model is not an ElevenLabs one shows the **Own server
   (Chatterbox)** option selected, a model-name field and a voice-id placeholder naming the server.
   Choosing the option sets the model to `chatterbox`, and choosing an ElevenLabs model sets that
   model. The model name commits on blur and Enter, and a name that breaks the rule (empty, a
   leading symbol, a space, over 64 characters, an ElevenLabs model or one starting `eleven_`) is
-  reset, sends nothing and shows the reason. The add row works the same way. The roster warns while
+  reset, sends nothing and shows the reason. The add row works the same way. A server voice's row
+  carries the **Experimental** tag and an ElevenLabs row carries none, the add row shows it once
+  the option is chosen, and the tab's intro and legend both say the path is experimental. The roster warns while
   a server voice is listed and no address is set, and not otherwise. A preview of `Emily.wav` sends
   its model and speed.
 - Negative controls: an ElevenLabs row has the new option but no model-name field, an ElevenLabs

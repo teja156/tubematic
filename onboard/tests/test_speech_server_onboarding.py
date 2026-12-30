@@ -253,6 +253,26 @@ def test_the_provider_defaults_to_elevenlabs():
     assert fields_for_step("install_config", full=True)[0].key == "VOICE_PROVIDER"
 
 
+def test_the_provider_pick_list_marks_chatterbox_experimental_and_still_answers_chatterbox(monkeypatch):
+    shown = {}
+    monkeypatch.setattr(
+        "onboard.prompt.questionary.select",
+        lambda msg, choices, default, **k: shown.update(choices=choices, default=default)
+        or type("P", (), {"ask": lambda _s: "chatterbox"})())
+    f = FIELDS_BY_KEY["VOICE_PROVIDER"]
+    assert ask_field(f, "elevenlabs", {}) == "chatterbox"
+    assert [(c.title, c.value) for c in shown["choices"]] == [
+        ("elevenlabs", "elevenlabs"), ("chatterbox (experimental)", "chatterbox")]
+    # The stored answer and the default stay the plain value: every condition reads it.
+    assert shown["default"] == "elevenlabs"
+    assert "experimental" in f.help.lower()
+
+
+def test_the_roster_editor_marks_the_speech_server_choice_experimental():
+    assert SERVER_MODEL_CHOICE == "your own speech server (Chatterbox, experimental)"
+    assert "(Chatterbox, experimental)" in FIELDS_BY_KEY["elevenlabs_voices"].help
+
+
 def test_a_chatterbox_install_is_never_asked_for_the_elevenlabs_key(monkeypatch):
     asked = _asked(monkeypatch, {"VOICE_PROVIDER": "chatterbox"})
     assert "ELEVENLABS_API_KEY" not in asked

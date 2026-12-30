@@ -77,8 +77,8 @@ STEP_DEFS = [
     Step(
         "install_config", "Install configuration",
         "Seeds the settings table with the voice provider (an ElevenLabs API key, or the "
-        "address and optional key of your own Chatterbox speech server, whose voice joins the "
-        "voice roster as the default), the other API keys, publishing, per-run research cap, "
+        "address and optional key of your own Chatterbox speech server (experimental), whose "
+        "voice joins the voice roster as the default), the other API keys, publishing, per-run research cap, "
         "transcript API key. Every API key is verified against "
         "its provider as it is entered, and a rejected one is re-asked; a speech server is "
         "contacted once even with no key. Requires the OpenAI key, "

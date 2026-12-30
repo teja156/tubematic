@@ -56,8 +56,8 @@ To move an install to a newer version, follow [Upgrading](user-guide/07-upgradin
     videos before you upgrade. They stop counting towards that limit (see Changed), so an install
     they were holding back starts voicing new scripts, which costs ElevenLabs credits, as soon as
     the upgrade finishes. To keep it waiting, pause the pipeline or lower the limit first.
-14. Nothing changes for an install that voices with ElevenLabs. Chatterbox is used only after you
-    set a server address and add a voice for it.
+14. Nothing changes for an install that voices with ElevenLabs. Chatterbox, which is
+    experimental, is used only after you set a server address and add a voice for it.
 15. Going back to 2.4.x after you add a voice on your own speech server: 2.4.x reads a voice list
     that holds such a voice as empty. Remove those voices before you go back, or add your voices
     again afterwards.
@@ -114,9 +114,13 @@ To move an install to a newer version, follow [Upgrading](user-guide/07-upgradin
   text in a script is still refused, so a stage direction is never read aloud.
   [Audio tags](https://docs.tubematic.ai/developer/scripting-and-voice#audio-tags-eleven_v3-eleven_v4)
   has the measurements behind the list.
-- Voice your videos with Chatterbox, a free open source voice model, in place of ElevenLabs.
-  Tubematic does not install Chatterbox. You run a Chatterbox server yourself and give Tubematic
-  its address and, if it has one, its key. Any server that answers OpenAI's speech route works.
+- Voice your videos with Chatterbox (experimental), a free open source voice model, in place of
+  ElevenLabs. Tubematic does not install Chatterbox. You run a Chatterbox server yourself and give
+  Tubematic its address and, if it has one, its key. Any server that answers OpenAI's speech route
+  works. It is experimental: its captions are timed less closely than with ElevenLabs, voicing is
+  slow without a GPU, and nobody maintains Chatterbox itself. Onboarding lists the choice as
+  `chatterbox (experimental)`, and **Settings** shows an **Experimental** tag beside the server
+  address and beside each voice on your server.
   See [Voicing with Chatterbox](https://docs.tubematic.ai/user-guide/chatterbox).
 - Onboarding asks which voice provider you use. ElevenLabs asks for the API key, as before.
   Chatterbox asks for the server's address, its key and the voice to start with, and checks that

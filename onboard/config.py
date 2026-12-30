@@ -407,6 +407,9 @@ class Field:
     source: str = "env"         # env | settings | ephemeral
     default: str = ""
     choices: list = dc_field(default_factory=list)
+    # What a select shows for a choice, where that is more than the stored
+    # value (a note such as "experimental"). The answer is always the value.
+    choice_labels: dict = dc_field(default_factory=dict)
     validator: Optional[Callable[[str], Optional[str]]] = None
     # For fields whose valid choices depend on another field's current value
     # in the same form (elevenlabs_voice_id depends on elevenlabs_voices).
@@ -462,10 +465,13 @@ SECTIONS = [
         # pre-fills it from the stored rows instead of reading a row.
         Field("VOICE_PROVIDER", "Voice provider", kind="select", source="ephemeral",
               choices=["elevenlabs", "chatterbox"], default="elevenlabs",
+              choice_labels={"chatterbox": "chatterbox (experimental)"},
               help="Who speaks your scripts. ElevenLabs is a paid service: you paste its API "
                    "key. Chatterbox is a free, open source voice model that you run yourself: "
                    "Tubematic does not install it, you give the address of your own server. "
-                   "You can change this later on the Settings dashboard."),
+                   "Voicing with Chatterbox is experimental: its captions are timed less "
+                   "exactly, it is slow without a GPU, and Chatterbox itself is no longer "
+                   "maintained. You can change this later on the Settings dashboard."),
         # Conditional on the provider, and still required under it. The
         # condition works the same way PUBLISHING_ENABLED's does (see below):
         # prompt_fields evaluates it as this field is reached, after
@@ -639,7 +645,7 @@ SECTIONS = [
               advanced=True,
               help="Give each voice a short name and pick the model it speaks with. An "
                    "ElevenLabs voice takes its ID from your ElevenLabs voice library. A voice "
-                   "on your own speech server (Chatterbox) takes its name there as the ID, "
+                   "on your own speech server (Chatterbox, experimental) takes its name there as the ID, "
                    "and the model name your server expects. A new install starts "
                    f"with {_DEFAULT_VOICE_NAMES}. Pronunciation control (the term "
                    "lexicon and inline <respell> tags) works on every model; "
