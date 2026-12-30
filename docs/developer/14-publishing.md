@@ -204,8 +204,8 @@ The human downloads the video, posts it to the failed accounts by hand and click
 - Marking the video published hands it to retention, which dates from the latest successful post
   (`MAX(published_at)`). A partial publish older than `retention_days` therefore loses its files on
   the worker's next retention pass, which is why the confirm dialog says to download first.
-- The video keeps its slot in Auto Pilot's [in-progress limit](#the-in-progress-limit), so Auto
-  Pilot slows down while an account is broken.
+- The video holds no slot in Auto Pilot's [in-progress limit](#the-in-progress-limit). No pass
+  moves it out of the status, so counting it would let unmarked videos fill the limit.
 - `notify_partially_published` (off by default) sends a Discord message that names each failed
   account and its error, links the posts that went out and says what to do next. See
   [Notifications](12-the-worker.md#notifications).
@@ -437,11 +437,11 @@ the paid gate. It approves one script per free slot and uses every free slot in 
 `pipeline.py::in_flight_count` counts a video once if it matches either group, however many
 accounts it posts to:
 
-1. In the Auto Pilot domains: every video that has been voiced and is not `PUBLISHED`, `FAILED` or
-   `TOPIC_REJECTED`. "Voiced" means `voice_file_path` is set or the status is one of
-   `AUTO_PILOT_PAST_GATE`. The test reads the voice file because a revision can send a voiced video
-   back to `SCRIPT_READY` or `TOPIC_PROPOSED`, and it must keep its slot there. A
-   `PARTIALLY_PUBLISHED` video counts until a human marks it published.
+1. In the Auto Pilot domains: every video that has been voiced and is not `PUBLISHED`,
+   `PARTIALLY_PUBLISHED`, `FAILED` or `TOPIC_REJECTED`. "Voiced" means `voice_file_path` is set or
+   the status is one of `AUTO_PILOT_PAST_GATE`. The test reads the voice file because a revision
+   can send a voiced video back to `SCRIPT_READY` or `TOPIC_PROPOSED`, and it must keep its slot
+   there.
 2. Install-wide: every `SCHEDULED` video with a future `scheduled_at`, whoever scheduled it, because
    the accounts' calendar is shared.
 
@@ -449,6 +449,8 @@ Rows that would never leave the count by themselves are left out:
 
 - an archived video
 - in an Auto Pilot domain, a `VIDEO_APPROVED` video on hold, which cannot be scheduled
+- in an Auto Pilot domain, a `PARTIALLY_PUBLISHED` video, which waits for a human to mark it
+  published
 - in any other domain, a `SCHEDULED` row whose time has passed and a `PUBLISHING` row that is being
   reconciled
 

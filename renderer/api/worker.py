@@ -428,8 +428,9 @@ def _derive_video_status(video_id: str) -> None:
     human-owned state — the human posts by hand and marks it published.
 
     It is deliberately swept by neither retention pass (the mp4 has to survive
-    for that manual upload) and deliberately holds its Auto Pilot in-flight
-    slot (back-pressure while something is broken). Do not add it to either.
+    for that manual upload); do not add it to either. It holds no Auto Pilot
+    in-flight slot (TMDEV-273): no pass can move it, so unmarked ones would
+    shut the limit.
     """
     with db.conn(DB_PATH) as con:
         rows = con.execute(

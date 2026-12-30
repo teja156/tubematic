@@ -714,9 +714,6 @@ def test_no_limit_is_the_default_and_ignores_the_backlog(env):
     ("VIDEO_APPROVED", "auto", VOICED, True),
     ("PUBLISHING", "auto", VOICED, True),
     ("SCHEDULED", "auto", {**VOICED, "scheduled_at": _at(3600)}, True),
-    # published somewhere, failed elsewhere: holds its slot until a human marks
-    # it published — deliberate back-pressure (TMDEV-191)
-    ("PARTIALLY_PUBLISHED", "auto", VOICED, True),
     # a revision keeps its slot wherever it goes back to
     ("SCRIPT_READY", "auto", VOICED, True),
     ("TOPIC_PROPOSED", "auto", VOICED, True),
@@ -727,6 +724,9 @@ def test_no_limit_is_the_default_and_ignores_the_backlog(env):
     ("REVISION_REQUESTED", "auto", {}, False),
     # out of the pipeline
     ("PUBLISHED", "auto", VOICED, False),
+    # live on some accounts: what is left is a person's upload by hand, which no
+    # pass can move, so it holds no slot (TMDEV-273, reversing TMDEV-191)
+    ("PARTIALLY_PUBLISHED", "auto", VOICED, False),
     ("FAILED", "auto", VOICED, False),
     ("TOPIC_REJECTED", "auto", {}, False),
     ("VIDEO_APPROVED", "auto", {**VOICED, "archived_at": _at()}, False),
@@ -795,6 +795,18 @@ def test_topics_wait_only_while_the_limit_is_full(env):
     _video(env, "t2", "TOPIC_PROPOSED")
     worker._sweep_auto_pilot()
     assert _statuses(env, "t", "t2") == ["TOPIC_APPROVED", "TOPIC_APPROVED"]
+
+
+def test_a_partial_publish_frees_its_slot(env):
+    """A video nobody has marked published must not hold the limit shut."""
+    _auto_pilot(env, {"auto": []}, max_in_flight=1)
+    _video(env, "busy", "PUBLISHING", **VOICED)
+    _video(env, "s", "SCRIPT_READY", script="Plain words.")
+    worker._sweep_auto_pilot()
+    assert _row(env, "s")["status"] == "SCRIPT_READY"
+    _sql(env, "UPDATE videos SET status = 'PARTIALLY_PUBLISHED' WHERE id = 'busy'")
+    worker._sweep_auto_pilot()
+    assert _row(env, "s")["status"] == "VOICING"
 
 
 def test_a_voiced_revision_keeps_its_slot_and_is_revoiced_at_the_limit(env):

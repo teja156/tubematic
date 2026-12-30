@@ -52,6 +52,10 @@ To move an install to a newer version, follow [Upgrading](user-guide/07-upgradin
 12. Going back to 2.4.x: a script that uses the new voice tags is voiced there with each tag shown
     as a word in the captions. Before you go back, voice those videos, or request a revision on each
     one that is at **Script Ready** and ask for the tags to be removed.
+13. If you use Auto Pilot with **Most videos in progress** set, check for Partially Published
+    videos before you upgrade. They stop counting towards that limit (see Changed), so an install
+    they were holding back starts voicing new scripts, which costs ElevenLabs credits, as soon as
+    the upgrade finishes. To keep it waiting, pause the pipeline or lower the limit first.
 
 ### Added
 
@@ -116,6 +120,12 @@ To move an install to a newer version, follow [Upgrading](user-guide/07-upgradin
 - Scenes now cut straight to the next. A video rendered again loses the short fade between scenes.
 - The agent cannot fill a quiet stretch with scenery or a camera move that goes nowhere in
   Isometric Infographic, and Code Walkthrough and Night Signal may hold still for 4 seconds, down from 5.
+- A Partially Published video does not count towards Auto Pilot's **Most videos in progress**
+  limit. Before, it held a place until you marked it Published, so a few such videos left unmarked
+  could fill the limit and stop Auto Pilot from starting new videos. The video still waits for you
+  to post it to the failed accounts and mark it Published.
+  [The in-progress limit](https://docs.tubematic.ai/user-guide/auto-pilot#the-in-progress-limit)
+  lists what counts.
 
 ### Fixed
 
