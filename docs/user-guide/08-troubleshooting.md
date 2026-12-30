@@ -136,6 +136,13 @@ These videos render on a GPU only. If the GPU stops working after you approve th
 fails. Fix the GPU, using **Test GPU** on the renderer's card under **Settings → Rendering**, then
 create the video again. See [GPU Rendering](10-gpu-rendering.md#troubleshooting).
 
+### Allow 3D is greyed out, or a Freestyle video came out 2D with Allow 3D on
+
+The **Allow 3D** switch needs a renderer whose GPU test passed. Open **Settings → Rendering** and read each
+renderer's **GPU** line. Press **Test GPU** on a renderer that has not been tested. A video whose switch is on
+is drawn in 2D when no GPU is working at the time the agent draws it, and its window says so in the **3D**
+row. See [Allow 3D](13-visual-styles-and-mascots.md#allow-3d).
+
 ### Renders are slow on a machine with an NVIDIA GPU
 
 Open **Settings → Rendering** and read the built-in renderer's **GPU** line. A red reason means the

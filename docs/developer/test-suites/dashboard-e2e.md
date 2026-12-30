@@ -120,6 +120,11 @@ Covers [the pipeline board](../15-dashboard.md#the-pipeline-board) and
 - A `TOPIC_PROPOSED` row shows the topic's angle with its kind and score. At 1280px a long angle
   stays on one line no wider than the title column, with the buttons on screen, and the row drops
   the angle once the video is at `SCRIPT_READY`.
+- Freestyle's [Allow 3D](../15-dashboard.md#allow-3d) switch on a Quick Actions row: it shows above the
+  style picker and inside its width, off and disabled with its reason in the hover text, because the stack
+  has no GPU. It goes away for a picked
+  style, the API answers `400` to `allow_3d: true`, and an approval with the switch untouched leaves it
+  off.
 
 Trap: assert a disabled `<option>` with `toHaveJSProperty("disabled", true)`. Playwright's
 `toBeDisabled()` reports a disabled option inside an enabled `<select>` as enabled.
@@ -281,6 +286,9 @@ Covers [the Topics page](../15-dashboard.md#the-topics-page).
   it. The box grows to show a multi-line text without scrolling, saves on blur, and the API and a
   reload both return the new text.
 - A mining source added or removed survives a reload.
+- A domain's [Allow 3D](../15-dashboard.md#allow-3d) switch sits under the style in the panel while the
+  domain has no picked style, disabled with its reason on a stack with no GPU. Picking a style takes it
+  away, and the API answers `400` to `default_allow_3d: true`.
 
 Trap: the row case asserts each position separately. A check that the row fits its container still
 passes when the pause button wraps to a second line or when the chips squeeze the name.

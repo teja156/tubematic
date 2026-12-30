@@ -21,12 +21,14 @@ remote renderer helps when:
   agents.
 - Another machine has an NVIDIA GPU and main has none. Cartoon 3D and mascots render on a GPU only
   (see [GPU rendering](10-gpu-rendering.md)), and one remote renderer whose GPU test passed is
-  enough to offer them.
+  enough to offer them. The same renderer lets you turn on Freestyle's
+  [**Allow 3D**](13-visual-styles-and-mascots.md#allow-3d) switch.
 - You want several videos rendered at once. Each renderer renders one video at a time.
 
 Main gives each video to the renderer that would finish it first. A video that has waited ten
 minutes goes to whichever renderer asks, and a Cartoon 3D or mascot video goes only to a renderer
-whose GPU test passed. How main estimates this is in
+whose GPU test passed. A Freestyle video with 3D scenes waits up to 30 minutes for such a renderer,
+then goes to whichever renderer asks. How main estimates this is in
 [GPU and Remote Renderers](../developer/20-gpu-and-remote-renderers.md#which-renderer-gets-which-video).
 
 The built-in renderer keeps taking work. Disable it on the dashboard if you want main to render

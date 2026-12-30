@@ -149,6 +149,10 @@ scene-config whose scene is a Cartoon 3D world counts as Cartoon 3D, so a video 
 whose `resolved_renderer` is `cartoon_3d` (written by an earlier version) is GPU-only. A Freestyle
 video takes no Cartoon 3D scene.
 
+A Freestyle video with a 3D scene of its own is not GPU-only. Its scenes are ordinary `dom` scenes that
+use three.js, and a renderer without a GPU draws them in software, more slowly. It
+[prefers a GPU renderer](#a-freestyle-video-with-3d-scenes), and the rest of this section does not apply to it.
+
 A style whose pack has `needs.gpu` false is not GPU-only even when it renders a generated 3D world
 (`renderer: "cartoon_3d"`): Low-Poly Skit draws flat-shaded shapes with no outline, shadow or lens
 pass, so the scheduler hands it to any renderer. `requires_gpu` reads the pack's `needs.gpu` for such
@@ -254,6 +258,21 @@ walks the queue in order (`updated_at`, then `id`):
 
 A slow machine therefore leaves a job to a much faster one, and no video waits indefinitely for the
 fast machine.
+
+#### A Freestyle video with 3D scenes
+
+A Freestyle video whose `videos.drawn_in_3d` is 1 ([Allow 3D](10-scene-authoring.md#allow-3d)) prefers a GPU
+(`renderers.py::prefers_gpu`). In step 1 the scheduler treats it as a GPU-only video while both of these hold:
+
+- some renderer is GPU-capable and on the main install's version, online or offline;
+- the video has waited at most `GPU_WAIT_SECS` (30 minutes).
+
+After that, or when no such renderer exists, any eligible renderer takes it. `STARVATION_SECS` does not end
+the hold, because it is about a slow renderer and the hold is about a missing GPU. The video's kind stays `dom`,
+`requires_gpu` is false for it, and the GPU-wait sweep never fails it.
+
+When a renderer whose GPU test has not passed claims such a video, the gateway adds a comment to the video
+(`render_gateway.py::FREESTYLE_3D_ON_CPU`) that says the render runs without a GPU and takes longer.
 
 A renderer is eligible when it is enabled, not removed, on the main install's version, online (a
 heartbeat within `ONLINE_SECS`, 120) and, for a GPU-only video, GPU-verified. The caller counts as

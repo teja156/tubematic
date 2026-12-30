@@ -42,6 +42,8 @@ import { useScriptFormulaNames } from "@/lib/useScriptFormulas";
 import { TopicAngle } from "@/components/TopicAngle";
 import { angleScoreLabel } from "@/lib/angles";
 import { INSERT_MODE_OPTIONS, INSERTS_TITLE, insertMode, insertsLockedReason, insertsRowText, type InsertMode } from "@/lib/inserts";
+import { allow3dApplies, allow3dOn, allow3dPayload, allow3dRowText } from "@/lib/allow3d";
+import { Allow3DSwitch } from "@/components/Allow3DSwitch";
 
 interface VideoModalProps {
   video: Video | null;
@@ -388,6 +390,8 @@ export function VideoModal({ video: seed, initialTab, openRevise = false, initia
   // The video's Inserts setting chosen at the topic (TMDEV-224). Sent with the
   // approval only when it differs from what the video holds, like the formula.
   const [selectedInsertMode, setSelectedInsertMode] = useState<InsertMode>("auto");
+  // Freestyle's Allow 3D switch (TMDEV-272), frozen with the style.
+  const [selectedAllow3d, setSelectedAllow3d] = useState(false);
   // Frozen after TOPIC_PROPOSED alongside the profile and the model.
   const [selectedStyle, setSelectedStyle] = useState<Video["visual_style"]>(FREESTYLE);
   const [selectedMascot, setSelectedMascot] = useState("");
@@ -516,6 +520,7 @@ export function VideoModal({ video: seed, initialTab, openRevise = false, initia
     setSelectedProfile(seed.script_profile_id ?? "");
     setSelectedFormula(seed.formula_choice ?? "");
     setSelectedInsertMode(insertMode(seed.insert_mode));
+    setSelectedAllow3d(allow3dOn(seed.allow_3d));
     setSwitchFormulaError("");
     setSelectedStyle(normalizeStyle(seed.visual_style));
     setSelectedMascot(seed.mascot_id ?? "");
@@ -1521,6 +1526,13 @@ export function VideoModal({ video: seed, initialTab, openRevise = false, initia
                                          padding: "8px 12px", fontSize: 14 }}
                         />
                       </PickerField>
+                      {/* Only inside Freestyle; the choice held underneath comes back with it. */}
+                      {allow3dApplies(selectedStyle) && (
+                        <PickerField label="3D" readOnly>
+                          <Allow3DSwitch testId="video-modal-allow-3d" checked={selectedAllow3d} gpu={gpu}
+                                         onChange={setSelectedAllow3d} />
+                        </PickerField>
+                      )}
                       <PickerField label="Inserts">
                         {/* A style that takes no inserts shows None, locked; the
                             choice held underneath comes back with another style. */}
@@ -1589,7 +1601,7 @@ export function VideoModal({ video: seed, initialTab, openRevise = false, initia
                           Save or cancel the angle on the Topic tab first.
                         </div>
                       )}
-                      <ActionBtn fullWidth variant="primary" disabled={angleEditorOpen} onClick={() => { onAction(video.id, "approve-topic", video, { script_profile_id: selectedProfile, visual_style: selectedStyle, ...(selectedFormula !== (video.formula_choice ?? "") ? { formula_choice: selectedFormula } : {}), ...(selectedInsertMode !== insertMode(video.insert_mode) ? { insert_mode: selectedInsertMode } : {}), ...(showMascotPicker(mascots, video.mascot_id ?? "") ? { mascot_id: approvalMascot(selectedStyle, selectedMascot, visualStyles) } : {}), ...topicVoicePayload(pickedVoice), ...topicApprovalPayload(video, agentList, picks) }); onClose(); }}>
+                      <ActionBtn fullWidth variant="primary" disabled={angleEditorOpen} onClick={() => { onAction(video.id, "approve-topic", video, { script_profile_id: selectedProfile, visual_style: selectedStyle, ...(selectedFormula !== (video.formula_choice ?? "") ? { formula_choice: selectedFormula } : {}), ...(selectedInsertMode !== insertMode(video.insert_mode) ? { insert_mode: selectedInsertMode } : {}), ...allow3dPayload(video.allow_3d, selectedStyle, selectedAllow3d), ...(showMascotPicker(mascots, video.mascot_id ?? "") ? { mascot_id: approvalMascot(selectedStyle, selectedMascot, visualStyles) } : {}), ...topicVoicePayload(pickedVoice), ...topicApprovalPayload(video, agentList, picks) }); onClose(); }}>
                         Approve Topic
                       </ActionBtn>
                       <ActionBtn fullWidth variant="danger" onClick={() => { onAction(video.id, "reject-topic", video); onClose(); }}>
@@ -1896,6 +1908,9 @@ export function VideoModal({ video: seed, initialTab, openRevise = false, initia
                           </span>
                         }
                       />
+                    )}
+                    {allow3dRowText(video, gpu) !== null && (
+                      <MetaRow label="3D" value={<span data-testid="video-allow-3d">{allow3dRowText(video, gpu)}</span>} />
                     )}
                     <MetaRow
                       label="Inserts"

@@ -83,7 +83,7 @@ Pipeline, Library, Projects and Profiles refresh every 5 seconds, so you can lea
 
 The page has three parts.
 
-![The Pipeline page: the Overview counts, then Quick Actions with four topics, each showing its angle, two scripts and one video waiting for a decision](../images/pipeline-quick-actions.png)
+![The Pipeline page: the Overview counts, then Quick Actions with four topics, each showing its angle and a small 3D box above its style, two scripts and one video waiting for a decision](../images/pipeline-quick-actions.png)
 
 **Overview** shows six counts: topics awaiting you, scripts ready, videos ready, videos in the
 pipeline, published and failed.
@@ -161,6 +161,7 @@ Creates a video from a topic you type.
 | **Angle** | Optional. One sentence, up to 300 characters, saying what the opening will use, and its kind. Leave it empty and the agent finds one. See [The angle](03-using-tubematic.md#the-angle) |
 | **Agent**, **Model**, **Effort** | Optional. **Automatic** lets Tubematic choose the agent by share. It reads **Domain default** when the Manual Videos domain has an agent of its own |
 | **Script profile**, **Formula**, **Visual style**, **Voice** | Optional. **Formula** on **Auto** lets the agent pick the script's structure for the topic |
+| **Allow 3D** | Shown while the style is Freestyle. On lets the agent draw the video in 3D where that suits it. It needs a renderer with a working GPU. See [Allow 3D](13-visual-styles-and-mascots.md#allow-3d) |
 | **Automatically approve topic** | Ticked by default, so the agent starts on the script. Untick it to review the topic on the Pipeline page first |
 
 The video is filed under a domain called **Manual Videos** and has no score. After you submit, the
@@ -269,11 +270,11 @@ Pickers beside the buttons set how the next stage is done.
 
 | Status | Pickers |
 |---|---|
-| Topic Proposed | Script profile, visual style, mascot, voice, agent, model, effort. The video's window also has the formula |
+| Topic Proposed | Script profile, visual style, **Allow 3D** (while the style is Freestyle), mascot, voice, agent, model, effort. The video's window also has the formula |
 | Script Ready | Voice, agent, model, effort |
 | Video Ready | Agent, model, effort. These apply when you request a revision |
 
-- The script profile, visual style, mascot and formula are fixed once you approve the topic. At
+- The script profile, visual style, [**Allow 3D**](13-visual-styles-and-mascots.md#allow-3d), mascot and formula are fixed once you approve the topic. At
   Script Ready you can still switch to the runner-up formula, which has the script
   rewritten (see [Script formulas](03-using-tubematic.md#changing-the-formula-at-script-ready)).
 - You can change the voice at Topic Proposed and at Script Ready. At Script Ready, a voice whose

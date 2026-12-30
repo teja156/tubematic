@@ -54,6 +54,7 @@ function mockApi({
   projects = [] as unknown[],
   post = { status: 201, body: { id: "v1", title: "T", status: "TOPIC_APPROVED" } as unknown },
   angleKinds = null as unknown,
+  gpuStatus = null as string | null,
 } = {}) {
   return vi.spyOn(global, "fetch").mockImplementation((url, init) => {
     const u = url.toString();
@@ -67,6 +68,7 @@ function mockApi({
       });
     }
     if (u.endsWith("/projects")) return ok(projects);
+    if (u.endsWith("/render/gpu") && gpuStatus) return ok({ status: gpuStatus });
     if (u.endsWith("/angle-kinds")) return angleKinds === null ? ok({}, 500) : ok(angleKinds);
     if (u.endsWith("/script-profiles")) {
       return ok([profile({}), profile({ id: "p2", name: "Building", status: "GENERATING" })]);
@@ -471,5 +473,61 @@ describe("NewVideoPage — Inserts (TMDEV-224)", () => {
     expect(select.disabled).toBe(true);
     expect(select.value).toBe("none");
     expect(select.title).toBe("Cartoon 3D takes no inserts.");
+  });
+});
+
+describe("NewVideoPage — Allow 3D (TMDEV-272)", () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it("offers the switch under Freestyle, off, and sends nothing while untouched", async () => {
+    const spy = mockApi({ gpuStatus: "working" });
+    await ready();
+    const input = screen.getByTestId("new-video-allow-3d") as HTMLInputElement;
+    await waitFor(() => expect(input.disabled).toBe(false));
+    expect(input.checked).toBe(false);
+    fill();
+    fireEvent.click(screen.getByRole("button", { name: /submit/i }));
+    await waitFor(() => expect(posted(spy)).not.toHaveProperty("allow_3d"));
+  });
+
+  it("sends the switch once it is turned on", async () => {
+    const spy = mockApi({ gpuStatus: "working" });
+    await ready();
+    const input = screen.getByTestId("new-video-allow-3d") as HTMLInputElement;
+    await waitFor(() => expect(input.disabled).toBe(false));
+    fireEvent.click(input);
+    fill();
+    fireEvent.click(screen.getByRole("button", { name: /submit/i }));
+    await waitFor(() => expect(posted(spy)).toMatchObject({ allow_3d: true, visual_style: "freestyle" }));
+  });
+
+  it("shows the manual domain's default while a GPU works", async () => {
+    mockApi({ gpuStatus: "working", projects: [{ id: "manual", name: "Manual Videos", default_allow_3d: 1 }] });
+    await ready();
+    await waitFor(() => expect((screen.getByTestId("new-video-allow-3d") as HTMLInputElement).checked).toBe(true));
+  });
+
+  it.each(["not_usable", "unknown"])("cannot be turned on while the GPU is %s, and shows off", async (status) => {
+    mockApi({ gpuStatus: status, projects: [{ id: "manual", name: "Manual Videos", default_allow_3d: 1 }] });
+    await ready();
+    const input = screen.getByTestId("new-video-allow-3d") as HTMLInputElement;
+    await waitFor(() => expect(screen.getByTestId("new-video-allow-3d-note")).toBeTruthy());
+    expect(input.disabled).toBe(true);
+    // the API starts the video 2D while no GPU works, so that is what shows
+    expect(input.checked).toBe(false);
+  });
+
+  it("hides the switch for a picked style and sends nothing for it", async () => {
+    const spy = mockApi({ gpuStatus: "working" });
+    await ready();
+    const input = screen.getByTestId("new-video-allow-3d") as HTMLInputElement;
+    await waitFor(() => expect(input.disabled).toBe(false));
+    fireEvent.click(input);
+    pickStyle("new-video-style", "motion_graphics");
+    expect(screen.queryByTestId("new-video-allow-3d")).toBeNull();
+    fill();
+    fireEvent.click(screen.getByRole("button", { name: /submit/i }));
+    await waitFor(() => expect(posted(spy).visual_style).toBe("motion_graphics"));
+    expect(posted(spy)).not.toHaveProperty("allow_3d");
   });
 });

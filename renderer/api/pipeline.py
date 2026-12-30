@@ -1398,6 +1398,31 @@ def _cartoon3d_gpu_error(con, style: str) -> str:
     return cartoon_3d_gpu_error(style, trenderers.gpu_status(con)["status"])
 
 
+def _allow_3d_on_error(con, style_after: str, was_on: bool) -> str:
+    """Why Freestyle's Allow 3D switch (TMDEV-272) may not be on for a video, or a domain, whose
+    style will be `style_after` ("" is a domain with no style, whose videos are Freestyle), or "".
+    The style is checked every time; the GPU only when the switch is turned on (`was_on` false), so
+    a stored switch sent again is never refused for a GPU that has gone since. Keep in sync:
+    mcp/server.py's upsert_project."""
+    if (style_after or tvs.FREESTYLE) != tvs.FREESTYLE:
+        return tvs.ALLOW_3D_FREESTYLE_ONLY
+    if was_on:
+        return ""
+    return tvs.allow_3d_gpu_error(trenderers.gpu_status(con)["status"])
+
+
+def _seed_allow_3d(con, project_id, visual_style: str) -> int:
+    """The Allow 3D switch a new video starts with: its domain's default_allow_3d, taken only by a
+    Freestyle video and only while a renderer's GPU is working. Anything else is 0: seeding is a
+    convenience and never refuses a video. Keep in sync: mcp/server.py's create_video."""
+    if not project_id or (visual_style or tvs.FREESTYLE) != tvs.FREESTYLE:
+        return 0
+    row = con.execute("SELECT default_allow_3d FROM projects WHERE id = ?", (project_id,)).fetchone()
+    if not row or not row[0]:
+        return 0
+    return 1 if trenderers.gpu_status(con)["status"] == "working" else 0
+
+
 def _illustrated_needs_key(con, style: str) -> bool:
     """True when `style`'s pack needs an OpenAI key and none is stored.
 
@@ -1706,7 +1731,8 @@ ACTIONABLE_STATUSES = {"TOPIC_PROPOSED", "SCRIPT_READY", "VIDEO_READY"}
 # frozen only while an agent or the renderer holds the video.
 # Keep in sync: mcp/server.py's TOPIC_ONLY_FIELDS, AGENT_CHECKPOINT_FIELDS and
 # HUMAN_CHECKPOINT_STATUSES.
-TOPIC_ONLY_FIELDS = ("script_profile_id", "visual_style", "mascot_id", "formula_choice", "insert_mode")
+TOPIC_ONLY_FIELDS = ("script_profile_id", "visual_style", "mascot_id", "formula_choice", "insert_mode",
+                     "allow_3d")
 
 
 def _body_angle(body: dict, *, with_score: bool):
@@ -3076,6 +3102,7 @@ def create_pipeline_blueprint() -> Blueprint:
             "gemini_feedback", "voice_id", "agent_id", "agent_model", "agent_effort",
             "script_profile_id", "visual_style", "publish_title", "publish_description",
             "mascot_id", "formula_choice", "angle", "angle_kind", "insert_mode", "voice_speed",
+            "allow_3d",
         }
         fields = {k: v for k, v in body.items() if k in allowed}
         # "auto" is what versions before 3.0 called a video with no style: a caller that still sends it means Freestyle.
@@ -3087,6 +3114,12 @@ def create_pipeline_blueprint() -> Blueprint:
             if mode_err or mode is None:
                 return jsonify({"error": mode_err or "insert_mode must be \"auto\" or \"none\""}), 400
             fields["insert_mode"] = mode
+        # Freestyle's Allow 3D switch (TMDEV-272): true or false, at the topic.
+        if "allow_3d" in fields:
+            allow, allow_err = tvs.allow_3d_arg(fields["allow_3d"])
+            if allow_err or allow is None:
+                return jsonify({"error": allow_err or "allow_3d must be true or false"}), 400
+            fields["allow_3d"] = allow
         # The video's own voice speed (TMDEV-227), which a person changes at
         # SCRIPT_READY only (bound below); null clears it back to the voice's
         # roster speed. Keep in sync with mcp/server.py's update_video.
@@ -3311,6 +3344,23 @@ def create_pipeline_blueprint() -> Blueprint:
                 if gpu_err:
                     return jsonify({"error": gpu_err}), 400
 
+            # Freestyle's Allow 3D switch (TMDEV-272) is judged against the style
+            # the video will have once this PATCH lands. Turning it on needs a
+            # working GPU; a stored switch sent again (the approving PATCH always
+            # may) is not refused for a GPU that has gone since. A style a person
+            # picks takes the switch off in the same UPDATE (below).
+            clear_allow_3d = False
+            if "allow_3d" in fields or "visual_style" in fields:
+                held_3d = con.execute("SELECT allow_3d, visual_style FROM videos WHERE id = ?",
+                                      (video_id,)).fetchone()
+                style_3d = fields.get("visual_style", held_3d["visual_style"]) or tvs.FREESTYLE
+                if fields.get("allow_3d"):
+                    err = _allow_3d_on_error(con, style_3d, bool(held_3d["allow_3d"]))
+                    if err:
+                        return jsonify({"error": err}), 400
+                elif "allow_3d" not in fields and style_3d != tvs.FREESTYLE:
+                    clear_allow_3d = True
+
             # The mascot: a pick is checked on CHANGE only, so a client echoing
             # the stored value (the approving PATCH always may) is not refused for
             # a GPU that has gone since. It is judged against the style the video
@@ -3445,6 +3495,8 @@ def create_pipeline_blueprint() -> Blueprint:
                 clear_sql, clear_params = tvs.style_change_clears_pick(fields["visual_style"])
                 set_sql.append(clear_sql)
                 set_params += clear_params
+                if clear_allow_3d:
+                    set_sql.append("allow_3d = 0")
             elif fields.get("status") == "TOPIC_PROPOSED":
                 set_sql.append(tvs.TOPIC_RESET_SET)
             # Back at the topic, the formula picked for the old topic is
@@ -4005,6 +4057,9 @@ def create_pipeline_blueprint() -> Blueprint:
             # The domain's Inserts setting seeds EVERY video too (TMDEV-224).
             # Keep in sync: mcp/server.py's create_video.
             insert_mode = _project_default_insert_mode(con, body.get("project_id"))
+            # The domain's Allow 3D switch seeds every Freestyle video too, while
+            # a GPU works (TMDEV-272). Keep in sync: mcp/server.py's create_video.
+            allow_3d = _seed_allow_3d(con, body.get("project_id"), visual_style)
             # The check above runs outside any transaction, so a pause or another
             # session's topic committed since then would be missed; the INSERT
             # re-checks both itself.
@@ -4013,14 +4068,14 @@ def create_pipeline_blueprint() -> Blueprint:
                    (id, project_id, title, topic, strategy, producibility_score,
                     status, video_version, voice_id, agent_id, agent_model, agent_effort,
                     visual_style, script_profile_id, mascot_id, formula_choice, angle, angle_kind,
-                    angle_score, insert_mode, created_at, updated_at)
-                   SELECT ?, ?, ?, ?, ?, ?, 'TOPIC_PROPOSED', 1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
+                    angle_score, insert_mode, allow_3d, created_at, updated_at)
+                   SELECT ?, ?, ?, ?, ?, ?, 'TOPIC_PROPOSED', 1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
                    WHERE {_DOMAIN_OPEN_GUARD}""",
                 (vid, body.get("project_id"), title,
                  body["topic"], body["strategy"], body["producibility_score"], voice_id,
                  agent_id, agent_model, agent_effort, visual_style, script_profile_id,
-                 mascot_id, formula_choice, angle, angle_kind, angle_score, insert_mode, now, now,
-                 body["strategy"], body.get("project_id")),
+                 mascot_id, formula_choice, angle, angle_kind, angle_score, insert_mode, allow_3d,
+                 now, now, body["strategy"], body.get("project_id")),
             )
             if cur.rowcount == 0:
                 return jsonify({"error": _closed_domain_error(con, body["project_id"])
@@ -4123,6 +4178,10 @@ def create_pipeline_blueprint() -> Blueprint:
         insert_mode, mode_err = _insert_mode_arg(body.get("insert_mode"))
         if mode_err:
             return jsonify({"error": mode_err}), 400
+        # Freestyle's Allow 3D switch (TMDEV-272): sent, or the manual domain's default.
+        allow_3d, allow_err = tvs.allow_3d_arg(body.get("allow_3d"))
+        if allow_err:
+            return jsonify({"error": allow_err}), 400
         voice_id = picks["voice_id"]
         profile_id = picks["script_profile_id"]
         formula_choice, formula_err = _formula_choice_arg(picks["formula_choice"])
@@ -4182,16 +4241,25 @@ def create_pipeline_blueprint() -> Blueprint:
                 formula_choice = _project_default_formula(con, MANUAL_PROJECT_ID)
             if insert_mode is None:
                 insert_mode = _project_default_insert_mode(con, MANUAL_PROJECT_ID)
+            # A switch turned on here is checked as a person's choice; one left
+            # alone takes the manual domain's default, which never refuses.
+            if allow_3d:
+                err = _allow_3d_on_error(con, visual_style, False)
+                if err:
+                    con.rollback()
+                    return jsonify({"error": err}), 400
+            elif allow_3d is None:
+                allow_3d = _seed_allow_3d(con, MANUAL_PROJECT_ID, visual_style)
             con.execute(
                 """INSERT INTO videos
                    (id, project_id, title, topic, strategy, producibility_score, status,
                     video_version, voice_id, agent_id, agent_model, agent_effort,
                     script_profile_id, visual_style, mascot_id, formula_choice, angle,
-                    angle_kind, insert_mode, created_at, updated_at)
-                   VALUES (?, ?, ?, ?, 'manual', 0, ?, 1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                    angle_kind, insert_mode, allow_3d, created_at, updated_at)
+                   VALUES (?, ?, ?, ?, 'manual', 0, ?, 1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
                 (vid, MANUAL_PROJECT_ID, title, topic, status, voice_id, agent_id,
                  agent_model, agent_effort, profile_id, visual_style, mascot_id,
-                 formula_choice, angle, angle_kind, insert_mode, now, now),
+                 formula_choice, angle, angle_kind, insert_mode, allow_3d, now, now),
             )
             video = _video_with_comments(con, vid)
         return jsonify(video), 201
@@ -4277,6 +4345,13 @@ def create_pipeline_blueprint() -> Blueprint:
         if mode_err:
             return jsonify({"error": mode_err.replace("insert_mode", "default_insert_mode")}), 400
         default_insert_mode = default_insert_mode or tinserts.DEFAULT_INSERT_MODE
+        # Freestyle's Allow 3D switch for the domain's new videos (TMDEV-272).
+        # Absent and null mean off, which on this full replace is what omission
+        # means. Keep in sync: mcp/server.py's upsert_project.
+        default_allow_3d, allow_err = tvs.allow_3d_arg(body.get("default_allow_3d"))
+        if allow_err:
+            return jsonify({"error": allow_err.replace("allow_3d", "default_allow_3d")}), 400
+        default_allow_3d = default_allow_3d or 0
         # The agent, model and effort the domain's new videos start on
         # (TMDEV-207). "" on the agent is Automatic, the weighted deal. Absent
         # and null mean "", which on this full replace is what omission means;
@@ -4315,7 +4390,7 @@ def create_pipeline_blueprint() -> Blueprint:
             prev = con.execute(
                 "SELECT description, default_visual_style, default_voice_id, "
                 "default_script_profile_id, default_mascot_id, default_agent_id, "
-                "default_agent_model, default_formula_id FROM projects WHERE id = ?",
+                "default_agent_model, default_formula_id, default_allow_3d FROM projects WHERE id = ?",
                 (pid,)).fetchone()
             # The id names the domain's output directory, so a NEW one must be a
             # plain path segment (TMDEV-158). Only a new one: this is an upsert
@@ -4341,6 +4416,14 @@ def create_pipeline_blueprint() -> Blueprint:
             gpu_err = "" if unchanged else _cartoon3d_gpu_error(con, default_style)
             if gpu_err:
                 return jsonify({"error": gpu_err}), 400
+            # The Allow 3D switch belongs to Freestyle, so a domain with a picked
+            # default style cannot hold it. Turning it on needs a working GPU; one
+            # stored on is kept through every other edit (TMDEV-272).
+            if default_allow_3d:
+                err = _allow_3d_on_error(con, default_style, bool(prev is not None and prev["default_allow_3d"]))
+                if err:
+                    return jsonify({"error": err.replace("Allow 3D is", "default_allow_3d: Allow 3D is")
+                                    if err == tvs.ALLOW_3D_FREESTYLE_ONLY else err}), 400
             # The default voice (TMDEV-121) follows the same rule: checked
             # against the roster only when it changes, so a voice removed from
             # the roster later does not block every other edit to the domain.
@@ -4405,8 +4488,8 @@ def create_pipeline_blueprint() -> Blueprint:
                                          default_script_profile_id, default_mascot_id,
                                          default_agent_id, default_agent_model,
                                          default_agent_effort, default_formula_id, topic_cap,
-                                         default_insert_mode, created_at)
-                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                                         default_insert_mode, default_allow_3d, created_at)
+                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                    ON CONFLICT(id) DO UPDATE SET
                      name=excluded.name,
                      description=excluded.description,
@@ -4421,11 +4504,12 @@ def create_pipeline_blueprint() -> Blueprint:
                      default_agent_effort=excluded.default_agent_effort,
                      default_formula_id=excluded.default_formula_id,
                      topic_cap=excluded.topic_cap,
-                     default_insert_mode=excluded.default_insert_mode""",
+                     default_insert_mode=excluded.default_insert_mode,
+                     default_allow_3d=excluded.default_allow_3d""",
                 (pid, body["name"], description, is_seed, status,
                  default_style, default_voice, default_profile, default_mascot,
                  default_agent, default_agent_model, default_agent_effort, default_formula,
-                 topic_cap, default_insert_mode, _now()),
+                 topic_cap, default_insert_mode, default_allow_3d, _now()),
             )
             row = con.execute(f"{_PROJECT_SELECT} WHERE p.id = ?", (pid,)).fetchone()
         return jsonify(_project_out(row)), 201

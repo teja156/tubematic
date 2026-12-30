@@ -112,7 +112,14 @@ def migrated(tmp_path):
     db = _db_at_0035(tmp_path)
     before = _rows(db)
     assert "idea" not in next(iter(before.values()))
-    result = tdb.migrate(db)
+    # Only up to 0036: this file compares whole rows, and a later migration adds columns of its own
+    # (0037's allow_3d, which test_freestyle_allow_3d_migration.py holds).
+    upto = tmp_path / "migrations_to_0036"
+    upto.mkdir()
+    for mig in tdb.discover():
+        if mig.version <= 36:
+            shutil.copy(mig.path, upto / mig.path.name)
+    result = tdb.migrate(db, migrations_dir=upto)
     assert 36 in result.applied
     return db, before, _rows(db)
 

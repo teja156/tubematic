@@ -53,12 +53,13 @@ def job(tmp_path, monkeypatch):
     (d / "audio.mp3").write_bytes(b"\0" * 10)
     (scenes / VID).mkdir(parents=True)
     (scenes / VID / "Main.tsx").write_text("export default () => null;\n")
-    drawn = []
+    drawn, as_played = [], []
 
-    def fake_preview(jobs_dir, video_id, remotion_dir, frames, *, watermark, mascot_code, subdir="", most=6):
+    def fake_preview(jobs_dir, video_id, remotion_dir, frames, *, watermark, mascot_code, subdir="", most=6, played=False):
         folder = jobs_dir / video_id / "preview" / subdir
         folder.mkdir(parents=True, exist_ok=True)
         drawn.append(list(frames))
+        as_played.append(played)
         out = []
         for f in frames:
             (folder / f"f{f:04d}.png").write_bytes(b"png")
@@ -68,12 +69,12 @@ def job(tmp_path, monkeypatch):
     # what the stillness check answers: a test sets still["findings"] or still["status"]
     still = {"status": "ok", "why": "", "findings": []}
     monkeypatch.setattr(stillness, "check", lambda *a, **k: dict(still))
-    return {"jobs": jobs, "scenes": scenes, "dir": d, "drawn": drawn, "still": still}
+    return {"jobs": jobs, "scenes": scenes, "dir": d, "drawn": drawn, "played": as_played, "still": still}
 
 
-def _judge(job, idea=None):
+def _judge(job, idea=None, three_d=False):
     return fj.judge(job["jobs"], VID, None, job["scenes"], watermark=True, mascot_code=None, look="- the look\n",
-                    idea=idea)
+                    idea=idea, three_d=three_d)
 
 
 def _video(narration=True, idea=None, **over):
@@ -681,6 +682,132 @@ def test_a_verdict_from_before_the_check_still_stands(job):
     fj._write(job["jobs"], VID, rec)
     _record(job, _answers(frames))
     assert _record(job, _answers(frames, seen="b"))["passed"] is True
+
+
+# ── a video filmed in 3D (TMDEV-272) ─────────────────────────────────────────
+
+EMPTY = ["23.0-45.0 s: about 35% of the frame is plain black for 22.0 s.", "To fix it, fill the frame."]
+
+
+def test_the_judges_of_a_3d_video_are_told_of_its_five_defects_and_no_other_judges_are(job):
+    """Captions across the subject, an empty part of the frame, a large figure made of bare shapes or a toy, captions
+    that sink into the picture and a place that reads as a model were each in a finished 3D video that two judges had
+    passed: the question they were asked did not name them."""
+    plain = fj.judge_prompt(VID, [], "- the look\n")
+    assert "filmed in 3D" not in plain
+    three = fj.judge_prompt(VID, [], "- the look\n", None, True)
+    assert fj.THREE_D_DEFECTS.rstrip() in three
+    for said in ("The captions lie across the subject", "A large part of the frame is empty",
+                 "about a quarter of it or more is plain black", "built from a few bare shapes",
+                 "A figure that is small or far away may be simple", "A black area with a few specks or stars on it is",
+                 "false for any of these five", "reads as a toy or a game piece",
+                 "a crowd of cones or pegs is a defect at any size", "The captions are hard to read",
+                 "The place reads as a model on a table", "ends at a cut edge",
+                 "A view from the air with a horizon, haze and a textured ground that runs out of the frame is a place"):
+        assert said in three
+    # they are defects of a frame, asked under "clean", before the frames are listed
+    assert three.index("2. clean") < three.index("filmed in 3D") < three.index("The frames:")
+    # and the status of a 3D video's round carries that prompt, a 2D video's the plain one
+    assert "filmed in 3D" in _judge(job, three_d=True)["judge_prompt"]
+    assert fj._read(job["jobs"], VID)["three_d"] is True
+
+
+def test_a_verdict_given_before_the_video_was_3d_is_judged_again(job):
+    frames = _judge(job)["frames"]
+    _record(job, _answers(frames))
+    assert _record(job, _answers(frames, seen="b"))["passed"] is True
+    assert _judge(job)["passed"] is True and len(job["drawn"]) == 1
+    # the same files, now known to be filmed in 3D: new stills, the 3D prompt, two new judges
+    status = _judge(job, three_d=True)
+    assert status["need"] == "two judges" and "filmed in 3D" in status["judge_prompt"] and len(job["drawn"]) == 2
+    # a pass counted nothing against the video, so no round is charged
+    assert status["failed_rounds"] == 0
+
+
+def test_an_empty_part_of_the_frame_fails_a_3d_video_whose_frames_all_pass(job):
+    job["still"]["empty"] = EMPTY
+    status = _judge(job, three_d=True)
+    assert status["need"] == "two judges" and status["empty"] == EMPTY
+    assert "before you change anything" in status["empty_note"] and "stillness" not in status
+    _record(job, _answers(status["frames"]))
+    done = _record(job, _answers(status["frames"], seen="b"))
+    assert done["passed"] is False and done["fails"] == [] and done["findings"] == EMPTY
+    assert done["summary"] == "FAIL: part of the frame is empty black" and done["failed_rounds"] == 1
+    assert fj.gate(job["jobs"], VID, job["scenes"]) == ("failed", EMPTY)
+
+
+def test_an_empty_part_is_listed_after_the_judges_findings_and_the_still_stretches(job):
+    job["still"].update(findings=STILL, empty=EMPTY)
+    status = _judge(job, three_d=True)
+    assert status["stillness"] == STILL and status["empty"] == EMPTY
+    _record(job, _answers(status["frames"], bad={58}))
+    done = _record(job, _answers(status["frames"], bad={58}, seen="b"))
+    assert "frame 58" in done["findings"][0] and done["findings"][1:] == STILL + EMPTY
+    assert done["summary"].endswith("the picture stands still too long; part of the frame is empty black")
+
+
+def test_a_change_made_on_reading_the_empty_stretches_counts_as_a_failed_round(job):
+    job["still"]["empty"] = EMPTY
+    _judge(job, three_d=True)
+    _change(job, 1)
+    status = _judge(job, three_d=True)
+    assert status["failed_rounds"] == 1 and "stand still, to be partly empty or to play differently" in status["note"]
+    assert fj._read(job["jobs"], VID)["rounds"][0]["findings"] == EMPTY
+
+
+PLAYED = ["13.7 s, frame 410: about 11% of the picture is different when the video plays up to this frame.", "To fix it."]
+
+
+def test_a_frame_that_plays_differently_fails_a_3d_video_whose_frames_all_pass(job):
+    """What no still shows: every frame the judges saw was whole, and the finished video had lost a row of columns."""
+    job["still"]["played"] = PLAYED
+    status = _judge(job, three_d=True)
+    assert status["need"] == "two judges" and status["played"] == PLAYED
+    assert "before you change anything" in status["played_note"] and "may not be what a viewer will see" in status["played_note"]
+    _record(job, _answers(status["frames"]))
+    done = _record(job, _answers(status["frames"], seen="b"))
+    assert done["passed"] is False and done["fails"] == [] and done["findings"] == PLAYED
+    assert done["summary"] == "FAIL: the video plays differently from its stills" and done["failed_rounds"] == 1
+    assert fj.gate(job["jobs"], VID, job["scenes"]) == ("failed", PLAYED)
+
+
+def test_a_played_frame_is_listed_last_and_a_change_made_on_reading_it_counts(job):
+    job["still"].update(findings=STILL, empty=EMPTY, played=PLAYED)
+    status = _judge(job, three_d=True)
+    _record(job, _answers(status["frames"]))
+    done = _record(job, _answers(status["frames"], seen="b"))
+    assert done["findings"] == STILL + EMPTY + PLAYED
+    job["still"].update(findings=[], empty=[])
+    _change(job, 1)
+    _judge(job, three_d=True)
+    _change(job, 2)
+    status = _judge(job, three_d=True)
+    assert status["failed_rounds"] == 2 and fj._read(job["jobs"], VID)["rounds"][1]["findings"] == PLAYED
+
+
+def test_scenes_that_could_not_be_compared_are_said_and_hold_nothing_back(job):
+    job["still"]["why"] = "2 of the 6 frames that are drawn alone could not be drawn."
+    status = _judge(job, three_d=True)
+    assert status["played_not_compared"].startswith("2 of the 6 frames") and "played" not in status
+    _record(job, _answers(status["frames"]))
+    assert _record(job, _answers(status["frames"], seen="b"))["passed"] is True
+
+
+def test_the_stills_of_a_3d_video_are_drawn_as_the_video_plays_them(job):
+    """A still drawn alone is the first thing its page draws, so it showed the columns that the video had lost."""
+    _judge(job)
+    _change(job, 1)
+    _judge(job, three_d=True)
+    assert job["played"] == [False, True]
+
+
+def test_the_3d_flag_reaches_the_strips_measure(job, monkeypatch):
+    seen = []
+    monkeypatch.setattr(stillness, "check", lambda *a, **k: seen.append(k.get("three_d")) or {"status": "ok", "why": "", "findings": [], "empty": []})
+    _judge(job)
+    _change(job, 1)
+    _judge(job, three_d=True)
+    assert seen == [False, True]
 
 
 # ── a tool that cannot draw ──────────────────────────────────────────────────

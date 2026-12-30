@@ -493,7 +493,7 @@ describe("TopicsPage — default voice", () => {
       id: "seed-1", name: "Linux internals", description: "kernels", is_curriculum_seed: true,
       status: "active", default_visual_style: "motion_graphics", default_voice_id: "r1",
       default_script_profile_id: "", default_mascot_id: "", default_agent_id: "", default_agent_model: "",
-      default_agent_effort: "", default_formula_id: "", default_insert_mode: "auto",
+      default_agent_effort: "", default_formula_id: "", default_insert_mode: "auto", default_allow_3d: false,
       topic_cap: 300 }));
   });
 
@@ -609,7 +609,7 @@ describe("TopicsPage — default script profile", () => {
       id: "seed-1", name: "Linux internals", description: "kernels", is_curriculum_seed: true,
       status: "active", default_visual_style: "motion_graphics", default_voice_id: "",
       default_script_profile_id: "", default_mascot_id: "", default_agent_id: "", default_agent_model: "",
-      default_agent_effort: "", default_formula_id: "", default_insert_mode: "auto",
+      default_agent_effort: "", default_formula_id: "", default_insert_mode: "auto", default_allow_3d: false,
       topic_cap: 300 }));
   });
 
@@ -727,7 +727,7 @@ describe("TopicsPage — default mascot", () => {
       id: "seed-1", name: "Linux internals", description: "kernels", is_curriculum_seed: true,
       status: "active", default_visual_style: "motion_graphics", default_voice_id: "",
       default_script_profile_id: "", default_mascot_id: "none", default_agent_id: "", default_agent_model: "",
-      default_agent_effort: "", default_formula_id: "", default_insert_mode: "auto",
+      default_agent_effort: "", default_formula_id: "", default_insert_mode: "auto", default_allow_3d: false,
       topic_cap: 300 }));
   });
 
@@ -891,7 +891,7 @@ describe("TopicsPage — topic cap", () => {
       id: "seed-1", name: "Linux internals", description: "kernels", is_curriculum_seed: true,
       status: "active", default_visual_style: "", default_voice_id: "",
       default_script_profile_id: "", default_mascot_id: "", default_agent_id: "", default_agent_model: "",
-      default_agent_effort: "", default_formula_id: "", default_insert_mode: "auto",
+      default_agent_effort: "", default_formula_id: "", default_insert_mode: "auto", default_allow_3d: false,
       topic_cap: 250 }]));
   });
 
@@ -1232,7 +1232,7 @@ describe("TopicsPage — domain summary and agent defaults", () => {
       is_curriculum_seed: true, status: "active", default_visual_style: "motion_graphics",
       default_voice_id: "a1", default_script_profile_id: "", default_mascot_id: "none",
       default_agent_id: "claude", default_agent_model: "sonnet", default_agent_effort: "max",
-      default_formula_id: "", default_insert_mode: "auto", topic_cap: 300 }]));
+      default_formula_id: "", default_insert_mode: "auto", default_allow_3d: false, topic_cap: 300 }]));
     await waitFor(() => expect(screen.getByTestId("domain-description-seed-1").textContent)
       .toBe("Kernels.\n\nFor beginners; no jokes."));
   });
@@ -1492,7 +1492,7 @@ describe("TopicsPage — domain summary and agent defaults", () => {
       status: "active", default_visual_style: "motion_graphics", default_voice_id: "a1",
       default_script_profile_id: "", default_mascot_id: "none",
       default_agent_id: "codex", default_agent_model: "", default_agent_effort: "max",
-      default_formula_id: "", default_insert_mode: "auto",
+      default_formula_id: "", default_insert_mode: "auto", default_allow_3d: false,
       topic_cap: 300 }]));
     // The row then offers the new agent's models and names its effort.
     await waitFor(() => expect(options("domain-agent-model-seed-1").map((o) => o.textContent))
@@ -1873,7 +1873,7 @@ describe("TopicsPage — default formula", () => {
       id: "seed-1", name: "Linux internals", description: "kernels", is_curriculum_seed: true,
       status: "active", default_visual_style: "", default_voice_id: "",
       default_script_profile_id: "", default_mascot_id: "", default_agent_id: "", default_agent_model: "",
-      default_agent_effort: "", default_formula_id: "", default_insert_mode: "auto",
+      default_agent_effort: "", default_formula_id: "", default_insert_mode: "auto", default_allow_3d: false,
       topic_cap: 300 }));
   });
 
@@ -1988,5 +1988,118 @@ describe("TopicsPage — default inserts", () => {
     fireEvent.click(screen.getByTestId("add-domain-submit"));
     await waitFor(() => expect(projectPosts(spy)).toHaveLength(1));
     expect(projectPosts(spy)[0]).toMatchObject({ default_insert_mode: "none" });
+  });
+});
+
+// A domain's Allow 3D switch (TMDEV-272): Freestyle's switch for the domain's new
+// videos. It rides the same full-replace POST /projects, so every other edit
+// must re-send it, and it is shown only while the domain's style is none or Freestyle.
+describe("TopicsPage — Allow 3D", () => {
+  afterEach(() => vi.restoreAllMocks());
+  let gpuStatus = "working";
+  beforeEach(() => { gpuStatus = "working"; });
+
+  const DOMAIN = {
+    id: "seed-1", name: "Linux internals", description: "kernels", is_curriculum_seed: 1,
+    status: "active", default_visual_style: "", default_voice_id: "",
+    default_script_profile_id: "", default_formula_id: "", default_insert_mode: "auto", default_allow_3d: 0,
+    topic_cap: 300, topic_count: 12, expired: false, created_at: "2026-01-01T00:00:00Z",
+  };
+
+  function mockDomains(domain: object = DOMAIN) {
+    return vi.spyOn(global, "fetch").mockImplementation((url: string | URL | Request, init?: RequestInit) => {
+      const urlStr = url.toString();
+      const ok = (body: unknown) => Promise.resolve({ ok: true, json: () => Promise.resolve(body) } as Response);
+      if (urlStr.endsWith("/projects") && !init?.method) return ok([domain]);
+      if (urlStr.endsWith("/projects")) return ok({ ...domain, ...JSON.parse(String(init!.body)) });
+      if (urlStr.endsWith("/render/gpu")) return ok({ status: gpuStatus });
+      if (urlStr.includes("/settings")) return ok({ elevenlabs_voices: [], elevenlabs_voice_id: "", openai_api_key: "" });
+      if (urlStr.includes("/research/strategies")) return ok({ strategies: [] });
+      if (urlStr.includes("/research/mining-sources")) return ok({ youtube_urls: [] });
+      return ok([]);
+    });
+  }
+
+  function projectPosts(spy: ReturnType<typeof mockDomains>) {
+    return spy.mock.calls
+      .filter(([u, i]) => u.toString().endsWith("/projects") && (i as RequestInit | undefined)?.method === "POST")
+      .map(([, i]) => JSON.parse(String((i as RequestInit).body)));
+  }
+
+  it("turns on with a click and is saved at once", async () => {
+    const spy = mockDomains();
+    const { fireEvent } = await import("@testing-library/react");
+    render(<TopicsPage />);
+    await openDefaults();
+    const input = await waitFor(() => screen.getByTestId("domain-allow-3d-seed-1") as HTMLInputElement);
+    await waitFor(() => expect(input.disabled).toBe(false));
+    expect(input.checked).toBe(false);
+    fireEvent.click(input);
+    await waitFor(() => expect(projectPosts(spy)).toHaveLength(1));
+    expect(projectPosts(spy)[0]).toMatchObject({ default_allow_3d: true, default_visual_style: "" });
+  });
+
+  it("names it on the summary line only when it is on", async () => {
+    mockDomains({ ...DOMAIN, default_allow_3d: 1 });
+    const { unmount } = render(<TopicsPage />);
+    await waitFor(() => expect(screen.getByTestId("domain-chip-3d-seed-1")).toHaveTextContent("3DAllowed"));
+    unmount();
+    vi.restoreAllMocks();
+    mockDomains();
+    render(<TopicsPage />);
+    await waitFor(() => screen.getByTestId("domain-summary-seed-1"));
+    expect(screen.queryByTestId("domain-chip-3d-seed-1")).not.toBeInTheDocument();
+  });
+
+  it.each([["not_usable", "Needs a working GPU"], ["unknown", "GPU not tested yet"]])(
+    "cannot be turned on while the GPU is %s", async (status, note) => {
+      gpuStatus = status;
+      mockDomains();
+      render(<TopicsPage />);
+      await openDefaults();
+      const input = await waitFor(() => screen.getByTestId("domain-allow-3d-seed-1") as HTMLInputElement);
+      await waitFor(() => expect(screen.getByTestId("domain-allow-3d-seed-1-note")).toHaveTextContent(note));
+      expect(input.disabled).toBe(true);
+      // the add-domain form's switch follows the same gate
+      expect((screen.getByTestId("domain-allow-3d-select") as HTMLInputElement).disabled).toBe(true);
+    });
+
+  it("a switch already on stays on and is re-sent with another edit after the GPU has gone", async () => {
+    gpuStatus = "not_usable";
+    const spy = mockDomains({ ...DOMAIN, default_allow_3d: 1 });
+    render(<TopicsPage />);
+    await openDefaults();
+    const input = await waitFor(() => screen.getByTestId("domain-allow-3d-seed-1") as HTMLInputElement);
+    expect(input.checked).toBe(true);
+    await waitFor(() => expect(screen.getByTestId("domain-allow-3d-seed-1-note"))
+      .toHaveTextContent("No renderer's GPU is working now"));
+    expect(input.disabled).toBe(false);
+    pickStyle("domain-style-seed-1", "freestyle");
+    await waitFor(() => expect(projectPosts(spy)).toHaveLength(1));
+    expect(projectPosts(spy)[0]).toMatchObject({ default_allow_3d: true, default_visual_style: "freestyle" });
+  });
+
+  it("picking a style for the domain hides the switch and saves it off", async () => {
+    const spy = mockDomains({ ...DOMAIN, default_allow_3d: 1 });
+    render(<TopicsPage />);
+    await openDefaults();
+    await waitFor(() => screen.getByTestId("domain-allow-3d-seed-1"));
+    pickStyle("domain-style-seed-1", "motion_graphics");
+    await waitFor(() => expect(projectPosts(spy)).toHaveLength(1));
+    expect(projectPosts(spy)[0]).toMatchObject({ default_allow_3d: false, default_visual_style: "motion_graphics" });
+    await waitFor(() => expect(screen.queryByTestId("domain-allow-3d-seed-1")).not.toBeInTheDocument());
+  });
+
+  it("a new domain is created with the switch picked for it", async () => {
+    const spy = mockDomains();
+    const { fireEvent } = await import("@testing-library/react");
+    render(<TopicsPage />);
+    const input = await waitFor(() => screen.getByTestId("domain-allow-3d-select") as HTMLInputElement);
+    await waitFor(() => expect(input.disabled).toBe(false));
+    fireEvent.click(input);
+    fireEvent.change(screen.getByPlaceholderText(/name/i), { target: { value: "New domain" } });
+    fireEvent.click(screen.getByTestId("add-domain-submit"));
+    await waitFor(() => expect(projectPosts(spy)).toHaveLength(1));
+    expect(projectPosts(spy)[0]).toMatchObject({ default_allow_3d: true });
   });
 });

@@ -360,6 +360,28 @@ The approving `PATCH` refuses it, before any spend. An unknown canvas must produ
 because a wrong contract tells the reviewer to accept defects.
 
 
+### `test_freestyle_3d_api.py`
+
+Covers Freestyle's [Allow 3D](../10-scene-authoring.md#allow-3d) switch over HTTP: `allow_3d` on
+`PATCH /videos/<id>` and `POST /videos/manual`, `default_allow_3d` on `POST /projects`, and the seeding
+of a new video.
+
+- A new video starts with the switch off. A person turns it on at the topic while a GPU works, on any
+  renderer, and it is frozen after the topic. It is a boolean.
+- It cannot be turned on without a working GPU, with a message of its own for a GPU not tested yet. An
+  approval may send a stored switch again after the GPU has gone.
+- A picked style cannot hold the switch, picking one turns it off, and `freestyle` sent again keeps it. A
+  return to the topic keeps the switch and clears `drawn_in_3d`.
+- New Video takes the switch, refuses it without a GPU or on a picked style before anything is filed,
+  and otherwise takes the `manual` domain's default.
+- A domain's switch seeds its new Freestyle videos of every `strategy` while a GPU works. A video filed
+  when the GPU has gone starts 2D and is not refused. A domain save without the key stores off, and a
+  stored switch survives every other edit after the GPU has gone.
+- `GET /visual-styles` says on the Freestyle row whether the switch can be turned on.
+
+Trap: `POST /projects` replaces the whole row, so the dashboard sends the switch with every edit of a
+domain. The GPU is therefore checked only when the switch goes from off to on.
+
 ### `test_freestyle_api.py`
 
 Covers Freestyle over HTTP ([Freestyle](../10-scene-authoring.md#freestyle)).
@@ -764,7 +786,9 @@ one certificate test serve the app over real TLS on 127.0.0.1 and talk to it ove
   [Enrollment](../19-render-gateway.md#enrollment) is single-use.
 - [Claims](../11-rendering-and-review.md#the-claim): a renderer that is disabled, on another
   version, or has not reported a version gets nothing. A GPU-only video is offered only to a
-  renderer whose GPU passed its test. The pre-render refusals move the claim on to the next video.
+  renderer whose GPU passed its test. A Freestyle video with 3D scenes goes to the GPU renderer as an
+  ordinary video, waits for one that is offline, and after the wait is taken by a renderer without a GPU,
+  which leaves a comment on the video. A 2D video gets no such comment. The pre-render refusals move the claim on to the next video.
   Every location is derived from the ids, so a tampered row still bundles the video's own files.
 - [The lease](../19-render-gateway.md#leases): the bundle, the upload and the result answer `403` to
   anyone but the holder of the claim named in `X-Render-Claim`. A renderer whose claim reply was

@@ -731,6 +731,55 @@ bitmap pixels per stage pixel.
 A plan is a pure function of the config, so a frame never depends on the frames rendered before it. The
 validators do not model it: an agent times events to words, and the camera follows them.
 
+### `Stage3D`
+
+`Stage3D` is the 3D canvas of a Freestyle video whose [Allow 3D](10-scene-authoring.md#allow-3d) switch is on. A
+scene imports it, puts its own meshes and lights inside as React Three Fiber elements, and passes the camera of the
+frame. It has no entry in a config and no look of its own: every colour, light and material is the scene's. The
+Cartoon 3D engine in `src/cartoon3d/` is separate, and nothing in the stage comes from it.
+
+The stage does what is the same for every 3D scene:
+
+- It poses the camera from the `camera` prop (`position`, `target`, `fov`, `roll`) before the frame is drawn.
+- It builds the `surroundings` in code and lights the scene from them: a sky, horizon and ground colour, or
+  `"studio"`, three.js's `RoomEnvironment`. Nothing is loaded. `background` `"surroundings"` shows them.
+- It turns on soft shadows. `KeyLight` is a directional light with its shadow box set up around its `target`.
+- It runs the lens with `postprocessing` on a half-float, multisampled buffer, in this order: depth of field
+  (`focus`), bloom, tone mapping (`tone`, with `exposure`), vignette. Each one is off unless its prop is given,
+  except tone mapping.
+- `fog`, `shadows`, `near` and `far` set the scene's fog, shadow maps and clip planes.
+
+The focus keeps a zone around its distance sharp (`sharp`) and blurs beyond it over `range`. The library's own
+focus starts to blur at the focus distance, which softens any subject that has depth, so `sharpZone` rewrites one
+line of its circle-of-confusion shader. When that line is not found, the focus works as the library's own.
+
+`stage3dCamera.ts` holds the camera's maths as pure functions. `cameraPath(keys)` returns the camera of a frame
+from keys `{at, position, target, fov, roll, rest}`. The path is a cubic Hermite curve through the keys, so the
+camera passes a key without stopping unless the key says `rest`, and it runs at one pace through the first and
+the last key. `screenPoint(shot, point)` returns where a point of the world is on the frame and how many pixels a
+world unit covers there, which is how a DOM label follows a 3D thing. `frameOn({subject, radius, from})` returns the
+camera that shows a whole thing in the clear part of the frame, `CLEAR`: inside the edges and above the captions at
+their default height. It works out the distance from the outline of a ball around the subject as the lens sees it,
+looks along `from` reversed, and steps the whole camera sideways in its own picture plane until the subject is in the
+middle of that part. A step keeps the view direction, so the result is exact from every side, straight up and down
+included, where turning the camera to aim beside the subject would turn the picture. All three share `poseCamera`
+with the stage.
+
+`@remotion/three` draws one frame per Remotion frame: it sets `frameloop` to `never` and calls `advance()` when
+the React tree of that frame has committed. The stage's one `useFrame` callback runs inside that draw at priority
+1, which hands it the render, and reads only the props of the current frame. `mcp/scene_source.py` refuses
+`useFrame` in a scene file because a scene's own callback could read the clock; the stage is installed code and is
+not scanned. No effect in the lens reads the time, and `EffectComposer.render` is given a fixed step.
+
+The WebGL buffer follows the scale a frame is asked at, so a half-size still of `preview_frames` and the
+fifth-size strip of the stillness check cost a fraction of a full frame. React Three Fiber draws at least one
+buffer pixel per CSS pixel unless told otherwise, which made each small picture cost a full frame and timed the
+strip out. The focus blur is counted in buffer pixels, so the stage scales it with the buffer and a small picture is
+as soft as the full frame.
+
+Without a GPU the lens roughly doubles the cost of a frame. Allow 3D needs a working GPU for that reason, and the
+stills an agent looks at are drawn in software.
+
 ### `PaperDiorama`
 
 `PaperDiorama` draws a whole Paper Diorama video from `props.paperDiorama` (`critter`, `customProps`,

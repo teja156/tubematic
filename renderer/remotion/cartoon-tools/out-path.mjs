@@ -47,6 +47,9 @@ export const stripError = (publicDir, b) => {
   if (!Number.isInteger(b.every) || b.every < 1) return "every must be a positive integer";
   if (!inRange(b.scale, 0.05, 1)) return "scale must be from 0.05 to 1";
   if (!inRange(b.budgetMs, 1000, 900_000)) return "budgetMs must be from 1000 to 900000";
+  if (b.alone !== undefined && !(Array.isArray(b.alone) && b.alone.length <= 24 && b.alone.every(isFrame))) {
+    return "alone must list at most 24 non-negative whole frame numbers";
+  }
   return outPathError(publicDir, b.outDir, { dir: true });
 };
 

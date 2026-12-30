@@ -255,7 +255,7 @@ control.
 
 | Group | Fields | Settable while the video is at |
 |---|---|---|
-| Topic | `script_profile_id`, `visual_style`, `mascot_id`, `formula_choice`, `insert_mode` | `TOPIC_PROPOSED` only |
+| Topic | `script_profile_id`, `visual_style`, `mascot_id`, `formula_choice`, `insert_mode`, `allow_3d` | `TOPIC_PROPOSED` only |
 | Agent | `agent_id`, `agent_model`, `agent_effort` | Any human checkpoint: `TOPIC_PROPOSED`, `SCRIPT_READY`, `VIDEO_READY` |
 
 The topic group shapes what the script is, so a later change would leave a script that does not

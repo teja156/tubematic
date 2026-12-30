@@ -44,6 +44,12 @@ describe("domainDefaults", () => {
                                           default_formula_id: "scene-story" });
   });
 
+  it("reads the Allow 3D default as off unless the row says 1", () => {
+    expect(domainDefaults({ id: "d", name: "D" } as Project).default_allow_3d).toBe(false);
+    expect(domainDefaults({ id: "d", name: "D", default_allow_3d: 1 } as Project).default_allow_3d).toBe(true);
+    expect(domainDefaults({ id: "d", name: "D", default_allow_3d: 0 } as Project).default_allow_3d).toBe(false);
+  });
+
   it("reads the Inserts default as auto unless the row says none", () => {
     expect(domainDefaults({ id: "d", name: "D" } as Project).default_insert_mode).toBe("auto");
     expect(domainDefaults({ id: "d", name: "D", default_insert_mode: "none" } as Project).default_insert_mode)
@@ -54,6 +60,15 @@ describe("domainDefaults", () => {
 describe("domainChips", () => {
   it("has no chip for a default the domain leaves alone", () => {
     expect(chips({})).toEqual([]);
+  });
+
+  it("has a 3D chip only when the domain allows 3D and its videos are Freestyle", () => {
+    expect(chips({ default_allow_3d: true })).toEqual(["3D: Allowed"]);
+    expect(chips({ default_visual_style: "freestyle", default_allow_3d: true }))
+      .toEqual(["Style: Freestyle", "3D: Allowed"]);
+    expect(chips({ default_allow_3d: false })).toEqual([]);
+    expect(chips({ default_visual_style: "motion_graphics", default_allow_3d: true }))
+      .toEqual(["Style: Photo Explainer"]);
   });
 
   it("names each default the domain sets", () => {

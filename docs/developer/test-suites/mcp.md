@@ -1181,6 +1181,49 @@ Trap: the race test is mutation-checked. Each clause of the `UPDATE`'s `WHERE` i
 check made on the earlier read can be out of date by the write, and dropping one lets a second
 writer land an idea on a video that moved on.
 
+### `test_freestyle_3d.py`
+
+Covers Freestyle's [Allow 3D](../10-scene-authoring.md#allow-3d) switch in the MCP server: the import
+check in `mcp/scene_source.py`, `write_scene_file`, `validate_job`, `get_video`'s `three_d`, and the
+domain default in `upsert_project` and `create_video`.
+
+- A file is a 3D scene when it imports a 3D library or the installed `Stage3D`, by `import`, a dynamic import,
+  `require` or a re-export. A file of the video's own named `three` or `Stage3D`, another installed helper, a
+  commented import and ordinary words are not. An
+  import of the Cartoon 3D engine is refused in both positions of the switch and does not mark the video.
+- `get_video` says 3D is off until a person turns it on, allowed with the switch on and a working GPU,
+  and 2D with the reason when the GPU has gone. It answers `null` for a video that is not Freestyle.
+  `get_pipeline_status` says whether the switch can be turned on.
+- `write_scene_file` refuses a 3D scene, also in a module, while 3D is not allowed, and writes nothing. It
+  accepts one with the switch on, marks the video `drawn_in_3d` and leaves `updated_at` alone. A video
+  already drawn in 3D is revised in 3D after the GPU has gone. The mark follows the files: rewriting the last
+  3D scene in 2D, or deleting it, clears it, and a new 3D scene is then refused while the GPU is gone. A video in a picked style, a 3D style and a
+  mixed-scenes video are not checked.
+- `validate_job` reads every file of a Freestyle video, and `submit_render` records what the video is
+  drawn in as it is queued.
+- The Cartoon 3D world stays refused with the switch on: `resolved_renderer` `cartoon_3d` and a Cartoon 3D
+  scene-config.
+- A domain's switch needs a working GPU to turn on and a domain with no picked style. One stored on
+  survives other edits after the GPU has gone, and a picked default style turns it off. A new Freestyle
+  video takes the domain's switch while a GPU works and starts 2D otherwise, without being refused.
+- A style set on a video turns its switch off. The switch is in `TOPIC_ONLY_FIELDS`, and neither
+  `update_video` nor `create_video` takes an `allow_3d` argument.
+
+Trap: the check that turns the switch on must not run when a stored value is sent again. A GPU that
+stopped working would then refuse every edit of the domain and every approval that carries the switch.
+
+Also here: `validate_job` warns a 3D video none of whose cameras is framed with `frameOn`, counts a call in a
+shared file, ignores one in a comment and tells a 2D video nothing. It warns of an object built with `new`
+inside an element's `args` (built once and passed, plain numbers and a commented line are left alone) and of a 3D
+video whose captions have neither a plate nor an outline. `preview_frames` asks for a 3D video's frames as the
+video plays them and for a 2D video's alone.
+
+Trap: a scene on the installed stage imports no 3D library, because three.js elements are JSX names. If the
+stage's import did not count, such a scene would be written with the switch off and would leave `drawn_in_3d` at 0.
+
+Trap: an agent has no way to turn a video's switch on. If `update_video` took `allow_3d`, an agent could
+open 3D for a topic to make it easier to draw, which is a person's choice.
+
 ### `test_freestyle.py`
 
 Covers [Freestyle](../10-scene-authoring.md#freestyle): the skill and guidance a Freestyle video is
@@ -1726,6 +1769,7 @@ command line, so nothing is bundled or rendered.
   `mascotPath` for a video with a mascot, with the pinned code staged beside the pictures. A mascot
   file left by an earlier call is removed when the video has no mascot, and one that is a planted
   symlink is replaced, never written through.
+- With `played` the command line is given `--played` before the frames, and without it nothing more.
 - A call clears the previous call's pictures. A Cartoon 3D video is sent to `cartoon_still`. A missing
   job file names the step that writes it. A symlinked `preview/` or job file is refused before anything is written.
 - `preview/record.json` holds the hash of the scene-config and timeline looked at, `ok` or `unavailable`.
@@ -1777,6 +1821,14 @@ Covers `mcp/frame_judge.py`, the three judge tools and the judge check in `submi
 - `submit_render` and `judge_frames` give the judges the idea of a Freestyle video that has one and
   nobody else's: not a style a person chose, a mixed-scenes video or a Freestyle video with no idea
   yet. A Freestyle video's look is Freestyle's review, and a mixed-scenes video's the generic one.
+- The judges of a video filmed in 3D are told of its five defects under `clean`, and no other video's judges
+  are. A verdict given before the video was 3D is judged again without a round charged. An empty stretch fails a
+  3D video whose frames all pass, is listed after the judges' findings and the still stretches, and counts as a
+  failed round when the author changes the video on reading it. The flag reaches the strip's measure.
+- A frame that plays differently from the frame drawn alone fails a 3D video whose frames all pass, is listed
+  last, and counts as a failed round when the author changes the video on reading it. Scenes that could not be
+  compared are told to the author and hold nothing back. The stills of a 3D video
+  are asked for as the video plays them, and a 2D video's are not.
 - A still picture ([`test_stillness.py`](#test_stillnesspy), a stub here) fails a round whose frames all
   pass, is listed beside the judges' findings, and is told to the author on the first call. Three such
   rounds hand the video over, also when the author changes it at once each time, and judges still look
@@ -1805,6 +1857,18 @@ Covers `mcp/stillness.py` and its engine `renderer/remotion/motion-tools/stillne
   mascot, and its folder is removed.
 - A failed or slow drawing, a missing picture and a busy video all end as `unavailable` and release the
   video's lock. A link in the folder's place is not followed.
+- Near black is counted by luminance, so a navy that reads as black counts and a dim colour does not. A quarter
+  of the frame black for two seconds is an empty stretch, one lit picture ends a stretch, and a stretch is named
+  with its seconds, its share and the words. Only a video filmed in 3D is measured, and an engine that gives no
+  shares finds nothing.
+- The engine gives, for each picture in the strip's `alone/`, the share that differs from the strip's picture of
+  that frame, and skips what is no picture or lies past the strip. One frame of every scene is named, the strip's
+  picture nearest two thirds through it and never the scene's first frame, a scene too short for one gives none,
+  and many scenes are sampled across the video. A finding names the second, the frame, the words and the share, and its fix line names the cause seen in
+  a finished video. Only a video filmed in 3D has frames drawn alone. An engine or a renderer that draws none or
+  fewer finds nothing in them, and the record says how many scenes were not compared. A 3D video's strip is drawn
+  once more when the drawing command fails, a 2D video's is not, and neither is a strip that was not measured for
+  another reason.
 
 Needs: numpy for the engine's tests, and ffmpeg for the one that reads real pictures. Each skips without.
 

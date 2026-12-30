@@ -336,7 +336,8 @@ DEFAULT_AGENT_EFFORT = "high"
 HUMAN_CHECKPOINT_STATUSES = ("TOPIC_PROPOSED", "SCRIPT_READY", "VIDEO_READY")
 # formula_choice is a person's choice of formula (TMDEV-213). No tool here
 # writes it; it is in the list because the list is one with the API's.
-TOPIC_ONLY_FIELDS = ("script_profile_id", "visual_style", "mascot_id", "formula_choice", "insert_mode")
+TOPIC_ONLY_FIELDS = ("script_profile_id", "visual_style", "mascot_id", "formula_choice", "insert_mode",
+                     "allow_3d")
 AGENT_CHECKPOINT_FIELDS = ("agent_id", "agent_model", "agent_effort")
 # Where update_video may write a topic's angle (TMDEV-214): at the topic, on a
 # revision, and at TOPIC_APPROVED only while the video has none (the fill the
@@ -1318,6 +1319,18 @@ def get_video(video_id: str) -> dict:
     cartoon_3d_available is true while at least one renderer's GPU test says
     its GPU is working. Cartoon 3D renders on the GPU only.
 
+    three_d: for a Freestyle video, whether its scenes may be 3D: {allowed,
+    switch, drawn, reason}; null for every other video. allowed is the one to
+    read: true means the video is drawn in 3D, every scene on the installed
+    Stage3D as the tubematic-freestyle skill's section 3D says, false means every scene
+    is 2D and write_scene_file refuses a 3D scene, with reason saying why.
+    switch is the video's Allow 3D switch, which a person sets at the topic and
+    only while a renderer's GPU is working; you never set it. When the GPU has
+    gone since, allowed is false for a video with no 3D scene yet (draw it in
+    2D, it does not wait) and stays true for one that already has a 3D scene
+    (drawn). It never opens a 3D style's world: the Cartoon 3D scene and its
+    engine are refused in a Freestyle video whatever the switch says.
+
     mascot: the mascot this video has, {id, name, version}, or null for none.
     version is the version the video is pinned to once its scene-config has
     been written, and until then the mascot's current approved version (the one
@@ -1410,6 +1423,8 @@ def get_video(video_id: str) -> dict:
     video["cartoon_3d_available"] = _gpu_probe_status() == "working"
     video["mascots_available"] = _gpu_probe_status() == "working"
     video["style"] = tvs.agent_view(video.get("visual_style") or "", video.get("style_pick") or "")
+    video["three_d"] = tvs.three_d(video.get("visual_style") or "", video.get("style_pick") or "",
+                                   video.get("allow_3d"), video.get("drawn_in_3d"), _gpu_probe_status())
     video["idea"] = tvs.parse_idea(video.get("idea"))
     video["idea_owed"] = _idea_owed(video)
     video["domain"] = _video_domain(video)
@@ -2046,8 +2061,8 @@ def create_video(
     with _conn() as con:
         row = con.execute(
             "SELECT name, status, default_visual_style, default_voice_id, "
-            "default_script_profile_id, default_mascot_id, default_formula_id, default_insert_mode "
-            "FROM projects WHERE id = ?", (project_id,)
+            "default_script_profile_id, default_mascot_id, default_formula_id, default_insert_mode, "
+            "default_allow_3d FROM projects WHERE id = ?", (project_id,)
         ).fetchone()
         if not row:
             return {"error": f"Project '{project_id}' not found."}
@@ -2106,6 +2121,11 @@ def create_video(
         insert_mode = (row["default_insert_mode"] or "").strip()
         if insert_mode not in tinserts.INSERT_MODES:
             insert_mode = tinserts.DEFAULT_INSERT_MODE
+        # The domain's Allow 3D switch seeds every Freestyle video (TMDEV-272),
+        # but only while a renderer's GPU works, like the mascot; seeding never
+        # refuses a video. Keep in sync: renderer/api/pipeline.py's _seed_allow_3d.
+        allow_3d = int(bool(row["default_allow_3d"]) and visual_style == tvs.FREESTYLE
+                       and _gpu_probe_status() == "working")
         # The check above runs outside any transaction, so a pause or another
         # session's topic committed since then would be missed; the INSERT
         # re-checks both itself.
@@ -2114,12 +2134,12 @@ def create_video(
                (id, project_id, topic, strategy, producibility_score, title,
                 status, voice_id, agent_id, agent_model, agent_effort, visual_style,
                 script_profile_id, mascot_id, formula_choice, angle, angle_kind, angle_score,
-                insert_mode, created_at, updated_at)
-               SELECT ?, ?, ?, ?, ?, ?, 'TOPIC_PROPOSED', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
+                insert_mode, allow_3d, created_at, updated_at)
+               SELECT ?, ?, ?, ?, ?, ?, 'TOPIC_PROPOSED', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
                WHERE {_DOMAIN_OPEN_GUARD}""",
             (video_id, project_id, topic, strategy, producibility_score, title, voice_id,
              agent_id, agent_model, agent_effort, visual_style, script_profile_id, mascot_id,
-             formula_choice, angle, angle_kind, angle_score, insert_mode, now, now, strategy,
+             formula_choice, angle, angle_kind, angle_score, insert_mode, allow_3d, now, now, strategy,
              project_id),
         )
         if cur.rowcount == 0:
@@ -2129,7 +2149,7 @@ def create_video(
               "agent_id": agent_id, "agent_model": agent_model, "agent_effort": agent_effort,
               "visual_style": visual_style, "voice_id": voice_id,
               "script_profile_id": script_profile_id, "mascot_id": mascot_id,
-              "formula_choice": formula_choice, "insert_mode": insert_mode,
+              "formula_choice": formula_choice, "insert_mode": insert_mode, "allow_3d": bool(allow_3d),
               "angle": angle, "angle_kind": angle_kind, "angle_score": angle_score}
     if title_warning:
         result["warning"] = title_warning
@@ -2973,7 +2993,9 @@ def update_video(
     styles instead. "auto", the name versions before 3.0 used, is read as
     "freestyle". Nothing picks a style for a video: a style is a person's
     choice, and you never set one to make a topic easier to draw. A changed
-    value here clears the idea recorded for the video.
+    value here clears the idea recorded for the video, and a style other than
+    "freestyle" turns the video's Allow 3D switch off (the switch is
+    Freestyle's; get_video's three_d).
 
     resolved_visual_style: which canvas you settled on — "dark" or "light".
     Write it once, when you choose the canvas while authoring the scene config,
@@ -3474,6 +3496,9 @@ def update_video(
         clear_sql, clear_params = tvs.style_change_clears_pick(fields["visual_style"])
         set_sql.append(clear_sql)
         set_params += clear_params
+        # Allow 3D is Freestyle's switch (TMDEV-272): a style a person picks takes it off.
+        if fields["visual_style"] != tvs.FREESTYLE:
+            set_sql.append("allow_3d = 0")
     where_sql, where_params = "", []
     checked_status = None
     if topic_locked or agent_locked:
@@ -4153,6 +4178,7 @@ def upsert_project(
     default_agent_effort: str | None = None,
     default_formula_id: str | None = None,
     default_insert_mode: str | None = None,
+    default_allow_3d: bool | None = None,
 ) -> dict:
     """Create or update a project (domain/series container).
 
@@ -4220,6 +4246,13 @@ def upsert_project(
         domain starts with: "auto" (the agent decides whether short insert
         scenes help each video) or "none" (no insert scenes). Set "none" only
         when a person asked for it.
+    default_allow_3d: Freestyle's Allow 3D switch for the domain: true lets
+        every new Freestyle video filed here be drawn in 3D where that suits
+        it, false keeps them 2D. It is a person's choice: set it only when a
+        person asked for it. Turning it on needs a renderer with a working GPU
+        (get_pipeline_status's allow_3d_available) and a domain whose default
+        style is "" or "freestyle"; a default style a person picks turns it
+        off. A new video takes it only while a GPU is working.
     topic_cap: how many topics the domain may ever hold, a whole number from
         25 to 750 (100 when the domain is created). Every video ever filed
         counts, archived and rejected ones included. Once the domain holds
@@ -4254,6 +4287,9 @@ def upsert_project(
         default_insert_mode = default_insert_mode.strip()
         if default_insert_mode not in tinserts.INSERT_MODES:
             return {"error": f"default_insert_mode must be one of {list(tinserts.INSERT_MODES)}"}
+    allow_3d, allow_err = tvs.allow_3d_arg(default_allow_3d)
+    if allow_err:
+        return {"error": allow_err.replace("allow_3d", "default_allow_3d")}
     if default_agent_id is not None:
         default_agent_id = default_agent_id.strip()
     if default_agent_model is not None:
@@ -4278,7 +4314,7 @@ def upsert_project(
         existing = con.execute(
             "SELECT description, is_curriculum_seed, status, default_visual_style, "
             "default_voice_id, default_script_profile_id, default_mascot_id, default_agent_id, "
-            "default_agent_model, default_formula_id FROM projects WHERE id = ?",
+            "default_agent_model, default_formula_id, default_allow_3d FROM projects WHERE id = ?",
             (project_id,)
         ).fetchone()
         # The id names the domain's output directory, so a NEW one must be a
@@ -4365,6 +4401,23 @@ def upsert_project(
             # on a change only, as above.
             if tvs.is_insert_style(default_visual_style):
                 return {"error": tvs.insert_style_error(default_visual_style)}
+        # Allow 3D is Freestyle's switch (TMDEV-272), judged on the row as it will
+        # be after this write: a domain whose default style is a picked one cannot
+        # hold it, and turning it on needs a working GPU. One stored on is kept
+        # through every other edit, also when the GPU has gone since. A default
+        # style a person picks takes it off. Keep in sync: renderer/api/pipeline.py's
+        # create_project.
+        style_after = (default_visual_style if default_visual_style is not None
+                       else (existing["default_visual_style"] or "") if existing else "")
+        if allow_3d:
+            if (style_after or tvs.FREESTYLE) != tvs.FREESTYLE:
+                return {"error": "default_allow_3d: " + tvs.ALLOW_3D_FREESTYLE_ONLY}
+            if not (existing and existing["default_allow_3d"]):
+                gpu_err = tvs.allow_3d_gpu_error(_gpu_probe_status())
+                if gpu_err:
+                    return {"error": gpu_err}
+        elif allow_3d is None and (style_after or tvs.FREESTYLE) != tvs.FREESTYLE:
+            allow_3d = 0
         will_be_seed = seed if seed is not None else (existing["is_curriculum_seed"] if existing else 0)
         if not will_be_seed:
             if status == "paused":
@@ -4383,7 +4436,7 @@ def upsert_project(
                                      default_script_profile_id, topic_cap, default_mascot_id,
                                      default_agent_id, default_agent_model,
                                      default_agent_effort, default_formula_id,
-                                     default_insert_mode, created_at)
+                                     default_insert_mode, default_allow_3d, created_at)
                VALUES (:id, :name,
                        COALESCE(:description, ''),
                        COALESCE(:seed, 0),
@@ -4398,6 +4451,7 @@ def upsert_project(
                        COALESCE(:agent_effort, ''),
                        COALESCE(:formula, ''),
                        COALESCE(:insert_mode, 'auto'),
+                       COALESCE(:allow_3d, 0),
                        :now)
                ON CONFLICT(id) DO UPDATE SET
                  name                 = :name,
@@ -4415,13 +4469,15 @@ def upsert_project(
                  default_agent_effort =
                      COALESCE(:agent_effort, projects.default_agent_effort),
                  default_formula_id   = COALESCE(:formula, projects.default_formula_id),
-                 default_insert_mode  = COALESCE(:insert_mode, projects.default_insert_mode)""",
+                 default_insert_mode  = COALESCE(:insert_mode, projects.default_insert_mode),
+                 default_allow_3d     = COALESCE(:allow_3d, projects.default_allow_3d)""",
             {"id": project_id, "name": name, "description": description, "seed": seed,
              "status": status, "style": default_visual_style, "voice": default_voice_id,
              "profile": default_script_profile_id, "cap": topic_cap, "mascot": default_mascot_id,
              "agent": default_agent_id, "agent_model": default_agent_model,
              "agent_effort": default_agent_effort, "formula": default_formula_id,
-             "insert_mode": default_insert_mode, "default_cap": TOPIC_CAP_DEFAULT, "now": now},
+             "insert_mode": default_insert_mode, "allow_3d": allow_3d,
+             "default_cap": TOPIC_CAP_DEFAULT, "now": now},
         )
         row = con.execute(f"{_PROJECT_SELECT} WHERE p.id = ?", (project_id,)).fetchone()
     return _project_out(row)
@@ -5977,7 +6033,7 @@ def validate_job(video_id: str) -> dict:
     with _conn() as con:
         row = con.execute(
             "SELECT voice_file_path, timeline_path, scene_config_path, script_segments, formula_id, "
-            "visual_style, style_pick FROM videos WHERE id = ?",
+            "visual_style, style_pick, allow_3d, drawn_in_3d FROM videos WHERE id = ?",
             (video_id,),
         ).fetchone()
     if not row:
@@ -6180,20 +6236,29 @@ def validate_job(video_id: str) -> dict:
     # when it is drawn again is an error, what would only make the render slow a warning.
     slow_scenes: list[str] = []
     if free_drawing:
+        # 3D follows the video's Allow 3D switch (TMDEV-272); a 3D style's engine is refused either way.
+        no_3d = tvs.three_d(row["visual_style"], row["style_pick"], row["allow_3d"], row["drawn_in_3d"],
+                            _gpu_probe_status())["reason"]
         # every file the video wrote, named by the config or imported by one that is
         try:
             own = [p for p in tjobs.scene_dir(SCENES_DIR, video_id).rglob("*.ts*") if p.is_file() and not p.is_symlink()]
         except (tjobs.UnsafePath, OSError):
             own = []
+        sources: list[str] = []
         for path in sorted({*typecheck_files, *own}):
             try:
                 source = path.read_text(encoding="utf-8")
             except (OSError, ValueError) as e:
                 errors.append(f"Scene '{path.stem}' could not be read: {e}")
                 continue
+            sources.append(source)
             errors.extend(scene_source.errors(path.stem, source))
+            errors.extend(scene_source.three_d_errors(path.stem, source, no_3d))
             slow_scenes.extend(scene_source.slow(path.stem, source))
+            slow_scenes.extend(scene_source.rebuilt(path.stem, source))
+        slow_scenes.extend(scene_source.framing_warnings(sources))
         parsed = locals().get("scene_config")
+        slow_scenes.extend(scene_source.caption_warnings(sources, parsed))
         for scene in parsed.get("scenes") or [] if isinstance(parsed, dict) else []:
             if isinstance(scene, dict):
                 errors.extend(scene_source.addresses(str(scene.get("src", "?")), _iter_strings(scene.get("props", {}))))
@@ -6569,6 +6634,36 @@ def _cartoon_block(video_id: str) -> dict | None:
     return None
 
 
+def _freestyle_3d_now(video_id: str) -> int:
+    """1 when a Freestyle video's own files hold a 3D scene as they are queued (TMDEV-272), else 0:
+    what videos.drawn_in_3d says from the queue on, so a video whose 3D scenes were all rewritten in
+    2D is no longer held for a GPU renderer."""
+    with _conn() as con:
+        row = con.execute("SELECT visual_style, style_pick FROM videos WHERE id = ?", (video_id,)).fetchone()
+    if not row or not tvs.is_freestyle(row["visual_style"], row["style_pick"]):
+        return 0
+    try:
+        own = [p for p in tjobs.scene_dir(SCENES_DIR, video_id).rglob("*.ts*") if p.is_file() and not p.is_symlink()]
+    except (tjobs.UnsafePath, OSError):
+        return 0
+    for path in own:
+        try:
+            if scene_source.uses_3d(path.read_text(encoding="utf-8")):
+                return 1
+        except (OSError, ValueError):
+            continue
+    return 0
+
+
+def _sync_drawn_in_3d(video_id: str) -> None:
+    """Make videos.drawn_in_3d say what the video's files hold now, after a write or a delete. Not a
+    change of the video's status, so updated_at stays (the worker would read it as the video
+    arriving again)."""
+    with _conn() as con:
+        now = _freestyle_3d_now(video_id)
+        con.execute("UPDATE videos SET drawn_in_3d = ? WHERE id = ? AND drawn_in_3d != ?", (now, video_id, now))
+
+
 @mcp.tool
 def submit_render(video_id: str) -> dict:
     """Queue a video for rendering.
@@ -6649,8 +6744,8 @@ def submit_render(video_id: str) -> dict:
         # What the judges decided, for the dashboard and Auto Pilot. Written without updated_at, and only
         # while the video is still this submit's to queue.
         with _conn() as con:
-            con.execute("UPDATE videos SET judge_verdict = ? WHERE id = ? AND status = 'VOICE_READY'",
-                        (judge_state, video_id))
+            con.execute("UPDATE videos SET judge_verdict = ?, drawn_in_3d = ? WHERE id = ? AND status = 'VOICE_READY'",
+                        (judge_state, _freestyle_3d_now(video_id), video_id))
 
         # Atomically claim the VOICE_READY → RENDER_QUEUED transition — the guard
         # is expressed in the UPDATE's own WHERE clause (not a separate
@@ -6806,6 +6901,7 @@ def get_pipeline_status() -> dict:
         "illustrated_available": bool(_openai_key()),
         "cartoon_3d_available": _gpu_probe_status() == "working",
         "mascots_available": _gpu_probe_status() == "working",
+        "allow_3d_available": _gpu_probe_status() == "working",
         "visual_styles": tvs.public_list(bool(_openai_key()), _gpu_probe_status()),
     }
 
@@ -8482,6 +8578,11 @@ def write_scene_file(video_id: str, scene_name: str, tsx_content: str) -> dict:
     generalize any hardcoded content into props, commit it), not something
     this tool does.
 
+    On a Freestyle video a 3D scene (a file that imports the installed
+    Stage3D, three, @remotion/three, @react-three or postprocessing) is written only while get_video's
+    three_d.allowed is true, and a file that imports the Cartoon 3D engine is
+    always refused: both return {"error": ...} with the reason.
+
     Call this for every src value in scene-config.json before calling validate_job.
     Returns {video_id, scene_name, src, path, size_bytes}, or {"error": ...}
     on an unknown video_id or invalid scene_name (nothing written).
@@ -8515,6 +8616,19 @@ def write_scene_file(video_id: str, scene_name: str, tsx_content: str) -> dict:
         guard_err = _guard_scene_work(video_id)  # TMDEV-61
         if guard_err:
             return guard_err
+        # A Freestyle video's scene is a 3D one only with its Allow 3D switch on and a GPU working, and
+        # it never mounts a 3D style's engine (TMDEV-272). Read under the lock, like the status: whether
+        # the video already has a 3D scene is changed by the writes this lock orders.
+        with _conn() as con:
+            held = con.execute("SELECT visual_style, style_pick, allow_3d, drawn_in_3d FROM videos WHERE id = ?",
+                               (video_id,)).fetchone()
+        freestyle = bool(held) and tvs.is_freestyle(held["visual_style"], held["style_pick"])
+        if freestyle:
+            view = tvs.three_d(held["visual_style"], held["style_pick"], held["allow_3d"], held["drawn_in_3d"],
+                               _gpu_probe_status())
+            refused = scene_source.three_d_errors(scene_name, tsx_content, view["reason"])
+            if refused:
+                return {"error": " ".join(refused)}
         path.parent.mkdir(parents=True, exist_ok=True)
         # written beside the file and moved over it: a short write, a full disk or
         # a kill mid-write never leaves a truncated module where the last good one was
@@ -8541,6 +8655,11 @@ def write_scene_file(video_id: str, scene_name: str, tsx_content: str) -> dict:
             except OSError:
                 pass
             return {"error": f"{video_id}/{scene_name} could not be written: {e}"}
+        if freestyle:
+            # A Freestyle video that has a 3D scene keeps the right to its 3D scenes if the GPU goes
+            # away, and the render gateway offers it to a GPU renderer first. The record follows the
+            # files: the write that replaces the last 3D scene with a 2D one clears it.
+            _sync_drawn_in_3d(video_id)
     is_scene = dirname is None and ext == ".tsx"
     result = {
         "video_id": video_id,
@@ -10215,6 +10334,7 @@ def delete_scene_file(scene_name: str, video_id: str = "") -> dict:
         if not path.exists():
             return {"error": "not found", "scene_name": scene_name, "video_id": video_id}
         path.unlink()
+        _sync_drawn_in_3d(video_id)      # the deleted file may have been the video's last 3D scene
     return {"deleted": True, "scene_name": scene_name, "video_id": video_id}
 
 
@@ -10432,7 +10552,8 @@ def _check_cartoon_renderer(row, scenes) -> tuple[str, str]:
             return (f"this video's visual_style is {style or DEFAULT_VISUAL_STYLE!r}, which renders DOM scenes; a "
                     f"Cartoon 3D scene needs visual_style 'cartoon_3d' (or another 3D style: "
                     f"{', '.join(tvs.WORLD_STYLES)}), which a person chooses at the topic. In a Freestyle video, "
-                    "draw a 3D picture in a scene of your own with @remotion/three"), ""
+                    "a 3D picture is a scene of your own on the installed Stage3D, and only while get_video's "
+                    "three_d.allowed is true"), ""
         return "", ""
     if world_style or resolved == "cartoon_3d":
         return (f"this video renders as a 3D world ({'visual_style ' + repr(style) if world_style else 'it resolved to cartoon_3d'}), "
@@ -10548,7 +10669,8 @@ def preview_frames(video_id: str, frames: list[int]):
     fix what looks wrong, then look again. One to six frame numbers per call
     (0 to total_frames - 1); the pictures are returned at half size and kept
     under the video's preview/ folder until the next call. They show the scene
-    source as it is on disk now. A pure look: it takes no scene-work claim and
+    source as it is on disk now. A frame of a video filmed in 3D is drawn after
+    the frame before it, which is how the finished video draws it. A pure look: it takes no scene-work claim and
     costs no API credit, but each frame costs CPU on a shared host, so ask for
     the frames you will act on, not every beat.
 
@@ -10569,7 +10691,8 @@ def preview_frames(video_id: str, frames: list[int]):
     watermark = _get_setting("watermark_enabled", "true").lower() == "true"
     try:
         drawn = frame_preview.preview(JOBS_DIR, video_id, _CARTOON_REMOTION, frames,
-                                      watermark=watermark, mascot_code=code or None)
+                                      watermark=watermark, mascot_code=code or None,
+                                      played=bool(_freestyle_3d_now(video_id)))
     except frame_preview.PreviewError as e:
         return {"error": str(e)}
     from fastmcp.utilities.types import Image as MCPImage
@@ -10635,7 +10758,12 @@ def judge_frames(video_id: str) -> dict:
 
     Returns {passed, need, judges, tie, fails, findings, summary, frames,
     failed_rounds, max_rounds, judge_prompt?, how?, next?, note?,
-    stillness?, stillness_note?, unavailable?}, or {error}.
+    stillness?, stillness_note?, empty?, empty_note?, unavailable?}, or
+    {error}. A Freestyle video with 3D scenes is held to three more things:
+    its judges also fail a frame whose captions lie across the subject, that
+    is a quarter or more empty, or whose large figure is a few bare shapes,
+    and `empty` lists the stretches in which a quarter of the frame or more
+    is plain black, which fail the round like a still stretch.
     """
     def run():
         with _conn() as con:
@@ -10645,7 +10773,7 @@ def judge_frames(video_id: str) -> dict:
         return frame_judge.judge(JOBS_DIR, video_id, _CARTOON_REMOTION, SCENES_DIR,
                                  watermark=_get_setting("watermark_enabled", "true").lower() == "true",
                                  mascot_code=code or None, look=_judge_look(video_id),
-                                 idea=_judge_idea(video_id))
+                                 idea=_judge_idea(video_id), three_d=bool(_freestyle_3d_now(video_id)))
     return _judge_call(video_id, run)
 
 

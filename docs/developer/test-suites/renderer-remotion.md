@@ -237,6 +237,45 @@ Puppet History share ([`followCamera.ts`](../09-remotion-project.md#followcamera
 Trap: a camera that never rests repaints every piece on every frame, which costs the CPU renderer two and a
 half times a still stage.
 
+### `src/scenes/installed/stage3dCamera.test.ts`
+
+Covers `stage3dCamera.ts`, the camera of a Freestyle video's 3D scenes
+([`Stage3D`](../09-remotion-project.md#stage3d)).
+
+- A move is at each key on that key's frame with the lens and roll filled in, and holds the first key before it
+  and the last key after it.
+- Between two keys it runs at one pace. It comes to a stop at a key marked `rest`, and passes a middle key
+  without stopping or changing pace at once.
+- A frame's camera is the same whatever frames were asked before. Keys out of order are refused.
+- `screenPoint` puts the camera's target at the frame's centre, says how many pixels a world unit covers at a
+  depth, marks a point behind the camera or off the frame as not visible, and lands where a three.js camera posed
+  by `poseCamera` draws the point, with roll and looking straight down.
+- `frameOn` puts the subject in the middle of the clear part of the frame and keeps the outline of a ball around
+  it inside the edges and above the captions, at full size too. It sizes the ball by `fill`, looks along `from`
+  reversed whatever its length, frames to another clear part, works as a key of a move and refuses numbers no camera
+  can be made from.
+- A sweep of 3000 framings from a fixed seed lands every subject where it should: every direction, straight up and
+  down among them, lenses from 12 to 100 degrees and clear parts anywhere on the frame.
+
+Trap: a camera that is turned to aim beside its subject changes its own upright as it turns. Looking down more
+steeply than about 45 degrees the aim then misses, and straight down it cannot put the subject above the middle of
+the frame at all. `frameOn` steps the camera sideways and never turns it. The handful of fixed cases passed with
+the turning version; the sweep is what fails.
+
+Trap: a label placed with its own projection drifts off its thing as the camera rolls or changes lens. The
+label and the stage share one `poseCamera`.
+
+### `src/scenes/installed/stage3dFocus.test.ts`
+
+Covers `Stage3D.tsx::sharpZone`, which gives the stage's focus its sharp zone by rewriting one line of the
+`postprocessing` library's shader.
+
+- The line is found in the installed library, and the rewritten shader starts its blur a sharp zone away.
+- A shader without that line is left as it is.
+
+Trap: a library update that rewords the shader turns the sharp zone off without an error, and every subject
+with depth goes soft at its near and far side. The first case fails then.
+
 ## Storybook Atlas
 
 ### `src/scenes/installed/storybookAtlas/storybookAtlas.test.ts`
@@ -562,11 +601,21 @@ fallback font, which would make a preview misreport the text layout.
 ### `renderer/remotion/cartoon-tools/strip.test.ts`
 
 Covers `renderer/remotion/cartoon-tools/strip.mjs::drawStrip`, which draws the pictures the
-[stillness check](../11-rendering-and-review.md#the-stillness-check) measures, with Remotion stubbed.
+[stillness check](../11-rendering-and-review.md#the-stillness-check) measures, and `drawPlayed`, which draws one
+frame as a render does, with Remotion stubbed.
 
 - Every nth frame becomes a numbered picture, in time order, and the count is returned.
 - A picture is written only as a new file, so a link planted under its name is never written through.
 - A drawing that outlasts its budget is cancelled and says so.
+- The frames named in `alone` are drawn a second time into `alone/`, each under the number of the strip's
+  picture of that frame. A frame that is no picture of the strip or lies past the video's end is left out, and
+  no folder is made when there is nothing to draw or the caller passes no `renderStill`.
+- The frames the budget does not reach are left out and the strip's count stands.
+- `drawPlayed` asks for the frame before and the frame, on one page, and answers the frame. Frame 0 is drawn
+  alone.
+
+Trap: the frames drawn alone must never fail the strip. The stillness check reads the strip for every video,
+and a slow renderer would otherwise lose that measure to a check only 3D videos use.
 
 ### `renderer/remotion/cartoon-tools/out-path.test.ts`
 
@@ -588,6 +637,8 @@ write, before it bundles or opens a browser.
   of non-negative integers are refused, because a string iterates character by character and would
   skip the per-file check. A `/stills` prefix that climbs out of the folder is refused.
 - A strip's folder is held to the same rule, and its rate, size and time budget must be sane numbers.
+- A strip's `alone` is a list of at most 24 non-negative whole frame numbers, and anything else under that name is
+  refused.
 
 Trap: the renderer mounts `/jobs` read-write so the server can write stills, and its port takes
 requests with no credential. This check is what keeps such a request from overwriting a video's

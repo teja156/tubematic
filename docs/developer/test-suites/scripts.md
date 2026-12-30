@@ -1028,9 +1028,47 @@ video's idea, three pictures, with the first skill and draws every scene from it
   shipped nowhere and is absent from the README.
 - Nothing under `agent_files/` names a removed skill, tool or key (`tubematic-style-routing`,
   `tubematic-free-drawing`, `choose_visual_style`, `style_routing`).
+- The Freestyle skill reads the video's `three_d` for [Allow 3D](../10-scene-authoring.md#allow-3d) and
+  never sets it, draws in 2D when it is not allowed and does not wait for a GPU, and names no 3D style's skill
+  or tool. Its plain import list holds no 3D library and no stage.
+- With 3D allowed the skill makes the whole video a 3D one: it decides once for the video, puts what is flat
+  into the place, plans a shot list, names the five signs of depth, and leaves 2D as a rare choice for the whole
+  video that the hand-back explains. It sends the agent to `reference/3d.md` before planning, while looking and
+  from its list of faults.
+- The reference names the five signs and has a section for the place, the camera, light, materials, the lens,
+  words, the stage and looking at the stills. Its example passes the source checks a Freestyle scene is held to,
+  stands on the installed stage and is the only code example in the skill. It documents every prop of `Stage3D`,
+  `KeyLight`, `Focus` and `Bloom` and every field of a camera key, read from the renderer's source.
+- The reference says how to light the side the camera sees, expose for the subject and light a dark place, how to
+  stage in depth with whole subjects, and where the caption band is. The lines that advised a key from behind, things
+  side by side and darker colours are absent. Its example frames every key with `frameOn`, and the clear part it
+  states is the one in the code.
+- The reference says how to build a figure for its size or keep it small, how to fill the tall frame with no black
+  void, and where the captions' foreground lies. It lists what a 3D video is checked for, and the test reads the
+  numbers and the judges' wording from the code: the share and seconds of black, the defects, the warning.
+- The reference says how a video plays differently from its stills (a thing set up once that does not survive
+  the next frame's render, with the instanced mesh as the case), that a 3D video's stills are drawn as the video
+  plays them, and that the round compares a frame of every scene both ways. Its example passes the check for an
+  object rebuilt in `args`.
+- The reference says how captions stay readable over a place, what gives a model of a place away and what makes a
+  figure a toy, and the test reads the judges' wording and the weak caption looks from the code. The line that
+  asked whether a figure would pass in a toy shop is absent.
+- The idea skill plans the three pictures as views of a place only when the video allows 3D.
 - The Freestyle skill draws the idea from `get_video`'s `idea`, looks at no visual style, takes no
   insert scenes, names the two whole-video checks (the idea and the narration) and `judge_frames`,
   and is the authoring skill the Freestyle `agent_view` names with inserts off.
+
+Trap: with 3D allowed, a skill that lets the agent sort pictures into 3D and flat produces a video of a few
+shaded 3D scenes among flat diagrams, which does not read as a 3D video. The switch decides the whole video.
+
+Trap: an agent cannot read the renderer's source, so a stage prop missing from the reference does not exist for it.
+
+Trap: `preview_frames` and the judges' stills each draw one frame on a fresh page, and the render draws frame
+after frame on one page. A scene that loses what an effect set once is right in every still and wrong in the video.
+No check sees it today.
+
+Trap: an agent follows the reference's advice to the letter. A line that suggested a key light from behind produced
+subjects seen from their unlit side.
 
 Trap: a skill that named styles would prefer the ones it knew about, and a video meant to have no
 style would be drawn in one. The idea skill names none for that reason. A retired skill still named in

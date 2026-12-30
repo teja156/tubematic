@@ -110,6 +110,8 @@ One row per video, from proposed topic to published file.
 | `style_reason` | TEXT NOT NULL | `''` | The reason an earlier version recorded with its pick. Nothing writes it now |
 | `idea` | TEXT NOT NULL | `''` | A Freestyle video's idea, JSON `{"opening", "middle", "payoff"}`, one sentence each. `''` until `record_video_idea` writes it, and always `''` on a video in a style a person chose. See [Visual style columns](#visual-style-columns) |
 | `insert_mode` | TEXT NOT NULL | `auto` | The Inserts setting: `auto` (the agent decides whether insert scenes help) or `none`. Seeded from the domain's `default_insert_mode`. Set while the video is `TOPIC_PROPOSED` and frozen after |
+| `allow_3d` | INTEGER NOT NULL | `0` | Freestyle's [Allow 3D](10-scene-authoring.md#allow-3d) switch: `1` lets the agent draw scenes in 3D, `0` keeps the video 2D. Seeded from the domain's `default_allow_3d`. Set while the video is `TOPIC_PROPOSED` and frozen after |
+| `drawn_in_3d` | INTEGER NOT NULL | `0` | `1` while a Freestyle video has a 3D scene. Written by `write_scene_file`, `delete_scene_file` and `submit_render`, and cleared by a return to the topic |
 | `insert_styles` | TEXT NOT NULL | `''` | `''` while undecided, then a JSON list of the insert style ids the script may use (`[]` for none). Written once by `choose_inserts`. See [Insert columns](#insert-columns) |
 | `insert_reason` | TEXT NOT NULL | `''` | The agent's one-sentence reason for the insert decision, at most 300 characters |
 | `mascot_id` | TEXT NOT NULL | `''` | The [mascot](#mascots-and-mascot_versions) the video shows. `''` means none. Settable only while the video is `TOPIC_PROPOSED` |
@@ -306,6 +308,7 @@ A domain. Every video files into one, whatever its research mode.
 | `default_agent_effort` | TEXT NOT NULL | `''` | One of the five effort levels. `''` means the agent's own level |
 | `default_formula_id` | TEXT NOT NULL | `''` | The [formula](08-scripting-and-voice.md#formulas) every new video in the domain is written in, whatever its `strategy`. `''` means Auto: a formula is picked for each video |
 | `default_insert_mode` | TEXT NOT NULL | `auto` | The Inserts setting (`auto` or `none`) every new video in the domain starts with, whatever its `strategy` |
+| `default_allow_3d` | INTEGER NOT NULL | `0` | Freestyle's Allow 3D switch for the domain: what each new Freestyle video in it starts with, whatever its `strategy`, while a GPU works. `0` on a domain whose `default_visual_style` is a pack |
 | `topic_cap` | INTEGER NOT NULL | `100` | How many topics the domain may ever hold, 25 to 750. See [Topic cap](02-pipeline.md#topic-cap) |
 | `created_at` | TEXT NOT NULL | | |
 
@@ -785,6 +788,7 @@ only in the pre-migration backup.
 | `0034_remove_stick.py` | Moves every unfinished video and domain default off `stick`, the style this version removes. Details below | Yes |
 | `0035_remove_still_styles.py` | Moves every unfinished video and domain default off `process_cast`, `comic_panels` and `archive_engraving`, the styles this version removes. Details below | Yes |
 | `0036_freestyle.py` | Adds `videos.idea` and renames the stored `auto` style to `freestyle`. Details below | Yes |
+| `0037_freestyle_allow_3d.sql` | Adds `videos.allow_3d`, `videos.drawn_in_3d` and `projects.default_allow_3d`, `0` on every existing row | No |
 
 `0001_baseline.py` is Python because SQLite has no `ADD COLUMN IF NOT EXISTS`, and a `.sql` file
 cannot express an `ALTER TABLE` guarded by a pragma check. Every statement in it is idempotent, so

@@ -1976,3 +1976,98 @@ describe("VideoModal — Inserts (TMDEV-224)", () => {
     expect(screen.getByTestId("script-insert-s3").textContent).toBe("Insert · from_a_newer_api");
   });
 });
+
+describe("VideoModal — Allow 3D (TMDEV-272)", () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  const gpu = (status: "working" | "not_usable" | "unknown") => ({
+    status, rendering_on: "cpu", configured: true, gpu: null, host_gpus: [], probe: null,
+    requested_at: null, pending: false, waiting_for_render: false,
+  }) as never;
+
+  it("offers the switch at the topic for a Freestyle video and sends nothing untouched", async () => {
+    const video = makeVideo("TOPIC_PROPOSED");
+    mockFetchFor(video);
+    const onAction = vi.fn();
+    render(<VideoModal video={video} gpu={gpu("working")} onClose={() => {}} onAction={onAction} />);
+    const input = (await screen.findByTestId("video-modal-allow-3d")) as HTMLInputElement;
+    expect(input.checked).toBe(false);
+    expect(input.disabled).toBe(false);
+    fireEvent.click(screen.getByText("Approve Topic"));
+    expect(onAction.mock.calls[0][3]).not.toHaveProperty("allow_3d");
+  });
+
+  it("sends a switch turned on with the approval", async () => {
+    const video = makeVideo("TOPIC_PROPOSED");
+    mockFetchFor(video);
+    const onAction = vi.fn();
+    render(<VideoModal video={video} gpu={gpu("working")} onClose={() => {}} onAction={onAction} />);
+    fireEvent.click(await screen.findByTestId("video-modal-allow-3d"));
+    fireEvent.click(screen.getByText("Approve Topic"));
+    expect(onAction.mock.calls[0][3]).toMatchObject({ allow_3d: true });
+  });
+
+  it("hides the switch for a picked style and brings the choice back with Freestyle", async () => {
+    const video = makeVideo("TOPIC_PROPOSED");
+    mockFetchFor(video);
+    const onAction = vi.fn();
+    render(<VideoModal video={video} gpu={gpu("working")} onClose={() => {}} onAction={onAction} />);
+    fireEvent.click(await screen.findByTestId("video-modal-allow-3d"));
+    pickStyle("video-modal-style-select", "motion_graphics");
+    expect(screen.queryByTestId("video-modal-allow-3d")).toBeNull();
+    pickStyle("video-modal-style-select", "freestyle");
+    expect((screen.getByTestId("video-modal-allow-3d") as HTMLInputElement).checked).toBe(true);
+    pickStyle("video-modal-style-select", "motion_graphics");
+    fireEvent.click(screen.getByText("Approve Topic"));
+    expect(onAction.mock.calls[0][3]).not.toHaveProperty("allow_3d");
+  });
+
+  it.each(["not_usable", "unknown"] as const)("cannot be turned on while the GPU is %s", async (status) => {
+    const video = makeVideo("TOPIC_PROPOSED");
+    mockFetchFor(video);
+    render(<VideoModal video={video} gpu={gpu(status)} onClose={() => {}} onAction={() => {}} />);
+    expect(((await screen.findByTestId("video-modal-allow-3d")) as HTMLInputElement).disabled).toBe(true);
+    expect(screen.getByTestId("video-modal-allow-3d-note")).toBeTruthy();
+  });
+
+  it("a switch already on is not sent again, so a GPU gone since never blocks the approval", async () => {
+    const video = { ...makeVideo("TOPIC_PROPOSED"), allow_3d: 1 };
+    mockFetchFor(video);
+    const onAction = vi.fn();
+    render(<VideoModal video={video} gpu={gpu("not_usable")} onClose={() => {}} onAction={onAction} />);
+    const input = (await screen.findByTestId("video-modal-allow-3d")) as HTMLInputElement;
+    expect(input.checked).toBe(true);
+    expect(input.disabled).toBe(false);
+    fireEvent.click(screen.getByText("Approve Topic"));
+    expect(onAction.mock.calls[0][3]).not.toHaveProperty("allow_3d");
+  });
+
+  it("shows what was chosen once the topic is approved", async () => {
+    const video = { ...makeVideo("VOICE_READY"), allow_3d: 1 };
+    mockFetchFor(video);
+    render(<VideoModal video={video} gpu={gpu("working")} onClose={() => {}} onAction={() => {}} />);
+    expect((await screen.findByTestId("video-allow-3d")).textContent).toBe("Allowed");
+    expect(screen.queryByTestId("video-modal-allow-3d")).toBeNull();
+  });
+
+  it("says when the GPU has gone, and when the video already has 3D scenes", async () => {
+    const video = { ...makeVideo("VOICE_READY"), allow_3d: 1 };
+    mockFetchFor(video);
+    const { unmount } = render(<VideoModal video={video} gpu={gpu("not_usable")} onClose={() => {}} onAction={() => {}} />);
+    expect((await screen.findByTestId("video-allow-3d")).textContent)
+      .toBe("Allowed, but no GPU is working now: drawn in 2D");
+    unmount();
+    const drawn = { ...video, drawn_in_3d: 1 };
+    mockFetchFor(drawn);
+    render(<VideoModal video={drawn} gpu={gpu("not_usable")} onClose={() => {}} onAction={() => {}} />);
+    expect((await screen.findByTestId("video-allow-3d")).textContent).toBe("Allowed · this video has 3D scenes");
+  });
+
+  it("has no 3D row for a video in a style a person picked", async () => {
+    const video = { ...makeVideo("VOICE_READY"), visual_style: "motion_graphics" };
+    mockFetchFor(video);
+    render(<VideoModal video={video} gpu={gpu("working")} onClose={() => {}} onAction={() => {}} />);
+    await screen.findByTestId("video-inserts");
+    expect(screen.queryByTestId("video-allow-3d")).toBeNull();
+  });
+});
