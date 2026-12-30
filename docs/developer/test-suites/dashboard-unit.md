@@ -262,6 +262,23 @@ Covers `app/settings/page.tsx`, [the settings page](../15-dashboard.md#the-setti
   `elevenlabs_model_id` or `pronunciation_mode` key. A row's speed is saved with it and 1.00 is not
   sent. The speed works on `eleven_v4` too, its title saying the recording is stretched, and moving
   a voice to `eleven_v4` keeps its speed. A preview sends the row's model and speed.
+- Own speech server, API Keys tab: the **Chatterbox server address** and **Chatterbox server key**
+  rows sit right after ElevenLabs. The address is a plain text field that saves only its own key,
+  trimmed, and a `400` from the API shows its reason beside the field and keeps what was typed. The
+  key is a masked secret like the others: the mask round-trips as no change, and clearing it sends
+  an empty string because the key is optional. The ElevenLabs note says the key is needed only for
+  voices on ElevenLabs models, and the other keys' notes are unchanged.
+- Own speech server, Voice tab: a voice whose model is not an ElevenLabs one shows the **Own server
+  (Chatterbox)** option selected, a model-name field and a voice-id placeholder naming the server.
+  Choosing the option sets the model to `chatterbox`, and choosing an ElevenLabs model sets that
+  model. The model name commits on blur and Enter, and a name that breaks the rule (empty, a
+  leading symbol, a space, over 64 characters, an ElevenLabs model or one starting `eleven_`) is
+  reset, sends nothing and shows the reason. The add row works the same way. The roster warns while
+  a server voice is listed and no address is set, and not otherwise. A preview of `Emily.wav` sends
+  its model and speed.
+- Negative controls: an ElevenLabs row has the new option but no model-name field, an ElevenLabs
+  placeholder and its old title, and an ElevenLabs-only roster never shows the missing-address
+  warning.
 - Agents: the default, default model and effort each `PATCH` at once, the weight on blur or Enter,
   and a weight outside 0 to 100 is never sent and counts as not saved on the page line. The tab
   issues no `DELETE`.
@@ -693,7 +710,10 @@ disabled until there is non-blank text.
 
 Covers `components/CostBreakdown.tsx`, the video window's cost card
 ([Components](../15-dashboard.md#components)). ElevenLabs shows as credits, unpriced calls are
-counted and not shown as `$0`, and a video with no recorded usage says so.
+counted and not shown as `$0`, and a video with no recorded usage says so. A line from the user's
+own speech server is labelled **Own speech server** and reads as `$0.00`: it is free, so it is not
+called unpriced and carries no credits. The ElevenLabs line keeps its label and its credits beside
+it.
 
 Trap: a shared agent session shows this video's share beside the whole session, and the total adds
 the share. Adding whole sessions counts one session once for every video in its batch.
@@ -741,6 +761,13 @@ Covers `components/VoicePreviewButton.tsx`.
   not selected any more is dropped.
 - A model is sent in a JSON body with its `Content-Type`, because the proxy refuses a body without
   one.
+- A voice id with a dot (`Emily.wav`), a space or a slash reaches the proxy as one encoded path
+  segment, so it cannot change the route. The proxy's own test (`proxy-route.test.ts`) pins that each
+  segment stays one segment upstream: a voice id holding a slash, `?` or `#` would otherwise send
+  the authenticated request to another route. A handler given a `.` or `..` segment answers
+  `400`. A browser resolves such a segment before it sends the request, so the roster refuses a
+  voice id of only dots when it is saved. Neither the button's label nor its title mentions credits
+  or ElevenLabs, because a preview of a server voice costs nothing.
 
 ### `timezone-provider.test.tsx`
 

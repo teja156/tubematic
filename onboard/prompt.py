@@ -20,6 +20,7 @@ from onboard.config import (
     DEFAULT_DICTIONARY_MODEL, DICTIONARY_COMPATIBLE_MODELS,
     Field, MAX_VOICES, _agent_model, _parse_voices, fields_for_step,
 )
+from tubematic_core.voice_models import DEFAULT_SERVER_MODEL, is_server_model
 from onboard.executor import Reporter
 from onboard.plain import (
     MUTED as MUTED_HINT, close_field_frame, console, open_field_frame, rail,
@@ -139,7 +140,7 @@ def _report_key_check(status: str, detail: str, *, may_leave_blank: bool) -> Non
     exit, and saying otherwise would send the user in circles.
     """
     if status == api_keys.VALID:
-        rail("✔  Key verified.", style="#a3be8c")
+        rail(f"✔  {detail or 'Key verified.'}", style="#a3be8c")
     elif status == api_keys.UNKNOWN:
         rail(f"!  {detail}", style="#ebcb8b")
     else:
@@ -183,7 +184,14 @@ def ask_field(f: Field, current_value: str, all_values: dict,
                 return _skipped_check(key)
             # The key never reaches the spinner text — only the field label.
             with console.status(f"[yellow]Verifying {f.label}…[/yellow]", spinner="dots"):
+                if f.context_check is not None:
+                    return f.context_check(key, all_values)
                 return f.key_check(key)
+
+        # A check that runs on a blank answer too (a speech server with no key).
+        # Under --disable-verification nothing is probed, so a blank is left
+        # alone as for every other key.
+        check_blank = f.context_check is not None and opts.verify_keys
 
         # A rejected key is a hard gate: resolve_secret re-asks until the
         # service stops rejecting it. Everything the service does not
@@ -192,16 +200,25 @@ def ask_field(f: Field, current_value: str, all_values: dict,
         # still completes. The outer loop is the separate `required` gate: a
         # *blank* answer never reaches the network at all (resolve_secret
         # returns it untouched), so blankness has to be caught out here.
-        may_blank = not current_value and not (f.required and not opts.allow_skipping)
+        may_blank = (not current_value and not (f.required and not opts.allow_skipping)
+                     and not check_blank)
         report = partial(_report_key_check, may_leave_blank=may_blank)
         while True:
             val = _ask()
-            if f.key_check is not None:
-                val = api_keys.resolve_secret(_checked, val, _ask, report)
+            if f.key_check is not None or f.context_check is not None:
+                val = api_keys.resolve_secret(_checked, val, _ask, report,
+                                              check_blank=check_blank)
             if val or not _require_or_retry(f, opts):
                 return val
 
-    if f.kind == "select":
+    # A text question that has suggestions (the voice names a speech server
+    # listed) is a pick from them; with none it stays plain text, because the
+    # suggestions help and must never gate what can be typed.
+    kind = f.kind
+    if kind == "text" and f.dynamic_choices and f.dynamic_choices(all_values):
+        kind = "select"
+
+    if kind == "select":
         choices = f.dynamic_choices(all_values) if f.dynamic_choices else f.choices
         if not choices:
             # dynamic_choices can legitimately come back empty (e.g. no
@@ -271,6 +288,15 @@ def ask_field(f: Field, current_value: str, all_values: dict,
     return val
 
 
+# The model question's extra choice: the voice is spoken by the install's own
+# speech server, whose model name is asked next.
+SERVER_MODEL_CHOICE = "your own speech server (Chatterbox)"
+
+
+def _model_choice(model_id: str) -> str:
+    return SERVER_MODEL_CHOICE if is_server_model(model_id) else model_id
+
+
 def _ask_voices(current_value: str) -> str | None:
     """One pass of the roster prompt.
 
@@ -295,26 +321,47 @@ def _ask_voices(current_value: str) -> str | None:
         if not name:
             break
         voice_id = questionary.text(
-            f"  Voice #{len(voices) + 1} ElevenLabs ID:", style=ASK_STYLE, qmark=QMARK,
+            f"  Voice #{len(voices) + 1} ID (ElevenLabs voice ID, or the voice's name on your "
+            "speech server):", style=ASK_STYLE, qmark=QMARK,
         ).ask()
         if voice_id is None:
             raise SystemExit(0)
         if not voice_id:
             rail("Empty voice ID — skipping this entry.", style="#ebcb8b")
             continue
+        # The roster readers refuse an id of only dots, and read a roster that
+        # holds one as empty (voice_models.roster_entry_error).
+        if not voice_id.strip(". "):
+            rail("A voice ID cannot be only dots — skipping this entry.", style="#ebcb8b")
+            continue
         # The model follows the voice (TMDEV-121). Default to what this voice
         # already had, else the previous voice's model, so a roster on one
         # model is a string of Enters.
         known = {ev["voice_id"]: ev["model_id"] for ev in existing}
+        # A voice on the speech server keeps its own model name (a server may
+        # list several); a new one starts at chatterbox.
         default_model = known.get(voice_id) or (voices[-1]["model_id"] if voices
                                                 else DEFAULT_DICTIONARY_MODEL)
         model_id = questionary.select(
-            f"  Voice #{len(voices) + 1} ElevenLabs model:",
-            choices=DICTIONARY_COMPATIBLE_MODELS, default=default_model,
+            f"  Voice #{len(voices) + 1} model:",
+            choices=[*DICTIONARY_COMPATIBLE_MODELS, SERVER_MODEL_CHOICE],
+            default=_model_choice(default_model),
             instruction=HINTS["select"], style=ASK_STYLE, qmark=QMARK, pointer=POINTER,
         ).ask()
         if model_id is None:
             raise SystemExit(0)
+        if model_id == SERVER_MODEL_CHOICE:
+            model_id = questionary.text(
+                f"  Voice #{len(voices) + 1} model name on your server:",
+                default=default_model if is_server_model(default_model) else DEFAULT_SERVER_MODEL,
+                validate=lambda v: True if is_server_model(v.strip())
+                else "Letters, digits and . _ : / -, at most 64 characters, not starting "
+                     "with eleven_.",
+                style=ASK_STYLE, qmark=QMARK,
+            ).ask()
+            if model_id is None:
+                raise SystemExit(0)
+            model_id = model_id.strip()
         entry = {"name": name, "voice_id": voice_id, "model_id": model_id}
         # Onboarding never asks for a speed (TMDEV-216); a voice re-entered
         # here keeps the one set on the dashboard. Every model takes one now

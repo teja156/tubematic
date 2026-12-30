@@ -58,6 +58,7 @@ try:
     from tubematic_core import jobfiles as tjobs
     from tubematic_core import prices as tprices
     from tubematic_core import renderers as trenderers
+    from tubematic_core import speech_server as tspeech
     from tubematic_core import usage as tusage
     from tubematic_core import version as tversion
     from tubematic_core import voice_models as tvoice
@@ -77,6 +78,7 @@ except ModuleNotFoundError:  # pragma: no cover - exercised by the vqa scripts
     from tubematic_core import jobfiles as tjobs
     from tubematic_core import prices as tprices
     from tubematic_core import renderers as trenderers
+    from tubematic_core import speech_server as tspeech
     from tubematic_core import usage as tusage
     from tubematic_core import version as tversion
     from tubematic_core import voice_models as tvoice
@@ -220,6 +222,12 @@ SETTINGS_SPEC = {
     # directly, none over HTTP — and masked only at the two /settings route
     # boundaries, never in _read_all_settings, which internal callers use.
     "elevenlabs_api_key":         ("secret", ""),
+    # The install's own speech server (TMDEV-271): Chatterbox, or any server
+    # that answers OpenAI's POST /v1/audio/speech. A roster voice whose model
+    # is not an ElevenLabs model is spoken by it. Blank address = no server.
+    # The key is optional: most Chatterbox servers have none.
+    "speech_api_url":             ("str",    ""),
+    "speech_api_key":             ("secret", ""),
     "gemini_api_key":             ("secret", ""),
     "openai_api_key":             ("secret", ""),
     "youtube_transcript_api_key": ("secret", ""),
@@ -282,6 +290,9 @@ VOICE_PREVIEW_SAMPLE_TEXT = (
     "Here's a quick preview of this voice, narrating a short animated explainer "
     "the way it would sound in a real Tubematic video."
 )
+# How long a preview waits for the install's own speech server (TMDEV-271):
+# one sentence, which a CPU-only Chatterbox takes a minute or two over.
+VOICE_PREVIEW_SERVER_TIMEOUT = 300
 
 
 def _elevenlabs_credits(resp, text: str) -> tuple:
@@ -1098,6 +1109,13 @@ def _coerce_setting(key: str, raw) -> tuple:
                     f"dashboard_base_url must start with http:// or https://, got {stripped!r}"
                 )
             stripped = stripped.rstrip("/")
+        # Stored as typed; tubematic_core.speech_server.base_url reads every
+        # form a person pastes. A user name or password in it is refused: the
+        # address is shown unmasked and quoted in errors.
+        if key == "speech_api_url" and stripped:
+            err = tspeech.address_error(stripped)
+            if err:
+                raise ValueError(err)
         if key == "style_gallery_url" and stripped and not re.match(r"^https://[^\s/]+", stripped):
             raise ValueError(f"style_gallery_url must start with https://, got {stripped!r}")
         # The text is carried inside an agent's argv, and exec refuses an
@@ -4771,8 +4789,11 @@ def create_pipeline_blueprint() -> Blueprint:
 
     @bp.post("/voices/<voice_id>/preview")
     def voice_preview(voice_id):
-        if not re.fullmatch(r"[A-Za-z0-9_-]+", voice_id):
-            return jsonify({"error": "voice_id must match [A-Za-z0-9_-]+"}), 400
+        # A dot too: a voice of the install's own speech server is often a
+        # file name ("Emily.wav"). The id is a cache key and a path segment of
+        # a request, never a file path here.
+        if not re.fullmatch(r"[A-Za-z0-9_.-]+", voice_id) or not voice_id.strip("."):
+            return jsonify({"error": "voice_id must match [A-Za-z0-9_.-]+ and not be only dots"}), 400
 
         with _conn() as con:
             settings = _read_all_settings(con)
@@ -4788,10 +4809,14 @@ def create_pipeline_blueprint() -> Blueprint:
         # the dashboard proxy sends every preview with an empty body.
         body = request.get_json(silent=True)
         model_id = (body.get("model_id") if isinstance(body, dict) else None) or voice["model_id"]
-        if not isinstance(model_id, str) or model_id not in DICTIONARY_COMPATIBLE_MODELS:
+        # A voice of the install's own speech server (TMDEV-271) has the
+        # server's model name, which only has to be well formed.
+        on_server = tvoice.is_server_model(model_id)
+        if not on_server and (not isinstance(model_id, str)
+                              or model_id not in DICTIONARY_COMPATIBLE_MODELS):
             return jsonify({
-                "error": f"model_id must be one of {sorted(DICTIONARY_COMPATIBLE_MODELS)}, "
-                         f"got {model_id!r}"
+                "error": f"model_id must be one of {sorted(DICTIONARY_COMPATIBLE_MODELS)} or "
+                         f"your own speech server's model name, got {model_id!r}"
             }), 400
 
         # The speed the preview speaks at (TMDEV-216): the body's, so Settings
@@ -4808,10 +4833,16 @@ def create_pipeline_blueprint() -> Blueprint:
         else:
             speed = tvoice.voice_speed(voice)
         native, stretch = tvoice.speed_plan(speed, model_id)
-        ffmpeg = shutil.which("ffmpeg") if stretch != 1.0 else None
+        ffmpeg = shutil.which("ffmpeg") if stretch != 1.0 or on_server else None
 
         api_key = _secret(settings, "elevenlabs_api_key", "ELEVENLABS_API_KEY")
-        if not api_key:
+        speech_address = settings["speech_api_url"]
+        if on_server and tspeech.address_error(speech_address):
+            return jsonify({
+                "error": "This voice is on your own speech server, and no address is set for "
+                         "it. Add the Chatterbox server address on the Settings page (API Keys)."
+            }), 503
+        if not on_server and not api_key:
             return jsonify({
                 "error": "ElevenLabs API key not configured — previews require ElevenLabs "
                          "access. Add it on the Settings page."
@@ -4821,10 +4852,15 @@ def create_pipeline_blueprint() -> Blueprint:
         # preview cached before speeds existed is still found.
         preview_dir = OUTPUT_DIR / "voice-previews"
 
+        # A server voice's key also names its server: after a change of
+        # address the same voice name is another server's voice.
+        server_part = f"|{tspeech.base_url(speech_address)}" if on_server else ""
+
         def _key(at: float) -> str:
             part = "" if at == tvoice.DEFAULT_SPEED else f"|{at:.2f}"
             return hashlib.sha256(
-                f"{voice_id}|{model_id}{part}|{VOICE_PREVIEW_SAMPLE_TEXT}".encode()).hexdigest()[:16]
+                f"{voice_id}|{model_id}{part}{server_part}|{VOICE_PREVIEW_SAMPLE_TEXT}".encode()
+            ).hexdigest()[:16]
 
         cache_key = _key(speed)
         preview_path = preview_dir / f"{cache_key}.mp3"
@@ -4832,7 +4868,7 @@ def create_pipeline_blueprint() -> Blueprint:
 
         if preview_path.exists():
             return jsonify({"path": container_path, "cached": True, "credits": 0})
-        if stretch != 1.0 and not ffmpeg:
+        if (stretch != 1.0 or on_server) and not ffmpeg:
             return jsonify({"error": "ffmpeg must be on PATH in the API container to preview "
                                      f"{model_id} at speed {speed:.2f}"}), 503
 
@@ -4845,6 +4881,26 @@ def create_pipeline_blueprint() -> Blueprint:
         from_cache = stretch != 1.0 and native_path.exists()
         if from_cache:
             audio = native_path.read_bytes()
+        elif on_server:
+            # One request, like one sentence of a voicing, cut to its speech
+            # and brought to the loudness a voicing has. Free, so nothing is
+            # recorded in the usage ledger. The preview's own timeout: a
+            # person is waiting on the button.
+            try:
+                raw = tspeech.synthesize(speech_address,
+                                         _secret(settings, "speech_api_key", "SPEECH_API_KEY"),
+                                         model_id, voice_id, VOICE_PREVIEW_SAMPLE_TEXT,
+                                         timeout=VOICE_PREVIEW_SERVER_TIMEOUT)
+                cut = tspeech.trim_and_level(tspeech.decode(ffmpeg, raw))
+                if cut is None:
+                    raise tspeech.SpeechServerError("the speech server returned silence", 200)
+                audio = tspeech.encode_mp3(ffmpeg, cut[0])
+            except tspeech.SpeechServerError as e:
+                return jsonify({"error": f"Your speech server: {e}"}), 502
+            except Exception as e:
+                return jsonify({"error": f"the speech server's audio could not be read: {e}"}), 502
+            preview_dir.mkdir(parents=True, exist_ok=True)
+            native_path.write_bytes(audio)
         else:
             import httpx as _httpx
             payload = {

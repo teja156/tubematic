@@ -228,3 +228,69 @@ def test_every_default_voice_is_on_an_offered_model():
     for v in vm.DEFAULT_VOICES:
         assert set(v) == {"name", "voice_id", "model_id"}
         assert v["model_id"] in vm.DICTIONARY_COMPATIBLE_MODELS
+
+
+# ── Voices on the install's own speech server (TMDEV-271) ──────────────────────
+
+@pytest.mark.parametrize("model", ["chatterbox", "chatterbox-turbo", "tts-1", "kokoro",
+                                   "hexgrad/Kokoro-82M", "gpt-4o-mini-tts", "model:v2"])
+def test_any_other_model_name_is_a_speech_server_model(model):
+    assert vm.is_server_model(model)
+    assert vm.roster_entry_error({"name": "Emily", "voice_id": "Emily.wav", "model_id": model}) is None
+
+
+@pytest.mark.parametrize("model", [
+    "eleven_v4",          # an ElevenLabs model is never the server's
+    "eleven_v33",         # a mistyped ElevenLabs model must stay an error
+    "eleven_english_v1",  # the retired one too
+    "", " chatterbox", "chatter box", "x" * 65, "-leading", None, 7, ["chatterbox"],
+])
+def test_what_is_not_a_speech_server_model(model):
+    assert not vm.is_server_model(model)
+
+
+@pytest.mark.parametrize("model", ["eleven_v33", "eleven_english_v1", "", "chatter box", ["x"]])
+def test_a_roster_entry_with_a_bad_model_is_still_refused(model):
+    err = vm.roster_entry_error({"name": "X", "voice_id": "x", "model_id": model})
+    assert err and "speech server" in err
+
+
+def test_a_speech_server_voice_takes_respellings_breaks_and_nothing_else():
+    """Its markup is whatever Tubematic can do itself: the lexicon and
+    <respell> are text substitution, and generate_voice puts a <break>'s
+    silence in between the sentences it asks for. The rest would be read
+    aloud by a model that has never heard of it."""
+    model = "chatterbox"
+    assert vm.pronunciation_mode_for_model(model) == "respell"
+    assert vm.markup_conflict(_segs('Wait. <break time="0.6s" /> Then go.'), "", model) is None
+    assert vm.markup_conflict(_segs('The <respell as="Vaygar">Vhagar</respell> flew.'), "", model) is None
+    assert "[pause]" in vm.markup_conflict(_segs("Wait. [pause] Then go."), "", model)
+    assert "<ipa>" in vm.markup_conflict(_segs('The <ipa ph="təˈmɑːtoʊ">tomato</ipa>.'), "", model)
+    assert "<phoneme>" in vm.markup_conflict(
+        _segs('<phoneme alphabet="cmu-arpabet" ph="M AE1">Mad</phoneme> world.'), "", model)
+    # An ElevenLabs audio tag would be read aloud, or sent to a model with
+    # tags of its own that mean something else.
+    assert "[curious]" in vm.markup_conflict(_segs("[curious] How deep does it go?"), "", model)
+
+
+@pytest.mark.parametrize("voice_id", [".", "..", "...", ". ."])
+def test_a_voice_id_of_only_dots_is_refused(voice_id):
+    """The id is a segment of the preview route's address, and a browser
+    resolves "." and ".." before the request is made."""
+    for model in ("chatterbox", "eleven_v4"):
+        assert "only dots" in vm.roster_entry_error({"name": "X", "voice_id": voice_id, "model_id": model})
+    assert vm.roster_entry_error({"name": "X", "voice_id": "Emily.wav", "model_id": "chatterbox"}) is None
+
+
+def test_a_speech_server_voice_is_stretched_to_its_speed():
+    """The server is asked for nothing: an OpenAI-style `speed` means something
+    different on every server, so the recording is stretched, as on eleven_v4."""
+    assert vm.speed_plan(1.15, "chatterbox") == (1.0, 1.15)
+    assert vm.roster_entry_error({"name": "Emily", "voice_id": "Emily.wav",
+                                  "model_id": "chatterbox", "speed": 1.1}) is None
+
+
+def test_an_elevenlabs_break_model_still_refuses_what_it_did():
+    """The speech-server exemption must not loosen the ElevenLabs rules."""
+    assert vm.pause_model_error('a <break time="0.6s" /> b', "eleven_v4")
+    assert vm.pause_model_error("a [pause] b", "eleven_multilingual_v2")

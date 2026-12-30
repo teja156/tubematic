@@ -235,7 +235,7 @@ would be dangerous. Everything else that two processes share stays a copy.
 | `auth.py` | The service tokens, the gateway's TLS pair and the admin password | Processes that look for a secret in different files |
 | `disk_usage.py` | The host's disk measurement, and which Docker images count as old | `upgrade.py` deleting an image in use, or the dashboard promising a removal the upgrade does not make ([Old images](16-infrastructure.md#old-images)) |
 | `usage.py`, `prices.py` | The spend ledger and the model prices | One paid call priced three ways by three containers |
-| `voice_models.py` | What each ElevenLabs model can speak | The dashboard approving a voice that `generate_voice` then refuses ([The model follows the voice](08-scripting-and-voice.md#the-model-follows-the-voice)) |
+| `voice_models.py` | What each ElevenLabs model can speak, and which voices are on the install's own speech server | The dashboard approving a voice that `generate_voice` then refuses ([The model follows the voice](08-scripting-and-voice.md#the-model-follows-the-voice)) |
 | `youtube.py` | Which YouTube URLs mining accepts | A stored URL list that the mining tool refuses to send to Gemini |
 | `ids.py`, `jobfiles.py` | The rules for ids that become paths, and where a video's files live | A path traversal in one of the programs that build those paths |
 | `renderers.py` | Which renderer may take which video, whether the install's GPU works, credentials and enrollment tokens | The dashboard offering a style that no renderer is handed |

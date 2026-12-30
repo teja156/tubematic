@@ -7,8 +7,10 @@ import { videoToStreamUrl } from "@/lib/utils";
 // /voices/<id>/preview (generates + caches server-side, or replays an
 // existing cache); later clicks just toggle play/pause on the already-loaded
 // <audio> element — no second request. Deliberately not auto-generated on
-// settings save, which would couple an unrelated DB write to a paid, slow,
-// fallible ElevenLabs call.
+// settings save, which would couple an unrelated DB write to a slow, fallible
+// call (and, for a voice on ElevenLabs, a paid one; a voice on the user's own
+// speech server costs nothing). The id is encoded as one path segment, so an
+// id such as Emily.wav reaches the API intact.
 //
 // The sample is spoken with the voice's own model (TMDEV-121). modelId, when
 // given, names the model to preview instead — the Settings page passes the

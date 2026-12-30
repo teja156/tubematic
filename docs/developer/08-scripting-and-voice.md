@@ -425,16 +425,19 @@ the belief named in its hand-off comment.
 
 ## Voicing
 
-`generate_voice(video_id, script)` calls `POST /v1/text-to-speech/{voice_id}/with-timestamps` and
-writes `audio.mp3` and `timeline.json` into the job directory. It returns
+`generate_voice(video_id, script)` calls ElevenLabs'
+`POST /v1/text-to-speech/{voice_id}/with-timestamps` and
+writes `audio.mp3` and `timeline.json` into the job directory. A voice on the install's own speech
+server is voiced by that server (see [A speech server of your own](#a-speech-server-of-your-own)). It returns
 `{audio_path, timeline_path, credits, duration_secs, total_frames}` and sets the corresponding
 columns itself. See [The MCP Server](06-mcp-server.md#generate_voice) for the request and the
 credit accounting.
 
-Voicing is the pipeline's one non-refundable spend, so the script checkpoint sits immediately
-before it. The spend is recorded as ElevenLabs plan credits and is not converted to dollars,
-because installs are assumed to be on a subscription that prepays them (see
-[Settings](../user-guide/05-settings.md#costs)).
+Voicing with ElevenLabs is the pipeline's one non-refundable spend, so the script checkpoint sits
+immediately before it. The spend is recorded as ElevenLabs plan credits and is not converted to
+dollars, because installs are assumed to be on a subscription that prepays them (see
+[Settings](../user-guide/05-settings.md#costs)). A voicing by the install's own speech server costs
+nothing and is recorded at $0.
 
 The voice is the video's own `voice_id` if set, otherwise `elevenlabs_voice_id`, and the model is
 that voice's `model_id`. A video that names a voice that has left the roster, or an install default
@@ -517,7 +520,8 @@ it resets when the voice or model it is given changes.
 
 - A preview is generated on demand and cached. Saving settings generates none, because that would
   tie a database write to up to ten paid, slow calls that can fail.
-- The cache key is `(voice_id, model_id, speed, sample_text)`, with the speed left out at 1.0 so a
+- The cache key is `(voice_id, model_id, speed, sample_text)`, plus the server's address for a
+  voice on the install's own speech server, with the speed left out at 1.0 so a
   preview cached before speeds existed is still found. A model or speed change therefore produces a
   fresh sample, and the human-typed `voice_id` is not used in a file path.
 - The speed follows the same [speed plan](#speed) as a voicing: the native part is sent, and the
@@ -528,6 +532,12 @@ it resets when the voice or model it is given changes.
   before the call when the API container has no `ffmpeg`.
 - Its credits are recorded with no video. The usage ledger treats that as a normal case, and the
   preview appears in the Analytics page's Spend tab. Do not invent a video id for it.
+- A preview of a voice on the install's own speech server is one request to that server, cut to its
+  speech and levelled like one sentence of a voicing. It is free, so the ledger records nothing for
+  it. It waits up to `VOICE_PREVIEW_SERVER_TIMEOUT` seconds, and it is refused with a `503` when no
+  address is set or the API container has no `ffmpeg`.
+- A `voice_id` in this route may hold letters, digits, `.`, `-` and `_`. The dot is for a server
+  voice named after a file.
 
 ---
 
@@ -585,6 +595,7 @@ The model of the video's voice decides which markup its script may carry.
 | `eleven_multilingual_v2`, `eleven_flash_v2_5`, `eleven_turbo_v2_5` | `respell` | yes | refused | refused | `<break time="0.6s" />` |
 | `eleven_flash_v2`, `eleven_turbo_v2` | `phoneme` | yes | yes | refused | `<break time="0.6s" />` |
 | `eleven_v3`, `eleven_v4` | `ipa` | yes | refused | yes | `[pause]`, `[short pause]`, `[long pause]` |
+| A model of the install's own speech server | `respell` | yes | refused | refused | `<break time="0.6s" />` |
 
 Every model also takes an ellipsis, at most three dots, attached to the preceding word. `eleven_v3`
 and `eleven_v4` also take the [audio tags](#audio-tags-eleven_v3-eleven_v4).
@@ -594,7 +605,7 @@ import. The dashboard keeps its own copy for the Settings notes, pinned by a cro
 
 | Constant | Models |
 |---|---|
-| `DICTIONARY_COMPATIBLE_MODELS` | Every model a voice may be set to: the seven above |
+| `DICTIONARY_COMPATIBLE_MODELS` | Every ElevenLabs model a voice may be set to: the seven above |
 | `PHONEME_COMPATIBLE_MODELS` | `eleven_flash_v2`, `eleven_turbo_v2` |
 | `IPA_COMPATIBLE_MODELS` | `eleven_v3`, `eleven_v4` |
 | `V3_PAUSE_MODELS` | `eleven_v3`, `eleven_v4` |
@@ -709,6 +720,10 @@ How ElevenLabs treats the markup:
 - On `eleven_v4`, `[long pause]` adds about 2.0s of silence. A `[pause]` right after a full stop
   adds about 0.14s over the sentence break, so the skill uses `[long pause]` for a clear beat.
 
+A voice on the install's own speech server takes `<break>` tags with the same limits. The tag is
+never sent: `generate_voice` puts that much silence between two requests (see
+[A speech server of your own](#a-speech-server-of-your-own)).
+
 ---
 
 ## Audio tags (`eleven_v3`, `eleven_v4`)
@@ -771,15 +786,19 @@ prose alone wrote one tag or none per script.
 
 ## The model follows the voice
 
-Tubematic has no install-wide ElevenLabs model. Every voice in the roster carries its own
-`model_id`, and a video is voiced with the model of its voice. The agent reads the video's
+Tubematic has no install-wide model and no provider setting. Every voice in the roster carries its
+own `model_id`, and a video is voiced with the model of its voice. A voice on an ElevenLabs model is
+spoken by ElevenLabs. A voice on any other model is spoken by the install's own speech server. The agent reads the video's
 `pronunciation_mode` and `elevenlabs_model_id` from `get_video`. Two videos can be scripted for
 different models.
 
 ### The roster
 
 The roster is the `elevenlabs_voices` setting, a list of `{name, voice_id, model_id}` with an
-optional `speed`. It holds at most 10 voices (`MAX_VOICES`, copied in onboarding, the API, the MCP
+optional `speed`. `model_id` is one of the ElevenLabs models or the model name of the install's own
+speech server (`voice_models.py::is_server_model`): 1 to 64 letters, digits and `. _ : / -`,
+starting with a letter or digit. A name that starts with `eleven_` and is not an ElevenLabs model is
+refused, so a mistyped ElevenLabs model is an error when the roster is saved. It holds at most 10 voices (`MAX_VOICES`, copied in onboarding, the API, the MCP
 server and the Settings page). The API, the MCP server and onboarding read it with the same rules,
 `voice_models.py::roster_entry_error`, and read a roster with a malformed entry as empty.
 
@@ -911,6 +930,103 @@ new script alone is checked against the old voice. `get_video` still reports the
 the rewrite, so the skill reads the new voice's `model_id` and `pronunciation_mode` from its entry
 in `get_pipeline_status`'s `elevenlabs_voices`. The rewrite returns the video to `SCRIPT_READY`,
 because a new voice is a new voicing spend.
+
+---
+
+## A speech server of your own
+
+A roster voice whose model is not an ElevenLabs model is spoken by the server at the
+`speech_api_url` setting: Chatterbox, or any server that answers OpenAI's `POST /v1/audio/speech`.
+Chatterbox ships no server and no login, so the community servers around it copy that route, and
+talking to the route reaches all of them. The user runs the server. Tubematic installs none.
+`tubematic_core/speech_server.py` holds the client, shared by `generate_voice` and the voice
+preview.
+
+```mermaid
+flowchart LR
+    T[tts_text of one run] --> P[plan_chunks]
+    P -->|one sentence| S[POST /v1/audio/speech]
+    P -->|break tag or sentence end| G[silence]
+    S --> D[decode, trim, level]
+    D --> R[recognise]
+    R --> W[place_words]
+    D --> J[join]
+    G --> J
+    W --> O[words with times]
+    J --> O
+```
+
+### The request
+
+`synthesize` sends `{model, input, voice, response_format: "wav"}` and nothing else, because every
+server adds its own extra fields and refuses or ignores the others'. `voice` is the roster entry's
+`voice_id` and `model` its `model_id`. The key in `speech_api_key`, when one is set, goes in an
+`Authorization: Bearer` header. `base_url` reads the address in any of the forms a person pastes:
+with or without `/v1`, a trailing slash, or the whole route. `address_error` refuses an address that
+does not start with `http://` or `https://`, or that holds a user name, a password, a query or a
+fragment: the address is shown unmasked and quoted in errors, and the key has its own setting.
+
+### One sentence per request
+
+A speech server returns audio and no timings, where ElevenLabs returns the time of every character.
+`plan_chunks` therefore cuts a run's text at sentence ends and sends each sentence as its own
+request. The length of every piece is then known from its samples, so every sentence starts where
+the timeline says it does.
+
+- A sentence longer than `MAX_CHUNK_CHARS` is cut at its last comma. Chatterbox makes about 40
+  seconds of audio per request.
+- A full stop after a title (`Dr.`) or initials (`U.S.`) does not end a sentence.
+- A `<break time="x.xs" />` tag is never sent. It becomes that much silence between two pieces, on
+  top of the pause after the sentence before it, so a break is as long as written.
+- Each piece is cut to its speech (`trim_and_level`) and the pause between two pieces is put in by
+  the join: `SENTENCE_GAP` after a sentence, `CLAUSE_GAP` after a cut inside one.
+- Each piece is brought to one loudness. Two requests for the same voice can differ by 6 dB.
+
+The joined run is encoded as the same mono 128 kbps mp3 an ElevenLabs run arrives as. From there a
+server run is handled like any other: kept for a free speed-only re-voice, stretched to its speed,
+and joined with the runs of other voices.
+
+### Word times
+
+`recognise` runs a small speech recogniser (Vosk) over each piece, and `place_words` matches what
+it heard to the piece's own words:
+
+- A word it heard takes the time it was heard at.
+- A run of words it heard as the same number of other words takes those times one for one. This
+  covers a name and a spelling such as "metres".
+- Every other word is spread by length between the timed words around it, so one misheard word
+  never moves the rest.
+
+The words written to `timeline.json` are the script's own, as for ElevenLabs. Their count equals the
+count `_lockstep_segment_frames` expects by construction, because both come from the same text.
+
+The recogniser's model is English and ships in the backend image at
+`/opt/tubematic/speech-align-model` (`TUBEMATIC_SPEECH_ALIGN_MODEL` names another folder). Without
+it, and for narration in another language, every word is spread by length inside its sentence.
+Measured against ElevenLabs' own alignment of the same recordings, the recogniser's word starts are
+0.06 s off at the median and 0.15 s at the 90th percentile. Spreading by length is 0.12 s and
+0.35 s. The share of words the recogniser timed is recorded with the call as `aligned`.
+
+### What a server voice takes
+
+| | A server voice |
+|---|---|
+| Lexicon and `<respell>` | Applied before the request, as for every model |
+| `<break>` | Yes, as silence put in by `generate_voice` |
+| `[pause]` tags, [audio tags](#audio-tags-eleven_v3-eleven_v4), `<ipa>`, `<phoneme>` | Refused when the script is written, and again before voicing. Chatterbox Turbo has bracketed tags of its own, which are not mapped |
+| Speed | A stretch of the recording, as on `eleven_v3`. No `speed` is sent, because it means something different on every server |
+| Neighbouring text (`previous_text`, `next_text`) | Not sent |
+| Cost | None. One `speech_server` usage event per run, at $0, with the characters sent |
+
+A video needs only what its voices use. `generate_voice` asks for the ElevenLabs key when a run is
+on an ElevenLabs model and for the server's address when a run is on a server model, and refuses
+before the first request when either is missing.
+
+### Cloned voices
+
+Chatterbox clones a voice from a short reference clip. The clip is uploaded to the user's server,
+and the roster names it like any other voice of that server. Tubematic uploads nothing: the upload
+route is different on every community server.
 
 ---
 

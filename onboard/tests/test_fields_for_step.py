@@ -43,8 +43,14 @@ def test_the_main_flow_asks_nothing_about_an_agent():
 
 MINIMAL_BY_STEP = {
     "install_config": [
-        # The four unconditional credentials lead, contiguous (TMDEV-79).
-        "ELEVENLABS_API_KEY", "GEMINI_API_KEY", "OPENAI_API_KEY", "YOUTUBE_TRANSCRIPT_API_KEY",
+        # The voice provider block leads; the rest of the minimal set is what it
+        # was before a speech server existed. fields_for_step with no values
+        # does not evaluate conditions, so every provider's questions appear
+        # here even though a real run skips the other provider's.
+        "VOICE_PROVIDER", "ELEVENLABS_API_KEY", "SPEECH_API_URL", "SPEECH_API_KEY",
+        "SPEECH_VOICE",
+        # Then the three unconditional credentials, contiguous (TMDEV-79).
+        "GEMINI_API_KEY", "OPENAI_API_KEY", "YOUTUBE_TRANSCRIPT_API_KEY",
         # Then the publishing gate and the credential it gates (TMDEV-83).
         # fields_for_step with no values does not evaluate conditions, so the
         # key appears here even though a real run may skip it.
@@ -78,12 +84,18 @@ def test_api_key_questions_are_contiguous():
     services = next(s for s in SECTIONS if s.key == "services")
     keys = [f.key for f in services.fields]
     kinds = [f.kind for f in services.fields]
+    # The voice provider block comes first: its answer gates the questions
+    # after it. The unconditional credentials follow it, back to back.
+    voice_block = ["VOICE_PROVIDER", "ELEVENLABS_API_KEY", "SPEECH_API_URL", "SPEECH_API_KEY",
+                   "SPEECH_VOICE", "SPEECH_MODEL"]
+    assert keys[:len(voice_block)] == voice_block
     unconditional_secrets = [i for i, f in enumerate(services.fields)
                              if f.kind == "secret" and f.condition is None]
-    assert unconditional_secrets == list(range(len(unconditional_secrets))), \
-        "unconditional secret fields must lead the section"
+    first = len(voice_block)
+    assert unconditional_secrets == list(range(first, first + len(unconditional_secrets))), \
+        "unconditional secret fields must follow the voice block, back to back"
     assert [keys[i] for i in unconditional_secrets] == [
-        "ELEVENLABS_API_KEY", "GEMINI_API_KEY", "OPENAI_API_KEY", "YOUTUBE_TRANSCRIPT_API_KEY",
+        "GEMINI_API_KEY", "OPENAI_API_KEY", "YOUTUBE_TRANSCRIPT_API_KEY",
     ]
     # The gated key follows its gate directly.
     assert keys[keys.index("PUBLISHING_ENABLED") + 1] == "POSTFORME_API_KEY"
@@ -162,7 +174,8 @@ def test_only_pipeline_critical_settings_are_required():
     finish onboarding at all, so widening it must be a deliberate edit here
     too (TMDEV-80)."""
     required = sorted(k for k, f in FIELDS_BY_KEY.items() if f.required)
-    assert required == ["ELEVENLABS_API_KEY", "OPENAI_API_KEY"]
+    assert required == ["ELEVENLABS_API_KEY", "OPENAI_API_KEY", "SPEECH_API_URL",
+                        "SPEECH_VOICE"]
 
 
 def test_the_optional_keys_stay_optional():
@@ -197,7 +210,10 @@ def test_every_required_field_is_in_the_minimal_questionnaire():
     for key, f in FIELDS_BY_KEY.items():
         if f.required:
             assert not f.advanced, key
-            assert f.condition is None, key
+            # A condition is allowed only on the voice provider's own questions:
+            # each is required under its provider and is in the minimal set.
+            if f.condition is not None:
+                assert key in {"ELEVENLABS_API_KEY", "SPEECH_API_URL", "SPEECH_VOICE"}, key
 
 
 # ── TMDEV-83: publishing ────────────────────────────────────────────────────

@@ -320,6 +320,33 @@ Trap: an explicit `voice_id=""` beside a script means the install default, and t
 is still written on the video. Otherwise a later change of the default would swap the model under
 a written script.
 
+### `test_speech_server_voice.py`
+
+Covers `generate_voice` for a voice on the install's own speech server
+([A speech server of your own](../08-scripting-and-voice.md#a-speech-server-of-your-own)). The
+server, `ffmpeg` and the recogniser are replaced.
+
+- A server voice is voiced one sentence per request, with the roster entry's voice and model, and
+  the timeline has the script's words in order and the segment spans built from them.
+- It needs no ElevenLabs key. The server's key is sent only when one is stored.
+- A `<break>` is never sent and adds its length in frames. A respelling and a lexicon term reach
+  the server, and the captions keep the written word.
+- `[pause]`, an ElevenLabs audio tag, `<ipa>` and `<phoneme>` are refused before any request, and
+  `update_video` refuses them when the script is written.
+- A speed-only re-voice reuses the kept recording of the same server and asks again after the
+  address changed.
+- No address, a refusal by the server, or no `ffmpeg` leaves the video at `VOICING` with nothing
+  written. A refusal records no usage.
+- A finished run is one `speech_server` usage event at $0, and the model the video was voiced with
+  is read back from it.
+- A speed is a stretch of the recording. With a recogniser, heard times land on the right frames.
+- Both providers in one video: each run goes to the provider of its voice, only ElevenLabs
+  charges, and the segments stay in order.
+
+Trap: the ElevenLabs key check moved behind the plan of the runs. It still refuses before any
+request, and only for a video that uses an ElevenLabs voice. A video on ElevenLabs voices alone
+must not ask for a speech server.
+
 ### `test_voice_speed.py`
 
 Covers a video's [speed](../08-scripting-and-voice.md#speed) in `generate_voice`, `update_video`

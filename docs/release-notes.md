@@ -56,6 +56,13 @@ To move an install to a newer version, follow [Upgrading](user-guide/07-upgradin
     videos before you upgrade. They stop counting towards that limit (see Changed), so an install
     they were holding back starts voicing new scripts, which costs ElevenLabs credits, as soon as
     the upgrade finishes. To keep it waiting, pause the pipeline or lower the limit first.
+14. Nothing changes for an install that voices with ElevenLabs. Chatterbox is used only after you
+    set a server address and add a voice for it.
+15. Going back to 2.4.x after you add a voice on your own speech server: 2.4.x reads a voice list
+    that holds such a voice as empty. Remove those voices before you go back, or add your voices
+    again afterwards.
+16. The backend image is about 100 MB larger. It carries a small English speech recogniser that
+    times the captions of videos voiced by your own server.
 
 ### Added
 
@@ -98,6 +105,25 @@ To move an install to a newer version, follow [Upgrading](user-guide/07-upgradin
   text in a script is still refused, so a stage direction is never read aloud.
   [Audio tags](https://docs.tubematic.ai/developer/scripting-and-voice#audio-tags-eleven_v3-eleven_v4)
   has the measurements behind the list.
+- Voice your videos with Chatterbox, a free open source voice model, in place of ElevenLabs.
+  Tubematic does not install Chatterbox. You run a Chatterbox server yourself and give Tubematic
+  its address and, if it has one, its key. Any server that answers OpenAI's speech route works.
+  See [Voicing with Chatterbox](https://docs.tubematic.ai/user-guide/chatterbox).
+- Onboarding asks which voice provider you use. ElevenLabs asks for the API key, as before.
+  Chatterbox asks for the server's address, its key and the voice to start with, and checks that
+  the server answers.
+- **Settings → API Keys** has **Chatterbox server address** and **Chatterbox server key**. On
+  **Settings → Voice**, a voice's model can be **Own server (Chatterbox)**. ElevenLabs voices and
+  Chatterbox voices sit in one list, and a video can use both.
+- A cloned Chatterbox voice works like any other voice of your server. You upload the reference
+  clip to your server and add the voice in Tubematic by the clip's name there.
+- A video voiced by your own server costs nothing for its voiceover. Its cost list shows an
+  **Own speech server** line at $0.00.
+- Captions and scene timing for those videos come from a speech recogniser inside Tubematic,
+  because a speech server returns no word timings. It works for English narration. In another
+  language the captions can run slightly ahead of or behind the voice.
+- A server on the same machine as Tubematic is reached at `http://host.docker.internal:<port>`,
+  on Linux too.
 
 ### Changed
 

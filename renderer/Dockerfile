@@ -44,6 +44,23 @@ WORKDIR /app/mcp
 COPY mcp/requirements.txt ./
 RUN pip3 install --no-cache-dir --break-system-packages -r requirements.txt
 
+# ── Word timings for a speech server of the install's own (TMDEV-271) ──
+# A self-hosted speech server (Chatterbox) returns audio and no timings, so
+# tubematic_core/speech_server.py times the words of such a voicing with Vosk
+# (in mcp/requirements.txt) and this small English model, a 40 MB download, Apache
+# 2.0. Fetched by hash, so a changed file fails the build, and loaded once here
+# so a broken download does too. Without the folder a voicing still works: its
+# words are then spread by length, which is about twice as far off.
+ARG SPEECH_ALIGN_MODEL=vosk-model-small-en-us-0.15
+ARG SPEECH_ALIGN_MODEL_SHA256=30f26242c4eb449f948e42cb302dd7a686cb29a3423a8367f99ff41780942498
+RUN curl -fsSL -o /tmp/align.zip "https://alphacephei.com/vosk/models/${SPEECH_ALIGN_MODEL}.zip" \
+ && echo "${SPEECH_ALIGN_MODEL_SHA256}  /tmp/align.zip" | sha256sum -c - \
+ && python3 -c "import zipfile; zipfile.ZipFile('/tmp/align.zip').extractall('/tmp/align')" \
+ && mkdir -p /opt/tubematic \
+ && mv "/tmp/align/${SPEECH_ALIGN_MODEL}" /opt/tubematic/speech-align-model \
+ && rm -r /tmp/align.zip /tmp/align \
+ && python3 -c "import vosk; vosk.SetLogLevel(-1); vosk.Model('/opt/tubematic/speech-align-model')"
+
 # ── Sound effects engine (TMDEV-261) ──────────────────────────
 # renderer/remotion/sound-tools/sfx_mix.py, run by the MCP server at submit_render. The earshot
 # bank comes from a pinned GitHub archive, by hash and with --no-deps: the PyPI package named

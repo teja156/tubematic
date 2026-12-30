@@ -1336,11 +1336,14 @@ def test_a_voice_without_a_model_is_rejected(client):
     assert "model_id" in json.loads(r.data)["error"]
 
 
-@pytest.mark.parametrize("model", ["eleven_english_v1", "not_a_model", "", 3,
+@pytest.mark.parametrize("model", ["eleven_english_v1", "eleven_v33", "not a model", "", 3,
                                    ["eleven_v3"], {"id": "eleven_v3"}])
 def test_a_voice_with_an_unknown_model_is_rejected(client, model):
     """eleven_english_v1 is retired at ElevenLabs (TMDEV-122), so a voice on
-    it could never voice anything."""
+    it could never voice anything. Any other well-formed name is the model of
+    the install's own speech server (TMDEV-271), so what is still refused is a
+    name that starts with eleven_ (a mistyped ElevenLabs model) or is not a
+    name at all."""
     r = client.post("/settings", json={
         "elevenlabs_voices": [{"name": "Narrator", "voice_id": "abc123", "model_id": model}]})
     assert r.status_code == 400
@@ -1589,6 +1592,16 @@ def test_voice_preview_rejects_bad_voice_id_charset(client):
     assert "voice_id" in json.loads(r.data)["error"]
 
 
+def test_voice_preview_rejects_an_id_of_only_dots(client, monkeypatch):
+    """A dot is allowed for a speech server's file names ("Emily.wav"). An id
+    that is only dots is a path step, never a voice, even on the roster."""
+    monkeypatch.setattr(pipeline, "_read_all_settings", lambda con: {
+        "elevenlabs_voices": [{"name": "Dots", "voice_id": "...", "model_id": "chatterbox"}],
+        "elevenlabs_voice_id": "", "speech_api_url": "http://10.0.0.5:8004", "speech_api_key": ""})
+    r = client.post("/voices/.../preview")
+    assert r.status_code == 400 and "only dots" in json.loads(r.data)["error"]
+
+
 def test_voice_preview_rejects_voice_not_in_roster(client):
     r = client.post("/voices/nope123/preview")
     assert r.status_code == 400
@@ -1686,7 +1699,7 @@ def test_voice_preview_body_model_previews_an_unsaved_change(client, monkeypatch
     assert r.status_code == 200 and sent == "eleven_flash_v2_5"
 
 
-@pytest.mark.parametrize("model", ["eleven_english_v1", "nope", 7, ["eleven_v3"]])
+@pytest.mark.parametrize("model", ["eleven_english_v1", "eleven_nope", "no pe", 7, ["eleven_v3"]])
 def test_voice_preview_refuses_an_unknown_body_model_before_spend(client, monkeypatch, tmp_path, model):
     import pipeline
     monkeypatch.setenv("ELEVENLABS_API_KEY", "test-key")
@@ -2681,7 +2694,7 @@ def test_user_preferences_with_a_nul_are_rejected(client, db_path):
 
 def test_agent_model_is_no_longer_a_settings_key(client):
     assert "agent_model" not in pipeline.SETTINGS_SPEC
-    assert len(pipeline.SETTINGS_SPEC) == 51
+    assert len(pipeline.SETTINGS_SPEC) == 53
     assert "agent_model" not in json.loads(client.get("/settings").data)
 
 
@@ -6360,3 +6373,124 @@ def test_cancel_still_releases_a_video_the_worker_moved_on_meanwhile(client, db_
     assert r.status_code == 200
     assert _status(db_path, vid) == "VIDEO_APPROVED"
     assert _pubs(db_path, vid) == []
+
+
+# ── A voice on the install's own speech server (TMDEV-271) ────────────────────
+# A roster voice whose model is not an ElevenLabs model is spoken by the server
+# at settings.speech_api_url. Its preview is one request to that server, free,
+# and needs no ElevenLabs key.
+
+@pytest.mark.parametrize("address", ["http://10.0.0.5:8004", "http://host.docker.internal:8004/v1",
+                                     "https://tts.example.com/chatterbox/"])
+def test_the_speech_server_address_is_stored_as_typed(client, address):
+    r = client.post("/settings", json={"speech_api_url": address})
+    assert r.status_code == 200
+    assert json.loads(client.get("/settings").data)["speech_api_url"] == address.strip()
+
+
+@pytest.mark.parametrize("address", ["10.0.0.5:8004", "ftp://10.0.0.5", "http://user:pw@10.0.0.5:8004",
+                                     "http://10.0.0.5:8004/v1?key=abc"])
+def test_a_bad_speech_server_address_is_refused(client, address):
+    r = client.post("/settings", json={"speech_api_url": address})
+    assert r.status_code == 400
+    assert "speech server address" in json.loads(r.data)["error"]
+    assert json.loads(client.get("/settings").data)["speech_api_url"] == ""
+
+
+def test_the_speech_server_address_can_be_cleared(client):
+    client.post("/settings", json={"speech_api_url": "http://10.0.0.5:8004"})
+    assert client.post("/settings", json={"speech_api_url": ""}).status_code == 200
+    assert json.loads(client.get("/settings").data)["speech_api_url"] == ""
+
+
+def test_the_speech_server_key_is_masked_like_every_other_key(client):
+    client.post("/settings", json={"speech_api_key": "sk-own-server-key-1234"})
+    shown = json.loads(client.get("/settings").data)["speech_api_key"]
+    assert shown and "sk-own-server" not in shown and shown.endswith("1234")
+
+
+def test_a_server_voice_and_an_elevenlabs_voice_share_the_roster(client):
+    roster = [{"name": "Emily", "voice_id": "Emily.wav", "model_id": "chatterbox"},
+              {"name": "Bill", "voice_id": "bill1", "model_id": "eleven_v4", "speed": 1.1}]
+    r = client.post("/settings", json={"elevenlabs_voices": roster, "elevenlabs_voice_id": "Emily.wav"})
+    assert r.status_code == 200
+    got = json.loads(client.get("/settings").data)
+    assert got["elevenlabs_voices"] == roster and got["elevenlabs_voice_id"] == "Emily.wav"
+
+
+@pytest.fixture
+def server_preview(client, monkeypatch, tmp_path):
+    """A roster with one server voice, the address stored, no ElevenLabs key,
+    and the server and ffmpeg replaced. Returns the requests the server got."""
+    import numpy as np
+    monkeypatch.delenv("ELEVENLABS_API_KEY", raising=False)
+    monkeypatch.setattr(pipeline, "OUTPUT_DIR", tmp_path)
+    monkeypatch.setattr(pipeline.shutil, "which", lambda name: "/usr/bin/" + name)
+    assert client.post("/settings", json={
+        "elevenlabs_voices": [{"name": "Emily", "voice_id": "Emily.wav", "model_id": "chatterbox"}],
+        "speech_api_url": "http://10.0.0.5:8004", "speech_api_key": "sk-own"}).status_code == 200
+    asked = []
+    ts = pipeline.tspeech
+    tone = (np.sin(np.arange(ts.RATE) * 0.03) * 9000).astype(np.int16)
+
+    def synthesize(address, key, model, voice, text, **kwargs):
+        asked.append({"address": address, "key": key, "model": model, "voice": voice,
+                      "text": text, "timeout": kwargs.get("timeout")})
+        return b"wav"
+    monkeypatch.setattr(ts, "synthesize", synthesize)
+    monkeypatch.setattr(ts, "decode", lambda ffmpeg, audio: tone)
+    monkeypatch.setattr(ts, "encode_mp3", lambda ffmpeg, pcm: b"server-mp3")
+    return asked
+
+
+def test_a_server_voice_preview_asks_the_server_once_and_is_free(client, server_preview, tmp_path):
+    r = client.post("/voices/Emily.wav/preview")
+    assert r.status_code == 200, r.data
+    data = json.loads(r.data)
+    assert data["cached"] is False and data["credits"] == 0
+    assert (tmp_path / "voice-previews" / data["path"].rsplit("/", 1)[-1]).read_bytes() == b"server-mp3"
+    (asked,) = server_preview
+    assert (asked["address"], asked["key"], asked["model"], asked["voice"]) == (
+        "http://10.0.0.5:8004", "sk-own", "chatterbox", "Emily.wav")
+    assert asked["text"] == pipeline.VOICE_PREVIEW_SAMPLE_TEXT
+    assert asked["timeout"] == pipeline.VOICE_PREVIEW_SERVER_TIMEOUT
+    # Asked for again, it comes from the cache.
+    assert json.loads(client.post("/voices/Emily.wav/preview").data)["cached"] is True
+    assert len(server_preview) == 1
+    # Nothing was spent, so nothing is in the usage ledger.
+    con = sqlite3.connect(os.environ["TUBEMATIC_DB"])
+    assert con.execute("SELECT COUNT(*) FROM usage_events").fetchone()[0] == 0
+    con.close()
+
+
+def test_a_server_voice_preview_without_an_address_says_where_to_set_it(client, server_preview):
+    client.post("/settings", json={"speech_api_url": ""})
+    r = client.post("/voices/Emily.wav/preview")
+    assert r.status_code == 503 and "API Keys" in json.loads(r.data)["error"]
+    assert server_preview == []
+
+
+def test_a_server_that_refuses_a_preview_is_a_502_with_its_reason(client, server_preview, monkeypatch):
+    def refused(*args, **kwargs):
+        raise pipeline.tspeech.SpeechServerError("the speech server answered 404: no such voice", 404)
+    monkeypatch.setattr(pipeline.tspeech, "synthesize", refused)
+    r = client.post("/voices/Emily.wav/preview")
+    assert r.status_code == 502 and "no such voice" in json.loads(r.data)["error"]
+
+
+def test_previewing_an_elevenlabs_voice_as_a_server_model_goes_to_the_server(client, server_preview):
+    """Settings previews a model change before it is saved, and the change can
+    be to the install's own server."""
+    client.post("/settings", json={"elevenlabs_voices": [
+        {"name": "Bill", "voice_id": "bill1", "model_id": "eleven_v4"}]})
+    r = client.post("/voices/bill1/preview", json={"model_id": "chatterbox-turbo"})
+    assert r.status_code == 200, r.data
+    assert server_preview[0]["model"] == "chatterbox-turbo" and server_preview[0]["voice"] == "bill1"
+
+
+def test_a_server_voice_preview_is_not_reused_for_another_server(client, server_preview):
+    assert client.post("/voices/Emily.wav/preview").status_code == 200
+    client.post("/settings", json={"speech_api_url": "http://10.0.0.9:8004"})
+    r = client.post("/voices/Emily.wav/preview")
+    assert json.loads(r.data)["cached"] is False
+    assert [a["address"] for a in server_preview] == ["http://10.0.0.5:8004", "http://10.0.0.9:8004"]

@@ -37,6 +37,7 @@ For anyone running Tubematic.
 | [13 · Visual Styles and Mascots](user-guide/13-visual-styles-and-mascots.md) | How videos look |
 | [14 · Auto Pilot](user-guide/14-auto-pilot.md) | Approving and posting without you |
 | [15 · Command Reference](user-guide/15-command-reference.md) | Every command you run on the machine |
+| [16 · Voicing with Chatterbox](user-guide/16-chatterbox.md) | Voicing videos for free with a speech server you run |
 
 ## Developer docs
 

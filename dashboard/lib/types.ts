@@ -102,9 +102,10 @@ export interface ScriptWarning {
 export interface Voice {
   name: string;
   voice_id: string;
-  /** The ElevenLabs model this voice speaks with (TMDEV-121). There is no
-   *  install-wide model: the model, and so the markup a script may use,
-   *  follows the voice. */
+  /** The model this voice speaks with (TMDEV-121): an ElevenLabs model, or any
+   *  other name for a voice spoken by the user's own speech server, which is
+   *  sent that name as the request's model. There is no install-wide model:
+   *  the model, and so the markup a script may use, follows the voice. */
   model_id: string;
   /** ElevenLabs speed (TMDEV-216). Absent means 1.0; only models in
    *  NATIVE_SPEED_MODELS honour it natively; on any other model the recording is stretched to it. */
@@ -486,6 +487,12 @@ export interface Settings {
    *  the browser. POSTing the mask back unchanged is a no-op, so the page can
    *  round-trip these fields safely; POSTing "" clears the key. */
   elevenlabs_api_key: string;
+  /** The address of the user's own speech server (an OpenAI-style
+   *  /v1/audio/speech, e.g. Chatterbox), "" when none. Plain text, not a secret. */
+  speech_api_url: string;
+  /** That server's Bearer key: a secret like elevenlabs_api_key, masked by the
+   *  API, and optional since most such servers have no key. */
+  speech_api_key: string;
   gemini_api_key: string;
   openai_api_key: string;
   youtube_transcript_api_key: string;

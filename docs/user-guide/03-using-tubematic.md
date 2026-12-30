@@ -33,7 +33,7 @@ Before you approve, set the choices that are fixed from then on:
   **Auto**, the agent picks one for the topic (see [Script formulas](#script-formulas)),
 - the **visual style** and, optionally, a **mascot**
   (see [Visual Styles and Mascots](13-visual-styles-and-mascots.md)),
-- the **voice**, if you want one that uses a different ElevenLabs model. The agent writes the script
+- the **voice**, if you want one that uses a different model. The agent writes the script
   for the voice's model, so this is the time to switch.
 
 Leave a picker alone to keep what the video already has.
@@ -55,7 +55,7 @@ Above the script, the **Script** tab shows what the agent built it on:
 
 A script with nothing recorded shows none of these.
 
-**Approve** starts the voiceover, and ElevenLabs charges from this point. **Revise** asks the agent
+**Approve** starts the voiceover, and ElevenLabs charges from this point (a voice on your own speech server costs nothing). **Revise** asks the agent
 to rewrite.
 
 **Voice speed** in the video's window is how fast the voiceover will be spoken. The agent picks it

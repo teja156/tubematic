@@ -289,7 +289,8 @@ def video_costs(con: sqlite3.Connection, video_id: str) -> dict:
 
 def last_voice_model(con: sqlite3.Connection, video_id: str,
                      voice_id: str | None = None, other_voices=()) -> str | None:
-    """The ElevenLabs model this video's most recent voicing call was sent with,
+    """The model this video's most recent voicing call was sent with (ElevenLabs',
+    or the install's own speech server's),
     or None when the ledger holds none (never voiced, or voiced before the
     ledger existed). Read for the video modal (TMDEV-147): the video row keeps
     only voice_id, and a roster voice's model can be edited after voicing, so
@@ -307,7 +308,8 @@ def last_voice_model(con: sqlite3.Connection, video_id: str,
     """
     base = ("SELECT e.model FROM usage_events e "
             "JOIN usage_event_videos l ON l.event_id = e.id "
-            "WHERE l.video_id = ? AND e.service = 'elevenlabs' AND e.operation = 'voice' ")
+            "WHERE l.video_id = ? AND e.service IN ('elevenlabs', 'speech_server') "
+            "AND e.operation = 'voice' ")
     order = "ORDER BY e.created_at DESC, e.id DESC LIMIT 1"
     tag = "json_extract(e.raw_usage, '$.voice_id')"
     if not voice_id:

@@ -135,6 +135,43 @@ describe("proxy/[...path]/route", () => {
     );
   });
 
+  // A path segment is one segment upstream, whatever it holds. A voice id is
+  // typed by a person or listed by their own speech server, and one holding a
+  // slash, "?" or "#" must not send this authenticated request to another route.
+  it.each([
+    ["Emily.wav", "Emily.wav"],
+    ["my voice", "my%20voice"],
+    ["a/b", "a%2Fb"],
+    ["../videos/v1/approve?", "..%2Fvideos%2Fv1%2Fapprove%3F"],
+    ["x#frag", "x%23frag"],
+    // Already encoded by the browser: decoded once, so it is not encoded twice.
+    ["my%20voice", "my%20voice"],
+    ["100%", "100%25"],
+  ])("keeps the segment %j as one upstream segment", async (segment, sent) => {
+    const fetchSpy = vi.spyOn(global, "fetch").mockResolvedValue(makeUpstream({}));
+    await POST(makeReq("POST") as never, makeCtx(["voices", segment, "preview"]));
+    const url = fetchSpy.mock.calls[0][0] as string;
+    expect(url.endsWith(`/voices/${sent}/preview`)).toBe(true);
+    expect(new URL(url).pathname.split("/")).toHaveLength(4);
+  });
+
+  it.each([[".."], ["."], ["%2E%2E"]])(
+    "refuses the dot segment %j: encoding leaves it, and the URL would resolve it", async (segment) => {
+      const fetchSpy = vi.spyOn(global, "fetch").mockResolvedValue(makeUpstream({}));
+      await POST(makeReq("POST") as never, makeCtx(["voices", segment, "preview"]));
+      expect(fetchSpy).not.toHaveBeenCalled();
+      expect(jsonSpy).toHaveBeenCalledWith(
+        { error: "bad path" },
+        expect.objectContaining({ status: 400 }),
+      );
+    });
+
+  it("leaves an ordinary path as it was", async () => {
+    const fetchSpy = vi.spyOn(global, "fetch").mockResolvedValue(makeUpstream({}));
+    await GET(makeReq() as never, makeCtx(["videos", "vid_ab12", "comments"]));
+    expect((fetchSpy.mock.calls[0][0] as string).endsWith("/videos/vid_ab12/comments")).toBe(true);
+  });
+
   // ── response headers ───────────────────────────────────────────────────────
 
   it("sets Cache-Control: no-store on every successful response", async () => {

@@ -18,6 +18,7 @@ export function formatCredits(n: number): string {
 
 const SERVICE_LABELS: Record<string, string> = {
   elevenlabs: "ElevenLabs",
+  speech_server: "Own speech server",
   gemini: "Gemini",
   openai: "OpenAI",
   anthropic: "Anthropic",

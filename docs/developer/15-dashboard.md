@@ -963,6 +963,10 @@ page body clips horizontal overflow.
   ignores ElevenLabs' speed and the recording is stretched instead; `NATIVE_SPEED_MODELS` is
   copied from `tubematic_core/voice_models.py` for that note and pinned by a test. The preview plays
   the row's model and speed.
+- The model picker has one more entry, **Own server (Chatterbox)**, for a voice spoken by the
+  install's own speech server. Choosing it shows a text field for the server's model name, checked
+  with a copy of `voice_models.py::is_server_model`. A roster with such a voice and no
+  `speech_api_url` shows a warning. The address and the key are two rows on API Keys.
 - Preferences is one textbox (`PreferencesEditor`) with a live count against the 6000-character
   cap. It keeps its own text, so the answer to an earlier save never replaces what is being typed.
   The API stores the text trimmed, and an answer that is only the box's text trimmed leaves the box
