@@ -26,7 +26,11 @@ To move an install to a newer version, follow [Upgrading](user-guide/07-upgradin
    one: set the domain's default style.
 3. A Freestyle video is drawn for its topic alone, which can take longer to render than a style's video, most of
    all without a GPU. Pick a style for the topic, or for the domain's curriculum topics, to keep a style's speed.
-4. Process Cast, Comic Panels and Archive and Engraving are removed. When you upgrade:
+4. A Freestyle video is drawn in 2D unless you turn on its **Allow 3D** switch, and the upgrade leaves the
+   switch off on every video and domain. To let Freestyle videos be drawn in 3D, turn it on for a topic
+   before you approve it, or under **Edit domain** for a domain's new videos. It needs a renderer with a
+   working GPU.
+5. Process Cast, Comic Panels and Archive and Engraving are removed. When you upgrade:
    - a domain that used one of them as its default style now uses Freestyle
    - a video not yet voiced in one of them becomes a Freestyle video, and its agent writes a new script
    - the upgrade stops while a voiced or rendered video that is not finished uses one of them, and
@@ -34,10 +38,8 @@ To move an install to a newer version, follow [Upgrading](user-guide/07-upgradin
      `--force` they go back to **Topic Approved** for a new script, and ElevenLabs charges for
      voicing it again
    - published and scheduled videos are not changed
-5. `--no-stop` is refused for this upgrade.
-6. Close and reopen any agent session you had open, because the tools, the styles and the skills changed.
-7. Going back to an older version needs the database backup the upgrade took. Follow the
-   [rollback policy](https://docs.tubematic.ai/user-guide/upgrading#rollback-policy).
+6. `--no-stop` is refused for this upgrade.
+7. Close and reopen any agent session you had open, because the tools, the styles and the skills changed.
 8. A video that is voiced but not in the render queue yet is judged again, with the new checks, even if it
    had passed. Its style's new rules may refuse it too. The agent is told what to change, and it costs no
    voice credits.
@@ -45,33 +47,25 @@ To move an install to a newer version, follow [Upgrading](user-guide/07-upgradin
    checkbox on the **Styles** page. An external style is used when you pick it. A call that still sends
    `external_styles_in_auto` to the settings API is accepted and the key is ignored.
 10. `POST /videos/<id>/switch-style` is removed. A client that calls it gets a 404.
-11. A Freestyle video is drawn in 2D unless you turn on its **Allow 3D** switch, and the upgrade leaves the
-    switch off on every video and domain. To let Freestyle videos be drawn in 3D, turn it on for a topic
-    before you approve it, or under **Edit domain** for a domain's new videos. It needs a renderer with a
-    working GPU.
-12. Going back to 2.4.x: a script that uses the new voice tags is voiced there with each tag shown
-    as a word in the captions. Before you go back, voice those videos, or request a revision on each
-    one that is at **Script Ready** and ask for the tags to be removed.
-13. If you use Auto Pilot with **Most videos in progress** set, check for Partially Published
+11. If you use Auto Pilot with **Most videos in progress** set, check for Partially Published
     videos before you upgrade. They stop counting towards that limit (see Changed), so an install
     they were holding back starts voicing new scripts, which costs ElevenLabs credits, as soon as
     the upgrade finishes. To keep it waiting, pause the pipeline or lower the limit first.
-14. Nothing changes for an install that voices with ElevenLabs. Chatterbox, which is
-    experimental, is used only after you set a server address and add a voice for it.
-15. Going back to 2.4.x after you add a voice on your own speech server: 2.4.x reads a voice list
-    that holds such a voice as empty. Remove those voices before you go back, or add your voices
-    again afterwards.
-16. The backend image is about 100 MB larger. It carries a small English speech recogniser that
-    times the captions of videos voiced by your own server.
-17. A dialogue script now uses several of your voices without being asked. If your voice list has
+12. A dialogue script now uses several of your voices without being asked. If your voice list has
     two or more voices, the agent gives each character in a dialogue its own voice. To keep a voice
     out of dialogues, say so in its description on **Settings → Voice** ("narration only"), or
     change a line's voice on the **Script** tab before you approve the script.
-18. Going back to 2.4.x: a voice list in which any voice has a description reads as empty on 2.4.x,
-    and videos then have no voice. Restore the database backup the upgrade took, as the
-    [rollback policy](https://docs.tubematic.ai/user-guide/upgrading#rollback-policy) says, or
-    clear every description before you go back. For the same reason, write descriptions only once
-    the upgrade has finished: a service still running 2.4.x cannot read a voice list that has one.
+13. Nothing changes for an install that voices with ElevenLabs. Chatterbox, which is
+    experimental, is used only after you set a server address and add a voice for it.
+14. The backend image is about 100 MB larger. It carries a small English speech recogniser that
+    times the captions of videos voiced by your own server.
+15. Going back to 2.4.x means restoring the database backup the upgrade took. Follow the
+    [rollback policy](https://docs.tubematic.ai/user-guide/upgrading#rollback-policy). A database that
+    3.0 has written to does not work on 2.4.x:
+    - a voice list in which a voice has a description, or is on your own speech server, reads as
+      empty there, and videos then have no voice
+    - a script that uses the new voice tags is voiced there with each tag shown as a word in the
+      captions
 
 ### Added
 
