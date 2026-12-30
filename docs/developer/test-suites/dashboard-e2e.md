@@ -64,6 +64,7 @@ From `playwright.config.ts`:
 | `screenshot` | `only-on-failure` | Captured when a test fails |
 | `video` | `retain-on-failure` | Kept only for a failed test |
 | `storageState` | `./tests/e2e/.auth/state.json` | Every spec starts signed in. `auth.spec.ts` overrides it with an empty state |
+| `reporter` | `list` and `html`, plus `github` on GitHub Actions | The `github` reporter adds each failed test to the run as an annotation, so the run's summary names it |
 
 ## Sign-in and media
 
@@ -197,9 +198,15 @@ Covers `TopBar` in the built app ([Components](../15-dashboard.md#components)).
   measured.
 - At 1024px, 1280px and 1600px the page does not scroll sideways and the tabs sit on a second row.
   At 1640px (the breakpoint) and 1920px the bar is one row.
+- A version as long as a release candidate's does not widen the bar at 1640px. The version badge is
+  cut short and keeps the whole version in its tooltip.
 
 Trap: the layout is measured in a browser, after the version and disk-usage badges render. Both
 badges add width, and the breakpoint is a CSS media query that the unit suite's DOM does not apply.
+
+Trap: the long-version test sets the version by rewriting the answer of
+`/api/proxy/pipeline/status`, because the stack's own version comes from the `VERSION` file. On a
+release candidate's line the plain 1640px test fails without the badge's `min-width: 0`.
 
 ## Pages
 
