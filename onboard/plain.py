@@ -128,6 +128,9 @@ def _display_answer(field, value: str) -> str:
             return ", ".join(picked) if picked else "—"
         except Exception:
             return value
+    if field.kind == "select":
+        # As the pick list showed it ("chatterbox (experimental)").
+        return field.choice_labels.get(value, value)
     return value
 
 

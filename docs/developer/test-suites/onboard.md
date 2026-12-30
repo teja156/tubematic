@@ -606,6 +606,7 @@ Covers `onboard/plain.py`, the printed reports and the frame around each questio
 - `--steps` lists for each step the questions `fields_for_step` would ask.
 - A dry run continues past a failed hard prerequisite.
 - The question frame encloses the help, the progress and the prompt line.
+- The step summary shows a pick by the label its list showed, such as `chatterbox (experimental)`.
 
 Trap: the summary printed at the end of a step masks every secret (`_display_answer`), because it
 stays in the terminal's scrollback. `plain.py` must not import the interactive prompt library,

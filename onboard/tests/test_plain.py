@@ -81,6 +81,16 @@ def test_step_summary_never_prints_a_secret_value():
     assert "••" in out
 
 
+def test_step_summary_shows_a_choice_by_its_label():
+    """The pick list said "chatterbox (experimental)"; the summary of what is about to be
+    applied says the same, and a choice with no label of its own reads as its value."""
+    from onboard.config import FIELDS_BY_KEY
+    field = FIELDS_BY_KEY["VOICE_PROVIDER"]
+    assert "chatterbox (experimental)" in _summary_output([field], {"VOICE_PROVIDER": "chatterbox"})
+    out = _summary_output([field], {"VOICE_PROVIDER": "elevenlabs"})
+    assert "elevenlabs" in out and "experimental" not in out
+
+
 def test_step_summary_marks_an_unset_secret_distinctly():
     from onboard.config import FIELDS_BY_KEY
     out = _summary_output([FIELDS_BY_KEY["OPENAI_API_KEY"]], {"OPENAI_API_KEY": ""})
