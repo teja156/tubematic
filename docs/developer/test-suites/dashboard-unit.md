@@ -391,6 +391,10 @@ Covers `app/analytics/page.tsx`, the **Videos** tab.
 - The table renders 50 rows and adds 50 when its end comes into view of the table's own scroll box.
   A browser with no `IntersectionObserver` gets every row.
 
+Trap: the page arms its scroll observer in an effect that runs after the rows are in the document.
+The lazy-row tests wait for a live observer (`liveObserver`) before they read or fire it. A test that
+takes the observer as soon as a row is on screen fails now and then on a busy machine.
+
 ### `analytics-charts.test.tsx`
 
 Covers `components/AnalyticsCharts.tsx`. Bars run highest first, scaled against the largest.

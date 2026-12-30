@@ -407,9 +407,17 @@ describe("AnalyticsPage", () => {
       takeRecords() { return []; }
     }
 
-    /** Scroll the sentinel into view: fire the one live observer. */
+    /** The one live observer. The page arms it in an effect that runs after the rows are in the
+     *  document, so wait for it: a row on screen does not mean the observer exists yet. */
+    async function liveObserver(): Promise<FakeIO> {
+      const live = () => FakeIO.all.filter((o) => !o.closed).at(-1);
+      await waitFor(() => expect(live()).toBeDefined());
+      return live()!;
+    }
+
+    /** Scroll the sentinel into view: fire the live observer. */
     async function reachBottom() {
-      const io = FakeIO.all.filter((o) => !o.closed).at(-1)!;
+      const io = await liveObserver();
       await act(async () => {
         io.cb(io.targets.map((target) => ({ isIntersecting: true, target })) as never,
               io as never);
@@ -429,7 +437,7 @@ describe("AnalyticsPage", () => {
       expect(rowOrder()).toHaveLength(50);
       expect(screen.getByTestId("analytics-more")).toHaveTextContent("50 of 120");
       // Observed against the table's box, not the page.
-      expect(FakeIO.all.at(-1)!.opts?.root).toBe(screen.getByTestId("analytics-scroll"));
+      expect((await liveObserver()).opts?.root).toBe(screen.getByTestId("analytics-scroll"));
       await reachBottom();
       expect(rowOrder()).toHaveLength(100);
       await reachBottom();
