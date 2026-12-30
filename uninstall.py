@@ -41,11 +41,8 @@ _TUBEMATIC_SKILLS = [
     "tubematic-under-the-hood",
     "tubematic-case-file-story",
     "tubematic-midcentury-howto",
-    "tubematic-comic-panels",
     "tubematic-puppet-history",
-    "tubematic-process-cast",
     "tubematic-paper-diorama",
-    "tubematic-archive-engraving",
     "tubematic-editorial-collage",
     "tubematic-storybook-reveal",
     "tubematic-night-signal",
@@ -66,7 +63,8 @@ _TUBEMATIC_SKILLS = [
 # that was never upgraded still holds them. Keep in sync with
 # onboard/agent_install.py RETIRED_SKILLS.
 _RETIRED_SKILLS = ["tubematic-gif-creator", "tubematic-system-flow", "tubematic-terminal-doc",
-                   "tubematic-whiteboard"]
+                   "tubematic-whiteboard", "tubematic-process-cast", "tubematic-comic-panels",
+                   "tubematic-archive-engraving"]
 
 # Command file stems installed by onboard.py. Keep in sync with
 # agent_files/claude/commands/ (pinned by scripts/tests/test_uninstall_config.py).

@@ -113,7 +113,6 @@ import character_styles  # the code-drawn character styles' checks (TMDEV-232..2
 import treatments  # the looks treat_image bakes into a still (TMDEV-229/230/231)
 from quiet_windows import silent_windows  # the narration's silent pauses, for the stillness rules (TMDEV-228)
 import paper_diorama  # the Paper Diorama checks (TMDEV-228), the same way
-import archive_engraving  # the Archive and Engraving checks (TMDEV-230), the same way
 import editorial_collage  # the Editorial Collage checks (TMDEV-229), the same way
 import storybook_reveal  # the Storybook Reveal checks (TMDEV-231), the same way
 import night_signal  # the Night Signal checks (TMDEV-238), the same way
@@ -2965,10 +2964,8 @@ def update_video(
     needs an OpenAI key), "case_file_story" (the whole video is one scene of
     painted stills with a meter row and number cards, written as data; needs
     an OpenAI key), "paper_diorama" (the whole video is one scene of paper
-    rooms, props and a critter, written as data), "archive_engraving" (the
-    whole video is one scene of engraved plates and museum-label cards on
-    parchment, written as data; needs an OpenAI key), "editorial_collage" (the
-    whole video is one paper desk of clippings, halftone prints and cut-out
+    rooms, props and a critter, written as data), "editorial_collage" (the whole
+    video is one paper desk of clippings, halftone prints and cut-out
     stickers the camera glides across, written as data; needs an OpenAI key),
     "storybook_reveal" (the whole video is one picture-book scene whose painted
     pages are revealed in pencil, then colour, written as data; needs an OpenAI
@@ -2979,7 +2976,7 @@ def update_video(
     and whether this install can make it; any main style there is accepted. The scene styles are permissions, not looks. Like script_profile_id, a human
     picks it at the topic checkpoint and it is frozen afterwards; set it here
     only from a slash command that creates a video, before flipping it to
-    TOPIC_APPROVED. "illustrated", "under_the_hood", "case_file_story", "archive_engraving", "editorial_collage" and "storybook_reveal" are refused while no
+    TOPIC_APPROVED. "illustrated", "under_the_hood", "case_file_story", "editorial_collage" and "storybook_reveal" are refused while no
     OpenAI key is stored (get_pipeline_status's illustrated_available is false) — offer the other
     styles instead. Under "auto", Auto picks the style itself at
     TOPIC_APPROVED with choose_visual_style, never with this field. A changed
@@ -6449,7 +6446,8 @@ def _external_scene_errors(video_id: str, scene_config: dict) -> tuple[list[str]
 JUDGE_NOT_PASSED = (
     "The frame judges have not passed this video as it is now. Call judge_frames(video_id): it draws stills across "
     "the video and returns the prompt for the judges, who are fresh subagents (the status says how). Two must agree "
-    "that every frame shows what is being said and is free of defects. Fix what they find and judge again; a config, "
+    "that every frame shows what is being said and is free of defects, and the picture may not stand still for over "
+    "4 s (3 s at the opening), which judge_frames measures. Fix what they find and judge again; a config, "
     "timeline or scene written after a verdict needs a new one. After {rounds} failed rounds the video is queued for "
     "a person to see instead. If the stills cannot be drawn, judge_frames records that and this check passes."
 )
@@ -7700,8 +7698,7 @@ def generate_image(video_id: str, image_name: str, prompt: str,
 
     A style built on generated stills caps them per video (under_the_hood
     12 photographs; case_file_story 16 stills besides its lead sheet;
-    archive_engraving and editorial_collage 10; storybook_reveal 12 pages
-    besides its hero sheet): a new image_name past the cap is refused before
+    editorial_collage 10; storybook_reveal 12 pages besides its hero sheet): a new image_name past the cap is refused before
     the paid call; regenerating an existing name is allowed. Such a style also
     adds its fixed painting instructions to every prompt, so describe only the
     subject; its authoring skill says what to write.
@@ -8855,8 +8852,8 @@ def _character_custom_prop_errors(video_id: str, config) -> list[str]:
 
 @mcp.tool
 def render_style_props(video_id: str):
-    """Look at the props you drew for a Mid-century How-To, Process Cast, Comic
-    Panels or Puppet History video before you submit it.
+    """Look at the props you drew for a Mid-century How-To or Puppet History
+    video before you submit it.
 
     Renders the props listed in the video's scene-config `customProps` (so
     write_scene_config first): each at rest and after its first act, its
@@ -8882,8 +8879,8 @@ def render_style_props(video_id: str):
         return {"error": f"Video not found: {video_id}"}
     mod = character_styles.BY_ID.get(row["visual_style"] or "")
     if mod is None:
-        return {"error": "render_style_props is for Mid-century How-To, Process Cast, Comic Panels and Puppet "
-                         f"History videos; this video's visual_style is {row['visual_style'] or 'auto'!r}."}
+        return {"error": "render_style_props is for Mid-century How-To and Puppet History "
+                         f"videos; this video's visual_style is {row['visual_style'] or 'auto'!r}."}
     label = tvs.pack(mod.STYLE_ID)["label"]
     try:
         config = json.loads(tjobs.job_file(JOBS_DIR, video_id, tjobs.SCENE_CONFIG).read_text(encoding="utf-8"))
@@ -9471,23 +9468,6 @@ def _write_scene_config_locked(video_id: str, config: dict) -> dict:
         given = config.get("subtitles")
         if given is None or isinstance(given, dict):
             config["subtitles"] = {**tvs.pack(paper_diorama.STYLE_ID)["captions"], **(given or {})}
-    # ── Archive and Engraving (TMDEV-230) ────────────────────────────────────
-    # One installed ArchiveEngraving scene whose props hold the beats: a dated
-    # title and one museum card each (an engraved plate, a chart, name cards or
-    # a recreated document) and the events on it, as data.
-    ae_err = archive_engraving.check_scene_use(row["visual_style"], scenes)
-    if ae_err:
-        return {"error": ae_err}
-    if (row["visual_style"] or "") == archive_engraving.STYLE_ID:
-        fps, word_starts = _timeline_word_starts(video_id)
-        problems = archive_engraving.check(config, fps, word_starts, tvs.pack(archive_engraving.STYLE_ID)["extra"],
-                                           video_id, quiet=quiet,
-                                           silences=_timeline_silences(video_id))
-        if problems:
-            return {"error": "The Archive and Engraving video has problems: " + " ".join(problems)}
-        given = config.get("subtitles")
-        if given is None or isinstance(given, dict):
-            config["subtitles"] = {**tvs.pack(archive_engraving.STYLE_ID)["captions"], **(given or {})}
     # ── Editorial Collage (TMDEV-229) ────────────────────────────────────────
     # One installed EditorialCollage scene whose props hold the stations: a
     # headline and a hero each (halftone prints and cut-out stickers baked by
@@ -9526,10 +9506,10 @@ def _write_scene_config_locked(video_id: str, config: dict) -> dict:
             config["subtitles"] = {**tvs.pack(storybook_reveal.STYLE_ID)["captions"], **(given or {})}
 
     # ── the code-drawn character styles (TMDEV-232..235) ─────────────────────
-    # Mid-century How-To, Process Cast, Comic Panels and Puppet History: the
-    # same shape again (one installed scene whose props hold the video as data,
-    # with the video's own props from customProps), one module each in
-    # character_styles, checked here before it costs a render.
+    # Mid-century How-To and Puppet History: the same shape again (one installed
+    # scene whose props hold the video as data, with the video's own props from
+    # customProps), one module each in character_styles, checked here before it
+    # costs a render.
     for char_mod in character_styles.STYLES:
         use_err = char_mod.check_scene_use(row["visual_style"], scenes)
         if use_err:
@@ -10643,20 +10623,29 @@ def judge_frames(video_id: str) -> dict:
     a frame they split on goes to a third. Each judge reads the stills with
     judge_read_frame and records its own answers with judge_frames_record.
     Call this tool again after a judge finishes: the status says which judge
-    is still owed (`need`), or the verdict. The verdict is for the video as it
+    is still owed (`need`), or the verdict.
+
+    The first call also measures how long the picture stays the same, from a
+    small strip of the whole video with captions and watermark off: over 4 s,
+    or an opening with nothing new for 3 s, fails the round beside the judges'
+    findings. `stillness` lists it at once, with the seconds, the words spoken
+    meanwhile and what to change (or says that it could not be measured, which
+    holds nothing against the video).
+
+    The verdict is for the video as it
     is now: a scene-config, timeline or scene file written afterwards needs
     new stills and new judges, which the next call starts.
 
     On FAIL, fix each finding (`findings`), look, and call this again. A
-    video changed after a judge failed a frame and before the round is decided
-    counts as a failed round too (`note` says so). After three failed rounds
+    video changed after a judge failed a frame, or after a still picture was
+    found, and before the round is decided counts as a failed round too (`note` says so). After three failed rounds
     submit_render queues the video for a person to see, with the open
     findings in its comments. A 3D world video is judged by
     cartoon_beat_gate instead. Costs no API credit; each still costs CPU.
 
     Returns {passed, need, judges, tie, fails, findings, summary, frames,
     failed_rounds, max_rounds, judge_prompt?, how?, next?, note?,
-    unavailable?}, or {error}.
+    stillness?, stillness_note?, unavailable?}, or {error}.
     """
     def run():
         with _conn() as con:

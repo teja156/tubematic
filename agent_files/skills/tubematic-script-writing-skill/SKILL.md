@@ -730,11 +730,6 @@ the only person in it.
 real, historical person appears only by name on a plate (never a living person, never a leader of a
 regime still in power); its dates, numbers and rules must all be real, its maps show today's
 countries, and a tragedy is never played for laughs.
-`comic_panels` has none either: its people are invented comic characters (a hero, a villain and
-anyone else as a person), never a real, named one, and a line a character says is a short balloon in
-the `visual` brief, never the narration itself.
-`process_cast` has none either, and no people: the parts of the process are its characters, each
-named once in the narration the way its tag reads, and a place is a station named as its sign reads.
 `night_signal` has no photographs and no named people: "you", "a stranger", "a caller" are faceless
 pictograms, and every brief is a small scene (who stands where, the one threat in red) or a card (a
 RULE, a phone screen, a list of steps).

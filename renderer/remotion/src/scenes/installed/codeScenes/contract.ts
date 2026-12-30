@@ -61,8 +61,9 @@ export const TIMING = {
 } as const;
 
 /**
- * The Code Walkthrough video: a run of the same cards, one after another over
- * the whole video. A card is cut to with a short fade when the subject changes.
+ * The Code Walkthrough video: a run of cards with an insert's data, drawn by
+ * Walkthrough.tsx as one editor with a camera (plan.ts). A card whose code is a
+ * version of the one before carries on from it; any other is a cut.
  * mcp/code_walkthrough.py holds the Python side; the fixture pins both.
  */
 export const WALKTHROUGH = {
@@ -70,8 +71,8 @@ export const WALKTHROUGH = {
   // Frames a card lasts at the least: three seconds at 30 fps.
   minCardFrames: 90,
   // A walkthrough card may hold longer than an insert (LIMITS.maxStillSeconds).
-  maxStillSeconds: 5,
-  // Frames the next card takes to fade in over the one before it.
+  maxStillSeconds: 4,
+  // Frames the code before a cut takes to fade out.
   fade: 6,
 } as const;
 
@@ -164,23 +165,6 @@ export type CodeCard = CodeScenesData & { start: number };
 
 export type CodeWalkthroughData = { cards: CodeCard[] };
 
-/**
- * Where each card of a walkthrough plays: its start, its end (the next card's
- * start, the last card's the video's end), and how long its Sequence runs. A
- * card that is followed by another runs `fade` frames past its end, holding
- * its last frame under the next card as that one fades in.
- */
-export function cardWindows(
-  cards: { start: number }[],
-  total: number,
-): { start: number; end: number; length: number; sequence: number }[] {
-  return cards.map((c, i) => {
-    const last = i + 1 >= cards.length;
-    const end = last ? total : cards[i + 1].start;
-    return { start: c.start, end, length: end - c.start, sequence: end - c.start + (last ? 0 : WALKTHROUGH.fade) };
-  });
-}
-
 /** The code each step shows: its own, or the last one before it. */
 export function codeAt(data: CodeScenesData, index: number): string {
   for (let i = index; i >= 0; i--) {
@@ -228,21 +212,4 @@ export function cardHeight(data: CodeScenesData): number {
 /** The height of an output pane showing `lines` lines. */
 export function paneHeight(lines: number): number {
   return LAYOUT.paneHeadH + Math.max(1, lines) * LAYOUT.paneLineH + LAYOUT.panePad;
-}
-
-/** The lowest pixel a card draws at any of its steps: the card, and below it
- *  the tallest output pane any step shows. */
-export function cardBottom(data: CodeScenesData): number {
-  const panes = data.steps.filter((s) => s.output).map((s) => paneHeight(s.output!.lines.length));
-  const bottom = LAYOUT.cardY + cardHeight(data);
-  return panes.length ? bottom + LAYOUT.paneGap + Math.max(...panes) : bottom;
-}
-
-/** How far a Code Walkthrough card moves down so its header, card and output
- *  pane sit centred in the band, between the top of the frame's text area and
- *  the captions. An insert stays at the top of the band, where the main
- *  style's own captions and layout expect it. One offset per card, so nothing
- *  moves between its steps. */
-export function walkthroughShift(data: CodeScenesData): number {
-  return Math.max(0, Math.floor((BAND.bottom - cardBottom(data)) / 2));
 }

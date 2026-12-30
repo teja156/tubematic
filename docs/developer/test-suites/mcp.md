@@ -815,7 +815,8 @@ the style: the reference picture, the text added to the prompt and the cap on pi
   punch-in; a `set` or `panel` naming the wrong meter; card text over its limit; an unknown icon or
   kind; a bar, result, payoff line, stamp or button timed off a word or out of order; a card whose
   last part comes too late to read. A shot or a finished card that sits unchanged for over 4
-  seconds is refused, and a punch-in fixes the shot. More than 16 different stills is refused and a
+  seconds is refused, and a punch-in fixes the shot. A term left alone on its card for over 2 seconds is
+  refused and passes at 2. More than 16 different stills is refused and a
   reused one is free. A value of the wrong type gets a sentence back and raises nothing, and so does
   a broken beat whose own problem falls past the 12 that are reported.
 - The text audit samples each beat, a card from the frame its last part has appeared.
@@ -868,7 +869,8 @@ text audit's per-set sampling, the picture checks, and `render_paper_props`
 JSON `true` or `false` (Python reads `true` as 1); a field the event does not
   take, including a `camera` on a set. Events are read in frame order, so an event after its prop's
   exit is refused wherever the exit sits in the list, and the critter walking onto a prop is refused
-  like two props covering each other. Too many snap zooms are refused, a stage still for over 3 seconds is refused and an
+  like two props covering each other. Too many snap zooms are refused, a story that stays over 15 seconds in one room is
+  refused and another room in between fixes it, a stage still for over 3 seconds is refused and an
   event fixes it, and a custom prop is checked piece by piece (size, count, box, colour and text).
 - With insert windows passed as `quiet`, nothing may start inside a window, and a window over a still
   stretch does not count as still.
@@ -889,35 +891,6 @@ JSON `true` or `false` (Python reads `true` as 1); a field the event does not
 Trap: the tests read the TypeScript source for the contract, so a limit changed on one side only
 fails here before it reaches a render.
 
-### `test_archive_engraving.py`
-
-Covers `mcp/archive_engraving.py`, the checks `write_scene_config` runs on an Archive and Engraving
-config, the text audit's per-beat sampling, the picture checks, the cap on engravings and
-`treat_image`'s `engraving` look
-([Archive and Engraving](../10-scene-authoring.md#archive-and-engraving)).
-
-- The limits, timings, zones, card kinds, events, emblems and footnotes equal the ones in the
-  renderer's `contract.ts`, and the pack lists the same values. Both sides answer the shared cases in
-  `fixtures/archive_engraving_contract.json` (title layout, the plate's push and crop, a still's
-  point on the page, the ruler's scale and a cleaned title word).
-- The skill's worked example passes, and the pack's captions are the `fill` look on a `chip` that the
-  server accepts.
-- Each refusal names its beat, card or event and cause. A person given a picture or a face field is
-  refused, a name card with only its name fields passes, and no field hides a footnote. A chart
-  needs its route on the still and one route event. More than ten different engravings are refused,
-  and a page where nothing new happens for too long is refused.
-- With insert windows passed as `quiet`, nothing may start inside a window, and a window over a still
-  stretch does not count as still.
-- A silent pause in the narration is not a stall: a stretch of nothing new covered by one passes, and one covered by a short gap is refused.
-- The text audit samples each beat after its last event, and the picture checks read the style.
-- `write_scene_config` writes a sound config with the style's captions, writes nothing for a broken
-  one and refuses `ArchiveEngraving` on another style.
-- An eleventh new engraving is refused by `_image_cap_error` before any paid call, and a call for it
-  never reaches OpenAI. Regenerating an existing name stays allowed. The image plan adds the
-  engraving prompt text and fixes the shape to 9:16, and refuses a reference.
-- `treat_image` bakes `engraving` into a path the validator accepts, refuses `print` for this style,
-  and a treated copy does not count against the cap.
-
 ### `test_editorial_collage.py`
 
 Covers `mcp/editorial_collage.py`, the checks `write_scene_config` runs on an Editorial Collage
@@ -927,9 +900,9 @@ config, the text audit's per-station sampling, the picture checks, the cap on st
 
 - The limits, timings, zones, headline and hero kinds, events and notes equal the ones in the
   renderer's `contract.ts`, and the pack lists the same values. Both sides answer the shared cases in
-  `fixtures/editorial_collage_contract.json` (the stepped motion, the station layout, the camera, the
+  `fixtures/editorial_collage_contract.json` (the stepped motion, the station layout, the
   headline layout, the typed index line, a figure's text and a cleaned headline word).
-- The camera zig-zags down the desk, rests on each station and glides between them. The skill's
+- The stations zig-zag down the desk. The skill's
   worked example passes and shows every headline kind and every hero kind but the stack, and the
   pack's captions are the `highlight` look that the server accepts.
 - Each refusal names its station, headline, hero or event and cause. A face or portrait field is
@@ -1068,80 +1041,6 @@ strict source rules (`character_kit.py::STRICT_SOURCE`) to Bean Explainer's. The
 so each looks for the bare word, and a name split from its call by a comment or a bracket must not
 slip past.
 
-### `test_comic_panels.py`
-
-Covers `mcp/comic_panels.py`, the checks `write_scene_config` runs on a Comic Panels config,
-`render_style_props` for this style, the picture checks and the text audit's per-panel sampling
-([Comic Panels](../10-scene-authoring.md#comic-panels)).
-
-- The limits, timings, layouts and catalogues equal the renderer's, read from
-  `fixtures/comic_panels_contract.json`, and the pack's `extra` lists the same catalogues. Both sides
-  answer the fixture's worked cases (balloon and sound-effect boxes). After a change to
-  `contract.ts`, `stage.ts` or the library, `node character-tools/sync-contract.mjs` (from
-  `renderer/remotion`) rewrites the fixture and the pack's `extra`; never edit them by hand.
-- The style is registered in `character_styles.BY_ID` and takes no mascot.
-- The skill's worked example passes. Each refusal names its page, panel or item and the cause: a
-  page or panel out of order or off a word, a layout with the wrong number of panels, a panel read
-  for too short a time, too many items, items out of frame order or too close together, an unknown
-  pose, face, tone, hair, outfit or balloon kind, a character, prop, balloon or sound effect past its
-  panel's edge, text over its limit, a balloon pointing at nothing in its panel, a balloon or caption
-  box repeating the narration, two hits within 8 frames anywhere on a page, a panel with no character or prop, and a
-  still stretch. A value of the wrong type gets a sentence back and raises nothing.
-- Balloons and sound effects in one panel may not cover each other, because they are the panel's
-  words and one hidden behind another cannot be read.
-- A character may be cut off at the bottom of its panel and no other edge, because panels frame
-  people from the waist up. Its box depends on its pose (`actor_box`): a cheer's hands above the
-  hair and a shrug's spread past the shoulders must stay inside the top and sides.
-- The sound-effect box covers the capitals and the burst, both centred on the item, and a `layout`
-  that is not text gets a sentence back.
-- An item, a panel or a page starting inside an insert window is refused.
-- The skill's example prop passes the source rules; a hook, an SVG pattern and an import of another
-  style's file are refused. So are `require`, `eval`, `Function`, a `constructor` lookup, `React[...]`,
-  a dynamic import and `import.meta`, and a hook name split from its call by a comment or a bracket.
-- `write_scene_config` writes a sound config with the style's captions and refuses a broken one by
-  the style's name. `render_style_props` returns the picture for this style (the renderer stubbed),
-  and the preview script's `STYLES` table names this style's preview component.
-- The picture checks find the style and warn when page 1, panel 1 has no character or prop by frame
-  3, and the text audit samples each panel after the camera has arrived and the panel has inked in.
-
-### `test_process_cast.py`
-
-Covers `mcp/process_cast.py`, the checks `write_scene_config` runs on a Process Cast config,
-`render_style_props` for this style, the picture checks and the text audit's per-station sampling
-([Process Cast](../10-scene-authoring.md#process-cast)).
-
-- The limits, timings, geometry and catalogues equal the renderer's, read from
-  `fixtures/process_cast_contract.json`, and the pack's `extra` lists the same catalogues. Both sides
-  answer the fixture's worked cases (body sizes, slot positions and counts, where a prop sits, clone
-  ids, the blink). After a change to `contract.ts`, `stage.ts` or the library,
-  `node character-tools/sync-contract.mjs` (from `renderer/remotion`) rewrites the fixture and the
-  pack's `extra`; never edit them by hand.
-- The style is registered in `character_styles.BY_ID` and takes no mascot.
-- The skill's worked example passes. Each refusal names its event or entry and cause: too many characters,
-  an id ending in a digit, an unknown body, kind or face, too many cubes or cubes on a body that is
-  not `units`, a name or sign too long, a station the camera never shows, events out of order, a slot
-  out of range or taken, a clone count out of range, a join with an actor not on stage, a card or
-  prop text too long, a prop off the library or off screen, nothing entering at frame 0, an event at a
-  station the camera has left, an event off its word, and a still stretch. A card handed by a
-  character that holds none and a clone that splits are refused. A value of the wrong type gets a
-  sentence back and raises nothing.
-- An event inside an insert window is refused.
-- The skill's example prop passes the source rules; a hook, an SVG pattern and an import of another
-  style's file are refused.
-- `write_scene_config` writes a sound config with the style's captions and refuses a broken one by
-  the style's name. `render_style_props` returns the picture for this style (the renderer stubbed),
-  and the preview script's `STYLES` table names this style's preview component.
-- The picture checks find the style and warn when no character enters by frame 3, a camera move
-  counts as a change and a look does not, and the text audit samples each station after the
-  camera's glide.
-- Bodies that would overlap each other or the furniture are refused
-  (`process_cast.py::crowding`), as is a body that would reach past the frame's edge in an outer
-  slot.
-- A slot an exiting actor and its clones leave is not free until the slide-out ends, a `hand` from
-  an actor to itself is refused, and a station id that is not text gets a sentence back.
-
-Trap: the slots are spaced for ordinary bodies, so a `units` body that grows past them by a join
-draws over its neighbour or the furniture unless the crowding check catches it.
 ### `test_choose_script_formula.py`
 
 Covers `choose_script_formula`, `get_video`'s `formula_routing`, the domain's default formula in
@@ -1522,13 +1421,13 @@ text audit's per-step sampling and the picture checks
   on card 1, and a payoff with no highlight or no output pane (an inherited pane counts, a pane cleared
   by a code change does not). A value of the wrong type is reported, never raised.
 - A card is checked as an insert: its step limits, character set and header fit come from
-  `code_scenes.check_insert`, with the walkthrough's longer stillness limit. A voiced pause and an
+  `code_scenes.check_insert`, with the walkthrough's own stillness limit. A voiced pause and an
   insert window are not stillness, and no card or step may start inside an insert window.
 - The output panes are run through a fake runner: the last pane of each card is run and a difference is
   refused with what the code printed; a run that could not happen refuses nothing; a config of ten
   cards costs at most six runs and the last card is run first.
 - The scene rule: only a Code Walkthrough video uses the one scene, and no other scene is allowed in it.
-- The text audit samples each step once its morph and pane have settled, and the picture checks read
+- The text audit samples each step once its change and pane have settled, and the picture checks read
   card starts and steps as changes and warn on an empty first card.
 - `write_scene_config` writes a sound config with the style's captions, writes nothing for a broken
   one, refuses a pane that is not what the code prints (the runner stubbed), and refuses the scene in
@@ -1552,7 +1451,7 @@ audit's per-scene sampling and the `letterSpacing` caption key
   the threat; an item that steps before it appears; a text over its limit; a card cut before its last
   part has finished arriving and been read; a second green mark; a value of the wrong type (reported,
   never raised);
-  and a stretch with nothing new for over 5 seconds, where the small running loops do not count.
+  and a stretch with nothing new for over 4 seconds, where the small running loops do not count.
 - A custom part is refused for a bad shape, a tone, a box overflow (a circle's radius and a line's width
   count) or too many shapes, and can stand in a scene while it cannot reuse a library name.
 - With insert windows passed as `quiet`, nothing starts or lands inside a window, a scene may start on a
@@ -1604,10 +1503,14 @@ Infographic config, and `render_style_parts` for the style
   hanging off it at its scale, two big props on each other's ground, a route off the board, a pin on no
   prop of its board or built before its prop lands, a camera move out of range, a cutaway of a building
   with no inside, a lift, cutaway or explode before its prop lands or out of time order, a readout that is not an object, turns red twice, has a `red` or `back` that is not
-  true or false, or counts cubes under 1 unit each, a legend that does not fit, and a stretch with
-  nothing new for over 4 seconds. A mover that sets off before its route draws is refused, going `back`
+  true or false, or counts cubes under 1 unit each, a legend that does not fit, and a stretch in which a viewer
+  sees nothing new for over 4 seconds. A mover that sets off before its route draws is refused, going `back`
   or not.
-- A board's last change must have finished 20 frames before the board ends (a mover's whole trip
+- The stillness rule counts only what a viewer sees and the story is about. Trees and other props nothing
+  names, a landing behind a tower, camera moves to the view the board has, a lift given twice and a readout step
+  that changes nothing leave a stretch still, and the refusal says why each did not count. Finished videos had
+  passed the old rule on these while their picture stood still.
+- A board's last change must have finished 20 frames before the board ends (a mover's shortest trip
   counts), and the readout and the legend must have finished rolling or rising 20 frames before the
   end, each by its own length. A value of the wrong type is reported, never raised.
 - The first board needs a pin at frame 0, and frame 0 is accepted when the narration starts later.
@@ -1664,8 +1567,8 @@ Covers `mcp/text_audit.py`, the decision layer of the text-layout audit
 
 - On the fixtures, real collisions and safe-zone breaches are reported once with the worst frame,
   and nested, rotated, faint and boundary cases are not.
-- Sampling takes several frames per scene, inside a window that leaves out the entrance and both
-  crossfades.
+- Sampling takes several frames per scene, inside a window that leaves out the entrance and the
+  fade-in over the scene before.
 - The driver's result is read from a file, because Remotion writes browser console lines to its
   own stdout.
 - Every failure of the subprocess returns a warning and does not raise. A timeout kills the
@@ -1822,9 +1725,36 @@ Covers `mcp/frame_judge.py`, the three judge tools and the judge check in `submi
   nothing. An unreadable config is no way past the judges.
 - `submit_render` refuses a video the judges have not passed, and names the findings of a failed
   verdict. A 3D world video is sent to its beat gate. The prompt carries each insert's look.
+- A still picture ([`test_stillness.py`](#test_stillnesspy), a stub here) fails a round whose frames all
+  pass, is listed beside the judges' findings, and is told to the author on the first call. Three such
+  rounds hand the video over, also when the author changes it at once each time, and judges still look
+  at the last version. An unmeasured picture is reported and holds nothing back, and a verdict from
+  before the check stands.
 
 Trap: a verdict that survived an edit would queue a fix, or a regression, unjudged, and a video the
 judges keep failing must reach a person instead of stalling.
+
+### `test_stillness.py`
+
+Covers `mcp/stillness.py` and its engine `renderer/remotion/motion-tools/stillness.py`
+([The stillness check](../11-rendering-and-review.md#the-stillness-check)). The strip's drawing is a stub.
+
+- A stretch fails once the samples prove it lasted 4 seconds, and an opening once they prove 3 with
+  nothing new. A card that lands in the first half second and then stands is an opening with nothing
+  new. Overlapping stretches are reported once.
+- A finding names the seconds and the words spoken meanwhile, and the fix line rules out scenery and
+  camera moves that show nothing new.
+- Two percent of the pixels is the line between the same picture and another. A slow move that adds up
+  is change, a small loop is not.
+- The strip is drawn from a copy of the config with captions off, without the watermark, with the
+  mascot, and its folder is removed.
+- A failed or slow drawing, a missing picture and a busy video all end as `unavailable` and release the
+  video's lock. A link in the folder's place is not followed.
+
+Needs: numpy for the engine's tests, and ffmpeg for the one that reads real pictures. Each skips without.
+
+Trap: an exception out of this check would stop `judge_frames`, and with it every video on an install
+whose renderer cannot draw the strip.
 
 ### `test_cartoon_scene.py`
 

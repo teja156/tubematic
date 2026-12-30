@@ -10,7 +10,7 @@ import { loadFont as loadMontserrat } from "@remotion/google-fonts/Montserrat";
 // NOT a scene. CompositionBuilder renders this above every scene from the
 // top-level `subtitles` key in scene-config.json, for the same reason `canvas`
 // lives there: it is a property of the whole video, not of a beat. As a scene
-// entry it would be crossfaded by SceneWithFades, would have to be ordered
+// entry it would be crossfaded by SceneLayer, would have to be ordered
 // last to sit on top, and would count against the four-scene minimum.
 //
 // It reads `timeline.words`, which CompositionBuilder already threads to every
@@ -101,7 +101,7 @@ const DEFAULT_WEIGHT = 800;
  *  every word at full strength and no rise: the Storybook Atlas caption.
  *  "chip": a small cream paper chip hugging the phrase, with a hairline ink
  *  border; an `emphasis` word turns to `accent` once spoken instead of getting
- *  the red box. The Archive and Engraving style uses it with the "fill" look.
+ *  the red box.
  *  "card": a map-label card, warm white with an ink border and a flat offset
  *  shadow, the words left-aligned beside a small isometric cube chip. The
  *  Isometric Infographic style uses it. */

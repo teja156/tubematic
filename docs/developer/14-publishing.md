@@ -376,7 +376,7 @@ who acted first wins.
 
 - Auto Pilot does not make an approval the dashboard would refuse
   (`worker.py::_auto_pilot_block_reason`): an `illustrated` topic with no OpenAI key stored, a topic
-  whose mascot was archived or withdrawn, a Cartoon 3D, Under the Hood, Case File Story, Paper Diorama, Archive and Engraving, Editorial Collage, Storybook Reveal, Puppet History, Mid-century How-To, Comic Panels, Process Cast, Flat Vector Science, Isometric Infographic, Night Signal, Code Walkthrough or Low-Poly Skit topic that holds a mascot, a script its
+  whose mascot was archived or withdrawn, a Cartoon 3D, Under the Hood, Case File Story, Paper Diorama, Editorial Collage, Storybook Reveal, Puppet History, Mid-century How-To, Flat Vector Science, Isometric Infographic, Night Signal, Code Walkthrough or Low-Poly Skit topic that holds a mascot, a script its
   voice's model cannot speak, and a `VIDEO_READY` video whose `judge_verdict` is `handed_over`
   (the [frame judges](06-mcp-server.md#judge_frames) failed it three times and it was rendered for
   a person to see, so approving it would publish what nobody passed). The video stays where it is

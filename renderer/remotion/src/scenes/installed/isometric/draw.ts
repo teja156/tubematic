@@ -10,9 +10,10 @@
  * which as SVG paths cost about 1.7 times a plain DOM style on the CPU renderer.
  * Routes are dashes drawn segment by segment, never stroke-dasharray.
  */
-import { BOARD, GEOMETRY, TIMING, W, type Board, type CustomProp, type IsometricData, type PropItem } from "./contract";
-import { AREA_COLORS, INK, PALETTE, PROPS, WARM_WHITE, drawSolid, mix, poly, project, tones, type Look, type PropDef, type Proj, type V2 } from "./kit";
-import { FEATHER, cloudAlpha, cloudSway, dimAt, dropAt, effectAt, lengths, pointAt, projAt, ramp, startOf, viewAt } from "./stage";
+import { BOARD, GEOMETRY, TIMING, W, type Board, type IsometricData, type PropItem } from "./contract";
+import { OPEN_LIFT, dimOf, liftedAt, moverAt, viewAt, type Plan } from "./director";
+import { AREA_COLORS, INK, PALETTE, WARM_WHITE, colorOf, drawSolid, footprint, mix, poly, project, propDef, tones, type Look, type PropDef, type Proj, type Solid, type V2 } from "./kit";
+import { FEATHER, cloudAlpha, cloudSway, driftAt, dropAt, effectAt, featherAt, footAt, headAt, lengths, pointAt, projAt, ramp, startOf } from "./stage";
 
 type Ctx = CanvasRenderingContext2D;
 
@@ -24,14 +25,6 @@ export function rng(seed: number) {
     t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
-}
-
-export const colorOf = (name: string | undefined, fallback: string) => (name && PALETTE[name]) || fallback;
-
-export function propDef(what: string, custom: CustomProp[]): PropDef | null {
-  const own = custom.find((c) => c.id === what);
-  if (own) return { solids: own.solids, main: colorOf(own.main, PALETTE.cream), accent: PALETTE.slate, height: own.height };
-  return PROPS[what] ?? null;
 }
 
 // ── scenery, worked out once per board ─────────────────────────────────────
@@ -190,6 +183,9 @@ function route(ctx: Ctx, pr: Proj, pts: [number, number][], progress: number, co
 // ── a whole board ──────────────────────────────────────────────────────────
 type Drawable = { key: number; draw: () => void };
 
+/** The part of the frame the board can ever cover: its canvas is this and no larger, since every pixel of it is sent on every frame. */
+export const STAGE = { top: headAt(1), height: GEOMETRY.bandLow - headAt(1) } as const;
+
 /** A board's still part, drawn once for as long as it does not change (see drawBoard). */
 export interface BoardCache {
   canvas: HTMLCanvasElement;
@@ -198,8 +194,8 @@ export interface BoardCache {
 
 export function makeBoardCache(): BoardCache {
   const canvas = document.createElement("canvas");
-  canvas.width = 1080;
-  canvas.height = 1920;
+  canvas.width = W;
+  canvas.height = STAGE.height;
   return { canvas, key: "" };
 }
 
@@ -214,19 +210,25 @@ interface PropState {
   settled: boolean;
 }
 
-function propStates(data: IsometricData, b: Board, frame: number, dim: { prop: string | null; amount: number }): PropState[] {
+/** How far everything else steps back towards the paper while one prop is lifted. */
+const STEP_BACK = 0.55;
+/** How far the layers of an exploded stack separate, in tiles. */
+const SPREAD = 0.35;
+
+function propStates(data: IsometricData, b: Board, frame: number, up: Map<string, number>): PropState[] {
   const custom = data.customProps ?? [];
   const out: PropState[] = [];
   for (const p of b.props) {
     const def = propDef(p.what, custom);
     const st = dropAt(p, frame);
     if (!def || !st.visible) continue;
-    const lifted = effectAt(b.lifts, p.id, frame, TIMING.lift);
+    const lifted = up.get(p.id) ?? 0;
     const cut = effectAt(b.cutaways, p.id, frame, TIMING.cut);
-    const spread = effectAt(b.explodes, p.id, frame, TIMING.cut) * 0.35;
-    const fade = dim.prop && dim.prop !== p.id ? dim.amount * 0.62 : 0;
+    const spread = effectAt(b.explodes, p.id, frame, TIMING.cut) * SPREAD;
+    const fade = Math.round(dimOf(up, p.id) * 100) / 100 * STEP_BACK;
     const look: Look = { main: colorOf(p.color, def.main), accent: def.accent, fade, spread };
-    const settled = st.lift === 0 && Math.abs(st.squash) < 0.004 && lifted === 0 && cut === 0 && spread === 0;
+    const still = (v: number) => v === 0 || v === 1;
+    const settled = st.lift === 0 && Math.abs(st.squash) < 0.004 && still(lifted) && still(cut) && still(spread / SPREAD);
     out.push({ p, def, z: st.lift + lifted * 0.3, sc: (p.scale ?? 1) * (1 + st.squash * 0.5), look, lifted, cut, settled });
   }
   return out;
@@ -241,22 +243,111 @@ function drawProp(ctx: Ctx, pr: Proj, data: IsometricData, b: Board, s: PropStat
     poly(ctx, [project(pr, p.at[0] - 0.4, p.at[1] - 0.4), project(pr, p.at[0] + 0.4, p.at[1] - 0.4), project(pr, p.at[0] + 0.4, p.at[1] + 0.4), project(pr, p.at[0] - 0.4, p.at[1] + 0.4)], INK);
     ctx.globalAlpha = 1;
   }
-  const cutaway = (b.cutaways ?? []).find((c) => c.prop === p.id && c.at <= frame);
-  if (cutaway && cut > 0) {
-    // the inside: small props on the floor, then the walls fading away
-    cutaway.inside.slice(0, 3).forEach((w, i) => {
-      const d = propDef(w, custom);
-      if (d) for (const so of d.solids) drawSolid(ctx, pr, so, p.at[0] - 0.2 + i * 0.22, p.at[1] - 0.1 + i * 0.12, z, 0.38 * sc, { main: d.main, accent: d.accent, fade: 0, spread: 0 });
-    });
-    ctx.globalAlpha = 1 - 0.85 * cut;
+  const inside = (b.cutaways ?? []).filter((c) => c.prop === p.id && c.at <= frame).pop()?.inside;
+  if (inside && cut > 0.01) {
+    drawOpened(ctx, pr, def, p.at, z, sc, look, cut, inside.slice(0, 3).map((w) => propDef(w, custom)).filter((d): d is PropDef => !!d));
+    return;
   }
   for (const so of def.solids) drawSolid(ctx, pr, so, p.at[0], p.at[1], z, sc, look);
-  ctx.globalAlpha = 1;
 }
 
-function sceneryDrawables(ctx: Ctx, pr: Proj, b: Board, index: number, fade: number): Drawable[] {
-  return scenery(b, index).map((s) => ({
+type Box = Extract<Solid, { s: "box" }>;
+
+/**
+ * A building's ground floor, opened by a cutaway: its walls stand on `body` from `z0` to `z1`; what is above
+ * lifts off in one piece. A body that is a thin slab (a bank's steps) opens the room over it.
+ */
+export function groundFloor(def: PropDef): { body: Box; z0: number; z1: number } | null {
+  const boxes = def.solids.filter((s): s is Box => s.s === "box");
+  if (!boxes.length) return null;
+  const body = boxes.reduce((a, s) => (s.w * s.d * s.h > a.w * a.d * a.h ? s : a));
+  const foot = body.z ?? 0;
+  if (body.h >= 0.3) return { body, z0: foot, z1: foot + Math.min(body.h, 0.7) };
+  return { body, z0: foot + body.h, z1: Math.min(...def.solids.map((s) => s.z ?? 0).filter((z) => z > 0.5)) };
+}
+
+/**
+ * A building cut away: its front walls sink to a low sill, the floors and the roof above rise in one piece, and
+ * the things inside stand on its floor against its back walls. It keeps its shape and its colours throughout.
+ */
+function drawOpened(ctx: Ctx, pr: Proj, def: PropDef, at: V2, z: number, sc: number, look: Look, cut: number, inside: PropDef[]) {
+  const g = groundFloor(def);
+  const put = (so: Solid, dz = 0) => drawSolid(ctx, pr, so, at[0], at[1], z + dz * sc, sc, look);
+  if (!g) return def.solids.forEach((so) => put(so));
+  const { body, z0, z1 } = g;
+  const slab = body.h < 0.3;
+  const rise = OPEN_LIFT * cut;
+  const above = def.solids.filter((so) => so !== body && (so.z ?? 0) >= z1 - 0.05);
+  // what stands beside or in front of the walls from the ground (a chimney, a cooling tower, columns) stays as it
+  // is; a window or a door goes with the wall it is on
+  const beside = def.solids.filter((so) => so !== body && !above.includes(so) && (so.s === "cyl" || so.s === "cone"));
+  const onWall = def.solids.filter((so) => so !== body && !above.includes(so) && !beside.includes(so));
+  const behind = beside.filter((so) => so.x + so.y <= body.x + body.y);
+
+  behind.forEach((so) => put(so));
+  if (slab) put(body);
+  const P = (x: number, y: number, h: number): V2 => project(pr, at[0] + x * sc, at[1] + y * sc, z + h * sc);
+  const x0 = body.x - body.w / 2, x1 = body.x + body.w / 2, y0 = body.y - body.d / 2, y1 = body.y + body.d / 2;
+  const paper = (c: string) => (look.fade > 0 ? mix(c, "#E6DDCC", look.fade) : c);
+  const wall = paper(mix(look.main, WARM_WHITE, 0.35));
+  poly(ctx, [P(x0, y0, z0), P(x1, y0, z0), P(x1, y0, z1), P(x0, y0, z1)], mix(wall, INK, 0.12));
+  poly(ctx, [P(x0, y0, z0), P(x0, y1, z0), P(x0, y1, z1), P(x0, y0, z1)], mix(wall, INK, 0.24));
+  poly(ctx, [P(x0, y0, z0), P(x1, y0, z0), P(x1, y1, z0), P(x0, y1, z0)], paper(mix(look.main, WARM_WHITE, 0.6)));
+
+  // side by side across the opening, each as large as the room takes
+  const step = (Math.min(body.w, body.d) + 0.1) / Math.max(2, inside.length + 1);
+  inside.forEach((d, i) => {
+    const o = (i - (inside.length - 1) / 2) * step;
+    const size = Math.min(1.1, 0.62 / d.height, (inside.length > 1 ? 0.24 : 0.34) / Math.max(0.1, footprint(d.solids)));
+    for (const so of d.solids) {
+      drawSolid(ctx, pr, so, at[0] + (body.x + o + 0.04) * sc, at[1] + (body.y - o + 0.04) * sc, z + z0 * sc, size * sc, { main: d.main, accent: d.accent, fade: look.fade, spread: 0 });
+    }
+  });
+
+  const front: Box = { ...body, z: z0, h: (z1 - z0) * (1 - 0.86 * cut), top: undefined };
+  if (slab) beside.filter((so) => !behind.includes(so)).forEach((so) => put(so));
+  else {
+    const t = tones(paper(front.c === "main" ? look.main : front.c === "accent" ? look.accent : front.c));
+    const h = z0 + front.h;
+    poly(ctx, [P(x0, y1, z0), P(x1, y1, z0), P(x1, y1, h), P(x0, y1, h)], t.left);
+    poly(ctx, [P(x1, y0, z0), P(x1, y1, z0), P(x1, y1, h), P(x1, y0, h)], t.right);
+    if (cut < 0.3) onWall.forEach((so) => put(so));
+    beside.filter((so) => !behind.includes(so)).forEach((so) => put(so));
+  }
+  // thin guides from the corners to the part that has risen
+  ctx.globalAlpha = 0.5 * cut;
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = Math.max(1.5, 1.2 * (pr.k / GEOMETRY.k));
+  for (const [x, y] of [[x0, y1], [x1, y1], [x1, y0]]) {
+    const a = P(x, y, z0), b = P(x, y, z1 + rise);
+    ctx.beginPath();
+    ctx.moveTo(a[0], a[1]);
+    ctx.lineTo(b[0], b[1]);
+    ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+  const rest = (body.z ?? 0) + body.h - z1;
+  if (!slab && rest > 0.02) put({ ...body, z: z1, h: rest }, rise);
+  above.forEach((so) => put(so, rise));
+}
+
+/** The outline of a thing on screen, in tiles: its middle across, its top and its foot, and its depth. */
+interface Block { key: number; u: number; half: number; top: number; foot: number }
+const blockOf = (at: V2, half: number, height: number): Block => {
+  const v = (at[0] + at[1]) / 2;
+  return { key: at[0] + at[1], u: at[0] - at[1], half: 2 * half, top: v - height - half, foot: v + half };
+};
+const touch = (a: Block, b: Block) => Math.abs(a.u - b.u) < a.half + b.half && a.top < b.foot && b.top < a.foot;
+
+function sceneryDrawables(ctx: Ctx, pr: Proj, b: Board, index: number, fade: number): (Drawable & { block: Block })[] {
+  // a tree or a block the camera has left out of the frame is not drawn
+  const inFrame = (s: Scenery[number]) => {
+    const [x, y] = project(pr, s.x, s.y);
+    return x > -pr.k && x < W + pr.k && y > GEOMETRY.bandTop - pr.k && y < GEOMETRY.bandLow + 2 * pr.k;
+  };
+  return scenery(b, index).filter(inFrame).map((s) => ({
     key: s.x + s.y,
+    block: blockOf([s.x, s.y], s.s, s.h),
     draw: () => {
       const look: Look = { main: s.c, accent: s.c, fade, spread: 0 };
       if (s.what === "tree") drawSolid(ctx, pr, { s: "pyr", x: 0, y: 0, r: s.s, h: s.h, c: "main" }, s.x, s.y, 0, 1, look);
@@ -274,34 +365,38 @@ function sceneryDrawables(ctx: Ctx, pr: Proj, b: Board, index: number, fade: num
  * movers and the clouds are drawn over it every frame. A few hundred faces redrawn on every frame cost
  * about twice a plain DOM style on the CPU renderer.
  */
-export function drawBoard(ctx: Ctx, data: IsometricData, b: Board, index: number, frame: number, cache?: BoardCache) {
-  const view = viewAt(b, frame);
+export function drawBoard(ctx: Ctx, data: IsometricData, plan: Plan, index: number, frame: number, cache?: BoardCache) {
+  const b = plan.board;
+  const view = viewAt(plan, frame);
   const still = projAt(view);
-  const drift = { x: Math.sin(frame / 95) * 5, y: Math.sin(frame / 70 + 1) * 3.5 };
+  const drift = driftAt(frame, view.zoom);
   const pr: Proj = { ...still, cx: still.cx + drift.x, cy: still.cy + drift.y };
-  const dim = dimAt(b, frame);
-  const states = propStates(data, b, frame, dim);
-  const fade = Math.round(dim.amount * 100) / 100;
+  const up = liftedAt(plan, frame);
+  const states = propStates(data, b, frame, up);
+  const fade = Math.round(dimOf(up, null) * 100) / 100;
   const settled = states.filter((s) => s.settled);
-  const lifted = dim.prop ? 1 - fade * 0.6 : 1;
+  const lifted = 1 - fade * 0.6;
   const drawn = (b.routes ?? []).map((r) => ramp(frame, startOf(r.at, TIMING.draw), TIMING.draw));
-  const key = [index, view.x.toFixed(4), view.y.toFixed(4), view.zoom.toFixed(4), dim.prop ?? "", fade, settled.map((s) => s.p.id).join(","), drawn.map((d) => d.toFixed(3)).join(",")].join("|");
+  const key = [index, view.x.toFixed(4), view.y.toFixed(4), view.zoom.toFixed(4), fade, settled.map((s) => [s.p.id, s.look.fade.toFixed(3), s.lifted, s.cut, s.look.spread].join(":")).join(","), drawn.map((d) => d.toFixed(3)).join(",")].join("|");
   const paintStill = (c: Ctx, at: Proj) => {
     slab(c, at, b);
     // routes lie on the ground: under the props and the movers that travel them
     (b.routes ?? []).forEach((r, i) => route(c, at, r.points, drawn[i], colorOf(r.color, PALETTE.red), lifted));
-    const items = [...sceneryDrawables(c, at, b, index, fade * 0.62), ...settled.map((s) => ({ key: s.p.at[0] + s.p.at[1] + 0.01, draw: () => drawProp(c, at, data, b, s, frame) }))];
+    const items = [...sceneryDrawables(c, at, b, index, fade * STEP_BACK), ...settled.map((s) => ({ key: s.p.at[0] + s.p.at[1] + 0.01, draw: () => drawProp(c, at, data, b, s, frame) }))];
     items.sort((a, z) => a.key - z.key);
     for (const it of items) it.draw();
   };
-  if (cache) {
+  // a gliding camera changes the still part on every frame: it is then painted straight away, with no copy kept
+  const ahead = viewAt(plan, frame + 1);
+  if (cache && ahead.x === view.x && ahead.y === view.y && ahead.zoom === view.zoom) {
     if (cache.key !== key) {
       const cc = cache.canvas.getContext("2d")!;
-      cc.clearRect(0, 0, cache.canvas.width, cache.canvas.height);
+      cc.setTransform(1, 0, 0, 1, 0, -STAGE.top);
+      cc.clearRect(0, STAGE.top, W, STAGE.height);
       paintStill(cc, still);
       cache.key = key;
     }
-    ctx.drawImage(cache.canvas, drift.x, drift.y);
+    ctx.drawImage(cache.canvas, drift.x, STAGE.top + drift.y);
   } else {
     paintStill(ctx, pr);
   }
@@ -314,31 +409,50 @@ export function drawBoard(ctx: Ctx, data: IsometricData, b: Board, index: number
     r: pr.k * (s.p.scale ?? 1) * Math.max(0.8, s.def.height / 2),
   }));
   const items: Drawable[] = states.filter((s) => !s.settled).map((s) => ({ key: s.p.at[0] + s.p.at[1] + 0.01, draw: () => drawProp(ctx, pr, data, b, s, frame) }));
-  for (const m of b.movers ?? []) {
-    const rt = (b.routes ?? []).find((r) => r.id === m.route);
-    if (!rt || frame < m.at) continue;
-    const acc = lengths(rt.points);
-    const total = acc[acc.length - 1];
-    const k = ramp(frame, m.at, TIMING.move);
-    const [x, y] = pointAt(rt.points, acc, m.back ? total * (1 - k) : total * k);
+  const moving: Block[] = [];
+  (b.movers ?? []).forEach((m, i) => {
+    const t = plan.travels[i];
+    if (!t || frame < m.at || frame >= t.gone) return;
+    const [x, y] = moverAt(t, frame);
     const def = propDef(m.what, custom);
-    if (!def) continue;
-    const bob = Math.abs(Math.sin(frame * 0.45)) * 0.08;
+    if (!def) return;
+    const bob = Math.abs(Math.sin(frame * 0.45)) * 0.08 * (1 - ramp(frame, t.end, 10));
+    // the followed thing is seen from the whole board too: a small one is drawn larger than its tile makes it
+    const size = Math.max(0.7, Math.min(1.3, 0.17 / footprint(def.solids)));
+    moving.push(blockOf([x, y], footprint(def.solids) * size, def.height * size + 0.15));
     keepClear.push({ at: project(pr, x, y, 0.3), r: pr.k * 0.5 });
     items.push({
       key: x + y + 0.02,
       draw: () => {
-        for (const so of def.solids) drawSolid(ctx, pr, so, x, y, 0.06 + bob, 0.55, { main: colorOf(m.color, def.main), accent: def.accent, fade: 0, spread: 0 });
+        for (const so of def.solids) drawSolid(ctx, pr, so, x, y, 0.06 + bob, size, { main: colorOf(m.color, def.main), accent: def.accent, fade: 0, spread: 0 });
       },
     });
+  });
+  // what is drawn now over the still part would cover what stands in front of it: that is drawn again, in order
+  const over: Block[] = [
+    ...states.filter((s) => !s.settled).map((s) => blockOf(s.p.at, footprint(s.def.solids) * s.sc, s.def.height * s.sc + s.z + OPEN_LIFT)),
+    ...moving,
+  ];
+  if (over.length) {
+    const still = [
+      ...sceneryDrawables(ctx, pr, b, index, fade * STEP_BACK),
+      ...settled.map((s) => ({ key: s.p.at[0] + s.p.at[1] + 0.01, block: blockOf(s.p.at, footprint(s.def.solids) * s.sc, s.def.height * s.sc + s.z + s.cut * OPEN_LIFT), draw: () => drawProp(ctx, pr, data, b, s, frame) })),
+    ].sort((a, c) => a.key - c.key);
+    for (const it of still) {
+      if (!over.some((o) => o.key < it.key && touch(o, it.block))) continue;
+      over.push(it.block);
+      items.push(it);
+    }
   }
   items.sort((a, c) => a.key - c.key);
   for (const it of items) it.draw();
 
-  // clouds sway at the edge of the board, faster than its drift (parallax), and thin out before they cover a thing
+  const clouds = 1 - featherAt(view.zoom);
+  // clouds sway at the edge of the board, faster than its drift (parallax), and thin out before they cover a thing;
+  // they hang over the whole board only, not over a place the camera has gone to
   for (const [x, y, s, phase] of [[900, 668, 0.85, 0], [150, 980, 0.75, 2.1]] as const) {
     const cx = x + drift.x * 1.3 + cloudSway(frame, phase), cy = y + drift.y * 1.3;
-    const alpha = cloudAlpha([cx + 10 * s, cy - 4 * s], 80 * s, keepClear);
+    const alpha = clouds * cloudAlpha([cx + 10 * s, cy - 4 * s], 80 * s, keepClear);
     if (alpha <= 0) continue;
     ctx.globalAlpha = alpha;
     ctx.fillStyle = "rgba(35,26,44,0.07)";
@@ -356,34 +470,37 @@ export function drawBoard(ctx: Ctx, data: IsometricData, b: Board, index: number
 }
 
 /**
- * Fades what is drawn on `ctx` out towards the top and the foot of the band, by `amount` (0..1): the
- * board of a camera that has moved in runs past the band, and ends in the paper there. Two strips are
- * erased through a gradient; the paper is another canvas underneath.
+ * Fades what is drawn on `ctx` out towards the top and the foot of the band: the board of a camera that has
+ * moved in runs past the band, and ends in the paper there. Two strips are erased through a gradient; the
+ * paper is another canvas underneath.
  */
-export function featherBand(ctx: Ctx, amount: number) {
+export function featherBand(ctx: Ctx, zoom: number, legend: number) {
+  const amount = featherAt(zoom);
   if (amount <= 0) return;
-  const G = GEOMETRY;
+  const head = headAt(zoom), foot = footAt(zoom, legend);
   ctx.save();
   ctx.globalCompositeOperation = "destination-out";
-  for (const [from, to] of [[G.bandTop, G.bandTop + FEATHER], [G.bandBottom, G.bandBottom - FEATHER]] as const) {
+  for (const [from, to] of [[head, head + FEATHER], [foot.y, foot.y - foot.feather]] as const) {
     const g = ctx.createLinearGradient(0, from, 0, to);
     g.addColorStop(0, `rgba(0,0,0,${amount})`);
     g.addColorStop(1, "rgba(0,0,0,0)");
     ctx.fillStyle = g;
-    ctx.fillRect(0, Math.min(from, to), W, FEATHER);
+    ctx.fillRect(0, Math.min(from, to), W, Math.abs(from - to));
   }
   ctx.restore();
 }
 
 /** Where a prop's pin is anchored on screen at a frame (its top), with the board's drift. */
-export function pinAnchor(data: IsometricData, b: Board, p: PropItem, frame: number): V2 {
+export function pinAnchor(data: IsometricData, plan: Plan, p: PropItem, frame: number): V2 {
   const def = propDef(p.what, data.customProps ?? []);
-  const pr = projAt(viewAt(b, frame));
-  pr.cx += Math.sin(frame / 95) * 5;
-  pr.cy += Math.sin(frame / 70 + 1) * 3.5;
+  const view = viewAt(plan, frame);
+  const pr = projAt(view);
+  const drift = driftAt(frame, view.zoom);
   const st = dropAt(p, frame);
-  const lifted = effectAt(b.lifts, p.id, frame, TIMING.lift);
-  return project(pr, p.at[0], p.at[1], (def?.height ?? 1) * (p.scale ?? 1) + 0.15 + st.lift + lifted * 0.3);
+  const lifted = liftedAt(plan, frame).get(p.id) ?? 0;
+  const opened = effectAt(plan.board.cutaways, p.id, frame, TIMING.cut) * OPEN_LIFT * (p.scale ?? 1);
+  const [x, y] = project(pr, p.at[0], p.at[1], (def?.height ?? 1) * (p.scale ?? 1) + 0.15 + st.lift + lifted * 0.3 + opened);
+  return [x + drift.x, y + drift.y];
 }
 
 /** The paper with its faint dot lattice, drawn once. */

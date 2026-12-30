@@ -24,7 +24,6 @@ lives in this file.
 """
 import re
 
-import archive_engraving
 import bean_explainer
 import cartoon
 import case_file_story
@@ -39,6 +38,7 @@ import isometric_infographic
 import storybook_atlas
 import under_the_hood
 from tubematic_core import formulas as tformulas
+from tubematic_core import visual_styles as tvs
 
 # A first frame counts as showing something when a picture element starts by
 # this frame: a few frames into an entrance it is already on screen and moving.
@@ -57,7 +57,7 @@ OPENING = "opening"
 
 MIXED = "scenes"
 _STYLES = (bean_explainer, storybook_atlas, under_the_hood,
-           case_file_story, paper_diorama, archive_engraving, editorial_collage, storybook_reveal,
+           case_file_story, paper_diorama, editorial_collage, storybook_reveal,
            night_signal, flat_vector_science, isometric_infographic, code_walkthrough)
 
 # What each style can do about a beat with nothing changing on screen, in its
@@ -70,8 +70,6 @@ _CHANGE_FIX = {
     under_the_hood.STYLE_ID: "start a new plate there, or an outline, arcs, stat or chart on that word",
     case_file_story.STYLE_ID: "cut to a new shot there, a punch in, or the next card part on that word",
     paper_diorama.STYLE_ID: "start a new set there, or bring a prop in, swap one, stamp or ring it on that word",
-    archive_engraving.STYLE_ID: "start a new beat there, or strike, stamp or magnify on that word, or bring the next "
-                                "person in",
     editorial_collage.STYLE_ID: "start a new station there, or circle, stamp or point an arrow at the hero on that "
                                 "word, or type the next line",
     storybook_reveal.STYLE_ID: "start a new page there, or wipe its pencil or flood its colour in on that word",
@@ -92,7 +90,6 @@ _SUBTLE = {
     storybook_atlas.STYLE_ID: {"tag"},
     under_the_hood.STYLE_ID: {"footnote", "pose"},
     paper_diorama.STYLE_ID: {"label", "expr"},
-    archive_engraving.STYLE_ID: {"underline", "timeline"},
     editorial_collage.STYLE_ID: {"underline", "highlight"},
 }
 
@@ -202,16 +199,6 @@ def _first_frame_problem(style: str, config: dict) -> str | None:
         if not any(_int(it.get("at")) and it["at"] <= early for it in items):
             return (f"set 1 has no prop on stage until after frame {early}, so the video opens on an "
                     "empty room. Bring in the first sentence's subject as a prop at frame 0")
-    elif style == archive_engraving.STYLE_ID:
-        beats = _list(_props(config, archive_engraving), "beats")
-        card = beats[0].get("card") if beats and isinstance(beats[0].get("card"), dict) else {}
-        kind = card.get("kind")
-        firsts = [p.get("at") for p in _list(card, "people")[:1]] + [ln.get("at") for ln in _list(card, "lines")[:1]]
-        if kind not in archive_engraving.CARD_KINDS:
-            return "beat 1 has no card, so the video opens on a title alone. Put the first sentence's subject on its card"
-        if kind in ("people", "document") and not any(_int(f) and f <= early for f in firsts):
-            return (f"beat 1's card shows nothing until after frame {early}, so the video opens on a title over an "
-                    "empty card. Bring the first person or line in at frame 0")
     elif style == editorial_collage.STYLE_ID:
         stations = _list(_props(config, editorial_collage), "stations")
         st = stations[0] if stations else {}
@@ -302,13 +289,6 @@ def _change_frames(style: str, config: dict) -> list[int]:
         return _ints([st.get("start") for st in sets]
                      + [it.get("at") for st in sets for it in _list(st, "items")]
                      + [e.get("at") for st in sets for e in _list(st, "events") if e.get("do") not in subtle])
-    if style == archive_engraving.STYLE_ID:
-        beats = _list(_props(config, archive_engraving), "beats")
-        cards = [b.get("card") if isinstance(b.get("card"), dict) else {} for b in beats]
-        return _ints([b.get("start") for b in beats]
-                     + [e.get("at") for b in beats for e in _list(b, "events") if e.get("do") not in subtle]
-                     + [p.get("at") for c in cards for p in _list(c, "people")]
-                     + [ln.get("at") for c in cards for ln in _list(c, "lines")])
     if style == editorial_collage.STYLE_ID:
         stations = _list(_props(config, editorial_collage), "stations")
         heroes = [s.get("hero") if isinstance(s.get("hero"), dict) else {} for s in stations]
@@ -327,19 +307,16 @@ def _change_frames(style: str, config: dict) -> list[int]:
                 frames.append(beat.get("start"))
         return _ints(frames)
     if style == isometric_infographic.STYLE_ID:
+        data = _props(config, isometric_infographic)
+        extra = tvs.pack(isometric_infographic.STYLE_ID)["extra"]
         frames = []
-        for board in _list(_props(config, isometric_infographic), "boards"):
+        for board in _list(data, "boards"):
             try:
-                frames += isometric_infographic.event_frames(board)
-            except (KeyError, TypeError):
+                frames += isometric_infographic.changes(data, board, extra)[0]
+            except (KeyError, TypeError, IndexError, AttributeError):
                 frames.append(board.get("start"))
         # the readout rolling to a new value and the legend rising are changes on screen too
-        data = _props(config, isometric_infographic)
-        ro = data.get("readout") if isinstance(data, dict) and isinstance(data.get("readout"), dict) else {}
-        frames += [s.get("at") for s in _list(ro, "steps")]
-        leg = data.get("legend") if isinstance(data, dict) else None
-        frames += [leg.get("at")] if isinstance(leg, dict) else []
-        return _ints(frames)
+        return _ints(frames + (isometric_infographic.count_frames(data) if isinstance(data, dict) else []))
     if style == flat_vector_science.STYLE_ID:
         frames = []
         for shot in _list(_props(config, flat_vector_science), "shots"):

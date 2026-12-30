@@ -3,8 +3,9 @@
  * the data and the frame, so the component draws nothing it has to remember
  * and the MCP server's checks (mcp/paper_diorama.py) can mirror the geometry.
  */
+import { planFollow, unionBox, type Box, type FollowOptions, type Framing, type Look } from "../followCamera";
 import {
-  LEVELS, ROOMS, SCALES, SLOTS, TIMING,
+  H, LEVELS, ROOMS, SCALES, SLOTS, TIMING, W,
   type Item, type LevelName, type PaperSet, type PropDef, type ScaleName, type SlotName, type StageEvent,
 } from "./contract";
 
@@ -142,9 +143,7 @@ export function critterPose(set: PaperSet, frame: number, start: number): Critte
   return { visible: true, x, bottom: floorY(set), face: c.face ?? 1, expr, dy };
 }
 
-/** The stage's scale at a frame: 1, or more during a snap zoom. There is no
- *  slow push: scaling the stage makes the CPU renderer redraw every prop on
- *  every frame (measured: a pushed set cost two and a half times a still one). */
+/** The snap zoom's scale at a frame, on top of the camera's framing: 1, or more during one. */
 export function stageScale(set: PaperSet, frame: number): number {
   let s = 1;
   for (const e of set.events ?? []) {
@@ -169,6 +168,79 @@ export function zoomOrigin(set: PaperSet, frame: number, size: (item: Item) => [
     return [(l + r) / 2, (t + b) / 2];
   }
   return [540, floorY(set) - 360];
+}
+
+/** How the camera follows the stage: between the banner and the captions. A
+ *  framing is held, never drifted: a moving stage makes the CPU renderer redraw
+ *  every prop on every frame (measured: two and a half times a still one). */
+export const CAMERA: FollowOptions = { view: [50, 330, 1030, 1430], stage: [W, H], maxScale: 1.9, captions: [190, 1450, 890, 1580] };
+
+/** The size a stamp or a label pill is drawn at, from its text (a generous estimate). */
+export const stampSize = (text: string): [number, number] => [text.length * 46 + 74, 96];
+export const labelSize = (text: string): [number, number] => [text.length * 23 + 36, 56];
+
+/** Where a stamp's centre goes: over its target, inside the frame's edges. */
+export function stampX(x: number, text: string): number {
+  const half = stampSize(text)[0] / 2 + 30;
+  return Math.max(half, Math.min(W - half, x));
+}
+
+/**
+ * What the set's words are about, in order: a prop on the frame it enters, is
+ * named, marked, swapped or sent somewhere; the critter when its face changes;
+ * both ends of a route. A hop is only a beat, and an exit gives the stage back.
+ */
+export function setLooks(set: PaperSet, size: (item: Item) => [number, number], critter: [number, number]): Look[] {
+  const items = set.items ?? [];
+  const boxAt = (item: Item, frame: number): Box => {
+    const pose = itemPose(set, item, frame + TIMING.route);
+    const [w, h] = size(item);
+    const tag = pose.label ? labelSize(pose.label) : [0, 0];
+    return [pose.x - Math.max(w, tag[0]) / 2, pose.bottom - h - (tag[1] ? tag[1] + 14 : 0), pose.x + Math.max(w, tag[0]) / 2, pose.bottom];
+  };
+  const weak = (e: StageEvent) => (e.do === "hop" ? { weak: true } : {});
+  const others = (frame: number, about?: string) =>
+    items.filter((it) => it.id !== about && itemPose(set, it, frame).visible).map((it) => boxAt(it, frame));
+  const looks: Look[] = items.map((it) => ({ at: it.at, box: boxAt(it, it.at), others: others(it.at, it.id) }));
+  for (const e of set.events ?? []) {
+    if (e.do === "exit" || (e.do === "stamp" && !e.target)) {
+      looks.push({ at: e.at, box: null });
+      continue;
+    }
+    if (e.target === "critter") {
+      const c = critterPose(set, e.at + TIMING.move, set.start);
+      looks.push({ at: e.at, box: [c.x - critter[0] / 2, c.bottom - critter[1], c.x + critter[0] / 2, c.bottom], others: others(e.at), ...weak(e) });
+      continue;
+    }
+    const item = items.find((i) => i.id === e.target);
+    if (!item) continue;
+    let box = boxAt(item, e.at);
+    const from = e.do === "route" ? items.find((i) => i.id === e.from) : undefined;
+    if (from) box = unionBox(box, boxAt(from, e.at));
+    if (e.do === "move") box = unionBox(box, boxAt(item, e.at - TIMING.route));
+    if (e.do === "stamp") {
+      const [w, h] = stampSize(e.text ?? "");
+      const x = stampX((box[0] + box[2]) / 2, e.text ?? ""), y = (box[1] + box[3]) / 2;
+      box = unionBox(box, [x - w / 2, y - h, x + w / 2, y + h]);
+    }
+    looks.push({ at: e.at, box, others: others(e.at, e.target), strong: e.do === "stamp", ...weak(e) });
+  }
+  return looks;
+}
+
+/** How much of the banner shows: all of it while a set opens and whenever the
+ *  whole room is on screen; it slides off the top for a close framing, which
+ *  would otherwise bring props up behind it. */
+export function bannerShown(age: number, scale: number): number {
+  const opening = 1 - clamp01((age - TIMING.bannerHold) / TIMING.bannerOut);
+  return Math.max(opening, 1 - clamp01((scale - 1.02) / 0.1));
+}
+
+/** The camera's framings over a set. A set in the room the last one was in cuts
+ *  to a close shot of its first prop; a new room is shown whole first. */
+export function setCamera(sets: PaperSet[], i: number, total: number, size: (item: Item) => [number, number], critter: [number, number]): Framing[] {
+  const set = sets[i];
+  return planFollow(setLooks(set, size, critter), set.start, setEnd(sets, i, total), { ...CAMERA, openClose: i > 0 && sets[i - 1].room === set.room });
 }
 
 /** How far an event's drawing has got: a ring's stroke, a route's unroll. */

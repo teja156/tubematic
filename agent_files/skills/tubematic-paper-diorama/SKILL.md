@@ -56,7 +56,8 @@ or event is wrong. Fix every problem it lists, then write again.
 - **Events** act on an item of their own set that has entered and not left, or on `"critter"` (only
   `expr`, `hop` and `move`).
 - **Lengths:** a banner at most 28 characters, a label 16, a stamp 12.
-- **The camera** holds still: at most 3 `zoom` events in the whole video, for the hits that matter most.
+- **The camera** follows your events by itself (Step 2); at most 3 `zoom` events in the whole video, for the hits that matter most.
+- **Rooms:** the story stays at most 15 seconds in one room, however many sets that is.
 - **Never still:** something new on the stage (a cut, an entrance, an event) at least every 3 seconds. A silent pause in the narration (a `[pause]`, a `[long pause]`) is not counted: the stage may hold through one.
   The critter's idle bob does not count.
 
@@ -71,7 +72,9 @@ or event is wrong. Fix every problem it lists, then write again.
 ## Step 1 — plan the sets
 
 One set per idea, usually one per sentence or two; a new idea is a new room and banner. A set holds
-2 to 5 seconds. Pick each set's room for what the idea is about, not for variety alone:
+2 to 5 seconds. Pick each set's room for what the idea is about, not for variety alone. A story that sits
+in one place still leaves it: the cafe's Wi-Fi goes to `mission-control` when you explain the router and to
+`bank-vault` when you explain the lock. More than 15 seconds in one room is refused:
 
 | Room | Reads as |
 |---|---|
@@ -115,6 +118,13 @@ Then time the events, one per stressed word:
 | `label` | a dark pill names a prop | `target`, `text` |
 | `zoom` | a snap zoom onto a prop, back after half a second | `target` |
 
+**The camera goes where your events point.** It pushes in on a prop as it enters, is labelled, ringed,
+stamped or swapped, on the critter as its face changes, and pulls back for a route or an exit. A new room
+is shown whole first; a second set in the same room cuts straight to a close shot. You write nothing for
+it, so put each event on the thing the words are about at that moment: a face change on a word about a
+prop takes the viewer to the critter. A `hop` hardly moves it. In a close shot the banner slides away and
+props at the side leave the picture; a label is hidden when the frame would cut it.
+
 Each set may also take `cut: "tear"` (the new room is torn in from the bottom, for a turn or a new
 chapter; the default is a hard `cut`).
 
@@ -153,7 +163,8 @@ read as what it stands for at phone size. Fix what does not, write again and loo
    Check the props of your own with `render_paper_props`. Then read back the config once against the
    narration: each set's room and banner fit what is said, each event lands on the word it shows, and
    the critter's face matches the moment.
-4. **Have it judged.** Call `judge_frames(video_id)`. It draws stills across the video and returns `judge_prompt`.
+4. **Have it judged.** Call `judge_frames(video_id)`. It draws stills across the video and returns `judge_prompt`. It
+   also measures how long the picture stays the same: over 4 s, or 3 s at the opening, fails the round.
    Start a fresh subagent whose whole prompt is that text, verbatim: it reads the stills and records its own answers.
    Call `judge_frames` again and do the same for the next judge, until the status is PASS or FAIL. Two judges must
    agree, and you never answer the prompt or record a judge's answers yourself (the tool's `how` says what to do when

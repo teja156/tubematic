@@ -44,7 +44,7 @@ export function matchPieces(a: Piece[], b: Piece[]): Pair[] {
 
 export type Drawn = { key: string; text: string; color: string; row: number; col: number; opacity: number };
 
-const easeInOutCubic = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+export const easeInOutCubic = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
 
 /** The pieces to draw `t` of the way (0 to 1) through a morph. Rows and

@@ -345,8 +345,8 @@ def _shifted(n):
 
 def test_a_planned_insert_fits_in_a_scene_that_leaves_the_gap():
     # A 140-frame window (an insert of about 4.7 s) is hosted when the agent plans the gap: the window sits in the
-    # quiet tail of a scene, the next scene starts on its end, and the style's 5 s stillness limit does not count it.
-    cfg, words = _shifted(160)
+    # quiet tail of a scene, the next scene starts on its end, and the style's 4 s stillness limit does not count it.
+    cfg, words = _shifted(145)
     last = ns.event_frames(_data(cfg)["scenes"][0])[-1]
     window = (last + 7, last + 7 + 140)
     assert ns.check(cfg, 30, words, EXTRA, "vid_example", quiet=[window]) == []

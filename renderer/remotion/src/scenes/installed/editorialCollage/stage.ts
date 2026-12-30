@@ -5,9 +5,10 @@
  * them: stationCenter, cameraAt, stepped, headlineLayout, typedChars,
  * typeFrames and figureText run the same shared cases on both sides.
  */
+import { followAt, planFollow, unionBox, type Box, type FollowOptions, type Framing, type Look } from "../followCamera";
 import {
-  DESK, HEADLINE, KICKER_H, TIMING, ZONES,
-  type CollageEvent, type HeadlineLayoutKind, type Hero, type Station,
+  DESK, H, HEADLINE, KICKER_H, TIMING, W, ZONES,
+  type CollageEvent, type Headline, type HeadlineLayoutKind, type Hero, type Station,
 } from "./contract";
 
 export const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
@@ -40,26 +41,6 @@ export function stationCenter(i: number): [number, number] {
 /** How far the glide into the station starting at `start` has gone, 0 to 1. */
 export function glideProgress(start: number, frame: number): number {
   return easeInOutSine((frame - start) / TIMING.glide);
-}
-
-/** The desk point at the centre of the frame: still on a station, gliding
- *  (easeInOutSine over TIMING.glide frames) from the previous one after a
- *  station starts. The camera never scales. */
-export function cameraAt(starts: number[], frame: number): [number, number] {
-  let k = 0;
-  starts.forEach((s, i) => {
-    if (frame >= s) k = i;
-  });
-  const to = stationCenter(k);
-  if (k === 0) return to;
-  const from = stationCenter(k - 1);
-  const t = glideProgress(starts[k], frame);
-  return [from[0] + (to[0] - from[0]) * t, from[1] + (to[1] - from[1]) * t];
-}
-
-/** Whether the camera is moving at this frame. */
-export function gliding(starts: number[], frame: number): boolean {
-  return starts.some((s, i) => i > 0 && frame >= s && frame < s + TIMING.glide);
 }
 
 /** A headline word as the agent names it: lower case, letters, digits and hyphens only. */
@@ -225,9 +206,20 @@ export function indexSize(lines: string[]): { size: number; lineH: number } {
   return { size, lineH: Math.round(size * 1.55) };
 }
 
-/** A figure's type size, from its final text. */
+/** A figure's type size, from its final text: room is left around it for the camera to come closer as it counts. */
 export function figureSize(text: string): number {
-  return Math.max(48, Math.min(230, Math.floor(780 / (Math.max(1, text.length) * 0.6))));
+  return Math.max(48, Math.min(210, Math.floor(600 / (Math.max(1, text.length) * 0.6))));
+}
+
+/** The type size of the plate under a figure. */
+export function figureLabelSize(label: string): number {
+  return Math.min(52, Math.floor(640 / (Math.max(1, label.length) * 0.7)));
+}
+
+/** The width of a figure's pill. */
+export function figurePill(hero: { value: number; prefix?: string; suffix?: string }): number {
+  const final = figureText(hero.value, hero.prefix, hero.suffix), size = figureSize(final);
+  return final.length * size * 0.6 + size * 0.7;
 }
 
 /** The hero's box on the station, in frame pixels at rest: what a circle goes
@@ -249,7 +241,8 @@ export function heroBox(hero: Hero | undefined, aspects: Record<string, number>)
   if (hero.kind === "figure") {
     const size = figureSize(figureText(hero.value, hero.prefix, hero.suffix));
     const h = size * 1.2 + 40 + 100;
-    return [ZONES.left + 30, cy - h / 2, ZONES.right - ZONES.left - 60, h];
+    const w = Math.max(figurePill(hero), hero.label.length * figureLabelSize(hero.label) * 0.7 + 60);
+    return [cx - w / 2, cy - h / 2, w, h];
   }
   const n = hero.items.length;
   return [ZONES.left, cy - 250 - (n === 2 ? 30 : 0), ZONES.right - ZONES.left, 500 + (n === 2 ? 60 : 0)];
@@ -261,6 +254,90 @@ export function stackCells(n: number): [number, number, number, number][] {
   const w = (ZONES.right - ZONES.left - gap * (n - 1)) / n;
   const h = n === 2 ? 520 : 440;
   return Array.from({ length: n }, (_, i) => [ZONES.left + w / 2 + i * (w + gap), ZONES.heroCenterY + (i % 2 ? 26 : -26), w, h]);
+}
+
+/** The paper a headline is on, in frame pixels at rest. */
+export function headlineBox(h: Headline, hasHero: boolean) {
+  const lk = layoutKind(h.kind, hasHero);
+  const spec = HEADLINE[lk];
+  const { size, lines } = headlineLayout(h.text, lk, !!h.kicker);
+  const kick = h.kicker ? KICKER_H : 0;
+  const textH = lines.length * size * spec.line;
+  // the paper hugs the words (the layout's width estimate is generous), never narrower than the kicker
+  const longest = Math.max(...lines.map((l) => l.length)) * size * spec.charW;
+  const inner = lk === "blackFull" ? spec.width : Math.min(spec.width, Math.max(longest, (h.kicker?.length ?? 0) * 30 * 0.74, 300));
+  const width = inner + 2 * spec.pad;
+  const height = lk === "blackFull" ? spec.zone : 2 * spec.pad + kick + textH;
+  return { lk, spec, size, lines, kick, textH, inner, width, height, left: (W - width) / 2, top: ZONES.headTop };
+}
+
+/** Where a stamp lands: on a picture's upper right, and off the words of a card or a figure. */
+export function stampAt(hero: Hero | undefined, box: Box): [number, number] {
+  if (hero?.kind === "figure") return [ZONES.right - 150, box[1] + box[3] + 62];
+  if (hero?.kind === "index") return [Math.min(box[0] + box[2] - 90, ZONES.right - 150), box[1] - 6];
+  return [Math.min(box[0] + box[2] - 60, ZONES.right - 150), box[1] + 70];
+}
+export const stampSize = (text: string): [number, number] => [text.length * 44 + 70, 100];
+
+// ── the camera inside a station ──────────────────────────────────────────────
+/** Above the captions, on a desk that carries on past the frame. */
+export const FOLLOW: FollowOptions = { view: [45, 170, 1035, 1310], stage: [W, H], open: true, maxScale: 1.5, fill: 0.94, captions: [60, 1325, 1020, 1480] };
+
+/**
+ * What a station's words are about, in order: the headline when a word of it is
+ * marked, the typed lines of an index card, a figure as it counts, the hero
+ * when it is circled, stamped or pointed at.
+ */
+export function stationLooks(st: Station, aspects: Record<string, number>): Look[] {
+  const hero = st.hero;
+  const [x, y, w, h] = heroBox(hero, aspects);
+  const all: Box = [x, y, x + w, y + h];
+  const looks: Look[] = [];
+  // words on the hero must not end up under the captions while the camera is on the headline
+  let printed: Box[] = hero?.kind === "figure" ? [all] : [];
+  if (hero?.kind === "index") {
+    const { lineH } = indexSize(hero.lines.map((l) => l.text));
+    const text: Box = [x + 55, y + 40, x + w - 30, y + INDEX.head + hero.lines.length * lineH];
+    printed = [text];
+    for (const l of hero.lines) looks.push({ at: l.at, box: text });
+  }
+  if (hero?.kind === "figure") looks.push({ at: hero.countAt, box: all });
+  for (const e of st.events ?? []) {
+    if (e.do === "underline" || e.do === "highlight" || e.do === "strike") {
+      if (!st.headline) continue;
+      const b = headlineBox(st.headline, !!hero);
+      // the words themselves: the paper's own margins may leave the picture
+      const words = b.inner * 0.92;
+      looks.push({ at: e.at, box: [b.left + b.spec.pad, b.top + 10, b.left + b.spec.pad + words, b.top + b.height - 10], others: printed });
+    } else if (e.do === "circle") {
+      const rx = Math.min(510, w / 2 + 46) * 1.08, ry = (h / 2 + 40) * 1.08;
+      looks.push({ at: e.at, box: [x + w / 2 - rx, y + h / 2 - ry, x + w / 2 + rx, y + h / 2 + ry] });
+    } else if (e.do === "stamp") {
+      const [sx, sy] = stampAt(hero, [x, y, w, h]), [sw, sh] = stampSize(e.text ?? "");
+      looks.push({ at: e.at, box: unionBox(all, [sx - sw / 2, sy - sh / 2, sx + sw / 2, sy + sh / 2]), strong: true });
+    } else looks.push({ at: e.at, box: all });
+  }
+  return looks;
+}
+
+/** The framings of every station, each opening on the whole station as the camera arrives. */
+export function stationCameras(stations: Station[], total: number, aspects: Record<string, number>): Framing[][] {
+  return stations.map((st, i) => planFollow(stationLooks(st, aspects), st.start, stationEnd(stations, i, total), FOLLOW));
+}
+
+/** The desk point at the view's centre and the scale at a frame: the station's
+ *  own framing, reached from the last station's while the camera glides. */
+export function cameraView(stations: Station[], plans: Framing[][], frame: number): { scale: number; x: number; y: number; moving: boolean } {
+  const k = stationIndexAt(stations, frame);
+  const on = (i: number, f: number) => {
+    const v = followAt(plans[i], f), [cx, cy] = stationCenter(i);
+    return { scale: v.scale, x: cx + v.x, y: cy + v.y, moving: v.moving };
+  };
+  const to = on(k, frame);
+  const start = stations[k].start;
+  if (k === 0 || frame >= start + TIMING.glide) return to;
+  const from = on(k - 1, start - 1), t = glideProgress(start, frame);
+  return { scale: from.scale * (to.scale / from.scale) ** t, x: from.x + (to.x - from.x) * t, y: from.y + (to.y - from.y) * t, moving: true };
 }
 
 /** Events of a station that have started by a frame. */

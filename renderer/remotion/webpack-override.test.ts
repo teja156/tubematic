@@ -6,7 +6,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { webpack } from "@remotion/bundler";
 // @ts-expect-error a plain .mjs module shared with the Node scripts
-import { SCENE_API_ALIAS, externalContextRegExp, generatedContextRegExp, overrideFor } from "./webpack-override.mjs";
+import { REMOVED_STYLE_IMPORT, SCENE_API_ALIAS, externalContextRegExp, generatedContextRegExp, overrideFor } from "./webpack-override.mjs";
 
 describe("externalContextRegExp", () => {
   it("matches only the named style's files", () => {
@@ -23,6 +23,18 @@ describe("externalContextRegExp", () => {
   it("refuses an id outside the external namespace", () => {
     expect(() => externalContextRegExp("../x")).toThrow();
     expect(() => externalContextRegExp("ext_a.*")).toThrow();
+  });
+});
+
+describe("an import of a removed style", () => {
+  it("is a file of a removed style's folder and nothing else", () => {
+    for (const s of ["../../installed/processCast/ink", "../../installed/comicPanels/ink", "@/scenes/installed/archiveEngraving"]) expect(REMOVED_STYLE_IMPORT.test(s)).toBe(true);
+    for (const s of ["../../installed/puppetHistory/ink", "../../installed/processCastle/ink", "./processCast/ink"]) expect(REMOVED_STYLE_IMPORT.test(s)).toBe(false);
+  });
+  it("resolves to a module that exists, so a video moved off the style still bundles", () => {
+    const stand = overrideFor("")({ resolve: {}, module: { rules: [] }, plugins: [] }).plugins.find((p: object) => p.constructor.name === "NormalModuleReplacementPlugin");
+    expect(stand.resourceRegExp).toBe(REMOVED_STYLE_IMPORT);
+    expect(fs.existsSync(stand.newResource)).toBe(true);
   });
 });
 

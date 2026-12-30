@@ -65,7 +65,7 @@ which field:
   has finished arriving (a slash draws for 6 frames, a mark, a stamp or a step for 8; a phone's lines
   and a case's bars slide in over the card's first frames) before the next scene.
 - Green is used once: at most one `check` mark in a video.
-- Nothing may sit still for more than 5 seconds: some item, connector, bubble, mark, stamp or step must
+- Nothing may sit still for more than 4 seconds: some item, connector, bubble, mark, stamp or step must
   arrive on a word within every 5-second stretch (the small running loops do not count).
 - Your own parts: at most 6 in `customParts`, each at most 40 shapes inside its box.
 
@@ -99,6 +99,11 @@ story happens, `"HH:MM"` (24-hour): the camera panel's clock and the timecode st
 - On a camera panel, the button is crossed out on the word that forbids it (`crossAt`).
 - A rule card's slash lands on its own word (`slashAt`, at least 16 frames into the card); leave it
   out and it lands 16 frames in.
+
+**The camera goes where these point.** It pushes in on an item as it pops in, steps or turns red, on a
+bubble with whoever it hangs over, on a phone's lines and on a rule's ring as it is struck, and pulls back
+to take in both ends of a connector. You write nothing for it. Leave out `at` only on what is the setting,
+and time the rest to the words that name it.
 
 ## Step 4 — your own pictograms (only when the library lacks one)
 
@@ -166,7 +171,8 @@ and lettering, a video takes at most two, and what this section says about the t
    *Look before you submit* step says: frame 0, the first words of the turn and the payoff, and the way in and out of any
    insert. Fix what you see and look again. `submit_render` refuses with `preview_not_taken` until the current config
    has been looked at, and a config rewritten after the look needs a new look.
-4. **Have it judged.** Call `judge_frames(video_id)`. It draws stills across the video and returns `judge_prompt`.
+4. **Have it judged.** Call `judge_frames(video_id)`. It draws stills across the video and returns `judge_prompt`. It
+   also measures how long the picture stays the same: over 4 s, or 3 s at the opening, fails the round.
    Start a fresh subagent whose whole prompt is that text, verbatim: it reads the stills and records its own answers.
    Call `judge_frames` again and do the same for the next judge, until the status is PASS or FAIL. Two judges must
    agree, and you never answer the prompt or record a judge's answers yourself (the tool's `how` says what to do when

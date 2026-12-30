@@ -1,6 +1,6 @@
 /*
- * Font loading for the code-drawn character styles (Mid-century How-To,
- * Process Cast, Comic Panels, Puppet History).
+ * Font loading for the code-drawn character styles (Mid-century How-To
+ * and Puppet History).
  *
  * Every face is bundled in public/fonts and loaded before the first frame, so a
  * renderer with no internet access draws the same picture. A style names its

@@ -22,7 +22,7 @@ SKILLS = REPO / "agent_files" / "skills"
 EXAMPLES = {
     "bean_explainer": "tubematic-bean-explainer",
     "storybook_atlas": "tubematic-storybook-atlas", "under_the_hood": "tubematic-under-the-hood",
-    "case_file_story": "tubematic-case-file-story", "archive_engraving": "tubematic-archive-engraving",
+    "case_file_story": "tubematic-case-file-story",
     "editorial_collage": "tubematic-editorial-collage", "storybook_reveal": "tubematic-storybook-reveal",
     "night_signal": "tubematic-night-signal", "flat_vector_science": "tubematic-flat-vector-science",
     "isometric_infographic": "tubematic-isometric-infographic",
@@ -220,6 +220,16 @@ def test_the_isometric_readout_and_legend_count_as_changes():
     frames = pc.change_frames("isometric_infographic", config)
     assert d["legend"]["at"] in frames
     assert all(s["at"] in frames for s in d["readout"]["steps"])
+
+
+def test_isometric_scenery_does_not_count_as_a_change():
+    config = _example("isometric_infographic")
+    b = _props(config)["boards"][0]
+    b["props"].append({"id": "oak", "what": "tree", "at": [1.5, 9], "enter": 777})
+    b["camera"].append({"at": 787, "focus": "home"})
+    frames = pc.change_frames("isometric_infographic", config)
+    assert 767 in frames and 777 not in frames and 787 not in frames
+
 
 @pytest.mark.parametrize("style", sorted(EXAMPLES))
 def test_every_style_reports_its_cuts_as_changes(style):

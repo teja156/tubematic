@@ -26,18 +26,19 @@
  * renderer with no internet access renders the same picture. Instrument Sans
  * is loaded here for the captions, which the pack points at it.
  */
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
+import { clearOfEdge, followAt, followTransform, onFrame } from "./followCamera";
 import { HAND, ROUND, useBeanFonts } from "./beanExplainer/fonts";
 import { AbsoluteFill, cancelRender, continueRender, delayRender, spring, useCurrentFrame, useVideoConfig } from "remotion";
 import { BeanMarks, INK, LINE, RED, blendedPose, headPlace, squashAt, toBody, type BeanProps, type V } from "./beanExplainer/bean";
 import { BeanSprite } from "./beanExplainer/sprite";
 import {
-  FIELDS, GEOMETRY, H, LIMITS, SECTION_COLORS, TIMING, W, wrapLabel,
+  FIELDS, GEOMETRY, H, LIMITS, SECTION_COLORS, TIMING, W, labelBox, wrapLabel,
   type BeanExplainerData, type BECustomProp, type BESection,
 } from "./beanExplainer/contract";
 import { WHOLE_PROP_ACTS, wholePropMotion } from "./beanExplainer/props";
 import { LIBRARY_KIT, makeKit, type Drawing, type PropKit } from "./beanExplainer/kit";
-import { BADGE_SLOT, STRIP, anchorOf, clamp01, ease, enterClock, kickAt, sectionContentStart, settled, stageAt, type PropState, type StageState } from "./beanExplainer/stage";
+import { BADGE_SLOT, CAMERA, STRIP, anchorOf, clamp01, ease, enterClock, headerShown, kickAt, sectionContentStart, settled, shotCamera, stageAt, type PropState, type StageState } from "./beanExplainer/stage";
 
 const FLOOR = "#E8E8E8";
 const FLOOR_LOW = "#DEDEDE";
@@ -165,7 +166,7 @@ export const Badge: React.FC<{ x: number; y: number; r: number; section: BESecti
 
 const headerPx = (text: string) => Math.min(108, HEADER_W / (Math.max(text.length, 1) * 0.66));
 
-const Header: React.FC<{ section: BESection; frame: number; at: number }> = ({ section, frame, at }) => {
+const Header: React.FC<{ section: BESection; frame: number; at: number; dy: number }> = ({ section, frame, at, dy }) => {
   const k = frame - at;
   if (k < 0) return null;
   const px = headerPx(section.header);
@@ -179,7 +180,7 @@ const Header: React.FC<{ section: BESection; frame: number; at: number }> = ({ s
       {draw > 0 && (
         // sized to the underline, not the frame: a full-frame layer costs a full-frame repaint
         <svg width={HEADER_W + 40} height={60} viewBox={`${HEADER_CX - HEADER_W / 2 - 20} ${base} ${HEADER_W + 40} 60`}
-          style={{ position: "absolute", left: HEADER_CX - HEADER_W / 2 - 20, top: base }}>
+          style={{ position: "absolute", left: HEADER_CX - HEADER_W / 2 - 20, top: base + dy }}>
           <polyline
             points={partialQuad([HEADER_CX - textW / 2, base + 34], [HEADER_CX, base + 22], [HEADER_CX + textW / 2, base + 26], draw)}
             fill="none" stroke={SECTION_COLORS[section.color]} strokeWidth={18} strokeLinecap="round" strokeLinejoin="round" />
@@ -187,7 +188,7 @@ const Header: React.FC<{ section: BESection; frame: number; at: number }> = ({ s
       )}
       <div
         style={{
-          position: "absolute", left: HEADER_CX - HEADER_W / 2, width: HEADER_W, top: base - px, height: px * 1.1,
+          position: "absolute", left: HEADER_CX - HEADER_W / 2, width: HEADER_W, top: base - px + dy, height: px * 1.1,
           textAlign: "center", fontFamily: ROUND, fontWeight: 700, fontSize: px, lineHeight: 1.1, color: INK, letterSpacing: 2,
           whiteSpace: "nowrap", transform: k < 10 ? `scale(${(1 + pulse) * enter}, ${(1 - pulse) * enter})` : undefined,
         }}
@@ -264,8 +265,20 @@ export default function BeanExplainer({ beanExplainer, durationInFrames }: { bea
   const section = state && state.section >= 0 ? data.sections[state.section] : null;
   const contentAt = state && state.section >= 0 ? sectionContentStart(data, state.section) : 0;
   const cam = state ? kickAt(state.impacts, frame, fps) : { x: 0, y: 0, z: 0 };
-  const camT = cam.x || cam.y || cam.z ? `translate(${cam.x} ${cam.y}) translate(540 1100) scale(${1 + cam.z}) translate(-540 -1100)` : undefined;
   const showStage = state && !state.carousel;
+  const plans = useMemo(() => data.shots.map((_, i) => shotCamera(data, i, durationInFrames)), [data, durationInFrames]);
+  // the framing the words ask for, under the kick of an impact
+  const view = followAt(state ? plans[state.shot] : [{ at: 0, scale: 1, x: (CAMERA.view[0] + CAMERA.view[2]) / 2, y: (CAMERA.view[1] + CAMERA.view[3]) / 2, glide: 0 }], frame);
+  const camera = (px: "px" | "") => {
+    const kick = cam.x || cam.y || cam.z
+      ? `translate(${cam.x}${px}, ${cam.y}${px}) translate(540${px}, 1100${px}) scale(${1 + cam.z}) translate(-540${px}, -1100${px})` : "";
+    return `${kick} ${followTransform(view, CAMERA, px) ?? ""}`.trim() || undefined;
+  };
+  const camT = camera("");
+  const camCss: React.CSSProperties | undefined = camT ? { transform: camera("px"), transformOrigin: "0 0" } : undefined;
+  const floorY = showStage ? onFrame([0, GEOMETRY.floorY, 0, GEOMETRY.floorY], view, CAMERA)[1] : GEOMETRY.floorY;
+  const header = section && showStage ? headerShown(frame - contentAt, view.scale) : 1;
+  const headerY = -(1 - header) * 420;
   const beanProps: { props: BeanProps; squash: [number, number] }[] = showStage
     ? state.beans.map((b) => {
         const aim = b.aimAt ? anchorOf(state, b.aimAt) : null;
@@ -283,10 +296,10 @@ export default function BeanExplainer({ beanExplainer, durationInFrames }: { bea
   return (
     <AbsoluteFill style={{ background: field, width: W, height: H, overflow: "hidden" }}>
       <svg width={W} height={H} style={{ position: "absolute", left: 0, top: 0 }}>
-        <rect x={0} y={GEOMETRY.floorY} width={W} height={H - GEOMETRY.floorY} fill={FLOOR} />
-        <rect x={0} y={GEOMETRY.floorY + 90} width={W} height={H - GEOMETRY.floorY} fill={FLOOR_LOW} />
-        <line x1={0} x2={W} y1={GEOMETRY.floorY} y2={GEOMETRY.floorY} stroke={INK} strokeWidth={LINE} />
-        {section && !state?.carousel && frame >= contentAt && <Badge x={BADGE_SLOT.x} y={BADGE_SLOT.y} r={BADGE_SLOT.r} section={section} frame={frame} kit={kit} />}
+        <rect x={0} y={floorY} width={W} height={H} fill={FLOOR} />
+        <rect x={0} y={floorY + 90 * view.scale} width={W} height={H} fill={FLOOR_LOW} />
+        <line x1={0} x2={W} y1={floorY} y2={floorY} stroke={INK} strokeWidth={LINE} />
+        {section && !state?.carousel && frame >= contentAt && header > 0 && <Badge x={BADGE_SLOT.x} y={BADGE_SLOT.y + headerY} r={BADGE_SLOT.r} section={section} frame={frame} kit={kit} />}
         {state?.carousel && <Carousel data={data} c={state.carousel} frame={frame} fps={fps} kit={kit} />}
         {showStage && (
           <g transform={camT}>
@@ -295,7 +308,7 @@ export default function BeanExplainer({ beanExplainer, durationInFrames }: { bea
         )}
       </svg>
       {showStage && (
-        <AbsoluteFill style={camT ? { transform: `translate(${cam.x}px, ${cam.y}px) scale(${1 + cam.z})`, transformOrigin: "540px 1100px" } : undefined}>
+        <AbsoluteFill style={camCss}>
           {beanProps.map(({ props, squash }) => <BeanSprite key={props.uid} p={props} squash={squash} />)}
         </AbsoluteFill>
       )}
@@ -317,25 +330,26 @@ export default function BeanExplainer({ beanExplainer, durationInFrames }: { bea
           </g>
         </svg>
       )}
-      {data.title && (
-        <div style={{ position: "absolute", left: HEADER_CX - HEADER_W / 2, width: HEADER_W, top: 196, textAlign: "center", fontFamily: HAND, fontSize: 46, lineHeight: 1.2, color: INK, opacity: 0.8, whiteSpace: "nowrap" }}>
+      {data.title && header > 0 && (
+        <div style={{ position: "absolute", left: HEADER_CX - HEADER_W / 2, width: HEADER_W, top: 196 + headerY, textAlign: "center", fontFamily: HAND, fontSize: 46, lineHeight: 1.2, color: INK, opacity: 0.8, whiteSpace: "nowrap" }}>
           {data.title.slice(0, LIMITS.titleChars)}
         </div>
       )}
-      {section && !state?.carousel && <Header section={section} frame={frame} at={contentAt} />}
+      {section && !state?.carousel && header > 0 && <Header section={section} frame={frame} at={contentAt} dy={headerY} />}
       {showStage && (
-        <AbsoluteFill style={camT ? { transform: `translate(${cam.x}px, ${cam.y}px) scale(${1 + cam.z})`, transformOrigin: "540px 1100px" } : undefined}>
+        <AbsoluteFill style={camCss}>
           {state.labels.map((l) => {
             const k = enterClock(l.since, frame);
             const s = settled(spring({ frame: Math.max(0, k), fps, config: { stiffness: 260, damping: 15, mass: 0.6 } }), k);
             const lines = wrapLabel(l.text);
+            const seen = clearOfEdge(labelBox(l.text, l.x / W, l.y / H), view, CAMERA);
             return (
               <div
                 key={l.key}
                 style={{
                   position: "absolute", left: l.x - 400, width: 800, top: l.y - (lines.length * GEOMETRY.labelLinePx) / 2,
                   textAlign: "center", fontFamily: HAND, fontSize: GEOMETRY.labelFontPx, lineHeight: `${GEOMETRY.labelLinePx}px`,
-                  color: l.red ? RED : INK, opacity: s >= 1 ? undefined : Math.min(1, s * 1.5),
+                  color: l.red ? RED : INK, opacity: s >= 1 && seen >= 1 ? undefined : Math.min(1, s * 1.5) * seen,
                   transform: s >= 1 ? "rotate(-3deg)" : `scale(${0.7 + 0.3 * s}) rotate(-3deg)`,
                 }}
               >

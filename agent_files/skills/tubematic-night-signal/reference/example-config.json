@@ -68,7 +68,7 @@
         {
          "what": "door",
          "slot": "midright",
-         "at": 449
+         "at": 429
         },
         {
          "what": "person_hands_up",
@@ -112,7 +112,7 @@
         "over": "right",
         "icon": "card",
         "kind": "speech",
-        "at": 823
+        "at": 816
        }
       },
       {

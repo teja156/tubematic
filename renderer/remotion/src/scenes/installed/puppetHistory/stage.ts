@@ -6,10 +6,12 @@
  * cut: nobody carries over from one beat to the next, so each beat's puppets
  * enter in it (an entrance `from: "cut"` puts a puppet there already at the
  * cut). A costume swap lasts: a puppet keeps its new costume in later beats
- * too. The camera never moves; the cut is the style's edit.
+ * too. The cut is the style's edit; between cuts the camera goes to what is
+ * named (setLooks) and rests there.
  */
+import { planFollow, unionBox, type Box, type FollowOptions, type Framing, type Look } from "../followCamera";
 import { clamp01, ease, hashSeed } from "../characterKit/geometry";
-import { GEOMETRY, TIMING, W, type Costume, type Face, type PHBeat, type PHEvent, type Pose, type PuppetHistoryData } from "./contract";
+import { GEOMETRY, H, TIMING, W, puppetBox, signWidth, signX, type Costume, type Face, type PHBeat, type PHEvent, type Pose, type PuppetHistoryData } from "./contract";
 
 export function beatAt(data: PuppetHistoryData, frame: number): number {
   let i = -1;
@@ -114,14 +116,92 @@ export function puppetsAt(data: PuppetHistoryData, beat: PHBeat, frame: number):
   return out;
 }
 
-/** The stamps of a beat that have landed by a frame, with their kick. */
-export function stampsAt(beat: PHBeat, frame: number): { text: string; color: string; kick: number; seed: number }[] {
-  return beat.events
-    .filter((e): e is Extract<PHEvent, { type: "stamp" }> => e.type === "stamp" && e.frame <= frame)
-    .map((e) => {
-      const d = frame - e.frame;
-      return { text: e.text, color: e.color ?? "red", kick: d < TIMING.stamp ? Math.exp(-d / 2.2) * Math.cos(d * 2.4) : 0, seed: e.frame };
-    });
+/** A stamp's size before any shrinking, from its text. */
+export function stampSize(text: string): { size: number; w: number; h: number } {
+  const size = Math.min(110, 560 / Math.max(1, text.length * 0.62));
+  return { size, w: Math.max(220, text.length * size * 0.62 + 90), h: size * 1.5 };
+}
+
+/** Where stamp `i` of a beat's `n` lands: side by side, each shrunk to its place, so none covers another. */
+export function stampPlace(beat: PHBeat, text: string, i: number, n: number): { x: number; y: number; scale: number } {
+  const room = 800 / n;
+  return {
+    x: W / 2 + (i - (n - 1) / 2) * room,
+    y: beat.type === "card" ? GEOMETRY.cardStampY : GEOMETRY.stampY,
+    scale: n === 1 ? 1 : Math.min(1, (room - 14) / stampSize(text).w),
+  };
+}
+
+/** The stamps of a beat that have landed by a frame, each in its place, with their kick. */
+export function stampsAt(beat: PHBeat, frame: number): { text: string; color: string; kick: number; seed: number; x: number; y: number; scale: number }[] {
+  const all = beat.events.filter((e): e is Extract<PHEvent, { type: "stamp" }> => e.type === "stamp");
+  return all.filter((e) => e.frame <= frame).map((e, i) => {
+    const d = frame - e.frame;
+    return {
+      text: e.text, color: e.color ?? "red", kick: d < TIMING.stamp ? Math.exp(-d / 2.2) * Math.cos(d * 2.4) : 0, seed: e.frame,
+      ...stampPlace(beat, e.text, i, all.length),
+    };
+  });
+}
+
+// ── the camera ───────────────────────────────────────────────────────────────
+/** The stage under the captions, which this style has at the top. */
+export const CAMERA: FollowOptions = { view: [40, 380, 1040, 1800], stage: [W, H], maxScale: 1.5, fill: 0.86, captions: [80, 200, 1000, 345] };
+
+/** Card line `i`, with the room under it where a new value is scrawled. */
+const cardLine = (i: number): Box => {
+  const [x, y] = GEOMETRY.card;
+  return [x + 40, y + 170 + i * 114, x + 740, y + 290 + i * 114];
+};
+
+/**
+ * What a beat's words are about, in order: a puppet as it comes in, acts,
+ * changes costume or holds something up; a card's line as it is struck out; a
+ * stamp as it lands; the whole stage for a date. A map is always shown whole.
+ */
+export function beatLooks(beat: PHBeat): Look[] {
+  if (beat.type === "map") return [];
+  const looks: Look[] = [];
+  const stamps = beat.events.filter((e) => e.type === "stamp");
+  const [cardX, cardY] = GEOMETRY.card;
+  // a card's title and lines: never left under the captions, never cut at the side
+  const print: Box[] = beat.type === "card"
+    ? [[cardX + 40, cardY + 50, cardX + 740, cardY + 125], ...beat.lines.map((_, i): Box => { const [l, t, r] = cardLine(i); return [l, t, r, t + 60]; })]
+    : [];
+  const slots = new Map<string, number>();
+  const body = (slot: number): Box => {
+    const [l, t, r, b] = puppetBox(slot);
+    return [l - 30, t - 20, r + 30, b];
+  };
+  for (const e of [...beat.events].sort((a, b) => a.frame - b.frame)) {
+    if (e.type === "enter" || e.type === "move") slots.set(e.who, e.slot);
+    const others = [...slots.values()].map(body);
+    if (e.type === "strike") looks.push({ at: e.frame, box: cardLine(e.line), others: print });
+    else if (e.type === "stamp") {
+      const p = stampPlace(beat, e.text, stamps.indexOf(e), stamps.length), { w, h } = stampSize(e.text);
+      const half = (w * p.scale) / 2 + 20, tall = (h * p.scale) / 2 + 60;
+      const box: Box = [p.x - half, p.y - tall, p.x + half, p.y + tall];
+      looks.push({ at: e.frame, box: print.length ? unionBox(box, [cardX + 60, box[1], cardX + 720, box[3]]) : box, others: print, strong: true });
+    } else if (e.type === "date" || e.type === "exit") looks.push({ at: e.frame, box: null });
+    else if ("who" in e && slots.has(e.who)) {
+      const slot = slots.get(e.who)!;
+      let box = body(slot);
+      if (e.type === "sign" && e.text) {
+        const x = signX(slot, e.text), half = signWidth(e.text) / 2 + 10;
+        box = unionBox(box, [x - half, box[1], x + half, box[3]]);
+      }
+      looks.push({ at: e.frame, box, others, strong: e.type === "sign" && !!e.text });
+    }
+  }
+  return looks;
+}
+
+/** Each beat's framings. A place seen before opens close on whoever is in it; a new one is shown whole first. */
+export function beatCameras(data: PuppetHistoryData, total: number): Framing[][] {
+  return data.beats.map((b, i) => {
+    const seen = b.type === "set" && data.beats.slice(0, i).some((q) => q.type === "set" && q.set === b.set);
+    return planFollow(beatLooks(b), b.start, beatEnd(data, i, total), { ...CAMERA, openClose: seen });
+  });
 }
 
 /** The beat's date tag at a frame, or "". */

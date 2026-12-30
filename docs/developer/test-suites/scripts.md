@@ -721,19 +721,6 @@ Covers the `tubematic-paper-diorama` skill ([Paper Diorama](../10-scene-authorin
   props with `render_paper_props`, and to hand inserts to the `tubematic-inserts` skill.
 - The worked example is valid JSON with the one `PaperDiorama` scene and carries no `subtitles`.
 
-### `test_archive_engraving_skill.py`
-
-Covers the `tubematic-archive-engraving` skill ([Archive and Engraving](../10-scene-authoring.md#archive-and-engraving)).
-
-- The skill is loadable by an unattended run (not explicit-only), its pack names it as the authoring
-  skill, and the operator skill routes by `style.authoring_skill`.
-- The skill and its contract list every card kind, event and emblem, and the limits it states are
-  the ones `mcp/archive_engraving.py` enforces.
-- Every still is engraved with `treat_image`, and the skill never pictures a named person.
-- The skill hands inserts to the `tubematic-inserts` skill, and its look step points at
-  `preview_frames`.
-- The worked example is valid JSON with the one `ArchiveEngraving` scene and carries no `subtitles`.
-
 ### `test_editorial_collage_skill.py`
 
 Covers the `tubematic-editorial-collage` skill ([Editorial Collage](../10-scene-authoring.md#editorial-collage)).
@@ -798,39 +785,6 @@ Covers the `tubematic-midcentury-howto` skill
 
 Trap: a skill that teaches a limit the validator does not enforce gets the agent refused on every
 video. Change a limit in `contract.ts`, run the sync script, and change the skill text with it.
-
-### `test_comic_panels_skill.py`
-
-Covers the `tubematic-comic-panels` skill ([Comic Panels](../10-scene-authoring.md#comic-panels)).
-
-- The skill is loadable by an unattended run (not explicit-only), its pack names it as the authoring
-  skill, and the operator skill routes to it.
-- `reference/contract.md` lists the pack's props and layouts and every catalogue the validator accepts.
-- The limits the skill states are the ones `mcp/comic_panels.py` enforces.
-- It says the narrator is off screen and a balloon is never the narration read aloud, that the cast
-  is invented and never a real person, and that the style takes no mascot.
-- The worked example passes the validator, its worked prop, `example-prop-trophy.tsx`, passes the
-  source checks, and the uninstaller removes the skill.
-
-Trap: skill text that lets a balloon repeat the narration, or a character look like a real person,
-leads the agent to a video the validator or the AI review refuses. The test pins the wording.
-
-### `test_process_cast_skill.py`
-
-Covers the `tubematic-process-cast` skill ([Process Cast](../10-scene-authoring.md#process-cast)).
-
-- The skill is loadable by an unattended run (not explicit-only), its pack names it as the authoring
-  skill, and the operator skill routes to it.
-- `reference/contract.md` lists the pack's props and stations and no others, and every catalogue
-  the validator accepts.
-- The limits and timings the skill states are the ones `mcp/process_cast.py` enforces.
-- It says the cast has nothing to do with an install's mascot and the style takes no mascot, that a
-  face never moves its mouth with the words, never calls `generate_image`, and runs no code or shell.
-- The worked example passes the validator, its worked prop, `example-prop-ticket.tsx`, passes the
-  source checks, and the uninstaller removes the skill.
-
-Trap: skill text that calls the cast mascots, or lets a character talk, leads the agent to the wrong
-video for this style. The test pins the wording that keeps them apart.
 
 ### `test_gallery.py`
 
@@ -933,8 +887,8 @@ and command.
 - The command starts the skill with its disclaimer, for both agents.
 - The shot-change command runs at a log level that keeps `showinfo`'s lines, which are logged at
   info level: at `-v error` it prints no cuts.
-- The package rules say how scenes join: the renderer's default fade between generated scenes (read from
-  `CompositionBuilder.tsx`) and the `transitionToNext` setting a hard-cut style's guide must ask for.
+- The package rules say how scenes join: a hard cut unless a scene asks for a crossfade (checked against
+  `sceneChanges.ts`), and the `transitionToNext` setting that keeps a hard cut on an older install.
 
 Trap: the skill runs on a person's machine with their accounts. The order (disclaimer, check, study,
 build, stage, install, samples) is what keeps it from spending or downloading before they agreed.

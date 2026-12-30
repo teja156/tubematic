@@ -9,11 +9,12 @@ import {
   BEAT_EVENTS, BEAT_TYPES, COSTUMES, COUNTRIES, CUSTOM, ENTRANCES, EVENT_TYPES, FACES, FILLS, GEOMETRY, LIMITS, POSES, PROPS, SETS,
   STAMP_COLORS, TIMING, puppetBox, signWidth, signX, type PuppetHistoryData,
 } from "./contract";
+import { onFrame } from "../followCamera";
 import { COSTUME_DRAWINGS } from "./costumes";
 import { mapProjection, regionCentre } from "./map";
 import { PROP_DRAWINGS } from "./props";
 import { SET_DRAWINGS } from "./sets";
-import { beatAt, blinkAt, costumeAt, puppetsAt, strikesAt } from "./stage";
+import { CAMERA, beatAt, beatCameras, beatLooks, blinkAt, costumeAt, puppetsAt, stampSize, stampsAt, strikesAt } from "./stage";
 
 const ROOT = path.resolve(__dirname, "../../../../../..");
 const CASES = JSON.parse(fs.readFileSync(path.join(ROOT, "mcp/tests/fixtures/puppet_history_contract.json"), "utf8"));
@@ -99,6 +100,27 @@ describe("the stage", () => {
   it("cuts between beats", () => {
     expect(beatAt(DATA, DATA.beats[1].start - 1)).toBe(0);
     expect(beatAt(DATA, DATA.beats[1].start)).toBe(1);
+  });
+});
+
+describe("the camera and the stamps", () => {
+  const card = { type: "card" as const, start: 0, title: "PAY", lines: ["PAY: 225", "FOOD: INCLUDED"], events: [
+    { type: "stamp" as const, frame: 20, text: "225" }, { type: "stamp" as const, frame: 60, text: "FAIR" }, { type: "strike" as const, frame: 110, line: 1, text: "NO" },
+  ] };
+  it("lands several stamps side by side, none on another", () => {
+    const [a, b] = stampsAt(card, 80);
+    expect(b.x - a.x).toBeGreaterThan(((stampSize(a.text).w * a.scale) + (stampSize(b.text).w * b.scale)) / 2);
+    expect(stampsAt({ ...card, events: card.events.slice(0, 1) }, 80)[0]).toMatchObject({ x: 540, scale: 1 });
+  });
+  it("goes to a line as it is struck out, with the card's words clear of the captions at the top", () => {
+    expect(beatLooks(card).map((l) => l.at)).toEqual([20, 60, 110]);
+    const plan = beatCameras({ cast: [], beats: [card] }, 200)[0];
+    const struck = plan.filter((f) => f.at <= 110).pop()!;
+    expect(struck.scale).toBeGreaterThan(1.15);
+    expect(onFrame([190, 480, 890, 555], struck, CAMERA)[1]).toBeGreaterThanOrEqual(345);
+  });
+  it("shows a map whole", () => {
+    expect(beatLooks({ type: "map", start: 0, focus: ["Italy"], events: [{ type: "fill", frame: 10, region: "Italy", color: "red" }] })).toEqual([]);
   });
 });
 

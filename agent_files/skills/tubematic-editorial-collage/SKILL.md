@@ -17,7 +17,11 @@ for a `REVISION_REQUESTED` video at that style. Every other video takes the skil
 A vertical 1080x1920 Short that looks like an investigation pinned to a paper desk. The desk is larger
 than the frame. Each **station** is one idea: a **headline** at the top and one **hero** under it. The
 camera rests on a station, then glides diagonally to the next one while a red string draws between
-them. Pieces move in small steps, twelve a second; the camera moves smoothly.
+them. Pieces move in small steps, twelve a second; the camera moves smoothly. On a station it
+pushes in on what your events point at: the headline when you underline, highlight or strike a word of it,
+the typed lines as they are typed, a figure as it counts, the hero for a circle, a stamp or an arrow. So
+alternate: a mark on the headline, then one on the hero, keeps a long station moving. A figure shows "?"
+until `countAt`.
 
 A headline is one of:
 
@@ -190,7 +194,8 @@ label: a clipping carries the video's own words and its date and section only.
    Look at every still again with `read_image`. Then read back the config once against the narration:
    each station's headline and hero fit what is said, each event lands on the word it shows, each date,
    name and number matches the narration, and no card or still shows a real person's face.
-4. **Have it judged.** Call `judge_frames(video_id)`. It draws stills across the video and returns `judge_prompt`.
+4. **Have it judged.** Call `judge_frames(video_id)`. It draws stills across the video and returns `judge_prompt`. It
+   also measures how long the picture stays the same: over 4 s, or 3 s at the opening, fails the round.
    Start a fresh subagent whose whole prompt is that text, verbatim: it reads the stills and records its own answers.
    Call `judge_frames` again and do the same for the next judge, until the status is PASS or FAIL. Two judges must
    agree, and you never answer the prompt or record a judge's answers yourself (the tool's `how` says what to do when

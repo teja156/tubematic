@@ -46,7 +46,8 @@ from onboard.executor import Executor
 # that teaches the agent a tool the server no longer has. Keep in sync with
 # uninstall.py's _RETIRED_SKILLS (that script runs standalone).
 RETIRED_SKILLS = ("tubematic-gif-creator", "tubematic-system-flow", "tubematic-terminal-doc",
-                  "tubematic-whiteboard")
+                  "tubematic-whiteboard", "tubematic-process-cast", "tubematic-comic-panels",
+                  "tubematic-archive-engraving")
 
 
 def _sweep_retired_skills(skills_dir: Path, *, ex: Executor, rep) -> None:

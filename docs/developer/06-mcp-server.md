@@ -155,7 +155,7 @@ A tool that refuses a call returns `{"error": …}`. Four tools call a paid prov
 | [`render_bean_props`](#render_bean_props) | Render a Bean Explainer video's own props as a picture |
 | [`render_storybook_props`](#render_storybook_props) | Render a Storybook Atlas video's own props as a picture |
 | [`render_paper_props`](#render_paper_props) | Render a Paper Diorama video's own props as a picture |
-| [`render_style_props`](#render_style_props) | Render a Puppet History, Mid-century How-To, Comic Panels or Process Cast video's own props as a picture |
+| [`render_style_props`](#render_style_props) | Render a Puppet History or Mid-century How-To video's own props as a picture |
 | [`render_style_parts`](#render_style_parts) | Render a Night Signal, Flat Vector Science or Isometric Infographic video's own parts as a picture |
 | [`write_scene_config`](#write_scene_config) | Validate and write `scene-config.json` |
 | [`preview_frames`](#preview_frames) | Render chosen frames of the composed scene as pictures |
@@ -243,7 +243,7 @@ The calls one video takes when it has no mascot and is not Cartoon 3D:
 15. `write_scene_config(video_id, config)` writes `scene-config.json`.
 16. `validate_job(video_id)` returns `errors` to fix and `warnings` to judge.
 17. `preview_frames(video_id, frames)` shows the finished scene as the render draws it. The style's skill names the frames, and the agent fixes what it sees.
-18. `judge_frames(video_id)` draws stills across the video and returns the prompt for the frame judges, fresh subagents that read the stills with `judge_read_frame` and record their answers with `judge_frames_record`. The agent fixes what they find and calls `judge_frames` again until it reports a pass.
+18. `judge_frames(video_id)` draws stills across the video and returns the prompt for the frame judges, fresh subagents that read the stills with `judge_read_frame` and record their answers with `judge_frames_record`. The call also measures how long the picture stays the same. The agent fixes what both find and calls `judge_frames` again until it reports a pass.
 19. `submit_render(video_id)` moves the video to `RENDER_QUEUED`. The renderer takes it from there.
 
 ---
@@ -273,7 +273,7 @@ videos.
 | `voice` | `{voice_id, name, model_id, source}` or `null` |
 | `elevenlabs_model_id`, `pronunciation_mode` | What the script is written for. Both follow from `voice` |
 | `voice_speed`, `effective_voice_speed`, `voice_speed_source` | The video's own speed (`null` when it has none), the speed its next voicing uses, and where that comes from (`video` or `roster`). See [Speed](08-scripting-and-voice.md#speed) |
-| `illustrated_available` | `true` when an OpenAI key is stored, which Illustrated, Under the Hood, Case File Story, Archive and Engraving, Editorial Collage and Storybook Reveal need. The key is not returned |
+| `illustrated_available` | `true` when an OpenAI key is stored, which Illustrated, Under the Hood, Case File Story, Editorial Collage and Storybook Reveal need. The key is not returned |
 | `cartoon_3d_available`, `mascots_available` | `true` while some renderer's GPU test passed (`renderers.py::gpu_status` says `working`) |
 | `mascot` | `{id, name, version}` or `null` |
 | `style` | The video's [style pack](10-scene-authoring.md#style-packs) as the agent needs it. See [below](#the-style-field) |
@@ -464,7 +464,7 @@ Fields writable only at `TOPIC_PROPOSED`:
   mascot in the same update.
 - A new `mascot_id` must exist, be approved and not archived, and some renderer's GPU test must
   have passed (the not-tested case has its own message). `""` clears it, and echoing the stored
-  mascot is not refused. A mascot is refused on a `cartoon_3d`, `under_the_hood`, `case_file_story`, `paper_diorama`, `archive_engraving`, `editorial_collage`, `storybook_reveal`, `puppet_history`, `midcentury_howto`, `comic_panels`, `process_cast`, `flat_vector_science`,
+  mascot is not refused. A mascot is refused on a `cartoon_3d`, `under_the_hood`, `case_file_story`, `paper_diorama`, `editorial_collage`, `storybook_reveal`, `puppet_history`, `midcentury_howto`, `flat_vector_science`,
   `isometric_infographic`, `night_signal` or `code_walkthrough` video
   (`visual_styles.py::NO_MASCOT_STYLES`), and a switch to one of those styles clears the stored one.
 - A `visual_style` different from the stored one clears the record of a style `auto` picked
@@ -772,7 +772,7 @@ things here (`visual_styles.py::_check_pictures` checks its shape):
   own. A call reserves its name under a lock before the request and releases it when it ends, so
   parallel calls cannot each take the last slot and a failed call does not keep one. The refusal is
   the pack's `pictures.cap_message`. Under the Hood is capped at 12 photographs; Case File Story at 16
-  stills plus its lead sheet, so its `routing.images` is 17. Archive and Engraving is capped at 10 engravings, Editorial Collage at 10 prints and cut-outs, and Storybook Reveal at 12 pages plus its hero sheet, so its `routing.images` is 13.
+  stills plus its lead sheet, so its `routing.images` is 17. Editorial Collage is capped at 10 prints and cut-outs, and Storybook Reveal at 12 pages plus its hero sheet, so its `routing.images` is 13.
 - The prompt. The pack's `pictures.still_style` is added after the agent's words, and
   `pictures.still_aspect`, when set, fixes the shape of every still.
 - The reference. Only a style with `pictures.sheet` takes `reference`; any other video refuses it.
@@ -821,7 +821,8 @@ treated copy never counts against the style's cap. The treatments a video may us
 | `engraving` | Ink on laid paper: a contrast curve, then dark ink to warm paper |
 | `pencil` | A graphite line plate from the still's edges over a light tone, which lines up with the colour still pixel for pixel |
 
-Archive and Engraving is the style that uses `engraving`; its engravings must be baked with it before a card names them. Editorial Collage uses `print` and `sticker` for its prints and cut-outs, and Storybook Reveal uses `pencil` for its pages. Every picture a scene names must be baked first.
+Editorial Collage uses `print` and `sticker` for its prints and cut-outs, and Storybook Reveal uses `pencil` for its pages. No built-in style uses `engraving`; the pack of an
+[external style](10-scene-authoring.md#external-styles) may name it. Every picture a scene names must be baked first.
 
 The looks are baked once because the same work as a CSS or SVG filter costs 10 to 100 times more per
 frame in software GL. The tool takes the scene-work claim, as it writes into the video's folder.
@@ -991,13 +992,12 @@ software GL, under the same `_heavy_checks_lock` and timeouts.
 `write_scene_config` comes first) and returns the picture after a JSON block naming them. Each prop
 is drawn with its declared box outlined in red and the first text the config gives it, beside a
 library prop for line weight and size: for Puppet History beside a library scroll, for Mid-century How-To at rest and at the end of its first
-act beside a library phone, for Comic Panels beside a library sign, for Process Cast beside a library card. A video in any other style is
+act beside a library phone. A video in any other style is
 refused. It runs the same way as [`render_bean_props`](#render_bean_props):
 `bean_preview.py::render_preview` with `script=CHARACTER_SCRIPT` runs
 `renderer/remotion/character-tools/render-props.mjs` on software GL, under the same lock and
 timeouts, and a killed preview leaves its folder in `character-tools/.tmp/`. The script draws the
-props on the style's own preview component (`PuppetHistoryPropPreview` for Puppet History, `MidcenturyPropPreview` for Mid-century How-To,
-`ComicPanelsPropPreview` for Comic Panels, `ProcessCastPropPreview` for Process Cast).
+props on the style's own preview component (`PuppetHistoryPropPreview` for Puppet History, `MidcenturyPropPreview` for Mid-century How-To).
 
 ### `render_style_parts`
 
@@ -1085,13 +1085,6 @@ It checks:
   props). No other style may use `PaperDiorama`. The style pack's caption settings fill every
   `subtitles` key the config leaves out. The rules are in
   [Paper Diorama](10-scene-authoring.md#paper-diorama).
-- An `archive_engraving` video holds the one installed `ArchiveEngraving` scene, and its header and
-  beats pass `mcp/archive_engraving.py` (`check` and `check_scene_use`: beats and events on word
-  starts, at most 10 different engravings, each baked with `treat_image`, card kinds, people as
-  name cards with no picture or face field, charts with their route on the still, text within its
-  limits, no still stretch over 3.5 seconds). No other style may use `ArchiveEngraving`. The style
-  pack's caption settings fill every `subtitles` key the config leaves out. The rules are in
-  [Archive and Engraving](10-scene-authoring.md#archive-and-engraving).
 - An `editorial_collage` video holds the one installed `EditorialCollage` scene, and its stations
   pass `mcp/editorial_collage.py` (`check`, `check_scene_use` and `beat_windows`: stations and marks on
   word starts, at most 10 different prints and cut-outs, each baked with `treat_image`, headline and
@@ -1117,21 +1110,6 @@ It checks:
   narration, no still stretch over 3 seconds). No other style may use `MidcenturyHowTo`. The style
   pack's caption settings fill every `subtitles` key the config leaves out. The rules are in
   [Mid-century How-To](10-scene-authoring.md#mid-century-how-to).
-- A `comic_panels` video holds the one installed `ComicPanels` scene, and its cast, pages and panels
-  pass `mcp/comic_panels.py` (panels and items starting on words, panels read for at least 1.5
-  seconds, the prop library and the video's own props and their files, characters, props, balloons
-  and sound effects inside their panel, balloons and sound effects clear of each other, balloons
-  pointing at someone in the panel, balloons and caption boxes that do not repeat the narration, no
-  still stretch over 3 seconds). No other style may use `ComicPanels`. The style pack's caption
-  settings fill every `subtitles` key the config leaves out. The rules are in
-  [Comic Panels](10-scene-authoring.md#comic-panels).
-- A `process_cast` video holds the one installed `ProcessCast` scene, and its cast, stations and
-  events pass `mcp/process_cast.py` (events on words, the camera starting at the first station and
-  showing every station, everything happening at the station the camera shows, slots never shared,
-  bodies clear of each other and of the furniture, the prop library and the video's own props and
-  their files, no still stretch over 3 seconds). No other style may use `ProcessCast`. The style
-  pack's caption settings fill every `subtitles` key the config leaves out. The rules are in
-  [Process Cast](10-scene-authoring.md#process-cast).
 - `subtitles.emphasis`, on any style, names word indexes the narration has, at most one word in 5.
   `subtitles.look` is `plain`, `selection`, `fill`, `tags`, `highlight` or `karaoke`.
 - A `night_signal` video holds the one installed `NightSignal` scene, and its scenes pass
@@ -1148,8 +1126,8 @@ It checks:
 - An `isometric_infographic` video holds the one installed `IsometricInfographic` scene, and its boards
   pass `mcp/isometric_infographic.py` (boards and events on word starts, props on the board and apart,
   routes that lead their movers, pins on props of their board, camera moves, cutaways and explodes of
-  buildings that have them, the video's own props from the kit's solids, no still stretch over 4
-  seconds). No other style may use `IsometricInfographic`. The style pack's caption settings, with the
+  buildings that have them, the video's own props from the kit's solids, no stretch over 4 seconds in which a
+  viewer sees nothing new of the story: scenery and camera moves that go nowhere do not count). No other style may use `IsometricInfographic`. The style pack's caption settings, with the
   `card` background, fill every `subtitles` key the config leaves out. The rules are in
   [Isometric Infographic](10-scene-authoring.md#isometric-infographic).
 - A `code_walkthrough` video holds the one installed `CodeScenes` scene, and its cards pass
@@ -1250,12 +1228,20 @@ third (`frame_judge.verdict`), and the agent calls `judge_frames` again after ea
 the status: `need` says which judge is still owed, and the verdict follows. An agent with no
 subagents records one answer with `self_judged`, and the verdict is read from that one answer.
 
+The first call for a video also runs the
+[stillness check](11-rendering-and-review.md#the-stillness-check): it measures how long the picture
+stays the same, and a stretch over 4 seconds, or an opening with nothing new for 3 seconds, fails the
+round beside the judges' findings. The result's `stillness` lists the stretches at once, and
+`stillness_note` asks the agent to let the judges answer before it changes anything, so that both
+sets of findings cost one round. When the video could not be measured, `stillness` says why and nothing
+is held against it.
+
 The verdict is keyed to the scene-config, the timeline and the video's own scene source
 (`frame_judge.content_key`), so anything that changes the picture needs new stills and new
 judges. When the stills cannot be drawn, the tool records `unavailable` and the check passes, so a
 renderer that cannot draw never stops the pipeline. On a failure the result lists `findings` for the
-agent to fix. A video changed after a judge failed a frame, and before the judges have decided
-that round, starts a new round and counts the old one as failed (`frame_judge._left_round`); the
+agent to fix. A video changed after a judge failed a frame or the stillness check found a
+still stretch, and before the judges have decided that round, starts a new round and counts the old one as failed (`frame_judge._left_round`); the
 result's `note` says so. After `MAX_ROUNDS` (3) failed rounds `submit_render` queues the video anyway
 ([`submit_render`](#submit_render)). The tool calls no paid API, and each still costs CPU.
 

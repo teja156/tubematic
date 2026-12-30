@@ -46,8 +46,15 @@ export const Plate: React.FC<{ kind: PlateEvent["type"]; open: number; children:
 // ── constellation ─────────────────────────────────────────────────────────────
 type CE = Extract<PlateEvent, { type: "constellation" }>;
 
-/** Frames from the plate's start: stars arrive, then each word's strokes draw. */
-export const CONSTELLATION = { arrive: 15, perWord: 8, nextWord: 12, fadeOld: 6, move: 9 } as const;
+/** Frames from the plate's start: the stars arrive, then the words are written one after another. Each set is written over
+ *  the time it has, `write` frames at most, and is whole `rest` frames before the next set or the plate's end. */
+export const CONSTELLATION = { arrive: 15, write: 75, rest: 12, fadeOld: 6, move: 9 } as const;
+
+/** How far a word of a set is written at `t`, given when the set starts writing and how long it has in all. */
+export function written(t: number, start: number, room: number, word: number, words: number): number {
+  const each = Math.max(8, Math.min(CONSTELLATION.write, room - CONSTELLATION.rest)) / Math.max(1, words);
+  return clamp01((t - start - word * each) / each);
+}
 
 function useCanvasDraw(draw: (ctx: CanvasRenderingContext2D) => void, key: string) {
   const ref = useRef<HTMLCanvasElement>(null);
@@ -77,13 +84,13 @@ function strokeSegments(ctx: CanvasRenderingContext2D, segs: [[number, number], 
     ctx.lineTo(a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f);
     left -= lens[i];
   });
-  ctx.globalAlpha = 0.18 * alpha;
+  ctx.globalAlpha = 0.3 * alpha;
   ctx.strokeStyle = STARGOLD;
-  ctx.lineWidth = 14;
+  ctx.lineWidth = 26;
   ctx.lineCap = "round";
   ctx.stroke();
   ctx.globalAlpha = alpha;
-  ctx.lineWidth = 4.5;
+  ctx.lineWidth = 9;
   ctx.stroke();
   ctx.globalAlpha = 1;
 }
@@ -98,8 +105,10 @@ export const Constellation: React.FC<{ e: CE; frame: number }> = ({ e, frame }) 
   const r = rng(e.at * 7919 + 13);
   const scatter = Array.from({ length: n }, () => [40 + r() * (P.w - 80), 40 + r() * (P.h - 80)] as [number, number]);
   const field = Array.from({ length: 70 }, () => [20 + r() * (P.w - 40), 20 + r() * (P.h - 40), 0.25 + r() * 0.4] as [number, number, number]);
-  // when everything has arrived and drawn, the picture only twinkles; it twinkles in 6 steps, then holds still
-  const settledAt = b ? C.move + C.perWord + C.nextWord : C.arrive + C.nextWord * (e.words.length - 1) + C.perWord;
+  // when everything has arrived and is written, the picture only twinkles; it twinkles in 6 steps, then holds still
+  const room = (b && e.thenAt !== undefined ? e.thenAt : e.until) - e.at - TIMING.plateOpen - C.arrive;
+  const thenRoom = e.until - (e.thenAt ?? e.until) - C.fadeOld - C.move;
+  const settledAt = C.write + (b && tb >= 0 ? C.fadeOld + C.move : C.arrive);
   const since = b && tb >= 0 ? tb : t;
   const twinkle = since > settledAt + 24 ? -1 : Math.floor(frame / 4) % 6;
   // once the stars have settled and stopped twinkling the picture is still: one key, one paint
@@ -127,9 +136,9 @@ export const Constellation: React.FC<{ e: CE; frame: number }> = ({ e, frame }) 
       ctx.fill();
     }
     const fadeOld = b && tb >= 0 ? 1 - clamp01(tb / C.fadeOld) : 1;
-    a.segments.forEach((segs, wi) => strokeSegments(ctx, segs, clamp01((t - C.arrive - wi * C.nextWord) / C.perWord), fadeOld));
+    a.segments.forEach((segs, wi) => strokeSegments(ctx, segs, written(t, C.arrive, room, wi, a.segments.length), fadeOld));
     if (b && tb >= 0) {
-      b.segments.forEach((segs, wi) => strokeSegments(ctx, segs, clamp01((tb - C.fadeOld - C.move - wi * 6) / C.perWord), 1));
+      b.segments.forEach((segs, wi) => strokeSegments(ctx, segs, written(tb, C.fadeOld + C.move, thenRoom, wi, b.segments.length), 1));
     }
     ctx.globalAlpha = 1;
   }, key);

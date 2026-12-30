@@ -26,7 +26,7 @@
       "maxSteps": 4,
       "stepChars": 24,
       "minSceneSeconds": 1.5,
-      "maxStillSeconds": 5
+      "maxStillSeconds": 4
     },
     "TIMING": {
       "snap": 2,

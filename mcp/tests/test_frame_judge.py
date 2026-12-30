@@ -12,6 +12,9 @@ What matters here:
     and never held for good, and submit_render says so on the row, so Auto
     Pilot does not approve it.
   * A tool that cannot draw is not a reason to stop every video.
+  * A picture that stands still too long (stillness.py, TMDEV-265) fails the
+    round beside the judges' frames, under the same limit, so it cannot trap a
+    video either.
 
 Run from repo root: pytest mcp/tests/
 """
@@ -22,6 +25,7 @@ import pytest
 import frame_judge as fj
 import frame_preview as fp
 import server
+import stillness
 
 VID = "vid_judge"
 SEGMENTS = [{"id": f"s{i + 1}", "startFrame": i * 100, "endFrame": i * 100 + 90} for i in range(4)]
@@ -55,7 +59,10 @@ def job(tmp_path, monkeypatch):
             out.append(folder / f"f{f:04d}.png")
         return out
     monkeypatch.setattr(fp, "preview", fake_preview)
-    return {"jobs": jobs, "scenes": scenes, "dir": d, "drawn": drawn}
+    # what the stillness check answers: a test sets still["findings"] or still["status"]
+    still = {"status": "ok", "why": "", "findings": []}
+    monkeypatch.setattr(stillness, "check", lambda *a, **k: dict(still))
+    return {"jobs": jobs, "scenes": scenes, "dir": d, "drawn": drawn, "still": still}
 
 
 def _judge(job):
@@ -158,6 +165,17 @@ def test_two_judges_who_agree_pass_it(job):
     done = _record(job, _answers(frames, seen="another view"))
     assert done["passed"] is True and done["need"] is None and done["summary"].startswith("PASS")
     assert fj.gate(job["jobs"], VID, job["scenes"]) == ("passed", [])
+
+
+def test_a_pass_given_before_an_upgrade_that_draws_differently_is_judged_again(job, monkeypatch):
+    """The config, the timeline and the scenes are the same; the release that draws them is not (TMDEV-265)."""
+    monkeypatch.setattr(fj, "JUDGED_AS", "1")
+    frames = _judge(job)["frames"]
+    _record(job, _answers(frames))
+    assert _record(job, _answers(frames, seen="another view"))["passed"] is True
+    monkeypatch.setattr(fj, "JUDGED_AS", "2")
+    again = _judge(job)
+    assert again["passed"] is False and again["need"] == "two judges" and again["failed_rounds"] == 0
 
 
 def test_answers_for_stills_nobody_opened_are_refused(job):
@@ -347,6 +365,76 @@ def test_rounds_left_after_the_first_judge_reach_the_limit(job):
     _record(job, _answers(status["frames"], bad={0}, seen="a"))
     _record(job, _answers(status["frames"], bad={0}, seen="b"))
     assert fj.gate(job["jobs"], VID, job["scenes"])[0] == "handed_over"
+
+
+# ── a picture that stands still ──────────────────────────────────────────────
+
+STILL = ["10.0-16.0 s: the picture stays the same for 6.0 s.", "To fix it, show the words."]
+
+
+def test_a_still_picture_fails_a_video_whose_frames_all_pass(job):
+    job["still"]["findings"] = STILL
+    status = _judge(job)
+    # the author is told at once, and told to let the judges answer before it changes anything
+    assert status["need"] == "two judges" and status["stillness"] == STILL
+    assert "before you change anything" in status["stillness_note"]
+    _record(job, _answers(status["frames"]))
+    done = _record(job, _answers(status["frames"], seen="b"))
+    assert done["passed"] is False and done["fails"] == [] and done["findings"] == STILL
+    assert done["summary"] == "FAIL: the picture stands still too long" and done["failed_rounds"] == 1
+    assert fj.gate(job["jobs"], VID, job["scenes"]) == ("failed", STILL)
+    # the verdict is about this video: asking again measures and draws nothing new
+    job["still"]["findings"] = []
+    assert _judge(job)["findings"] == STILL
+    # and a changed one is measured again
+    _change(job, 1)
+    status = _judge(job)
+    assert "stillness" not in status and status["failed_rounds"] == 1
+    _record(job, _answers(status["frames"], seen="c"))
+    assert _record(job, _answers(status["frames"], seen="d"))["passed"] is True
+
+
+def test_a_still_picture_is_listed_beside_the_judges_findings(job):
+    job["still"]["findings"] = STILL
+    frames = _judge(job)["frames"]
+    _record(job, _answers(frames, bad={58}))
+    done = _record(job, _answers(frames, bad={58}, seen="b"))
+    assert done["fails"] == [58] and done["findings"][1:] == STILL and "frame 58" in done["findings"][0]
+    assert "frame 58" in done["summary"] and "stands still" in done["summary"]
+    assert fj._read(job["jobs"], VID)["rounds"][0]["findings"] == done["findings"]
+
+
+def test_a_still_picture_never_traps_a_video(job):
+    """Three failed rounds hand it over, also when the author changes the video as soon as it reads
+    the measure. The video as it is then is still looked at by judges first."""
+    job["still"]["findings"] = STILL
+    _judge(job)
+    for n in (1, 2, 3):
+        _change(job, n)
+        status = _judge(job)
+        assert status["failed_rounds"] == n and "found to stand still" in status["note"]
+    assert fj.gate(job["jobs"], VID, job["scenes"])[0] == "owed"
+    _record(job, _answers(status["frames"]))
+    _record(job, _answers(status["frames"], seen="b"))
+    assert fj.gate(job["jobs"], VID, job["scenes"]) == ("handed_over", STILL)
+
+
+def test_a_picture_that_could_not_be_measured_is_said_and_holds_nothing_back(job):
+    job["still"].update(status="unavailable", why="the renderer gave up")
+    status = _judge(job)
+    assert "not measured" in status["stillness"] and "the renderer gave up" in status["stillness"]
+    _record(job, _answers(status["frames"]))
+    done = _record(job, _answers(status["frames"], seen="b"))
+    assert done["passed"] is True and "not measured" in done["stillness"]
+
+
+def test_a_verdict_from_before_the_check_still_stands(job):
+    frames = _judge(job)["frames"]
+    rec = fj._read(job["jobs"], VID)
+    del rec["stillness"]
+    fj._write(job["jobs"], VID, rec)
+    _record(job, _answers(frames))
+    assert _record(job, _answers(frames, seen="b"))["passed"] is True
 
 
 # ── a tool that cannot draw ──────────────────────────────────────────────────

@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import { COLORS, LIMITS, ROOMS, type PaperSet, type PropDef } from "./contract";
 import { CRITTER_H, CRITTER_W, critterDef } from "./critter";
 import { outline, pieceBox, roughen } from "./paint";
-import { critterPose, itemPose, popScale, ringPoints, slotBox, stageScale, tearReveal } from "./stage";
+import { bannerShown, critterPose, itemPose, popScale, setCamera, setLooks, stampX, ringPoints, slotBox, stageScale, tearReveal } from "./stage";
 import { bannerFontSize } from "../PaperDiorama";
 import LIBRARY from "./props.json";
 
@@ -64,6 +64,36 @@ describe("the stage", () => {
     expect(tearReveal(0, 0)).toBe(0);
     expect(tearReveal(12, 0)).toBe(1);
     expect(ringPoints([100, 100, 300, 200], 0.5, 1).length).toBeLessThan(ringPoints([100, 100, 300, 200], 1, 1).length);
+  });
+});
+
+describe("the camera", () => {
+  const size = (): [number, number] => [200, 200];
+  const s = set({
+    items: [{ id: "a", prop: "laptop", slot: "r", at: 0 }],
+    critter: { slot: "l" },
+    events: [{ at: 60, do: "label", target: "a", text: "FREE WI-FI" }, { at: 90, do: "hop", target: "a" }, { at: 130, do: "expr", target: "critter", value: "shock" }],
+  });
+  it("goes to a prop as it is named and to the critter as its face changes, and a hop is only a small beat", () => {
+    const looks = setLooks(s, size, [270, 280]);
+    expect(looks.map((l) => [l.at, !!l.weak])).toEqual([[0, false], [60, false], [90, true], [130, false]]);
+    expect(looks[1].box![1]).toBeLessThan(looks[0].box![1]); // the label over the prop is in the picture
+    expect(looks[3].box![2]).toBeLessThan(540);
+  });
+  it("shows a new room whole and cuts close in a room already seen", () => {
+    const next = set({ start: 200, items: [{ id: "b", prop: "laptop", slot: "c", at: 200 }] });
+    expect(setCamera([s, next], 0, 400, size, [270, 280])[0].scale).toBe(1);
+    expect(setCamera([s, next], 1, 400, size, [270, 280])[0].scale).toBeGreaterThan(1.3);
+    expect(setCamera([s, { ...next, room: "bank-vault" }], 1, 400, size, [270, 280])[0].scale).toBe(1);
+  });
+  it("keeps the banner while a set opens, and slides it off for a close framing after that", () => {
+    expect(bannerShown(0, 1.9)).toBe(1);
+    expect(bannerShown(100, 1.9)).toBe(0);
+    expect(bannerShown(100, 1)).toBe(1);
+  });
+  it("keeps a long stamp on a side slot inside the frame", () => {
+    expect(stampX(890, "NO PASSWORD")).toBeLessThan(800);
+    expect(stampX(540, "READ")).toBe(540);
   });
 });
 

@@ -96,8 +96,9 @@ correct and re-spends `generate_image` on every image beat.
    rewritten after the look (a revision, say) needs a new look. A Cartoon 3D video is looked at with
    `cartoon_still` instead.
 10. Hand back to the operator to call `validate_job`, have the video judged (`judge_frames`: fresh
-    subagents judge stills of it, and `submit_render` refuses with `judge_not_passed` until they pass
-    it) and submit it
+    subagents judge stills of it, and it measures how long the picture stays the same: over 4 s, or 3 s
+    at the opening, fails the round. `submit_render` refuses with `judge_not_passed` until the video
+    passes) and submit it
 
 Never generate `scene-config.json` before `timeline.json` exists — `totalFrames` must be copied exactly from `timeline.totalFrames`.
 
@@ -245,9 +246,7 @@ data, `under_the_hood` is one scene of close-up photographs with labels, arcs an
 written as data, `case_file_story` is one scene of painted stills with meters and number cards,
 written as data, `midcentury_howto` is one scene of numbered steps, a presenter and flat objects,
 written as data, `puppet_history` is one scene of puppets, sets, cards and maps joined by hard cuts,
-written as data, `comic_panels` is one scene of comic pages read panel by panel, written as data,
-`process_cast` is one scene of drawn parts acting out a process at stations, written as data,
-`night_signal` is one scene of pictogram scenes and cards, written as data,
+written as data, `night_signal` is one scene of pictogram scenes and cards, written as data,
 `flat_vector_science` is one scene of drifting flat subjects and scale shots, written as data, and
 `isometric_infographic` is one scene of isometric boards with routes and pins, written as data, and
 `code_walkthrough` is one scene of code cards read step by step, written as data. None of them is this skill's work. `get_video` names the skill that authors the video in `style.authoring_skill`:
@@ -270,8 +269,6 @@ Read `visual_style` from `get_video`:
 | `case_file_story` | Dark | Nothing here: the whole video is the one `CaseFileStory` scene, written as data by the tubematic-case-file-story skill. |
 | `midcentury_howto` | Its own ground colours | Nothing here: the whole video is the one `MidcenturyHowTo` scene, written as data by the tubematic-midcentury-howto skill. |
 | `puppet_history` | Its own sets | Nothing here: the whole video is the one `PuppetHistory` scene, written as data by the tubematic-puppet-history skill. |
-| `comic_panels` | Its own newsprint | Nothing here: the whole video is the one `ComicPanels` scene, written as data by the tubematic-comic-panels skill. |
-| `process_cast` | Its own paper | Nothing here: the whole video is the one `ProcessCast` scene, written as data by the tubematic-process-cast skill. |
 | `night_signal` | Dark | Nothing here: the whole video is the one `NightSignal` scene, written as data by the tubematic-night-signal skill. |
 | `flat_vector_science` | Dark | Nothing here: the whole video is the one `FlatVectorScience` scene, written as data by the tubematic-flat-vector-science skill. |
 | `isometric_infographic` | Light (cream paper) | Nothing here: the whole video is the one `IsometricInfographic` scene, written as data by the tubematic-isometric-infographic skill. |
@@ -279,7 +276,7 @@ Read `visual_style` from `get_video`:
 | `auto` | **You choose** | Any of them — line art, generated characters, vector animation, imagery. This is the **mixed scene system**: the style-routing skill picked it before the script because no single style fit. |
 
 The two named scene styles are restrictions; `cartoon_3d`, `bean_explainer`,
-`storybook_atlas`, `under_the_hood`, `case_file_story`, `puppet_history`, `midcentury_howto`, `comic_panels`, `process_cast`, `night_signal`, `flat_vector_science`, `isometric_infographic` and `code_walkthrough` are systems of their own. `auto` reaches you only when the style-routing skill found that no style fit this topic better
+`storybook_atlas`, `under_the_hood`, `case_file_story`, `puppet_history`, `midcentury_howto`, `night_signal`, `flat_vector_science`, `isometric_infographic` and `code_walkthrough` are systems of their own. `auto` reaches you only when the style-routing skill found that no style fit this topic better
 than the mixed scene system (a style it picked is the video's `visual_style` by now), or when the
 video was scripted before Auto picked styles. It is the absence of a restriction: **you pick the
 register.**
@@ -807,7 +804,7 @@ All of the following are installed in the renderer. Import freely.
 | `import { noise2D, noise3D } from "@remotion/noise"` | Organic background motion, particle drift, anything that should feel natural not mechanical |
 | `import { makeCircle, makeRect, makePolygon, makeStar } from "@remotion/shapes"` | Ready-made SVG shape paths — use as `<path d={makeCircle({radius:50}).path} …/>` |
 | `import { loadFont } from "@remotion/google-fonts/Inter"` | Real fonts — Inter, Roboto, Oswald, etc. Replace `fontFamily: "sans-serif"` with loaded fonts |
-| `import { TransitionSeries } from "@remotion/transitions"` | Scene transitions *within a generated scene* (sub-scene panels). Do not use at the CompositionBuilder level — that layer already applies crossfades. |
+| `import { TransitionSeries } from "@remotion/transitions"` | Scene transitions *within a generated scene* (sub-scene panels). Do not use at the CompositionBuilder level: that layer cuts between scenes, or crossfades where `transitionToNext` asks for it. |
 | `import { Img } from "remotion"` | Displaying a generated image. Always `<Img>`, never a raw `<img>` — `<Img>` holds the frame until the image has decoded, a raw one renders black. Usually you want `ImageFX` (below) rather than `<Img>` directly. |
 | `import ImageFX from "../../installed/ImageFX"` | **Use whenever the beat's subject is a named character, creature, real person, real place or one specific dramatic/historical moment** — the PHOTO/HYBRID test in **Images**, not optional styling. Ken Burns wrapper for a full-bleed image (pan/zoom/scale/anchor/vignette) that takes your own content as children. Those children are normally **nothing at all** — the picture and its move are the beat, and the narration is already captioned (see *the narration is captioned*). Pass children only for a justified string: a number, or a label pinned to a feature. Only for a beat that passes the HYBRID test in **Images** (the exception, not the norm) write them as a **function** instead, to receive `{ project, scale }` and pin an arrow or label to a feature *in* the picture; see **Anchoring overlays to the image**. Two levels up (your scene lives in `generated/{video_id}/`) and extensionless — either mistake fails `validate_job`. See `examples/ex-ken-burns.tsx` and `examples/ex-hybrid-anchored.tsx`. |
 | `import { ThreeCanvas } from "@remotion/three"` | 3D with React Three Fiber. **Opt-in only** — use when 3D clearly elevates the topic (globe, rotating model, 3D diagram). Adds render time. See `examples/ex-three-intro.tsx` for correct usage. |
@@ -908,7 +905,7 @@ entirely.
 | `fontFamily` | container default | A CSS family, or one of `Inter`, `Oswald`, `Roboto`, `Montserrat` |
 | `fontSize` | `62` | 28–120 |
 | `color` | `null` | `null` follows the canvas — black on light, white on dark. Set one only for a real reason |
-| `background` | `"pill"` | `"pill"`, `"shadow"`, `"outline"`, `"label"`, `"none"`, `"chip"` or `"card"`. `"pill"` is the safe choice over busy imagery; `"outline"` (bold text, thick dark stroke, no plate) suits illustrated and 3D cartoon scenes; `"label"` (a small printed ivory label) is the Storybook Atlas look; `"chip"` (a cream paper chip) is the Archive and Engraving look; `"card"` (a warm white card with an ink border and a cube chip) is the Isometric Infographic look |
+| `background` | `"pill"` | `"pill"`, `"shadow"`, `"outline"`, `"label"`, `"none"`, `"chip"` or `"card"`. `"pill"` is the safe choice over busy imagery; `"outline"` (bold text, thick dark stroke, no plate) suits illustrated and 3D cartoon scenes; `"label"` (a small printed ivory label) is the Storybook Atlas look; `"chip"` is a cream paper chip; `"card"` (a warm white card with an ink border and a cube chip) is the Isometric Infographic look |
 | `position` | `0.78` | Vertical centre as a fraction of frame height |
 | `uppercase` | `false` | |
 | `letterSpacing` | none | -0.05 to 0.3, in em: spaced capitals (the Night Signal look) |
@@ -926,7 +923,7 @@ is treated as a mistake, not a choice.
 
 ### Optional: `transitionToNext`
 
-Add `transitionToNext: { durationInFrames: N }` to a scene to control the crossfade OUT of it into the next. Default (when omitted) is 8 frames. Set `durationInFrames: 0` to hard-cut.
+One scene hard-cuts to the next. Leave the key out for that, which is right for almost every scene change. Add `transitionToNext: { durationInFrames: N }` to a scene for a crossfade instead: the next scene fades in over its first N frames on top of this scene's last picture, which holds still under it. The next scene keeps its `startFrame`, so its first words are spoken over a mix of both pictures: keep N small (8 to 12).
 
 ```json
 { "type": "generated", "src": "intro-hook", "startFrame": 0, "durationInFrames": 150,
@@ -983,9 +980,8 @@ come through as exactly one scene each. Deviate from it only in these cases:
 
    When you *do* split, keep every sub-scene inside that one segment's span (rule 3), keep all of
    them faithful to the same `visual` brief (introduce no new content), split at the sub-beats the
-   brief names, and set `transitionToNext: {"durationInFrames": 0}` between them. A crossfade
-   signals "new idea"; sub-scenes of one segment are the same idea progressing, so they should
-   hard-cut. This is consistent with
+   brief names, and leave `transitionToNext` out between them, so they hard-cut. A crossfade
+   signals "new idea"; sub-scenes of one segment are the same idea progressing. This is consistent with
    `tubematic-create-script-writing-skill`'s "one segment drives one downstream scene" framing —
    that is the default on both sides; multiple entries are the documented exception when the
    brief's own content calls for them.

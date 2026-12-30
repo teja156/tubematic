@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 //
-// Custom-prop preview for the code-drawn character styles (Mid-century How-To,
-// Process Cast, Comic Panels, Puppet History).
+// Custom-prop preview for the code-drawn character styles (Mid-century How-To
+// and Puppet History).
 //
 // Draws the props an agent wrote for one video (generated/<video_id>/prop-*.tsx)
 // on its style's preview composition (the `component` of STYLES below) and
@@ -40,8 +40,6 @@ const ID = /^[a-z0-9_]{1,24}$/;
 // Each style's preview component: its module (from src/scenes/installed/) and export.
 const STYLES = {
   midcentury_howto: { module: "midcenturyHowTo/MidcenturySheet", component: "MidcenturyPropPreview" },
-  process_cast: { module: "processCast/ProcessCastSheet", component: "ProcessCastPropPreview" },
-  comic_panels: { module: "comicPanels/ComicPanelsSheet", component: "ComicPanelsPropPreview" },
   puppet_history: { module: "puppetHistory/PuppetHistorySheet", component: "PuppetHistoryPropPreview" },
 };
 

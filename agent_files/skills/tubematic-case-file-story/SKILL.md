@@ -187,6 +187,9 @@ follows the one before it after a short fixed delay, which is right only when th
 **The term card** is the consequence. `term` is the real name of what happened, `definition` one plain
 sentence, `stamp` what it is ("FEDERAL CRIME", "FRAUD", "RED FLAG"), `citation` the real law or rule
 when the script gives one. Use the script's words; never invent a law.
+Start the card on the word that names the term and put `definitionFrame` on the first word the narration
+explains it with: the term may stand alone for at most 2 seconds. The definition's words land one by one as
+the narrator says them, so write it in the narration's own words, in the same order.
 
 **The choice** reuses the last moment's still or a new one. `options` are the two things the last
 sentence offers, in the order it says them, at most 10 characters each, in capitals. The second is drawn in
@@ -235,7 +238,8 @@ and lettering, a video takes at most two, and what this section says about the t
    *Look before you submit* step says: frame 0, the first words of the turn and the payoff, and the way in and out of any
    insert. Fix what you see and look again. `submit_render` refuses with `preview_not_taken` until the current config
    has been looked at, and a config rewritten after the look needs a new look.
-4. **Have it judged.** Call `judge_frames(video_id)`. It draws stills across the video and returns `judge_prompt`.
+4. **Have it judged.** Call `judge_frames(video_id)`. It draws stills across the video and returns `judge_prompt`. It
+   also measures how long the picture stays the same: over 4 s, or 3 s at the opening, fails the round.
    Start a fresh subagent whose whole prompt is that text, verbatim: it reads the stills and records its own answers.
    Call `judge_frames` again and do the same for the next judge, until the status is PASS or FAIL. Two judges must
    agree, and you never answer the prompt or record a judge's answers yourself (the tool's `how` says what to do when

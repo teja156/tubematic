@@ -116,7 +116,7 @@ const hasRotation = (el: Element): boolean => {
  * Effective opacity as actually seen, and whether anything up the chain rotates.
  *
  * Opacity has to be accumulated because it is inherited multiplicatively and
- * lives on an ANCESTOR in every real case: CompositionBuilder's SceneWithFades
+ * lives on an ANCESTOR in every real case: CompositionBuilder's SceneLayer
  * puts the scene crossfade on a wrapping AbsoluteFill, and scenes routinely put
  * their own entrance fade on another one. A rect-only audit would report text
  * no viewer can see.

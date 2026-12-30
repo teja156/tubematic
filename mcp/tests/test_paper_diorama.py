@@ -149,6 +149,20 @@ def test_the_scene_is_this_styles_alone():
     assert "exactly one scene" in pd.check_scene_use("paper_diorama", two)
 
 
+def test_a_story_that_never_leaves_one_room_is_refused_and_another_room_fixes_it():
+    """A finished video sat in the diner for 50 seconds over five sets: every set passed on its own."""
+    def one_room(d):
+        for s in d["sets"]:
+            s["room"] = "diner"
+    said = [e for e in _check(_with(one_room)) if "in the room 'diner'" in e]
+    assert len(said) == 1 and said[0].startswith("Sets 1 to 5 stay") and "15 s" in said[0]
+
+    def leaves(d):
+        one_room(d)
+        d["sets"][1]["room"], d["sets"][3]["room"] = "mission-control", "bank-vault"
+    assert _check(_with(leaves)) == []
+
+
 @pytest.mark.parametrize("field", ["room", "slot", "level", "scale", "target", "to", "from", "prop"])
 @pytest.mark.parametrize("value", [["x"], {"x": 1}])
 def test_a_list_or_object_where_a_name_belongs_is_refused_not_raised(field, value):

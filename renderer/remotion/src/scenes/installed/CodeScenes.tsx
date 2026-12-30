@@ -5,31 +5,28 @@
  * error squiggle with a ruled callout, and a small pane with what the code
  * prints. As the Code Scenes insert (`codeScenes`) it is one card over a stretch
  * of another style's video. As the Code Walkthrough style (`codeWalkthrough`)
- * it is the whole video: a run of the same cards, each in a Sequence from its
- * start, with a short fade at every cut.
+ * it is the whole video: the same card data drawn as one editor with a camera,
+ * by codeScenes/Walkthrough.tsx.
  *
  * All data, timed on the video's frames (the insert's `origin` is its first
  * frame). The contract is codeScenes/contract.ts; mcp/code_scenes.py and
  * mcp/code_walkthrough.py check the same rules before the config is written.
  */
 import React, { useMemo } from "react";
-import { AbsoluteFill, Sequence, useCurrentFrame } from "remotion";
+import { AbsoluteFill, useCurrentFrame } from "remotion";
 import {
-  ADVANCE, BAND, HEADER_RIGHT, LAYOUT, TIMING, WALKTHROUGH, cardHeight, cardWindows, codeAt, codeLines, insertFontSize,
-  lineHeightFor,
-  outputAt, paneHeight, typeFrames, walkthroughShift,
+  ADVANCE, LAYOUT, TIMING, cardHeight, codeAt, codeLines, insertFontSize, lineHeightFor, outputAt, paneHeight, typeFrames,
   type CodeScenesData, type CodeStep, type CodeWalkthroughData,
 } from "./codeScenes/contract";
 import { morphAt, matchPieces, still, type Drawn } from "./codeScenes/morph";
 import { PALETTES, tokenize, type Palette, type Piece } from "./codeScenes/tokens";
 import { MONO, SANS, useCodeFonts } from "./codeScenes/fonts";
+import { Header, Walkthrough, clamp01, easeOut, wave } from "./codeScenes/Walkthrough";
+import type { Word } from "./codeScenes/plan";
 import { fitFontSize } from "./fitText";
 
 /** Where an insert sits on the video (TMDEV-224); see CompositionBuilder's InsertPlacement. */
 type Placement = { origin: number; lead?: number; palette: "dark" | "light"; shift: number };
-
-const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
-const easeOut = (t: number) => 1 - Math.pow(1 - clamp01(t), 3);
 
 /** The step on screen at `frame`: the last one that has started. */
 export function stepIndexAt(steps: CodeStep[], frame: number): number {
@@ -57,41 +54,17 @@ export default function CodeScenes({
   codeWalkthrough,
   durationInFrames,
   insert,
+  words,
 }: {
   codeScenes?: CodeScenesData;
   codeWalkthrough?: CodeWalkthroughData;
   durationInFrames: number;
   insert?: Placement;
+  words?: Word[];
 }) {
-  if (codeWalkthrough) return <Walkthrough cards={codeWalkthrough.cards ?? []} durationInFrames={durationInFrames} />;
+  if (codeWalkthrough) return <Walkthrough cards={codeWalkthrough.cards ?? []} total={durationInFrames} words={words ?? []} />;
   return <CodeCard codeScenes={codeScenes} durationInFrames={durationInFrames} insert={insert} />;
 }
-
-/** The whole Code Walkthrough video: each card runs in a Sequence from its start. A card holds its last frame for
- *  WALKTHROUGH.fade frames past the next card's start, under that card as it fades in, so a cut is a short
- *  dissolve and the frame is never empty. */
-function Walkthrough({ cards, durationInFrames }: { cards: CodeWalkthroughData["cards"]; durationInFrames: number }) {
-  return (
-    <AbsoluteFill style={{ background: PALETTES.dark.canvas }}>
-      {cardWindows(cards, durationInFrames).map((w, i) => (
-        <Sequence key={i} from={w.start} durationInFrames={w.sequence}>
-          <FadeIn frames={i === 0 ? 0 : WALKTHROUGH.fade}>
-            <CodeCard
-              codeScenes={cards[i]}
-              durationInFrames={w.length}
-              insert={{ origin: w.start, lead: 0, palette: "dark", shift: walkthroughShift(cards[i]) }}
-            />
-          </FadeIn>
-        </Sequence>
-      ))}
-    </AbsoluteFill>
-  );
-}
-
-const FadeIn: React.FC<{ frames: number; children: React.ReactNode }> = ({ frames, children }) => {
-  const f = useCurrentFrame();
-  return <AbsoluteFill style={{ opacity: frames > 0 ? clamp01(f / frames) : 1 }}>{children}</AbsoluteFill>;
-};
 
 function CodeCard({
   codeScenes,
@@ -307,50 +280,6 @@ function squiggleFor(error: { line: number; match: string }, lines: string[]): {
   if (col < 0 || !error.match) return null;
   return { col, len: error.match.length };
 }
-
-function wave(width: number): string {
-  const step = 8;
-  let d = `M0 6`;
-  for (let x = 0, up = true; x < width; x += step, up = !up) d += ` Q${x + step / 2} ${up ? 0 : 12} ${x + step} 6`;
-  return d;
-}
-
-const Header: React.FC<{ data: CodeScenesData; si: number; since: number; P: (typeof PALETTES)[Palette] }> = ({
-  data, si, since, P,
-}) => {
-  const steps = data.steps;
-  const n = steps.length;
-  const label = steps[si]?.label;
-  const segW = n > 1 ? (LAYOUT.cardW - (n - 1) * 14) / n : LAYOUT.cardW;
-  return (
-    <>
-      <div style={{ position: "absolute", left: LAYOUT.cardX, top: BAND.top, width: HEADER_RIGHT - LAYOUT.cardX, height: LAYOUT.headerH,
-        display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-        <div style={{ fontFamily: SANS, fontWeight: 700, fontSize: 40, letterSpacing: 2, color: P.accent,
-          textTransform: "uppercase", whiteSpace: "nowrap" }}>
-          {data.tag ?? ""}
-        </div>
-        {n > 1 || label ? (
-          <div style={{ fontFamily: SANS, fontWeight: 600, fontSize: 36, color: P.muted, whiteSpace: "nowrap" }}>
-            {n > 1 ? <span style={{ color: P.text, fontWeight: 700 }}>{`${si + 1}/${n}`}</span> : null}
-            {label ? `${n > 1 ? " · " : ""}${label}` : ""}
-          </div>
-        ) : null}
-      </div>
-      {n > 1
-        ? steps.map((s, i) => {
-          const fill = i < si ? 1 : i === si ? easeOut(since / 10) : 0;
-          return (
-            <div key={i} style={{ position: "absolute", left: LAYOUT.cardX + i * (segW + 14), top: LAYOUT.progressY,
-              width: segW, height: 6, borderRadius: 3, background: P.track, overflow: "hidden" }}>
-              <div style={{ width: `${fill * 100}%`, height: 6, background: P.fill }} />
-            </div>
-          );
-        })
-        : null}
-    </>
-  );
-};
 
 const OutputPane: React.FC<{
   top: number;

@@ -1,7 +1,7 @@
 """What the code-drawn character styles share on the Python side (Mid-century
-How-To, Process Cast, Comic Panels, Puppet History): the custom-prop checks,
-and small number helpers. character_styles holds the registry the MCP
-server, the picture checks and the text-layout audit loop over.
+How-To and Puppet History): the custom-prop checks and small number helpers.
+character_styles holds the registry the MCP server, the picture checks and the
+text-layout audit loop over.
 
 Each style module (midcentury_howto, ...) exposes the same names:
 STYLE_ID, SCENE_SRC, PROPS_KEY, LIBRARY_KEY, TIMING, is_scene(scene),

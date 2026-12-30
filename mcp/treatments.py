@@ -10,7 +10,8 @@ time.
     sticker    the subject cut out of a plain background, a white die-cut edge
                and a hard shadow, on a transparent ground (Editorial Collage)
     engraving  ink on laid paper: the still mapped from dark ink to warm paper
-               with a contrast curve (Archive and Engraving)
+               with a contrast curve (no built-in style uses it; an
+               external style's pack may name it)
     pencil     a graphite line plate drawn from the still's edges over a light
                grey tone, on cream paper (Storybook Reveal's first reveal stage)
 

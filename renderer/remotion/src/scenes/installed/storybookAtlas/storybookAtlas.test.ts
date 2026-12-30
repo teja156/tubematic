@@ -13,7 +13,7 @@ import { GUIDE_POSES } from "./guide";
 import { COAT_COLORS, GARMENT_COLORS, SKIN } from "./palette";
 import { PROPS as DRAWINGS } from "./props";
 import { ACTS } from "./props/types";
-import { actMotion, actorAt, eventOrder, plateAt, portalOf, propsAt, transitionAt, walkFrames } from "./stage";
+import { actMotion, actorAt, chapterCameras, chapterLooks, plaqueShown, eventOrder, plateAt, portalOf, propsAt, transitionAt, walkFrames } from "./stage";
 import { libraryDrawing, propDrawing } from "./props/draw";
 import { needleAt } from "./plates";
 
@@ -92,6 +92,34 @@ describe("the library", () => {
     const xs = l.stars.map((s) => s[0]);
     expect(Math.min(...xs)).toBeGreaterThanOrEqual(450 - 380 - 1);
     expect(Math.max(...xs)).toBeLessThanOrEqual(450 + 380 + 1);
+  });
+});
+
+describe("the camera", () => {
+  const chapters = [
+    { start: 0, title: "One", byline: "b", backdrop: "study" as const, events: [
+      { type: "prop" as const, at: 60, id: "b", prop: "book", x: 600 },
+      { type: "tag" as const, at: 120, on: "b", text: "Logbook" },
+      { type: "gauge" as const, at: 180, until: 260, label: "x", from: 0, to: 1, max: 2 },
+    ] },
+    { start: 400, title: "Two", byline: "b", backdrop: "study" as const, enter: "push" as const, events: [] },
+  ];
+  const data = { guide: { coat: "blue" as const }, cast: [], chapters } as unknown as Parameters<typeof chapterCameras>[0];
+  it("goes to a prop as it arrives, takes its tag in, and gives the page back under a plate", () => {
+    const looks = chapterLooks(data.chapters[0], PROPS);
+    expect(looks.map((l) => l.at)).toEqual([60, 120, 180, 260]);
+    expect(looks[1].box![3]).toBeGreaterThan(looks[0].box![3]);
+    const plan = chapterCameras(data, 700, PROPS)[0];
+    expect(plan.find((f) => f.at === 60)!.scale).toBeGreaterThan(1.15);
+    expect(plan.filter((f) => f.at <= 200).pop()!.scale).toBe(1);
+  });
+  it("is back on the whole page before a push, which moves the camera itself", () => {
+    const last = chapterCameras(data, 700, PROPS)[0].pop()!;
+    expect(last.scale).toBe(1);
+    expect(last.at + last.glide).toBeLessThanOrEqual(400 - TIMING.pushFrames);
+  });
+  it("keeps the plaque while a chapter opens", () => {
+    expect([plaqueShown(0, 1.7), plaqueShown(100, 1.7), plaqueShown(100, 1)]).toEqual([1, 0, 1]);
   });
 });
 
