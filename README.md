@@ -25,11 +25,11 @@ own speech server for the voice. The
 [Quickstart](https://docs.tubematic.ai/quickstart) lists the rest.
 
 ```bash
-curl -LO https://github.com/teja156/tubematic/releases/download/v2.4.0/tubematic-v2.4.0.tar.gz
-curl -LO https://github.com/teja156/tubematic/releases/download/v2.4.0/CHECKSUMS.txt
+curl -LO https://github.com/teja156/tubematic/releases/download/v3.0.0/tubematic-v3.0.0.tar.gz
+curl -LO https://github.com/teja156/tubematic/releases/download/v3.0.0/CHECKSUMS.txt
 sha256sum -c CHECKSUMS.txt --ignore-missing
-tar xzf tubematic-v2.4.0.tar.gz
-cd tubematic-v2.4.0
+tar xzf tubematic-v3.0.0.tar.gz
+cd tubematic-v3.0.0
 python3 onboard.py
 ```
 
