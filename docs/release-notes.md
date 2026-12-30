@@ -63,6 +63,15 @@ To move an install to a newer version, follow [Upgrading](user-guide/07-upgradin
     again afterwards.
 16. The backend image is about 100 MB larger. It carries a small English speech recogniser that
     times the captions of videos voiced by your own server.
+17. A dialogue script now uses several of your voices without being asked. If your voice list has
+    two or more voices, the agent gives each character in a dialogue its own voice. To keep a voice
+    out of dialogues, say so in its description on **Settings → Voice** ("narration only"), or
+    change a line's voice on the **Script** tab before you approve the script.
+18. Going back to 2.4.x: a voice list in which any voice has a description reads as empty on 2.4.x,
+    and videos then have no voice. Restore the database backup the upgrade took, as the
+    [rollback policy](https://docs.tubematic.ai/user-guide/upgrading#rollback-policy) says, or
+    clear every description before you go back. For the same reason, write descriptions only once
+    the upgrade has finished: a service still running 2.4.x cannot read a voice list that has one.
 
 ### Added
 
@@ -124,6 +133,18 @@ To move an install to a newer version, follow [Upgrading](user-guide/07-upgradin
   language the captions can run slightly ahead of or behind the voice.
 - A server on the same machine as Tubematic is reached at `http://host.docker.internal:<port>`,
   on Linux too.
+- A description for each voice. **Settings → Voice** has a box under every voice for what the
+  voice suits, for example "Deep, slow male voice. Horror stories and true crime." It is optional
+  and holds up to 300 characters. See
+  [Descriptions](https://docs.tubematic.ai/user-guide/settings#descriptions).
+- The agent picks a video's voice from the descriptions. When your list has at least two voices
+  and one of them has a description, the agent chooses the voice of every video that nobody picked
+  a voice for: the voice whose description fits the topic, or your default voice when none fits
+  better. A voice you picked for a video, and a domain's own voice, are kept. Until you describe a
+  voice, such a video uses your default voice, as before.
+- **Agent picks** in the voice pickers. Where the agent will choose the voice, the picker on a
+  proposed topic, the **Voice** choice on the New Video page and a domain's **Default voice** say
+  so. Pick a voice there to choose it yourself.
 
 ### Changed
 
@@ -152,6 +173,13 @@ To move an install to a newer version, follow [Upgrading](user-guide/07-upgradin
   to post it to the failed accounts and mark it Published.
   [The in-progress limit](https://docs.tubematic.ai/user-guide/auto-pilot#the-in-progress-limit)
   lists what counts.
+- A dialogue is spoken by one voice per character. When a script is a dialogue, for example a skit
+  between two characters, the agent gives each character its own voice from your list, chosen by
+  description, and the character keeps it on every line. Before, the agent used at most one voice
+  besides the video's, for a few short lines, so a skit was read by one narrator. It costs no
+  extra credits, and at Script Ready you can still change the voice of any line. A script with one
+  speaker keeps one voice. See
+  [Read and approve scripts](https://docs.tubematic.ai/user-guide/using-tubematic#3-read-and-approve-scripts).
 
 ### Fixed
 

@@ -139,8 +139,12 @@ CONTEXT_REFUSED_MODELS = frozenset({"eleven_v3"})
 # A roster entry's keys. `speed` is optional and stored only when it is not
 # DEFAULT_SPEED, so a roster nobody gave a speed keeps the exact shape older
 # versions read (their readers drop a roster with any other key).
+# `description` (TMDEV-268) is optional the same way: what the voice suits, in
+# a person's words, which the agent reads to pick a video's voice and the
+# voice of each character. Stored only when it is not blank.
 ROSTER_KEYS = frozenset({"name", "voice_id", "model_id"})
-ROSTER_OPTIONAL_KEYS = frozenset({"speed"})
+ROSTER_OPTIONAL_KEYS = frozenset({"speed", "description"})
+DESCRIPTION_MAX_LEN = 300
 
 # The voices a fresh install starts with (TMDEV-172), in roster order; the
 # first is the install default. Onboarding seeds them as the default answers
@@ -361,8 +365,8 @@ def roster_entry_error(entry) -> str | None:
         return f"a roster entry must be an object, got {entry!r}"
     keys = set(entry)
     if not ROSTER_KEYS <= keys or not keys <= ROSTER_KEYS | ROSTER_OPTIONAL_KEYS:
-        return ("a roster entry must be {name, voice_id, model_id} with an optional speed, "
-                f"got {entry!r}")
+        return ("a roster entry must be {name, voice_id, model_id} with an optional speed "
+                f"and description, got {entry!r}")
     # "." and ".." are steps of a path, and a voice id is a segment of the
     # preview route's address. No provider has a voice named that.
     if isinstance(entry["voice_id"], str) and entry["voice_id"].strip() and not entry["voice_id"].strip(". "):
@@ -377,17 +381,59 @@ def roster_entry_error(entry) -> str | None:
                 "characters, not starting with eleven_)")
     if "speed" in entry:
         err = speed_error(entry["speed"])
-        return f"voice {entry.get('name')!r}: {err}" if err else None
+        if err:
+            return f"voice {entry.get('name')!r}: {err}"
+    if "description" in entry:
+        err = description_error(entry["description"])
+        if err:
+            return f"voice {entry.get('name')!r}: {err}"
     return None
 
 
 def normalize_roster_entry(entry: dict) -> dict:
     """The entry as stored: a speed of DEFAULT_SPEED is dropped and any other
-    rounded to two places. Call only on an entry roster_entry_error passed."""
+    rounded to two places; a description is kept on one line, and a blank one
+    is dropped. Call only on an entry roster_entry_error passed."""
     out = {k: entry[k] for k in ("name", "voice_id", "model_id")}
     if "speed" in entry and round(float(entry["speed"]), 2) != DEFAULT_SPEED:
         out["speed"] = round(float(entry["speed"]), 2)
+    description = voice_description(entry)
+    if description:
+        out["description"] = description
     return out
+
+
+# ── Description (TMDEV-268) ────────────────────────────────────────────────────
+
+def voice_description(entry: dict) -> str:
+    """A roster voice's description on one line, or "" when it has none."""
+    description = entry.get("description", "")
+    return " ".join(description.split()) if isinstance(description, str) else ""
+
+
+def description_error(description) -> str | None:
+    """Why `description` cannot be a roster voice's description, or None."""
+    if not isinstance(description, str):
+        return f"description must be text, got {description!r}"
+    if len(" ".join(description.split())) > DESCRIPTION_MAX_LEN:
+        return f"description is longer than {DESCRIPTION_MAX_LEN} characters"
+    return None
+
+
+def agent_picks_voice(video_voice_id: str, roster: list[dict], scripted: bool = False) -> bool:
+    """Whether the agent picks this video's voice when it writes the script:
+    nobody chose one (no pick on the video, no domain voice seeded into it)
+    and the roster gives it something to choose by, a
+    second voice and at least one description. Without a description the
+    video keeps the install default, as it did before descriptions existed.
+
+    `scripted` is whether the video already has a script. A script is written
+    for one voice's model, so a scripted video whose voice_id is empty (cleared
+    by hand, or written before scripts recorded their voice) keeps the install
+    default: the pick happens once, before the first script.
+    Keep in sync: dashboard/lib/voices.ts agentPicksVoice and voiceOpen."""
+    return (not video_voice_id and not scripted and len(roster) >= 2
+            and any(voice_description(v) for v in roster))
 
 
 # ── A voice per segment (TMDEV-216) ────────────────────────────────────────────

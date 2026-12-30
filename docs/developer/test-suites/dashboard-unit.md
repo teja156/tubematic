@@ -138,6 +138,9 @@ the domain to the install default, an omitted `default_agent_id` returns it to A
 omitted `topic_cap` resets the cap to 100. An omitted `default_insert_mode` resets the domain to Auto,
 which is why every expected body in the file carries it.
 
+The empty option of a domain's voice select reads **Install default voice** on a roster nobody
+described and **Agent picks**, still with an empty value, once a voice has a description.
+
 Trap: a second change made before the first is answered must carry the first, and must leave out
 a first one that was refused. `saveDomain` queues the writes to one domain for that reason, a
 pause included. Sent side by side, the second save sends the first change back blank and the pick
@@ -155,7 +158,9 @@ Covers the request body of [the New Video page](../15-dashboard.md#the-new-video
 
 - Untouched pickers send no `agent_id` and `""` for `agent_model` and `agent_effort`. A picked
   agent pins its default model.
-- The voice picker's **Default** names the voice the API will give the video.
+- The voice picker's **Default** names the voice the API will give the video. It reads **Agent
+  picks** when a voice is described and the Manual Videos domain has no voice, and still names that
+  domain's voice when it has one.
 - The blank agent, model and effort choices name the Manual Videos domain's agent, model and effort
   while that agent is live, and the request for them is unchanged. An uninstalled domain agent
   reads as Automatic. A picked agent shows its own effort level and never the domain's model. With
@@ -239,6 +244,10 @@ Covers `app/settings/page.tsx`, [the settings page](../15-dashboard.md#the-setti
   value while another save is on its way is still sent, and an answer to an older save does not
   overwrite what is being typed. A new id on the default voice moves the default with it, and a
   refused new voice keeps what was typed in the add row.
+- A voice's description is saved, trimmed, when its box loses focus, and a blank one is left out of
+  the roster. Another change to the voice keeps it, a new voice is added with the description
+  typed under it, and the box takes at most 300 characters. Text that differs from the stored
+  description only in spacing is not saved again.
 - A text field typed back to its stored value clears its refusal, and a focus and blur does not
   send the refused value again, while Enter does. A refused agent weight can be sent again, and its
   refusal survives a change to the agent's effort.
@@ -460,6 +469,10 @@ pickers on its rows.
 - [Inserts](../15-dashboard.md#inserts): the picker starts on the video's setting, `approve-topic`
   carries `insert_mode` only when it was changed, and Cartoon 3D and Freestyle lock it on None with
   the reason as its hover text.
+- **Agent picks**: on a roster with a described voice, a `TOPIC_PROPOSED` row with no voice
+  starts on an **Agent picks** option with an empty value. Approving it untouched sends no voice.
+  Picking a voice and then **Agent picks** again sends an empty `voice_id`. A row with its own
+  voice, a roster nobody described and a `SCRIPT_READY` row never offer the option.
 - A refused approval (`onAction` resolving `false`) brings the row back so the pick can be changed.
 - A `TOPIC_PROPOSED` row shows the topic's angle on one line with the full sentence as its tooltip,
   and the angle's kind and score in the meta line. A topic with none reads **No angle**, an unscored
@@ -493,6 +506,10 @@ Covers `components/VideoModal.tsx`, [the video window](../15-dashboard.md#the-vi
 - The Actions block carries the same pickers as a Quick Actions row, under the same rules. The
   mascot cases cover its caption, the GPU gate, the `approve-topic` payload and the lock for Cartoon
   3D and Under the Hood.
+- At `TOPIC_PROPOSED` the voice select starts on **Agent picks** when a voice is described and the
+  video has none, with no **No voice set** entry beside it. At `SCRIPT_READY` it never offers it.
+- While `voice_info.agent_picks` is true the read-only Voice row reads **Agent picks** and the
+  model and speed rows are hidden.
 - Once the pickers are gone, their values show read-only. The Voice and Voice model rows come from
   `voice_info` and are hidden while the voice picker is up.
 - At Script Ready the **Voice speed** select shows the video's speed and names the voice's own as
@@ -1037,6 +1054,12 @@ carries a voice only when one was picked. `shownVoice` is the pick, else the vid
 the install default. `voiceMissing` detects a voice with no roster entry, so the picker can list it.
 `voiceLabel` names a speed only when it is not 1.00, and `segmentVoiceConflict` reads the API's
 per-segment conflicts.
+
+`agentPicksVoice` is true for a roster with a second voice and a description. `voiceOpen` is true
+for a `TOPIC_PROPOSED` video with no voice on such a roster, and `shownVoice` is then empty. A
+video with its own voice, a video past the topic stage, a topic that kept an old script and a
+roster nobody described all keep the voice they showed before, so a picker never reads **Agent
+picks** over a voice that was chosen.
 
 ### `visual-styles.test.ts`
 

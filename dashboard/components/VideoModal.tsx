@@ -19,7 +19,7 @@ import { PublishDialog } from "@/components/PublishDialog";
 import { PublicationFigures } from "@/components/PublicationFigures";
 import { useTimeZone } from "@/components/TimeZoneProvider";
 import { VoicePreviewButton } from "@/components/VoicePreviewButton";
-import { segmentVoiceConflict, shownVoice, speedLabel, topicVoicePayload, VIDEO_SPEED_OPTIONS, voiceConflict, voiceLabel, voiceMissing } from "@/lib/voices";
+import { AGENT_PICKS_LABEL, segmentVoiceConflict, shownVoice, speedLabel, topicVoicePayload, VIDEO_SPEED_OPTIONS, voiceConflict, voiceLabel, voiceMissing, voiceOpen } from "@/lib/voices";
 import { LogList } from "@/components/LogList";
 import { CostBreakdown } from "@/components/CostBreakdown";
 import { formatDateTime, formatScheduled } from "@/lib/datetime";
@@ -629,7 +629,10 @@ export function VideoModal({ video: seed, initialTab, openRevise = false, initia
     onClose();
   };
 
-  const voice = shownVoice(pickedVoice, video, defaultVoiceId);
+  const voice = shownVoice(pickedVoice, video, defaultVoiceId, voices);
+  // Nobody picked a voice and the roster has descriptions: the agent picks it
+  // with the script (TMDEV-268), unless a person picks one here.
+  const agentVoice = voiceOpen(video, voices);
   // At TOPIC_PROPOSED (TMDEV-127) and SCRIPT_READY. The API lists no
   // voice_conflicts at TOPIC_PROPOSED — the script is written after approval,
   // for whichever voice is picked — so nothing is greyed out there.
@@ -643,7 +646,10 @@ export function VideoModal({ video: seed, initialTab, openRevise = false, initia
             onChange={(e) => setPickedVoice(e.target.value)}
             className="w-full rounded border border-[#2a2a42] bg-[#131325] px-3 py-2 text-sm text-[#f0f0ff]"
           >
-            {voiceMissing(voices, voice) && (
+            {agentVoice && (
+              <option value="" title="The agent picks the voice from the descriptions in Settings.">{AGENT_PICKS_LABEL}</option>
+            )}
+            {voiceMissing(voices, voice) && !(agentVoice && voice === "") && (
               <option value={voice} disabled>{voice ? `${voice} (not in roster)` : "No voice set"}</option>
             )}
             {/* A voice whose model cannot speak this script is
@@ -1933,21 +1939,23 @@ export function VideoModal({ video: seed, initialTab, openRevise = false, initia
                   <>
                     <MetaRow
                       label="Voice"
-                      value={video.voice_info.name
+                      value={video.voice_info.agent_picks
+                        ? <span data-testid="video-modal-voice-agent-picks">{AGENT_PICKS_LABEL} <span style={{ color: "var(--dim)" }}>(with the script)</span></span>
+                        : video.voice_info.name
                         ? video.voice_info.name
                         : video.voice_info.voice_id
                           ? <span>{video.voice_info.voice_id} <span style={{ color: "var(--dim)" }}>(not in roster)</span></span>
                           : <span style={{ color: "var(--dim)" }}>None set</span>}
                     />
-                    <MetaRow
+                    {!video.voice_info.agent_picks && <MetaRow
                       label="Voice model"
                       value={!video.voice_info.model_id
                         ? <span style={{ color: "var(--dim)" }}>—</span>
                         : video.voice_info.model_voiced
                           ? video.voice_info.model_id
                           : <span>{video.voice_info.model_id} <span style={{ color: "var(--dim)" }}>(current setting)</span></span>}
-                    />
-                    {typeof video.voice_info.speed === "number" && (
+                    />}
+                    {!video.voice_info.agent_picks && typeof video.voice_info.speed === "number" && (
                       <MetaRow
                         label="Voice speed"
                         value={

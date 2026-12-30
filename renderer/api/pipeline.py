@@ -1014,9 +1014,8 @@ def _coerce_setting(key: str, raw) -> tuple:
             raise ValueError(f"{key} allows at most {MAX_VOICES} voices, got {len(parsed)}")
         names, ids = set(), set()
         for entry in parsed:
-            # Shape, model and speed (TMDEV-216): the rules every roster
-            # reader shares. A speed on a model that ignores it is refused
-            # here, so a stored speed always changes the audio.
+            # Shape, model, speed (TMDEV-216) and description (TMDEV-268):
+            # the rules every roster reader shares.
             err = tvoice.roster_entry_error(entry)
             if err:
                 raise ValueError(f"{key}: {err}")
@@ -1031,8 +1030,9 @@ def _coerce_setting(key: str, raw) -> tuple:
                 raise ValueError(f"Duplicate voice_id {voice_id!r} in {key}")
             names.add(name)
             ids.add(voice_id)
-        # A speed of 1.0 is never stored: a roster nobody gave a speed keeps
-        # the exact shape older versions read, so a rollback still finds it.
+        # A speed of 1.0 and a blank description are never stored: a roster
+        # nobody gave either keeps the exact shape older versions read, so a
+        # rollback still finds it.
         parsed = [tvoice.normalize_roster_entry(e) for e in parsed]
         return (parsed, _json.dumps(parsed))
 
@@ -1523,6 +1523,11 @@ def _script_voice_conflict(video: dict, settings: dict, voice_id: str) -> str | 
 _PRE_VOICE_STATUSES = frozenset({"TOPIC_PROPOSED", "TOPIC_APPROVED", "SCRIPT_READY", "VOICING"})
 
 
+# The statuses before a video's first script, where its voice can still be
+# the agent's to pick (TMDEV-268).
+_VOICE_OPEN_STATUSES = frozenset({"TOPIC_PROPOSED", "TOPIC_APPROVED"})
+
+
 def _voice_info(con, video: dict, settings: dict) -> dict:
     """The voice and ElevenLabs model the video modal shows (TMDEV-147).
 
@@ -1557,6 +1562,16 @@ def _voice_info(con, video: dict, settings: dict) -> dict:
         "model_id": voiced or (entry["model_id"] if entry else ""),
         "model_voiced": bool(voiced),
         "other_voices": others,
+        # Nobody chose the voice and the agent will pick it with the script
+        # (TMDEV-268): the install default above is then only a placeholder,
+        # and the window says "Agent picks" instead of naming it. Only while
+        # a script is still to come: a rejected, failed or archived video that
+        # never got one keeps naming the default.
+        "agent_picks": (video.get("status") in _VOICE_OPEN_STATUSES
+                        and not video.get("archived_at")
+                        and tvoice.agent_picks_voice(
+                            video.get("voice_id") or "", settings["elevenlabs_voices"],
+                            scripted=bool(video.get("script") or video.get("script_segments")))),
         # The speed (TMDEV-227). Before voicing, the one the voicing will use:
         # the video's own, else the voice's roster speed, which the Script
         # Ready picker offers as "Voice default" (keep in sync with

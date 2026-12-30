@@ -55,6 +55,7 @@ function mockApi({
   post = { status: 201, body: { id: "v1", title: "T", status: "TOPIC_APPROVED" } as unknown },
   angleKinds = null as unknown,
   gpuStatus = null as string | null,
+  voiceDescription = "",
 } = {}) {
   return vi.spyOn(global, "fetch").mockImplementation((url, init) => {
     const u = url.toString();
@@ -62,7 +63,9 @@ function mockApi({
     if (u.endsWith("/agents")) return agents === "fail" ? Promise.reject(new Error("x")) : ok(agents);
     if (u.endsWith("/settings")) {
       return ok({
-        elevenlabs_voices: [{ name: "Narrator", voice_id: "n1", model_id: "eleven_multilingual_v2" }, { name: "Other", voice_id: "o2", model_id: "eleven_multilingual_v2" }],
+        elevenlabs_voices: [{ name: "Narrator", voice_id: "n1", model_id: "eleven_multilingual_v2" },
+                            { name: "Other", voice_id: "o2", model_id: "eleven_multilingual_v2",
+                              ...(voiceDescription ? { description: voiceDescription } : {}) }],
         elevenlabs_voice_id: "n1",
         openai_api_key: openaiKey,
       });
@@ -122,6 +125,24 @@ describe("NewVideoPage", () => {
     mockApi({ projects: [{ id: "manual", name: "Manual Videos", default_voice_id: "gone" }] });
     await ready();
     await waitFor(() => expect(screen.getByRole("option", { name: "Default (Narrator)" })).toBeTruthy());
+  });
+
+  // TMDEV-268: with a described voice in the roster and no manual-domain
+  // voice, leaving the picker alone means the agent picks, and the option says
+  // so. A manual-domain voice is a person's choice and still wins.
+  it("says the agent picks when a voice is described and the manual domain has no voice", async () => {
+    mockApi({ voiceDescription: "Horror stories." });
+    await ready();
+    await waitFor(() => expect(screen.getByRole("option", { name: "Agent picks" })).toBeTruthy());
+    expect(screen.queryByRole("option", { name: "Default (Narrator)" })).toBeNull();
+  });
+
+  it("still names the manual domain's voice when voices are described", async () => {
+    mockApi({ voiceDescription: "Horror stories.",
+              projects: [{ id: "manual", name: "Manual Videos", default_voice_id: "o2" }] });
+    await ready();
+    await waitFor(() => expect(screen.getByRole("option", { name: "Default (Other)" })).toBeTruthy());
+    expect(screen.queryByRole("option", { name: "Agent picks" })).toBeNull();
   });
 
   // TMDEV-207: Automatic on this page is the manual domain's agent when it has

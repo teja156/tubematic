@@ -32,7 +32,8 @@ needs its script written.
    different video can have different ones. **Exception:** when you were told to write for a voice
    the video does not have yet (a revision that changes the voice), `get_video` still reports the
    old one — take `model_id` and `pronunciation_mode` from that voice's entry in
-   `get_pipeline_status`'s `elevenlabs_voices` instead. Then call `get_pipeline_status()` once — you need
+   `get_pipeline_status`'s `elevenlabs_voices` instead. The same holds for a voice you pick
+   yourself in Step 1b. Then call `get_pipeline_status()` once — you need
    `pronunciation_lexicon` before drafting (Steps 5 and 6), and `user_preferences`: apply the parts
    about scripts (tone, audience, wording, length, a closing line) and ignore the rest. Read the
    domain's description too (`get_video`'s `domain.description`): it is the
@@ -41,6 +42,9 @@ needs its script written.
    still wins over a preference or a description that contradicts it.
 4. Read `insert_styles` and `insert_routing` from the `get_video` result: the insert styles this
    script may mark segments with, and why they were chosen (Step 5, *Insert marks*).
+5. Read `voice_pick` from the `get_video` result and each voice's `description` in
+   `get_pipeline_status()`'s `elevenlabs_voices`. Step 1b decides the voices before you draft,
+   because the markup you may write follows the model of the voice that speaks it.
 
 **A closing line exists only when the preferences ask for one.** A script ends on its payoff
 (Step 4, rule 10). If `user_preferences` or the domain's description asks for a closing line (a follow ask, a sign-off, a
@@ -52,6 +56,57 @@ its wording trips them); that is expected, and the line stays.
 
 **A length preference** moves the script inside its formula's band, or decides between two
 formulas that both fit. It never passes the ceiling (Step 3).
+
+---
+
+## Step 1b — The voices
+
+A voice in `elevenlabs_voices` may carry a `description`: a person's note on what that voice
+suits (a calm older narrator, horror stories, a bright young woman). Voices are chosen by these
+notes. A voice with no description is a general-purpose voice.
+
+### The video's voice
+
+- `voice_pick` is `"set"`, or `get_video` has no `voice_pick` (an older tool server): the voice is
+  decided, by a person, by the video's domain, or by an earlier script. Write for `get_video`'s
+  `voice` and never pass `voice_id`. Only a human revision that names another voice changes it.
+- `voice_pick` is `"agent"`: nobody chose this video's voice, so you choose it now.
+  1. Read what this video calls for: the subject and mood of the topic and its angle, the delivery
+     `style.script` describes, the tone of the script profile, and anything `user_preferences` or
+     the domain's description says about voices (those win).
+  2. Pick the voice whose description fits that best. A description that limits a voice ("only
+     for horror") rules it out everywhere else.
+  3. When no description fits this video clearly better than the others, keep the install default
+     (`elevenlabs_voice_id`): the voice `get_video` already reports. Never rotate voices for
+     variety. With no install default (`voice` is null), pick the closest fit.
+  4. A pick other than the default: take its `model_id` and `pronunciation_mode` from its entry in
+     `elevenlabs_voices`, write the whole script for that model, and pass its `voice_id` in the
+     Step 10 call, in the same call as the script.
+
+### A voice for each speaker
+
+A script with one speaker has one voice. Never add a second voice for variety.
+
+A script has more than one speaker when `style.script` asks for a dialogue or a skit between
+characters, when the formula's beats give lines to a second speaker, or when the preferences, the
+domain's description or a human revision ask for one. Then cast it:
+
+1. List the speakers: the narrator, when there is one, and each character with lines.
+2. The video's voice speaks the narrator. With no narrator it speaks the character it suits best
+   (when you picked the video's voice above, pick it for the character with the most lines).
+3. Every other speaker gets one voice from `elevenlabs_voices`, chosen by description for who the
+   character is (age, gender, temper), and different from every other speaker's while the list
+   has a voice left. The video's voice and the other speakers' voices are all the script uses.
+4. A speaker keeps the same voice on every line. Check it before you hand off.
+5. When the list has fewer voices than speakers, the speakers with the most lines get the voices
+   and the rest are spoken by the video's voice.
+6. A segment has one speaker. A change of speaker starts a new segment, so a dialogue has more
+   and shorter segments than a narrated script. Put the speaker's `voice_id` on each of its
+   segments (Step 5); leave it out on the segments the video's voice speaks.
+
+A voice per speaker replaces a line in `style.script` that says one narrator reads every
+character, unless the list has no second voice. Splitting a script across voices costs no extra
+credits.
 
 ---
 
@@ -111,7 +166,7 @@ Specifically, a profile can never:
 - change the length (Step 3) or the structure (the formula),
 - change the segments shape, the `visual` treatment rule, or the pronunciation/pause markup rules,
 - introduce a creator name, channel name, co-host, handle, sponsor, or any other identity into the
-  spoken text. **These scripts are voiced by the install's own ElevenLabs voice.** A borrowed
+  spoken text. **These scripts are voiced by the install's own ElevenLabs voices.** A borrowed
   self-identification would be spoken aloud as a false claim about who is talking. If profile text
   contains a name in a hook or sign-off formula, keep the *shape* and drop the name.
 - turn the narrator into a character. A profile built from a presenter's first-person videos does
@@ -300,7 +355,8 @@ optional `beat` (full shape in Step 5). The mapping from the formula's beats to 
 - A beat's share of the script applies to its segments combined.
 - A beat that one of the video's insert styles shows best gets a segment of its own, marked as an
   insert (Step 5, *Insert marks*).
-- Most scripts come to five to nine segments.
+- Most scripts come to five to nine segments. A dialogue has one segment per change of speaker
+  (Step 1b), so it has more.
 
 ### Before you hand off
 
@@ -333,9 +389,9 @@ An ordered array `[{"id": ..., "voice": "...", "visual": "..."}, ...]` in play o
   formula's reference file spells it. It is shown beside the segment at Script Ready and is never
   spoken.
 - **`voice_id`** — optional: a roster voice that speaks this segment instead of the video's voice.
-  Use one only when the formula, the Preferences or a human revision asks for a second voice (a
-  viewer's objection spoken aloud, two speakers in a dialogue). Use at most one voice besides the
-  video's, taken from `get_pipeline_status()`'s `elevenlabs_voices`, and give it short lines. Leave
+  Use one only for a speaker Step 1b cast to another voice (a character in a dialogue, a viewer's
+  objection spoken aloud): the same `voice_id`, from `get_pipeline_status()`'s
+  `elevenlabs_voices`, on every segment that speaker has. Leave
   it out for every segment the video's voice speaks; a `voice_id` equal to the video's voice is
   dropped. The markup inside such a segment follows that voice's model (Step 5 Pronunciation,
   Step 6).
@@ -886,7 +942,9 @@ the right one and the video has no speed of its own yet.
 ## Step 10 — Hand off
 
 1. `update_video(video_id, script_segments=[...], publish_title="...", publish_description="...",
-   formula_id="<formula_routing.pick>", hooks=[...], voice_speed=<Step 9b>)`.
+   formula_id="<formula_routing.pick>", hooks=[...], voice_speed=<Step 9b>)`. Add
+   `voice_id=<your pick>` only when Step 1b had you pick a voice other than the one `get_video`
+   reports.
 2. Read `warnings` in the result. Each is `{id, message}`: an advisory check on the script's
    words, never a refusal; the script is already stored. Decide for each whether it names a real
    problem in this script. If any does, fix those and call `update_video` once more with the whole
@@ -911,7 +969,8 @@ the right one and the video has no speed of its own yet.
 5. Report the segment count, the total word count, the formula and in one clause why it fits the
    topic, the type of the opening you kept, the voice speed and in one clause why, the delivery
    tags you placed (or why none), which profile (or the generic style) was used, and any warning
-   you left standing and why.
+   you left standing and why. When you picked the video's voice, name it and say in one clause
+   why. When the script has more than one speaker, list who speaks in which voice.
 
 A pronunciation-only fix changes markup, not words: resend the script without `formula_id` and
 `hooks`. The record stored with it is kept, nothing is checked and no `warnings` come back. Do not

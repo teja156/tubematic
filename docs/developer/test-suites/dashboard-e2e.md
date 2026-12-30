@@ -346,6 +346,8 @@ Covers [the settings page](../15-dashboard.md#the-settings-page) against the rea
   The roster warns while no server address is set, a malformed address is refused with the API's
   reason beside the field, and a good one is stored and clears the warning. Nothing here reaches a
   speech server, so only the API's address check and the stored values are covered.
+- A voice's description persists through a reload, and clearing it removes it from the stored
+  roster.
 - Auto Pilot: the stored switch stays off until the confirmation dialog is confirmed, and each
   change after it saves on its own. Switching the gap's unit shows the same gap in minutes.
 - The Renderers panel shows the built-in renderer's startup probe as CPU rendering with a

@@ -203,3 +203,44 @@ def test_moving_a_voice_to_v4_keeps_its_speed(monkeypatch):
     monkeypatch.setattr(prompt, "rail", lambda text, **k: None)
     out = json.loads(prompt._ask_voices(current))
     assert out == [{"name": "A", "voice_id": "a", "model_id": "eleven_v4", "speed": 1.15}]
+
+
+# ── description (TMDEV-268) ──────────────────────────────────────────────────
+
+def test_parse_voices_keeps_a_description_and_drops_a_roster_with_a_bad_one():
+    """The same rule as the API and MCP readers: a description the others would
+    refuse makes the roster read as empty here too."""
+    entry = {"name": "A", "voice_id": "a", "model_id": "eleven_v4",
+             "description": "Deep and slow, for horror stories."}
+    assert _parse_voices(json.dumps([entry])) == [entry]
+    assert _parse_voices(json.dumps([{**entry, "description": 7}])) == []
+    assert _parse_voices(json.dumps([{**entry, "description": "x" * 301}])) == []
+
+
+def test_re_entering_a_voice_keeps_the_description_written_on_the_dashboard(monkeypatch):
+    """Onboarding never asks for a description; re-entering a voice (a new
+    name, another model) must not wipe the one the agent picks by."""
+    current = json.dumps([{"name": "A", "voice_id": "a", "model_id": "eleven_multilingual_v2",
+                           "speed": 1.15, "description": "Calm narrator."}])
+    out = _drive_ask_voices(monkeypatch, ["Renamed", "a", "eleven_v4", ""], current)
+    assert out == [{"name": "Renamed", "voice_id": "a", "model_id": "eleven_v4", "speed": 1.15,
+                    "description": "Calm narrator."}]
+
+
+def test_a_new_voice_entered_in_onboarding_has_no_description(monkeypatch):
+    current = json.dumps([{"name": "A", "voice_id": "a", "model_id": "eleven_v4",
+                           "description": "Calm narrator."}])
+    out = _drive_ask_voices(monkeypatch, ["B", "b", "eleven_v4", ""], current)
+    assert out == [{"name": "B", "voice_id": "b", "model_id": "eleven_v4"}]
+
+
+def test_the_current_voices_list_shows_each_description(monkeypatch):
+    import onboard.prompt as prompt
+    shown = []
+    monkeypatch.setattr(prompt.questionary, "text", lambda *a, **k: _Answer(""))
+    monkeypatch.setattr(prompt, "rail", lambda text, **k: shown.append(text))
+    current = json.dumps([{"name": "A", "voice_id": "a", "model_id": "eleven_v4",
+                           "description": "Calm narrator."},
+                          {"name": "B", "voice_id": "b", "model_id": "eleven_v4"}])
+    assert prompt._ask_voices(current) == current
+    assert any("Calm narrator." in line for line in shown)

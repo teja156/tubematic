@@ -110,6 +110,9 @@ export interface Voice {
   /** ElevenLabs speed (TMDEV-216). Absent means 1.0; only models in
    *  NATIVE_SPEED_MODELS honour it natively; on any other model the recording is stretched to it. */
   speed?: number;
+  /** What the voice suits, in a person's words (TMDEV-268). The agent picks a
+   *  video's voice and each character's voice by it. Absent means none. */
+  description?: string;
 }
 
 export interface VoiceInfo {
@@ -123,6 +126,9 @@ export interface VoiceInfo {
    *  before usage was recorded. "" when neither is known. */
   model_id: string;
   model_voiced: boolean;
+  /** True while nobody chose the voice and the agent will pick it with the
+   *  script (TMDEV-268): voice_id and name are then only the install default. */
+  agent_picks?: boolean;
   /** The other voices this video's segments name (TMDEV-216), in script
    *  order; name and model are "" for one no longer on the roster. */
   other_voices?: { voice_id: string; name: string; model_id: string }[];
@@ -268,7 +274,8 @@ export interface Video {
   youtube_url: string | null;
   voice_id: string;
   /** The voice this video will be voiced with — its own voice_id, else the
-   *  install default — or '' when neither is in the roster. */
+   *  install default — or '' when neither is in the roster. Before the script
+   *  exists the agent may still pick another (voice_info.agent_picks). */
   effective_voice_id?: string;
   /** Roster voices whose model cannot speak this video's script, keyed by
    *  voice_id, with the reason. Computed by the API with the same check that

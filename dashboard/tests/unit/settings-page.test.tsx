@@ -914,6 +914,98 @@ describe("SettingsPage", () => {
       .toEqual({ name: "Adam", voice_id: "a1", model_id: "eleven_multilingual_v2", speed: 1.1 });
   });
 
+  // ── description (TMDEV-268) ──────────────────────────────────────────────
+  // The agent picks a video's voice, and each character's, by what this box
+  // says, so it has to reach the stored roster, and a blank one must not.
+
+  it("a voice's description is saved with the roster when the box loses focus", async () => {
+    const fetchMock = vi.mocked(fetch);
+    await renderTab("voice");
+    const box = screen.getByTestId("voice-description-0") as HTMLInputElement;
+    expect(box.value).toBe("");
+    await act(async () => {
+      fireEvent.change(box, { target: { value: "  Deep and slow. Horror stories.  " } });
+      fireEvent.blur(box);
+    });
+    await flushSaves();
+    expect(savedBody(fetchMock).elevenlabs_voices).toEqual([
+      { name: "Narrator", voice_id: "abc123", model_id: "eleven_multilingual_v2",
+        description: "Deep and slow. Horror stories." }]);
+  });
+
+  it("a stored description is shown, and clearing it sends none", async () => {
+    stubFetch({ ...MOCK_SETTINGS, elevenlabs_voices: [
+      { name: "Narrator", voice_id: "abc123", model_id: "eleven_multilingual_v2",
+        description: "Calm narrator." }] });
+    const fetchMock = vi.mocked(fetch);
+    await renderTab("voice");
+    const box = screen.getByTestId("voice-description-0") as HTMLInputElement;
+    expect(box.value).toBe("Calm narrator.");
+    await act(async () => {
+      fireEvent.change(box, { target: { value: "   " } });
+      fireEvent.blur(box);
+    });
+    await flushSaves();
+    expect(savedBody(fetchMock).elevenlabs_voices).toEqual([
+      { name: "Narrator", voice_id: "abc123", model_id: "eleven_multilingual_v2" }]);
+  });
+
+  it("another change to a voice keeps its description", async () => {
+    stubFetch({ ...MOCK_SETTINGS, elevenlabs_voices: [
+      { name: "Narrator", voice_id: "abc123", model_id: "eleven_multilingual_v2",
+        description: "Calm narrator." }] });
+    const fetchMock = vi.mocked(fetch);
+    await renderTab("voice");
+    await act(async () => {
+      fireEvent.change(screen.getByTestId("voice-speed-0"), { target: { value: "1.15" } });
+    });
+    await flushSaves();
+    expect(savedBody(fetchMock).elevenlabs_voices).toEqual([
+      { name: "Narrator", voice_id: "abc123", model_id: "eleven_multilingual_v2", speed: 1.15,
+        description: "Calm narrator." }]);
+  });
+
+  it("a new voice is added with the description typed under it", async () => {
+    const fetchMock = vi.mocked(fetch);
+    await renderTab("voice");
+    await act(async () => {
+      fireEvent.change(screen.getByTestId("voice-add-name"), { target: { value: "Adam" } });
+      fireEvent.change(screen.getByTestId("voice-add-id"), { target: { value: "a1" } });
+      fireEvent.change(screen.getByTestId("voice-add-description"), { target: { value: "Young, nervous man." } });
+      fireEvent.click(screen.getByTestId("voice-add"));
+    });
+    await flushSaves();
+    expect(savedBody(fetchMock).elevenlabs_voices[1])
+      .toEqual({ name: "Adam", voice_id: "a1", model_id: "eleven_multilingual_v2",
+                 description: "Young, nervous man." });
+    await waitFor(() =>
+      expect((screen.getByTestId("voice-add-description") as HTMLInputElement).value).toBe(""));
+  });
+
+  it("a description is compared and sent as the API stores it, so the same text is not saved again", async () => {
+    stubFetch({ ...MOCK_SETTINGS, elevenlabs_voices: [
+      { name: "Narrator", voice_id: "abc123", model_id: "eleven_multilingual_v2",
+        description: "Calm narrator." }] });
+    const fetchMock = vi.mocked(fetch);
+    await renderTab("voice");
+    const box = screen.getByTestId("voice-description-0") as HTMLInputElement;
+    const posts = () => fetchMock.mock.calls.filter(([url, init]) =>
+      String(url).includes("/settings") && (init as RequestInit | undefined)?.method === "POST").length;
+    const before = posts();
+    await act(async () => {
+      fireEvent.change(box, { target: { value: "  Calm   narrator. " } });
+      fireEvent.blur(box);
+    });
+    await flushSaves();
+    expect(posts()).toBe(before);
+    expect(box.value).toBe("Calm narrator.");
+  });
+
+  it("the description box takes no more than the API stores", async () => {
+    await renderTab("voice");
+    expect((screen.getByTestId("voice-description-0") as HTMLInputElement).maxLength).toBe(300);
+  });
+
   it("the Images tab has no provider control: OpenAI is the only image provider", async () => {
     render(<SettingsPage />);
     await waitFor(() => screen.getByTestId("tab-images"));

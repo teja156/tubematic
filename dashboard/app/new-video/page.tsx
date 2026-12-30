@@ -12,7 +12,7 @@ import { FREESTYLE, illustratedAvailable } from "@/lib/visualStyles";
 import { StylePicker } from "@/components/StylePicker";
 import { Allow3DSwitch } from "@/components/Allow3DSwitch";
 import { allow3dApplies, allow3dGate } from "@/lib/allow3d";
-import { voiceLabel } from "@/lib/voices";
+import { AGENT_PICKS_LABEL, agentPicksVoice, voiceLabel } from "@/lib/voices";
 import { ANGLE_MAX_CHARS, angleLength, cleanAngle, fetchAngleKinds, type AngleKind } from "@/lib/angles";
 import { useVisualStyles } from "@/components/VisualStylesProvider";
 import { formulaOptions } from "@/lib/scriptFormulas";
@@ -159,8 +159,11 @@ export default function NewVideoPage() {
   const insertsLocked = insertsLockedReason(style, visualStyles);
   // What "Default" resolves to: the manual domain's voice while it is still in
   // the roster (the API skips a stale one the same way), else the install's.
-  const defaultVoiceId = voices.some((v) => v.voice_id === manualVoiceId)
-    ? manualVoiceId : installVoiceId;
+  // With no manual-domain voice and descriptions in the roster, no voice is
+  // the default: the agent picks one with the script (TMDEV-268).
+  const manualVoiceLive = voices.some((v) => v.voice_id === manualVoiceId);
+  const agentVoice = !manualVoiceLive && agentPicksVoice(voices);
+  const defaultVoiceId = manualVoiceLive ? manualVoiceId : agentVoice ? "" : installVoiceId;
   const defaultVoiceName = voices.find((v) => v.voice_id === defaultVoiceId)?.name;
 
   // Code points, not UTF-16 units: the API counts with Python's len(), so an
@@ -371,7 +374,7 @@ export default function NewVideoPage() {
                   onChange={(e) => setVoiceId(e.target.value)}
                   style={selectStyle}
                 >
-                  <option value="">{defaultVoiceName ? `Default (${defaultVoiceName})` : "Default"}</option>
+                  <option value="">{agentVoice ? AGENT_PICKS_LABEL : defaultVoiceName ? `Default (${defaultVoiceName})` : "Default"}</option>
                   {voices.map((v) => <option key={v.voice_id} value={v.voice_id}>{voiceLabel(v)}</option>)}
                 </select>
               </Field>

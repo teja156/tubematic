@@ -194,6 +194,10 @@ A voice's speed is kept when the roster is read and when the voice is entered ag
 voice moves to `eleven_v4`. A roster with a speed out of range reads as empty, as in the other two
 readers.
 
+A voice's description is kept the same way: when the roster is read, and when the voice is entered
+again under another name or model. A voice first entered in onboarding has none, the list of
+current voices shows each description, and a roster with a bad description reads as empty.
+
 ### `test_image_generation.py`
 
 Covers the image model question and the OpenAI-key gate in `apply_install_config`.
