@@ -529,6 +529,20 @@ def _gl_options(on_gpu: bool) -> tuple[dict, dict]:
     return dict(CPU_GL_OPTIONS), {}
 
 
+# How long one frame of a CPU render may wait, in milliseconds: Remotion's
+# --timeout, whose default is 30 s. A frame of a 3D scene drawn in software
+# passes 30 s when the scene mounts on a busy machine, and the render then
+# failed inside the browser on a scene that was fine. A render that hangs is
+# still ended by render_stall_timeout_secs and render_timeout_secs. A GPU
+# render keeps the default: there a frame that waits 30 s is a fault, and the
+# GPU is tested again.
+CPU_FRAME_TIMEOUT_MS = 300_000
+
+
+def _frame_timeout_args(on_gpu: bool) -> list:
+    return [] if on_gpu else [f"--timeout={CPU_FRAME_TIMEOUT_MS}"]
+
+
 def _gl_args(on_gpu: bool) -> tuple[list, dict]:
     """The extra `remotion render` argv and environment for one path. The CPU
     path adds nothing, so a CPU render's command is what it always was."""
@@ -1683,6 +1697,7 @@ def _render(job: _Job, claim: dict, work: Path, public: Path) -> dict:
                 "--props", props,
                 "--browser-executable-path", CHROMIUM_BIN,
                 *gl_argv,
+                *_frame_timeout_args(on_gpu),
             ],
             cwd=str(REMOTION_DIR),
             env={**os.environ, **gl_env, **style_env},

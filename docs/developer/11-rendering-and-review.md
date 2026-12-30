@@ -320,7 +320,8 @@ and fix a scene.
 A page timeout is the exception. When Remotion exits because the page did not answer in time
 ("Timeout (30000ms) exceeded rendering the component", "Timed out evaluating page function";
 `render_results.py::is_page_timeout`), the cause is as often a machine short of memory or CPU as a
-scene that never finishes loading. The first time a video fails this way it returns to
+scene that never finishes loading. A CPU render waits five minutes for a frame, so there the
+message names 300000ms (see [The GL renderer](20-gpu-and-remote-renderers.md#the-gl-renderer)). The first time a video fails this way it returns to
 `RENDER_QUEUED` as it is, with a comment that starts "Render timed out inside the browser, so it was
 re-queued once as it is" (`requeue_page_timeout`). That retry adds nothing to `render_fail_count`:
 with the default cap of 1, a counted retry would send the next failure to `FAILED`, and a scene
