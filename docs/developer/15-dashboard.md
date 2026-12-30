@@ -228,7 +228,7 @@ What each page is for is in [The Dashboard: Pages](../user-guide/04-dashboard.md
 | `/projects` | `app/projects/page.tsx` | Two panes, with its own action dispatcher (see [Actions](#actions)). An expired domain carries a badge |
 | `/script-profiles` | `app/script-profiles/page.tsx` | Creates, polls and deletes through `/script-profiles`. See [Script profiles](08-scripting-and-voice.md#script-profiles) |
 | `/mascots` | `app/mascots/page.tsx` | The mascot library. `ProfilesNav.tsx` switches between it, Script Profiles and Styles under the one **Profiles** tab. Model sheets are `<img>` tags that point at `/mascot-sheets/...` |
-| `/styles` | `app/styles/page.tsx` | External styles: installed ones (Remove, Review, the Auto toggle that writes `external_styles_in_auto`), installs waiting for review, the gallery (and `style_gallery_url`), Install from file (a zip sent base64 in JSON, since the proxy forwards JSON only) and Install from repo URL. See [Installing a package](10-scene-authoring.md#installing-a-package) |
+| `/styles` | `app/styles/page.tsx` | External styles: installed ones (Remove and Review), installs waiting for review, the gallery (and `style_gallery_url`), Install from file (a zip sent base64 in JSON, since the proxy forwards JSON only) and Install from repo URL. See [Installing a package](10-scene-authoring.md#installing-a-package) |
 | `/styles/install/<id>` | `app/styles/install/[id]/page.tsx` | The install screen: source, warning, check, scan, the agent's audit, files, imports and guide of a staged package, and the password field that confirms it |
 | `/socials`, `/analytics` | `app/socials/page.tsx`, `app/analytics/page.tsx` | See [Publishing surfaces](#publishing-surfaces). The Spend tab is `SpendCard.tsx` and the Watch time tab is `WatchTimePanel.tsx` |
 | `/logs` | `app/logs/page.tsx` | Filters by service, minimum level, free text and row limit, with no live tail. It reads through the proxy, so the container needs no log mount |
@@ -486,7 +486,7 @@ Every place that chooses a style (a domain's defaults on Topics, New Video, the 
 Topic Proposed, Quick Actions) uses `components/StylePicker.tsx`. A native `<select>` cannot show a
 preview, so the picker is a button that opens a listbox in a popover (`@base-ui/react`'s Popover):
 
-- `styleGroups` orders the rows: Auto (and a "No style" row where a domain may have none), the 2D
+- `styleGroups` orders the rows: Freestyle (and a "No style" row where a domain may have none), the 2D
   styles, the 3D styles, then the insert styles. The group comes from the pack's `dimension`, the
   GPU tag from `needs.gpu`, and a style whose `role` is `insert` is listed but cannot be picked. A
   style an older API sends without these fields counts as a 2D main style.
@@ -499,14 +499,14 @@ preview, so the picker is a button that opens a listbox in a popover (`@base-ui/
   With reduced motion on it shows the poster and the player's controls instead of playing. Under the
   tagline it lists the style's kind and scope with their sentences (`data-testid="style-preview-what"`),
   read from `kind_label`, `kind_note`, `scope_label` and `scope_note` of the style list
-  ([What a style is](10-scene-authoring.md#what-a-style-is)). A row with none (Auto, an insert
+  ([What a style is](10-scene-authoring.md#what-a-style-is)). A row with none (Freestyle, an insert
   style, an older API) shows no list.
 - Keyboard: the button opens the list on Enter, Space or Down with the chosen row focused; Up, Down,
   Home and End move; typing jumps to a name; Enter or Space picks; Right opens the preview; Escape
   closes.
 - Once the style is frozen, the video window's style row keeps an eye button
-  (`StylePreviewButton`) for the style `videoStyleId` resolves: the chosen style, Auto's pick, or
-  Cartoon 3D; none while Auto has not chosen or chose free drawing.
+  (`StylePreviewButton`) for the style `videoStyleId` resolves: the chosen style, or Cartoon 3D on a
+  video with no style that recorded that renderer; none for Freestyle and for a mixed-scenes video.
 
 - A style whose pack needs an OpenAI key (Illustrated) is disabled, labelled "needs an OpenAI key",
   while no key is stored. The page reads `GET /settings`, whose masked `openai_api_key` is `""` when
@@ -523,18 +523,16 @@ preview, so the picker is a button that opens a listbox in a popover (`@base-ui/
   approval is refused.
 - A key supplied only through the API container's environment reads as unset here while the API
   accepts it. The e2e stack supplies other keys that way.
-- Once the pickers are gone, `videoStyleLabel` decides how the style reads on a card. A video left
-  on Auto shows what the agent chose after the word Auto (the picked style's label, or Free drawing
-  with its canvas, or Mixed scenes on a video from before free drawing), or "Auto (not yet chosen)".
+- Once the pickers are gone, `videoStyleLabel` decides how the style reads on a card: a style's label, "Mixed scenes" for a mixed-scenes video, or
+  "Freestyle" followed by the canvas the agent chose (dark canvas or light canvas) once it has chosen one.
 
-### Auto's style pick
+### The idea
 
-When Auto picked the style (`style_pick` is set), the video modal shows a **Why this style** row
-with `style_reason` and the runner-up. At Script Ready, when there is a runner-up, it adds a
-**Switch to …** button. After a confirm it calls
-[`POST /videos/<id>/switch-style`](05-http-api.md#post-videosvideo_idswitch-style), which sends the
-video back to its agent to rewrite the script, and shows the server's reason when it refuses. The
-Quick Actions row shows the label only: its controls already wrap at narrow widths.
+A Freestyle video that has an idea shows an **Idea** row in the video modal, under **Visual style** and
+**Frame judges**, with the three lines as Opening, Middle and Payoff (`parseIdea` in `lib/visualStyles.ts`
+reads `idea`, the stored JSON text; a value that does not parse shows no row). The modal has no control to
+change it. The agent writes the idea once, and a move back to the topic clears it
+([Freestyle](10-scene-authoring.md#freestyle)).
 
 ### Inserts
 
@@ -544,7 +542,7 @@ needs are in `lib/inserts.ts`.
 
 - At `TOPIC_PROPOSED` the video modal and the Quick Actions row have an **Inserts** picker beside
   the style, with Auto and None. The approval carries `insert_mode` only when the person changed it.
-- A style whose pack says `inserts.host` is false (Cartoon 3D) locks the picker on None, with the
+- A style whose pack says `inserts.host` is false (Cartoon 3D), and Freestyle, lock the picker on None, with the
   reason as its hover text (`insertsLockedReason`). The choice held underneath comes back when
   another style is picked. Before the style list loads, every style counts as taking inserts.
 - From `TOPIC_APPROVED` on, the modal shows an **Inserts** row (`insertsRowText`): None when a

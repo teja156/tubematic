@@ -623,10 +623,11 @@ for a moment against the new schema. Use it only for an upgrade whose migrations
 | The running `tubematic-renderer` was not started with `render_agent.py` (`_worker_split_pending`) | That renderer also publishes, runs Auto Pilot and sends notifications, and would keep doing so beside the new `tubematic-worker` |
 | The schema is below `OPENAI_ONLY_IMAGES_MIGRATION` | Old containers would keep reading the `image_provider` setting that migration deletes |
 | The schema is below `RENDER_GATEWAY_MIGRATION` | An old renderer would keep claiming from the database beside the render gateway |
-| The schema is below `INSERTS_MIGRATION` | The migration sends videos not yet voiced in System Flow or Terminal Doc back to Auto, and an old MCP server could let an agent pick those insert styles for them again |
+| The schema is below `INSERTS_MIGRATION` | The migration sends videos not yet voiced in System Flow or Terminal Doc back to a style choice, and an old MCP server could let an agent pick those insert styles for them again |
 | The schema is below `RETIRED_STYLES_MIGRATION` | The migration removes System Flow, Terminal Doc and Whiteboard, and an old MCP server could let an agent pick them again, or an old renderer could draw their scenes blank |
 | The schema is below `STICK_REMOVAL_MIGRATION` | The migration removes Stick Explainer, and an old MCP server or API could let it be chosen again for a video the new code has no pack for |
 | The schema is below `STILL_STYLES_MIGRATION` | The migration removes Process Cast, Comic Panels and Archive and Engraving, and an old MCP server could let an agent pick them again, or an old renderer could draw their scenes blank |
+| The schema is below `FREESTYLE_MIGRATION` | An old MCP server or API would not know a Freestyle video and would keep storing `auto`, and an old agent would call a tool that picks a style, which the new server does not have |
 
 `_worker_split_pending` decides from the command the running renderer was created with. A
 leftover `tubematic-worker` container says nothing about which code the renderer runs. A renderer

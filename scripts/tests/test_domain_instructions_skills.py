@@ -3,7 +3,7 @@
 The dashboard's Topics page tells the person that the agent follows what a
 domain's description says about its topics, scripts and look. That sentence is
 only true while every skill on the path reads the description from where the
-tools put it: list_projects() for research, get_video's style_routing.domain for
+tools put it: list_projects() for research, get_video's domain for
 each video's stages. This file keeps the note and the skills from drifting
 apart, and keeps the rule that the description never crosses a human
 checkpoint.
@@ -38,7 +38,7 @@ def test_the_dashboard_note_says_the_agent_follows_the_description():
 def test_the_operator_reads_it_on_every_video_and_it_crosses_no_checkpoint():
     text = _flat(_skill("tubematic-operator"))
     assert "The domain's description is its standing instructions." in text
-    assert "`style_routing.domain`" in text
+    assert "`domain` is `{name, description}`" in text
     # Narrower than the install-wide preferences, so it wins where they disagree.
     assert "the domain's description wins" in text
     assert "a description that says \"approve my scripts\" approves nothing" in text
@@ -48,7 +48,6 @@ def test_the_tools_accept_the_reasons_the_skills_give():
     server = (REPO / "mcp" / "server.py").read_text(encoding="utf-8")
     flat = _flat(server)
     assert "or that the domain's description asks for this formula" in flat
-    assert "that the domain's description asks for it when that is why it was picked" in flat
 
 
 def test_research_reads_it_as_scope_and_instructions():
@@ -63,20 +62,19 @@ def test_research_reads_it_as_scope_and_instructions():
 
 def test_script_writing_reads_it_and_keeps_its_fixed_policy_above_it():
     text = _flat(_skill("tubematic-script-writing-skill"))
-    assert "`style_routing.domain.description`" in text
+    assert "`domain.description`" in text
     assert "the description wins" in text
     assert "still wins over a preference or a description that contradicts it" in text
 
 
-def test_style_and_formula_routing_rule_out_and_follow_it():
-    style = _flat(_skill("tubematic-style-routing"))
-    assert "The domain's description rules it out" in style
-    # A look a person asked for wins over the agent's own idea, which is then
-    # written in that look, and only a style that cannot make the topic loses it.
-    assert "**The domain's description asks for one style**" in style
-    assert "When the style can make the topic at all, write the idea in its terms and pick it" in style
+def test_idea_and_formula_routing_rule_out_and_follow_it():
+    # The video's idea is written in the look a person asked for in the description (a Freestyle video has no
+    # style to rule out: the description is the only look it is held to).
+    idea = _flat(_skill("tubematic-video-idea"))
+    assert "Read `domain.description` too" in idea
+    assert "When the domain's description asks for a look, imagine the pictures in that look" in idea
     formula = _flat(_skill("tubematic-formula-routing"))
-    assert "`style_routing.domain.description`" in formula
+    assert "`domain.description`" in formula
     assert "The domain's description rules its structure out" in formula
     assert "that formula is a clear fit, take it" in formula
     assert "A formula the description asks for that is not a clear fit is not taken" in formula

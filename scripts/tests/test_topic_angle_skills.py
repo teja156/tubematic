@@ -106,10 +106,10 @@ def test_the_research_examples_name_no_installs_domains():
 
 # --- pickup and revision -------------------------------------------------
 
-def test_the_operator_fills_a_missing_angle_before_the_style_and_the_script():
+def test_the_operator_fills_a_missing_angle_before_the_idea_and_the_script():
     text = _skill("tubematic-operator")
     row = next(line for line in text.splitlines() if line.startswith("| `TOPIC_APPROVED` | **First"))
-    assert row.index("angle") < row.index("tubematic-style-routing") < row.index(
+    assert row.index("angle") < row.index("tubematic-video-idea") < row.index(
         "tubematic-script-writing-skill")
     for field in FIELDS:
         assert f"{field}=" in row

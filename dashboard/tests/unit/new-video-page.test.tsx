@@ -16,7 +16,7 @@ vi.mock("@/components/VoicePreviewButton", () => ({ VoicePreviewButton: () => nu
 
 import NewVideoPage from "@/app/new-video/page";
 import type { Agent, ScriptProfile } from "@/lib/types";
-import { isStyleDisabled, pickStyle } from "./stylePickerHelpers";
+import { isStyleDisabled, pickStyle, styleValue } from "./stylePickerHelpers";
 
 function agent(over: Partial<Agent>): Agent {
   return {
@@ -214,7 +214,7 @@ describe("NewVideoPage", () => {
       agent_effort: "",
       script_profile_id: "",
       formula_choice: "",
-      visual_style: "auto",
+      visual_style: "freestyle",
       voice_id: "",
     }));
   });
@@ -440,12 +440,27 @@ describe("NewVideoPage — Inserts (TMDEV-224)", () => {
   it("sends the setting once it is picked", async () => {
     const spy = mockApi();
     await ready();
+    pickStyle("new-video-style", "motion_graphics");
     const select = screen.getByLabelText("Inserts") as HTMLSelectElement;
     expect(select.value).toBe("auto");
     fill();
     fireEvent.change(select, { target: { value: "none" } });
     fireEvent.click(screen.getByRole("button", { name: /submit/i }));
     await waitFor(() => expect(posted(spy).insert_mode).toBe("none"));
+  });
+
+  it("starts on Freestyle, locks the setting to None with its reason, and never sends \"auto\"", async () => {
+    const spy = mockApi();
+    await ready();
+    expect(styleValue("new-video-style")).toBe("freestyle");
+    const select = screen.getByTestId("new-video-inserts-select") as HTMLSelectElement;
+    expect(select.disabled).toBe(true);
+    expect(select.value).toBe("none");
+    expect(select.title).toBe("Freestyle takes no insert scenes: the agent draws every scene itself.");
+    fill();
+    fireEvent.click(screen.getByRole("button", { name: /submit/i }));
+    await waitFor(() => expect(posted(spy).visual_style).toBe("freestyle"));
+    expect(JSON.stringify(posted(spy))).not.toContain('"auto"');
   });
 
   it("locks the setting to None for a style that takes no inserts", async () => {

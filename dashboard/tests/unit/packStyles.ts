@@ -37,10 +37,10 @@ const packs: Pack[] = fs
 export const INSERT_IDS: string[] = packs.filter((p) => p.role === "insert").map((p) => p.id);
 
 export const PACK_STYLES: VisualStyleInfo[] = [
-  { id: "auto", label: "Auto", experimental: false, canvas: null, needs: { openai_key: false, gpu: false }, mascot: true,
-    dimension: null, preview: null, tagline: "The agent works out the best pictures for the topic, then uses a style that can draw them or draws the video itself.",
-    // visual_styles.py::SCENES_INSERTS: Auto's free drawing hosts inserts.
-    inserts: { host: true, transition: "dip" } },
+  // As visual_styles.py::public_list serves its first row: no style, and no insert scenes.
+  { id: "freestyle", label: "Freestyle", experimental: false, canvas: null, needs: { openai_key: false, gpu: false }, mascot: true,
+    dimension: null, preview: null, tagline: "No style: the agent looks at none and draws the whole video for its topic.",
+    inserts: { host: false } },
   ...packs.map((p) => ({
     id: p.id, label: p.label, experimental: p.experimental, canvas: p.canvas, needs: p.needs,
     // as visual_styles.py::public_list serves it

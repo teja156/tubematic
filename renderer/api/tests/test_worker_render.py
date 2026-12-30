@@ -50,7 +50,7 @@ def _sql(db_path, sql, params=()):
 
 
 def _seed(db_path, vid="vid-1", status="RENDERING", renderer_id="", lease="", uploaded="",
-          updated="2026-01-01T00:00:00Z", visual_style="auto", mascot_id="", fail_count=0):
+          updated="2026-01-01T00:00:00Z", visual_style="freestyle", mascot_id="", fail_count=0):
     _sql(db_path, "INSERT INTO videos (id, project_id, topic, strategy, producibility_score, status, "
                   "renderer_id, render_lease_until, render_uploaded_at, render_started_at, visual_style, "
                   "mascot_id, render_fail_count, video_path, created_at, updated_at) "

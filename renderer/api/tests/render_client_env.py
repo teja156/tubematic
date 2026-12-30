@@ -78,7 +78,7 @@ class Env:
         return [r["content"] for r in self.sql("SELECT content FROM comments WHERE video_id = ? ORDER BY id", (vid,))]
 
     def seed(self, vid="vid-1", status="RENDER_QUEUED", project="proj-1", updated="2026-01-01T00:00:00Z",
-             visual_style="auto", mascot_id="", mascot_version=0, frames=90, scenes=None, files=True, **cols):
+             visual_style="freestyle", mascot_id="", mascot_version=0, frames=90, scenes=None, files=True, **cols):
         self.sql("INSERT INTO videos (id, project_id, topic, strategy, producibility_score, status, "
                  "voice_file_path, timeline_path, scene_config_path, visual_style, mascot_id, mascot_version, "
                  "created_at, updated_at) VALUES (?, ?, 't', 'manual', 8, ?, 'x', 'x', 'x', ?, ?, ?, "

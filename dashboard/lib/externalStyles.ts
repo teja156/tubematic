@@ -33,7 +33,7 @@ export type PendingInstall = {
 export type InstalledStyle = {
   id: string; label: string; ok: boolean; reason: string; needs_review: boolean; version: string;
   author: string; licence: string; homepage: string; renderer: string; needs_gpu: boolean;
-  source: InstallSource | null; reviewed: boolean; installed_at: string; in_auto: boolean;
+  source: InstallSource | null; reviewed: boolean; installed_at: string;
   unfinished_videos: number; domains: { id: string; name: string }[];
 };
 

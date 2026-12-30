@@ -249,16 +249,16 @@ def video(tmp_path, monkeypatch):
     server._init_db()
 
     def make(vid="vid_ins", style="motion_graphics", marks=None, mode="auto", allowed='["code_scenes"]',
-             status="VOICE_READY"):
+             status="VOICE_READY", pick=""):
         marks = {"s3": "code_scenes"} if marks is None else marks
         segs = [{"id": s["id"], "voice": " ".join(f"w{k}" for k in range(i * 30, i * 30 + 30)),
                  "visual": "v", **({"insert": marks[s["id"]]} if s["id"] in marks else {})}
                 for i, s in enumerate(SEGMENTS)]
         with server._conn() as con:
             con.execute(
-                "INSERT INTO videos (id, topic, status, visual_style, script_segments, insert_mode, "
-                "insert_styles, created_at, updated_at) VALUES (?, 't', ?, ?, ?, ?, ?, ?, ?)",
-                (vid, status, style, json.dumps(segs), mode, allowed, _now(), _now()))
+                "INSERT INTO videos (id, topic, status, visual_style, style_pick, script_segments, insert_mode, "
+                "insert_styles, created_at, updated_at) VALUES (?, 't', ?, ?, ?, ?, ?, ?, ?, ?)",
+                (vid, status, style, pick, json.dumps(segs), mode, allowed, _now(), _now()))
         d = tmp_path / "jobs" / vid
         d.mkdir(parents=True, exist_ok=True)
         (d / "timeline.json").write_text(json.dumps(
@@ -321,13 +321,25 @@ def test_choose_inserts_records_the_styles_once(video):
     assert "already chosen" in server.choose_inserts(vid, [], "None help.")["error"]
 
 
+def test_a_mixed_scenes_video_from_before_freestyle_still_hosts_inserts(video):
+    vid = video(status="TOPIC_APPROVED", style="freestyle", pick="scenes", marks={}, allowed="")
+    assert server.get_video(vid)["insert_routing"]["host"] is True
+    assert server.choose_inserts(vid, ["code_scenes"], "The bug is code a viewer reads.")["insert_styles"] == ["code_scenes"]
+
+
+def test_a_freestyle_video_takes_no_inserts_in_its_config(video):
+    vid = video(style="freestyle", marks={}, allowed="")
+    errors = server._insert_errors(vid, _row(vid), _config(_cs_insert()))
+    assert errors == [server.FREESTYLE_NO_INSERTS]
+
+
 def test_choose_inserts_accepts_none(video):
     vid = video(status="TOPIC_APPROVED", style="motion_graphics", marks={}, allowed="")
     assert server.choose_inserts(vid, [], "Nothing in this topic is code or a message.")["insert_styles"] == []
 
 
 @pytest.mark.parametrize("kw, fragment", [
-    (dict(style="auto"), "Pick the main style first"),
+    (dict(style="freestyle"), server.FREESTYLE_NO_INSERTS),
     (dict(mode="none"), "Inserts setting is None"),
     (dict(style="cartoon_3d"), "Cartoon 3D video takes no insert scenes"),
     (dict(status="SCRIPT_READY"), "at TOPIC_APPROVED"),
@@ -412,7 +424,7 @@ def test_update_video_warns_about_a_long_insert_segment(video):
 
 
 def test_an_insert_style_cannot_become_a_videos_style(video):
-    vid = video(status="TOPIC_PROPOSED", style="auto", marks={}, allowed="")
+    vid = video(status="TOPIC_PROPOSED", style="freestyle", marks={}, allowed="")
     assert "insert style" in server.update_video(vid, visual_style="code_scenes")["error"]
 
 

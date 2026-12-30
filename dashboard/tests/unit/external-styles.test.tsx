@@ -155,10 +155,10 @@ describe("the install screen", () => {
 const INSTALLED = [
   { id: "ext_good", label: "Good", ok: true, reason: "", needs_review: false, version: "1.0.0", author: "a",
     licence: "MIT", homepage: "", renderer: "dom", needs_gpu: false, source: { kind: "gallery", gallery_id: "ext_good" },
-    reviewed: true, installed_at: "x", in_auto: false, unfinished_videos: 0, domains: [] },
+    reviewed: true, installed_at: "x", unfinished_videos: 0, domains: [] },
   { id: "ext_copied", label: "Copied", ok: false, reason: "it has not been approved", needs_review: true, version: "1",
     author: "b", licence: "MIT", homepage: "", renderer: "dom", needs_gpu: false, source: null, reviewed: false,
-    installed_at: "", in_auto: false, unfinished_videos: 2, domains: [] },
+    installed_at: "", unfinished_videos: 2, domains: [] },
 ];
 
 describe("the Styles page", () => {
@@ -172,7 +172,9 @@ describe("the Styles page", () => {
     expect(screen.getByTestId("installed-reason").textContent).toMatch(/not been approved/);
     expect(screen.getByText(/In use by 2 unfinished videos/)).toBeTruthy();
     expect(screen.getAllByTestId("pending-row")).toHaveLength(1);
-    expect((screen.getAllByTestId("auto-toggle")[1] as HTMLInputElement).disabled).toBe(true);
+    // An installed style is used when a person picks it: no per-style switch for any other pick.
+    expect(screen.queryByTestId("auto-toggle")).toBeNull();
+    expect(screen.queryByText(/Auto may pick/)).toBeNull();
   });
 
   it("re-reviews a hand-copied package through the install screen", async () => {
@@ -186,17 +188,6 @@ describe("the Styles page", () => {
     const stage = calls.find((c) => c.url.endsWith("/external-styles/pending") && c.init?.method === "POST");
     expect(JSON.parse(String(stage?.init?.body))).toEqual({ kind: "installed", id: "ext_copied" });
     expect(nav.push).toHaveBeenCalledWith("/styles/install/fedcba9876543210");
-  });
-
-  it("turns Auto on for one style without dropping the others", async () => {
-    const calls = mockFetch({ "/external-styles": { body: {
-      styles: [{ ...INSTALLED[0], in_auto: true }, { ...INSTALLED[0], id: "ext_two", in_auto: false }],
-      pending: [], gallery_url: "" } }, "/settings": { body: {} } });
-    render(<StylesPage />);
-    await act(async () => {});
-    await act(async () => { fireEvent.click(screen.getAllByTestId("auto-toggle")[1]); });
-    const post = calls.find((c) => c.url.includes("/settings"));
-    expect(JSON.parse(String(post?.init?.body))).toEqual({ external_styles_in_auto: ["ext_good", "ext_two"] });
   });
 
   it("fetches a repository only with a commit or tag", async () => {

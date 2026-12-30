@@ -366,13 +366,17 @@ test.describe("VideoModal", () => {
     }
   });
 
-  // Auto's style pick (TMDEV-203). Only the agent's choose_visual_style writes
-  // a pick, and the test stack runs no agent, so the row is seeded in the API
-  // container the way stream.spec.ts seeds its files.
-  test("Switch to the runner-up sends the video back to scripting in that style", async ({ page }) => {
-    const video = await createVideo({ topic: `[${uid}] Switch style` });
+  // A Freestyle video's idea. Only the agent's record_video_idea writes one, and the
+  // test stack runs no agent, so the row is seeded in the API container the way
+  // stream.spec.ts seeds its files. The video also carries the pre-3.0 style_pick,
+  // style_reason and style_runner_up: none of them is shown and no switch is offered.
+  test("a Freestyle video shows its idea and no style reason or switch button", async ({ page }) => {
+    const video = await createVideo({ topic: `[${uid}] Freestyle idea` });
     await patchVideo(video.id, { status: "SCRIPT_READY", script: "# Hello world" });
     const repoRoot = path.resolve(__dirname, "../../../..");
+    const idea = JSON.stringify({
+      opening: "A packet leaves a laptop.", middle: "It crosses three routers.", payoff: "It arrives in 40 ms.",
+    });
     execSync(
       `docker compose -f "${path.join(repoRoot, "docker-compose.test.yml")}" exec -T tubematic-api-test python3 -`,
       {
@@ -380,9 +384,9 @@ test.describe("VideoModal", () => {
         input: [
           "import sqlite3",
           "con = sqlite3.connect('/data/tubematic.db')",
-          "con.execute(\"UPDATE videos SET visual_style = 'bean_explainer', style_pick = 'bean_explainer', "
+          "con.execute(\"UPDATE videos SET visual_style = 'freestyle', idea = ?, style_pick = 'bean_explainer', "
             + "style_runner_up = 'motion_graphics', style_reason = 'A request path through a system.' "
-            + `WHERE id = '${video.id}'\")`,
+            + `WHERE id = '${video.id}'\", (${JSON.stringify(idea)},))`,
           "con.commit()",
         ].join("\n"),
         stdio: ["pipe", "inherit", "inherit"],
@@ -394,15 +398,12 @@ test.describe("VideoModal", () => {
     await expect(card).toBeVisible({ timeout: 10_000 });
     await card.click();
     const modal = page.getByTestId("video-modal");
-    await expect(modal.getByTestId("style-pick-reason")).toContainText("A request path through a system.");
-    await expect(modal.getByText("Auto — Bean Explainer")).toBeVisible();
-
-    page.once("dialog", (d) => d.accept());
-    await modal.getByRole("button", { name: /^Switch to / }).click();
-    await expect.poll(async () => (await getVideo(video.id)).status, { timeout: 10_000 }).toBe("TOPIC_APPROVED");
-    const after = await getVideo(video.id) as unknown as Record<string, unknown>;
-    expect(after.visual_style).toBe("motion_graphics");
-    expect(after.style_runner_up).toBe("bean_explainer");
+    const ideaBlock = modal.getByTestId("video-idea");
+    await expect(ideaBlock).toContainText("A packet leaves a laptop.");
+    await expect(ideaBlock).toContainText("It arrives in 40 ms.");
+    await expect(modal.getByTestId("style-pick-reason")).toHaveCount(0);
+    await expect(modal.getByTestId("switch-style")).toHaveCount(0);
+    await expect(modal.getByRole("button", { name: /^Switch to / })).toHaveCount(0);
   });
 
   // The script formula (TMDEV-213). Only the agent's choose_script_formula

@@ -9,41 +9,59 @@ To move an install to a newer version, follow [Upgrading](user-guide/07-upgradin
 
 ---
 
-## v2.5.0
+## v3.0.0
 
 ### Upgrade notes
 
-1. Process Cast, Comic Panels and Archive and Engraving are removed. When you upgrade:
-   - a domain that used one of them as its default style now uses Auto
-   - a video not yet voiced in one of them goes back to Auto, and its agent writes a new script for
-     the style Auto picks
+1. Auto is removed and Freestyle takes its place. The upgrade moves everything that was set to Auto:
+   - a video whose style was Auto is now a Freestyle video
+   - a domain whose default style was Auto now has Freestyle as its default
+   - a video Auto had already picked a style for keeps that style when it has a script, and is finished
+     in it. One with no script yet becomes a Freestyle video and gets a comment saying so
+   - a video Auto had left to mixed scenes is finished as mixed scenes and is labelled **Mixed scenes**
+   - an API or MCP call that still sends `auto` as a visual style is accepted and stored as `freestyle`
+   - nothing is voiced again, and published videos are not changed
+2. Nothing picks a style for a video any more. A topic or a domain that should be made in a style needs
+   that style chosen in the picker. A domain description that asks for a style by name does not select
+   one: set the domain's default style.
+3. A Freestyle video is drawn for its topic alone, which can take longer to render than a style's video, most of
+   all without a GPU. Pick a style for the topic, or for the domain's curriculum topics, to keep a style's speed.
+4. Process Cast, Comic Panels and Archive and Engraving are removed. When you upgrade:
+   - a domain that used one of them as its default style now uses Freestyle
+   - a video not yet voiced in one of them becomes a Freestyle video, and its agent writes a new script
    - the upgrade stops while a voiced or rendered video that is not finished uses one of them, and
      lists those videos. Publish or schedule each one, or delete it, then run the upgrade again. With
      `--force` they go back to **Topic Approved** for a new script, and ElevenLabs charges for
      voicing it again
    - published and scheduled videos are not changed
-2. `--no-stop` is refused for this upgrade.
-3. Close and reopen any agent session you had open, because the list of styles and skills changed.
-4. Going back to an older version needs the database backup the upgrade took. Follow the
+5. `--no-stop` is refused for this upgrade.
+6. Close and reopen any agent session you had open, because the tools, the styles and the skills changed.
+7. Going back to an older version needs the database backup the upgrade took. Follow the
    [rollback policy](https://docs.tubematic.ai/user-guide/upgrading#rollback-policy).
-5. A topic left on Auto can now be drawn freely, which can take longer to render than a template, most of all without a GPU.
-   Pick a style for the topic, or for the domain's curriculum topics, to keep a template.
-6. A video that is voiced but not in the render queue yet is judged again, with the new check, even if it
+8. A video that is voiced but not in the render queue yet is judged again, with the new checks, even if it
    had passed. Its style's new rules may refuse it too. The agent is told what to change, and it costs no
    voice credits.
-6. Close and reopen any agent session you had open (Claude Code, Codex or OpenCode) after you
-   upgrade. The script-writing skill and the script tools changed, and a session started before the
-   upgrade writes scripts the old way.
-7. Going back to 2.4.x: a script that uses the new voice tags is voiced there with each tag shown
-   as a word in the captions. Before you go back, voice those videos, or request a revision on each
-   one that is at **Script Ready** and ask for the tags to be removed.
+9. The setting that let Auto use an installed external style is gone, and so is the **Auto may pick it**
+   checkbox on the **Styles** page. An external style is used when you pick it. A call that still sends
+   `external_styles_in_auto` to the settings API is accepted and the key is ignored.
+10. `POST /videos/<id>/switch-style` is removed. A client that calls it gets a 404.
+11. Going back to 2.4.x: a script that uses the new voice tags is voiced there with each tag shown
+    as a word in the captions. Before you go back, voice those videos, or request a revision on each
+    one that is at **Script Ready** and ask for the tags to be removed.
 
 ### Added
 
-- Auto can draw a video freely. When no style can draw the best pictures for a topic, the agent writes every scene for that topic
-  alone. The script rules, the captions, the text and stillness checks and the frame judges apply as in any other video. It is
-  part of Auto, and the style picker has no separate choice for it. See
-  [Free drawing](https://docs.tubematic.ai/user-guide/visual-styles-and-mascots#free-drawing).
+- Freestyle. A Freestyle video has no visual style: the agent looks at none and is limited by none. It writes
+  the three pictures a viewer should remember (the idea), then the script, then draws every scene for that
+  topic alone. Freestyle is the first choice in the style picker and the default for a new topic. The script
+  rules, the captions, the text and stillness checks and the frame judges apply as in any other video. See
+  [Freestyle](https://docs.tubematic.ai/user-guide/visual-styles-and-mascots#freestyle).
+- The idea of a Freestyle video is shown in its video window and in its comments.
+- The frame judges now check the video as a whole, after its frames. They answer whether the pictures,
+  taken together, show what the narration is about, and, for a Freestyle video, whether each picture of
+  its idea is on screen. A video that fails either goes back to the agent with what to change, like a
+  frame that fails. After three failed rounds the video comes to you. The first check runs on every video
+  the judges see. Cartoon 3D and Low-Poly Skit have their own check and are not included.
 - Tubematic now checks that the picture keeps changing before it renders a video. One whose screen
   stays the same for over 4 seconds, or that shows nothing new in its first 3, goes back to the agent
   with the seconds and the words spoken then. It counts as a round of the frame judges, so after three
@@ -65,11 +83,13 @@ To move an install to a newer version, follow [Upgrading](user-guide/07-upgradin
 
 ### Changed
 
-- Auto starts from the topic's pictures. It writes what the best video would show, then uses a style only when the style can draw it.
-  Before, it chose among the styles first and fitted the topic to one. The idea and the comparison are in the video's comments.
-  A style you pick yourself, or one a domain sets for its curriculum topics, works as before.
-- Free drawing replaces mixed scenes for new videos. A video that Auto left to mixed scenes before the upgrade keeps that name
-  and is finished the way it was started.
+- A style is used only when you pick it, and then the whole video is made in it. Before, Auto could pick a
+  style for a topic, and a video that followed that style's rules could show pictures that did not match
+  its narration.
+- A Freestyle video has no insert scenes. Before, a video with no style could carry Code Scenes or Format
+  Packs inserts. A video in a style that takes inserts still can.
+- New videos with no style are drawn freely. A video that was left to mixed scenes before the upgrade keeps
+  that name and is finished the way it was started.
 - Isometric Infographic videos move across their board. The camera goes to each place as it is
   named, follows the moving thing and draws back for the ending.
 - Code Walkthrough videos move with the narration. The camera goes in to the lines being read at a
@@ -96,10 +116,12 @@ To move an install to a newer version, follow [Upgrading](user-guide/07-upgradin
 
 ### Removed
 
+- Auto, the style choice that picked a style for each topic. Freestyle replaces it.
+- The runner-up style and the **Switch to** button for it at **Script Ready**. Changing a video's style is
+  done at the topic, before it is approved. The formula's runner-up and its button are unchanged.
+- The **Auto may pick it** checkbox for installed external styles.
 - The Process Cast, Comic Panels and Archive and Engraving styles. Their videos stood still for too
-  long. Auto sends their topics to other styles: the body and cells to Flat Vector Science, handshakes
-  and pairing to Paper Diorama, staged processes to Isometric Infographic, round-by-round contests to
-  Low-Poly Skit, and serious history to Editorial Collage or Storybook Atlas.
+  long.
 
 ## v2.4.0
 

@@ -140,7 +140,7 @@ def test_an_unfinished_video_goes_back_to_auto(migrated, vid):
                     "formula_pick", "formula_runner_up", "formula_reason", "formula_evidence", "insert_styles",
                     "insert_reason"):
         assert row[cleared] == "", cleared
-    assert len(row["comments"]) == 1 and "was removed, so its style is back on Auto" in row["comments"][0]
+    assert len(row["comments"]) == 1 and "was removed, so the video has no style now" in row["comments"][0]
 
 
 @pytest.mark.parametrize("vid, status", UNVOICED.items())

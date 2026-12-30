@@ -47,7 +47,7 @@ from onboard.executor import Executor
 # uninstall.py's _RETIRED_SKILLS (that script runs standalone).
 RETIRED_SKILLS = ("tubematic-gif-creator", "tubematic-system-flow", "tubematic-terminal-doc",
                   "tubematic-whiteboard", "tubematic-process-cast", "tubematic-comic-panels",
-                  "tubematic-archive-engraving")
+                  "tubematic-archive-engraving", "tubematic-style-routing")
 
 
 def _sweep_retired_skills(skills_dir: Path, *, ex: Executor, rep) -> None:

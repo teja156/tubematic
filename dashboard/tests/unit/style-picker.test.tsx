@@ -14,7 +14,7 @@ import { openStyleList, pickStyle, styleOption, styleValue } from "./stylePicker
 const WITH_INSERTS: VisualStyleInfo[] = PACK_STYLES.map((s) =>
   INSERT_IDS.includes(s.id) ? { ...s, role: "insert" } : s);
 
-function Harness({ initial = "auto", onChange = () => {}, styles = WITH_INSERTS, gpu = { status: "working" as const },
+function Harness({ initial = "freestyle", onChange = () => {}, styles = WITH_INSERTS, gpu = { status: "working" as const },
                    canUseOpenAI = true, noneLabel }: {
   initial?: string; onChange?: (v: string) => void; styles?: VisualStyleInfo[];
   gpu?: { status: "working" | "not_usable" | "unknown" }; canUseOpenAI?: boolean; noneLabel?: string;
@@ -77,14 +77,14 @@ describe("StylePicker", () => {
 
   it("works from the keyboard: arrows move, Enter picks, typing jumps to a name", async () => {
     const onChange = vi.fn();
-    render(<Harness initial="auto" onChange={onChange} />);
+    render(<Harness initial="freestyle" onChange={onChange} />);
     openStyleList("sp");
     const list = screen.getByTestId("sp-list");
-    styleOption("sp", "auto").focus();
+    styleOption("sp", "freestyle").focus();
     fireEvent.keyDown(list, { key: "ArrowDown" });
-    expect(document.activeElement?.getAttribute("data-value")).not.toBe("auto");
+    expect(document.activeElement?.getAttribute("data-value")).not.toBe("freestyle");
     fireEvent.keyDown(list, { key: "Home" });
-    expect(document.activeElement?.getAttribute("data-value")).toBe("auto");
+    expect(document.activeElement?.getAttribute("data-value")).toBe("freestyle");
     fireEvent.keyDown(list, { key: "b" });
     expect(document.activeElement?.getAttribute("data-value")).toBe("bean_explainer");
     fireEvent.keyDown(list, { key: "Enter" });

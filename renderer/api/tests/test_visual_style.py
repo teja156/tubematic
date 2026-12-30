@@ -101,17 +101,17 @@ def test_line_art_is_narrower_than_figures():
     assert pipeline.figures_allowed("illustrated") is True
     assert pipeline.line_art_allowed("illustrated") is False
     # Where anything is permitted.
-    assert pipeline.line_art_allowed("auto") is True
+    assert pipeline.line_art_allowed("freestyle") is True
     # No figures at all, so no line art either.
     assert pipeline.line_art_allowed("motion_graphics") is False
 
 
 def test_the_canvas_and_the_figures_are_independent():
     """The coupling this replaced forced a whole image-led video onto a white
-    canvas because one beat happened to be about "an attacker". Under auto the
+    canvas because one beat happened to be about "an attacker". Under Freestyle the
     two are decided separately, which is what lets a dark video carry figures."""
-    assert pipeline.effective_canvas("auto", "dark") == "dark"
-    assert pipeline.figures_allowed("auto") is True
+    assert pipeline.effective_canvas("freestyle", "dark") == "dark"
+    assert pipeline.figures_allowed("freestyle") is True
 
 
 # ── PATCH /videos/<id> ───────────────────────────────────────────────────────
@@ -169,9 +169,9 @@ def test_resolved_visual_style_is_not_writable_over_http(client):
     assert json.loads(client.get(f"/videos/{vid}").data)["resolved_visual_style"] == ""
 
 
-def test_a_new_video_starts_on_auto(client):
+def test_a_new_video_starts_on_freestyle(client):
     vid = _video(client)
-    assert json.loads(client.get(f"/videos/{vid}").data)["visual_style"] == "auto"
+    assert json.loads(client.get(f"/videos/{vid}").data)["visual_style"] == "freestyle"
 
 
 # ── the project default ──────────────────────────────────────────────────────
@@ -200,7 +200,7 @@ def test_a_mining_video_in_the_same_domain_does_not_inherit(client):
     client.post("/projects", json={
         "id": "dom4", "name": "Domain", "default_visual_style": "bean_explainer"})
     vid = _video(client, project_id="dom4", strategy="mining")
-    assert json.loads(client.get(f"/videos/{vid}").data)["visual_style"] == "auto"
+    assert json.loads(client.get(f"/videos/{vid}").data)["visual_style"] == "freestyle"
 
 
 def test_an_explicit_style_beats_the_domain_default(client):
@@ -234,7 +234,7 @@ def test_illustrated_is_refused_on_patch_without_a_key(client):
     resp = client.patch(f"/videos/{vid}", json={"visual_style": "illustrated"})
     assert resp.status_code == 400
     assert _error(resp) == pipeline.ILLUSTRATED_NEEDS_OPENAI_KEY
-    assert json.loads(client.get(f"/videos/{vid}").data)["visual_style"] == "auto"
+    assert json.loads(client.get(f"/videos/{vid}").data)["visual_style"] == "freestyle"
 
 
 def test_the_refusal_names_the_fix():
@@ -260,7 +260,7 @@ def test_illustrated_is_refused_as_a_project_default_without_a_key(client):
 
 def test_the_other_styles_need_no_key(client):
     vid = _video(client)
-    for style in ("auto", "motion_graphics", "bean_explainer"):
+    for style in ("freestyle", "motion_graphics", "bean_explainer"):
         assert client.patch(f"/videos/{vid}", json={"visual_style": style}).status_code == 200
 
 
@@ -392,7 +392,7 @@ def test_the_gpu_gate():
               '{"configured": true, "ok": true}', '[]']
     assert [pipeline.gpu_probe_status(r) for r in probes] == [
         "unknown", "unknown", "unknown", "not_configured", "not_usable", "working", "unknown"]
-    for style in ("auto", "bean_explainer", "illustrated", "code_scenes", "bean_explainer", ""):
+    for style in ("freestyle", "bean_explainer", "illustrated", "code_scenes", "bean_explainer", ""):
         for status in ("unknown", "not_configured", "not_usable", "working"):
             assert pipeline.cartoon_3d_gpu_error(style, status) == "", (style, status)
     assert pipeline.cartoon_3d_gpu_error("cartoon_3d", "working") == ""

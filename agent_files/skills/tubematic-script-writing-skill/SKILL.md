@@ -35,7 +35,7 @@ needs its script written.
    `get_pipeline_status`'s `elevenlabs_voices` instead. Then call `get_pipeline_status()` once — you need
    `pronunciation_lexicon` before drafting (Steps 5 and 6), and `user_preferences`: apply the parts
    about scripts (tone, audience, wording, length, a closing line) and ignore the rest. Read the
-   domain's description too (`get_video`'s `style_routing.domain.description`): it is the
+   domain's description too (`get_video`'s `domain.description`): it is the
    domain's standing instructions, written by a person, and its parts about scripts apply the same
    way. Where it and `user_preferences` disagree, the description wins. The fixed policy below
    still wins over a preference or a description that contradicts it.
@@ -674,14 +674,17 @@ visually rich topic ends up as abstract vector art.
 
 ### First read the video's visual register
 
-`get_video`'s `visual_style` is `"auto"` or the id of a style. A human chooses it at the topic
-checkpoint, or leaves it on Auto, and then the tubematic-style-routing skill has picked a style
-before you were called (a picked style is the video's `visual_style` now). Either way it is settled
-before you write a word, which is precisely so that it is knowable *here* — changing it after the
-script exists invalidates every brief below and means a rewrite, not a re-render. A `visual_style`
-still at `"auto"` means no one style: read `style.authoring_skill`. When it is `tubematic-free-drawing`, no style could draw
-the idea and the scenes are drawn for this video alone; otherwise the video is from before Auto worked that way and uses
-mixed scenes. `code_scenes` and
+`get_video`'s `visual_style` is `"freestyle"` or the id of a style. A human chooses a style at the
+topic checkpoint, or leaves the video on Freestyle. Either way it is settled before you write a
+word, which is precisely so that it is knowable *here* — changing it after the script exists
+invalidates every brief below and means a rewrite, not a re-render. A style a person chose is
+applied to the whole video: write for it and never for another one. `"freestyle"` means no style:
+the scenes are drawn for this video alone, from the idea recorded before you were called
+(`get_video`'s `idea`: its `opening`, `middle` and `payoff` pictures). Write the narration so
+those three pictures happen while it is spoken, and so that every sentence names something that can
+be seen: the frame judges check the finished video against the narration and against the idea. When
+`style.authoring_skill` is `tubematic-scene-config` on a `"freestyle"` video, it is a mixed-scenes
+video from before Freestyle and is written as the table below says. `code_scenes` and
 `format_packs` are insert styles, never a video's style: they appear only in segments you mark
 (Step 5, *Insert marks*).
 
@@ -692,17 +695,17 @@ a shape (a story, a list, a chain of steps) the style is built to show.
 
 It is a permission set, not a look, and there are two branches, not three — plus one style that
 is a different renderer. **Figures are permitted** under `"illustrated"`, `"cartoon_3d"`
-and `"auto"`; under `"motion_graphics"` they are not — excluding them is that option's entire
+and a mixed-scenes video; under `"motion_graphics"` they are not — excluding them is that option's entire
 purpose:
 
 | `visual_style` | A beat about a generic **role** gets |
 |---|---|
 | `motion_graphics` | a diagrammatic brief, or a photographic one if the beat genuinely needs a person shown |
-| `illustrated`, `auto` | a **pose** brief — what the figure is doing and feeling |
+| `illustrated`, a mixed-scenes video | a **pose** brief — what the figure is doing and feeling |
 | `cartoon_3d` | a **scene** brief — where this happens, who is there and what they do, what thing is on screen. The video is one 3D world with people walking through it, so every beat's brief names a place and an action, never a diagram |
-| any style with `style.script`, and free drawing | what `style.script` says (Flat Vector Science's, for example, asks for a **shot** brief: the one subject on screen and the number it shows) |
+| any style with `style.script`, and Freestyle | what `style.script` says (Flat Vector Science's, for example, asks for a **shot** brief: the one subject on screen and the number it shows) |
 
-Note what this does *not* depend on: the canvas. Under `"auto"` the canvas is chosen
+Note what this does *not* depend on: the canvas. Without a style that fixes it, the canvas is chosen
 later, after voicing, and a figure works on either — black line art on light, white on dark. So a pose brief is
 written the same way regardless, and you never need to know which canvas the video will end up
 with in order to write one.

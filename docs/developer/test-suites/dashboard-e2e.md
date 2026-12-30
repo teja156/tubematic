@@ -109,12 +109,12 @@ Covers [the pipeline board](../15-dashboard.md#the-pipeline-board) and
 - The visual style travels in the same request as the topic approval, and the API answers `409` to
   a later change. Illustrated with no OpenAI key is a disabled option that the API refuses with
   `400`.
-- The style picker offers the list `GET /visual-styles` serves and nothing else, Photo Explainer and Code Scenes
-  included. Code Scenes is listed as an insert style that cannot be chosen, the server refuses it as a
+- The style picker starts on Freestyle, the default, and offers the list `GET /visual-styles` serves
+  and nothing else, Photo Explainer and Code Scenes included. Code Scenes is listed as an insert style that cannot be chosen, the server refuses it as a
   video's style, and a Photo Explainer pick is stored with the approval.
 - The picker groups Cartoon 3D under 3D with its GPU tag, and a style's preview loop is served and
   plays (`readyState` 2 or more). **Use this style** sets the picker and sends nothing until
-  **Approve**.
+  **Approve**, so the stored style stays `freestyle` until then.
 - A status pill that hides a group keeps it hidden across a poll.
 - At 1280px the `TOPIC_PROPOSED` row's buttons stay on screen and the title keeps its width.
 - A `TOPIC_PROPOSED` row shows the topic's angle with its kind and score. At 1280px a long angle
@@ -152,10 +152,10 @@ Covers [the video window](../15-dashboard.md#the-video-window) against the real 
   published** moves it to `PUBLISHED`. The test serves the video's publication rows (one posted,
   one failed) with `page.route`, because the button stays disabled until the rows load and the
   stack cannot post.
-- A video whose style Auto picked shows the reason, and **Switch to …** moves it to
-  `TOPIC_APPROVED` with the runner-up as its style. The pick is seeded in the API container with
-  `docker compose exec`, because only the agent's `choose_visual_style` writes one and the test
-  stack runs no agent.
+- A Freestyle video shows its idea as an Idea block and shows no style reason and no **Switch to …**
+  button, though its row still holds a pick, a reason and a runner-up. The idea and those columns are
+  seeded in the API container with `docker compose exec`, because only the agent's `record_video_idea`
+  writes the idea and the test stack runs no agent.
 - A video with a script record shows the formula and the opening type by the labels the real
   `GET /script-formulas` returns, the openings and the warnings. A script written over HTTP then
   clears the record. The record is seeded the same way, because only `update_video` writes one.

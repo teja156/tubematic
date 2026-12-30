@@ -184,11 +184,14 @@ made, and says "Install defaults for everything" when it has made none.
 ### Domain instructions
 
 The agent reads a domain's description as that domain's standing instructions. Research proposes
-topics inside its scope. When a video's style or formula is left on Auto, the pick follows what it
-says about the look and the structure: a look it rules out is not picked, and a style or formula it
-asks for is picked when it suits the topic. To use one formula whatever the topic, set it as the
+topics inside its scope. When a video's formula is left on Auto, the pick follows what it
+says about the structure: a structure it rules out is not picked, and a formula it
+asks for is picked when it suits the topic. On a Freestyle video the agent also reads what it says
+about the look before it writes the video's idea
+([Freestyle](13-visual-styles-and-mascots.md#freestyle)). To use one formula whatever the topic, set it as the
 domain's **Formula** under **Edit domain**; every new video in the domain starts with it. The
-domain's **Visual style** works the same way for the topics curriculum research finds for it. The
+domain's **Visual style** sets the style of the topics curriculum research finds for it
+([When you pick the style](13-visual-styles-and-mascots.md#when-you-pick-the-style)). The
 script follows what it says about the audience, the tone and the wording.
 
 The [Preferences](05-settings.md#preferences) you write in **Settings** apply to every domain. Where
@@ -346,8 +349,8 @@ in that formula and in your script profile's voice.
 
 ### How a video gets its formula
 
-Left on **Auto**, the agent picks the formula once the topic is approved and the visual style is
-known. It scores every formula against the kind of topic it is, and it avoids the formula of the
+Left on **Auto**, the agent picks the formula once the topic is approved and, for a Freestyle
+video, its idea is written. It scores every formula against the kind of topic it is, and it avoids the formula of the
 domain's previous two videos when another one fits, so a domain's videos do not all share one
 structure. The opening varies in the same way.
 

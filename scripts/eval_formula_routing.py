@@ -12,7 +12,7 @@ angle_kind and the derived angle_formula); a topic without one is routed
 from the topic alone. A topic marked experimental is routed with the setting
 auto_experimental_formulas on; every other topic with it off, as a fresh
 install runs. A topic with a style is routed as a video in that style; one
-without as a video Auto sent to free drawing.
+without as a Freestyle video.
 
 Run it by hand before and after a formula or the skill changes, and compare
 the reports. It needs no Tubematic install and no database; it needs `claude`
@@ -40,7 +40,7 @@ REPO = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO))
 sys.path.insert(0, str(REPO / "scripts"))
 
-from eval_style_routing import ask, verdict  # noqa: E402
+from eval_insert_routing import ask, verdict  # noqa: E402
 from tubematic_core import angles as tangles  # noqa: E402
 from tubematic_core import formulas as tformulas  # noqa: E402
 from tubematic_core import visual_styles as tvs  # noqa: E402
@@ -97,7 +97,7 @@ def _with_learning(candidates: list, given) -> tuple:
 
 def build_prompt(case: dict) -> str:
     """get_video as the skill reads it: a video at TOPIC_APPROVED whose style
-    is decided and whose formula is not."""
+    is settled (a style a person chose, or Freestyle) and whose formula is not."""
     style = case.get("style", "")
     candidates, learned = _with_learning(
         tformulas.routing_candidates(style, bool(case.get("experimental")), case.get("recent", [])),
@@ -112,9 +112,11 @@ def build_prompt(case: dict) -> str:
         "angle": case.get("angle", ""),
         "angle_kind": case.get("angle_kind", ""),
         "angle_formula": tangles.formula_for(case.get("angle_kind", "")),
-        "visual_style": style or tvs.AUTO,
-        "style": tvs.agent_view(style, "" if style else tvs.FREE),
-        "style_routing": {"decided": True, "pick": style or tvs.FREE},
+        "visual_style": style or tvs.FREESTYLE,
+        "style": tvs.agent_view(style or tvs.FREESTYLE),
+        "idea": None,
+        "idea_owed": False,
+        "domain": {"name": case.get("domain", ""), "description": case.get("domain_description", "")},
         "formula_routing": {
             "decided": False, "pick": "", "runner_up": "", "reason": "", "choice": "",
             "candidates": candidates,

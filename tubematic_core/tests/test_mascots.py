@@ -74,8 +74,8 @@ def test_cartoon_mascot_clash_sql_names_only_the_pair_the_renderer_refuses():
     con = _con()
     con.execute("CREATE TABLE videos (id TEXT, visual_style TEXT, resolved_renderer TEXT, mascot_id TEXT)")
     con.executemany("INSERT INTO videos VALUES (?, ?, ?, ?)",
-                    [("a", "cartoon_3d", "", "moss"), ("b", "auto", "cartoon_3d", "moss"),
-                     ("c", "cartoon_3d", "", ""), ("d", "auto", "dom", "moss"), ("e", None, None, None)])
+                    [("a", "cartoon_3d", "", "moss"), ("b", "freestyle", "cartoon_3d", "moss"),
+                     ("c", "cartoon_3d", "", ""), ("d", "freestyle", "dom", "moss"), ("e", None, None, None)])
     clash = {r[0] for r in con.execute(f"SELECT id FROM videos WHERE {mascots.cartoon_mascot_clash_sql()}")}
     assert clash == {"a", "b"}
     bound = mascots.cartoon_mascot_clash_sql("?", "?", "?")
@@ -89,7 +89,7 @@ def test_cartoon_mascot_clash_sql_names_only_the_pair_the_renderer_refuses():
 def test_no_mascot_error_names_each_style_that_takes_none():
     assert mascots.no_mascot_error("cartoon_3d") == mascots.MASCOT_NOT_ON_CARTOON_3D
     assert "presenter" in mascots.no_mascot_error("under_the_hood")
-    assert mascots.no_mascot_error("bean_explainer") == mascots.no_mascot_error("") == mascots.no_mascot_error("auto") == ""
+    assert mascots.no_mascot_error("bean_explainer") == mascots.no_mascot_error("") == mascots.no_mascot_error("freestyle") == ""
 
 
 def test_resolve_default_none_empty_and_unpickable():

@@ -111,15 +111,15 @@ def up(con):
         con.execute(f"UPDATE videos SET {', '.join(sets)} WHERE id = ?", args + [v["id"]])
         then = ("Its agent writes a new script, and voicing it is charged again; the old voice and "
                 "render are no longer used." if v["voiced"]
-                else "Auto picks its style when the topic is approved." if status == "TOPIC_PROPOSED"
-                else "Its agent picks a style before the script." if status == "TOPIC_APPROVED"
-                else "The topic revision asked for is still to be done; Auto picks the style once the "
-                     "revised topic is approved." if stays
-                else "Its agent picks a style and writes a new script; the old script is discarded.")
+                else "Choose another style at the topic if you want one." if status == "TOPIC_PROPOSED"
+                else "Its agent draws it with no style." if status == "TOPIC_APPROVED"
+                else "The topic revision asked for is still to be done; choose another style at the "
+                     "topic if you want one." if stays
+                else "Its agent writes a new script for it with no style; the old script is discarded.")
         con.execute(
             "INSERT INTO comments (video_id, author, content, created_at) VALUES (?, 'human', ?, ?)",
-            (v["id"], f"Upgrade: {_LABELS[v['style']]}, this video's style, was removed, so its style is "
-                      f"back on Auto. {then}", now))
+            (v["id"], f"Upgrade: {_LABELS[v['style']]}, this video's style, was removed, so the video has "
+                      f"no style now. {then}", now))
 
     if "style_runner_up" in cols:
         con.execute(f"UPDATE videos SET style_runner_up = '' WHERE style_runner_up IN ({marks})", _REMOVED)

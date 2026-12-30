@@ -116,16 +116,6 @@ export default function StylesPage() {
     if (await send(`/external-styles/${s.id}`, { method: "DELETE" })) load();
   }
 
-  async function setAuto(s: InstalledStyle, on: boolean) {
-    const ids = styles.filter((x) => x.in_auto && x.id !== s.id).map((x) => x.id);
-    const next = on ? [...ids, s.id] : ids;
-    const ok = await send("/settings", {
-      method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ external_styles_in_auto: next }),
-    });
-    if (ok) load();
-  }
-
   async function saveGalleryUrl() {
     const ok = await send("/settings", {
       method: "POST", headers: { "Content-Type": "application/json" },
@@ -209,12 +199,6 @@ export default function StylesPage() {
                   <button type="button" disabled={busy} data-testid="review-installed" style={btn("var(--amber)", !busy)}
                     onClick={() => stage({ kind: "installed", id: s.id })}>Review</button>
                 )}
-                <label style={{ ...mono, fontSize: 11, display: "flex", gap: 6, alignItems: "center" }}
-                  title="Auto may pick this style for a video once it is on">
-                  <input type="checkbox" data-testid="auto-toggle" checked={s.in_auto} disabled={busy || !s.ok}
-                    onChange={(e) => setAuto(s, e.target.checked)} />
-                  Auto may pick it
-                </label>
                 <button type="button" disabled={busy} data-testid="remove-style" style={btn("var(--red)", !busy)}
                   onClick={() => remove(s)}>Remove</button>
               </div>

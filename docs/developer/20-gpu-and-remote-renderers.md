@@ -145,8 +145,9 @@ step configures only that renderer. The dashboard's Renderers panel reads every 
 A Cartoon 3D video and a video with a mascot render on the GPU only
 (`renderers.py::requires_gpu`). This is a policy. The CPU path can draw them, but a mascot adds
 about a tenth of a second to every frame, which in software turns a 90-second Short into hours. A
-scene-config whose scene is a Cartoon 3D world counts as Cartoon 3D, so an `auto` video that
-resolved to the style is GPU-only once its scene-config is written.
+scene-config whose scene is a Cartoon 3D world counts as Cartoon 3D, so a video with no style
+whose `resolved_renderer` is `cartoon_3d` (written by an earlier version) is GPU-only. A Freestyle
+video takes no Cartoon 3D scene.
 
 A style whose pack has `needs.gpu` false is not GPU-only even when it renders a generated 3D world
 (`renderer: "cartoon_3d"`): Low-Poly Skit draws flat-shaded shapes with no outline, shadow or lens

@@ -35,10 +35,10 @@ These skills ship in `agent_files/skills/`.
 |---|---|---|
 | `tubematic-operator` | Any pipeline session | Checks the setup, routes each workable video by status and stops at human checkpoints |
 | `tubematic-topic-research` | A scheduled research run | Proposes topics for the three research modes, each with its [angle](02-pipeline.md#topic-angle) and two scores, and ends with a summary of what it dropped |
-| `tubematic-style-routing` | `TOPIC_APPROVED` on a video left on `auto`, before the script | Writes the topic's strongest pictures, takes a style that can draw them or free drawing when none can, and records it with the idea and the comparison through `choose_visual_style` ([How Auto picks a style](10-scene-authoring.md#how-auto-picks-a-style)) |
-| `tubematic-free-drawing` | `VOICE_READY`, or a revision of its scenes, on a video Auto sent to free drawing | Draws every scene for the topic ([Free drawing](10-scene-authoring.md#free-drawing)) |
-| `tubematic-insert-routing` | `TOPIC_APPROVED`, once the main style is decided and before the formula, while `insert_routing.decided` is `false` | Decides which insert styles the script may use and what shows the beat the main style shows worst (a [custom scene](10-scene-authoring.md#custom-scenes) is one answer), and records it with `choose_inserts` ([Main styles and inserts](10-scene-authoring.md#main-styles-and-inserts)) |
-| `tubematic-formula-routing` | `TOPIC_APPROVED`, once the style is decided and before the script. Also a script revision whose comment asks for another structure | Picks the script's [formula](08-scripting-and-voice.md#formulas) from the candidates in `get_video` and records it with `choose_script_formula` ([How a formula is picked](08-scripting-and-voice.md#how-a-formula-is-picked)) |
+| `tubematic-video-idea` | `TOPIC_APPROVED` on a Freestyle video, before the formula and the script, while `idea_owed` is `true` | Writes the topic's three strongest pictures and records them with `record_video_idea` ([The idea](10-scene-authoring.md#the-idea)) |
+| `tubematic-freestyle` | `VOICE_READY`, or a revision of its scenes, on a Freestyle video | Draws every scene for the topic from its idea ([Freestyle](10-scene-authoring.md#freestyle)) |
+| `tubematic-insert-routing` | `TOPIC_APPROVED` on a video in a style a person chose, before the formula, while `insert_routing.decided` is `false` | Decides which insert styles the script may use and what shows the beat the main style shows worst (a [custom scene](10-scene-authoring.md#custom-scenes) is one answer), and records it with `choose_inserts` ([Main styles and inserts](10-scene-authoring.md#main-styles-and-inserts)) |
+| `tubematic-formula-routing` | `TOPIC_APPROVED`, once a Freestyle video's idea is recorded and before the script. Also a script revision whose comment asks for another structure | Picks the script's [formula](08-scripting-and-voice.md#formulas) from the candidates in `get_video` and records it with `choose_script_formula` ([How a formula is picked](08-scripting-and-voice.md#how-a-formula-is-picked)) |
 | `tubematic-script-writing-skill` | `TOPIC_APPROVED`, or a script revision | The scripting contract: writing in the picked [formula](08-scripting-and-voice.md#formulas), the grammar rules, segments, length, pronunciation, pause markup, delivery tags, each beat's visual brief and the segments marked `insert` |
 | `tubematic-create-script-writing-skill` | A script profile is queued at `PENDING` | Extracts a creator's style from transcripts into profile markdown |
 | `tubematic-scene-config` | `VOICE_READY`, and the revision path | Turns a voiced script and its timeline into images, scene TSX and `scene-config.json` |
@@ -79,9 +79,9 @@ The skill then routes each video by status:
 
 | Status | Action |
 |---|---|
-| `TOPIC_APPROVED` | Give a video with no [angle](02-pipeline.md#topic-angle) one, or comment that its topic has none. Then invoke the scripting skill, write `script_segments`, upsert lexicon entries, comment, advance to `SCRIPT_READY` |
+| `TOPIC_APPROVED` | Give a video with no [angle](02-pipeline.md#topic-angle) one, or comment that its topic has none. Then record the idea, decide inserts, pick the formula, invoke the scripting skill, write `script_segments`, upsert lexicon entries, comment, advance to `SCRIPT_READY` |
 | `VOICING` | Call `generate_voice`, which saves the paths and advances to `VOICE_READY`. The skill says the `SCRIPT_READY` approval authorizes the spend, because an agent that asks again leaves the video in `VOICING` |
-| `VOICE_READY` | Invoke the skill `get_video` names in `style.authoring_skill` (the scene-config skill for `auto` and the scene styles), check the image floor where the style has images, `validate_job`, `submit_render`. Queue the render and stop without polling |
+| `VOICE_READY` | Invoke the skill `get_video` names in `style.authoring_skill` (`tubematic-freestyle` for a Freestyle video, the scene-config skill for the scene styles), check the image floor where the style has images, `validate_job`, `submit_render`. Queue the render and stop without polling |
 | `REVISION_REQUESTED` | Diagnose from the comment thread and route back, or escalate to `FAILED` |
 | `TOPIC_PROPOSED`, `SCRIPT_READY`, `VIDEO_READY` | Stop. A human decides, or the worker for a domain on [Auto Pilot](14-publishing.md#auto-pilot). A video found past a checkpoint is authorized whoever moved it |
 | `VIDEO_APPROVED`, `PARTIALLY_PUBLISHED` | Take no action. No MCP tool publishes, and the skill forbids writing `SCHEDULED`, `PUBLISHING`, `PUBLISHED` or `PARTIALLY_PUBLISHED` |
@@ -122,8 +122,8 @@ goes to its model provider, and `poll.log` is not redacted.
 
 This is the largest skill and the one you are most likely to change. Its rules are covered in
 [Scene Authoring](10-scene-authoring.md). It is the only place that defines scene cadence, the image
-floor and the PHOTO, HYBRID, DIAGRAM and STICK treatments. It authors Photo Explainer, Illustrated and the `auto`
-videos scripted before Auto picked styles. A freely drawn video has its own, short skill.
+floor and the PHOTO, HYBRID, DIAGRAM and STICK treatments. It authors Photo Explainer, Illustrated and the
+mixed-scenes videos written by an earlier version. A Freestyle video has its own, short skill.
 
 Several of its rules are written relative to an assumed number of scenes. If you change the
 cadence, check the image floor and the bare-image cap again.
@@ -464,15 +464,14 @@ no prompt block:
 |---|---|
 | Topic research | Each project's `description` in `list_projects()` |
 | Mining | `mine_youtube_topics` puts the domain's `description` in Gemini's prompt |
-| Every per-video stage | `get_video`'s `style_routing.domain`, `{name, description}` |
+| Every per-video stage | `get_video`'s `domain`, `{name, description}` |
 
 The operator skill states the rule once for every stage: apply the parts that fit the stage, as with
-user preferences. The research, script-writing, style-routing and formula-routing skills say what
-it changes in their own steps. Style and formula routing rule out a look or a structure it
-excludes. Style routing picks a style it asks for when that style's treatment is sound, over a
-stronger treatment elsewhere. Formula routing picks a formula it asks for when that formula is a
+user preferences. The research, video-idea, script-writing and formula-routing skills say what
+it changes in their own steps. The video-idea skill imagines the pictures in a look the description asks for. Formula routing rules out a structure it
+excludes and picks a formula it asks for when that formula is a
 clear fit, over a higher score and over the formula rotation. A requested candidate that does not
-fit is not picked, because a style or structure forced onto the wrong topic makes a worse video. The domain's
+fit is not picked, because a structure forced onto the wrong topic makes a worse video. The domain's
 `default_formula_id` pins a formula on every new video, and its `default_visual_style` pins a style
 on curriculum videos. A formula picked this way may be a recent one, so its `repeat_reason`
 names the description, which `choose_script_formula` accepts.

@@ -183,16 +183,14 @@ def test_a_new_pick_is_refused_on_a_cartoon_3d_video(db):
     assert server.update_video(VID, mascot_id="moss") == {"error": tmascots.MASCOT_NOT_ON_CARTOON_3D}
 
 
-def test_auto_cannot_settle_on_cartoon_3d_while_a_mascot_is_chosen(db):
+def test_a_video_with_no_style_cannot_settle_on_cartoon_3d_while_a_mascot_is_chosen(db):
     """Else write_scene_config refuses both scene kinds and the video is wedged."""
     _gpu()
     _mascot()
-    _video(style="auto", mascot="moss", mver=1)
-    assert server.update_video(VID, resolved_renderer="cartoon_3d") == {"error": tmascots.MASCOT_NOT_ON_CARTOON_3D}
+    _video(style="freestyle", mascot="moss", mver=1)
+    assert "error" in server.update_video(VID, resolved_renderer="cartoon_3d")
     assert _col("resolved_renderer") == ""
     assert "error" not in server.update_video(VID, resolved_renderer="dom")
-    _video("vid_nomascot", style="auto")
-    assert "error" not in server.update_video("vid_nomascot", resolved_renderer="cartoon_3d")
 
 
 def test_switching_the_style_to_cartoon_3d_clears_the_mascot_in_the_same_write(db):
@@ -237,10 +235,10 @@ def test_approving_passes_with_a_usable_mascot_or_none_or_a_cartoon_video_withou
 
 def test_approving_a_cartoon_3d_video_that_holds_a_mascot_is_refused(db):
     """The renderer refuses the pair, so approving it buys paid work that ends
-    in FAILED. An auto video settled on cartoon_3d counts too."""
+    in FAILED. A video with no style that settled on cartoon_3d counts too."""
     _mascot()
     _video("c", style="cartoon_3d", mascot="moss")
-    _video("r", style="auto", mascot="moss")
+    _video("r", style="freestyle", mascot="moss")
     with server._conn() as con:
         con.execute("UPDATE videos SET resolved_renderer = 'cartoon_3d' WHERE id = 'r'")
     for vid in "cr":
@@ -452,7 +450,7 @@ def _cartoon_config():
 def test_a_cartoon_scene_is_refused_while_the_video_holds_a_mascot(db):
     _gpu()
     _mascot()
-    _video(status="VOICE_READY", style="auto", mascot="moss")
+    _video(status="VOICE_READY", style="freestyle", mascot="moss")
     err = server.write_scene_config(VID, _cartoon_config())["error"]
     assert "mascot" in err and "Cartoon 3D" in err
     assert _col("resolved_renderer") == ""
@@ -608,10 +606,3 @@ def test_switching_the_style_to_under_the_hood_clears_the_mascot(db, monkeypatch
     _video(mascot="moss")
     assert "error" not in server.update_video(VID, visual_style="under_the_hood")
     assert (_col("visual_style"), _col("mascot_id")) == ("under_the_hood", "")
-
-
-def test_auto_cannot_pick_under_the_hood_for_a_video_with_a_mascot():
-    from tubematic_core import visual_styles as tvs
-    rows = {c["id"]: c for c in tvs.routing_candidates(True, "working", True)}
-    assert rows["under_the_hood"]["unavailable_reason"] == tvs.MASCOT_EXCLUDED
-    assert rows["bean_explainer"]["available"]

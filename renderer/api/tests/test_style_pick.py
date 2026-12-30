@@ -1,11 +1,10 @@
-"""Auto's style pick over HTTP (TMDEV-203): the switch to the runner-up at
-SCRIPT_READY, and the two rules that give a pick back (a changed style, a
-topic revision).
+"""A video's style pick and idea over HTTP: the route that switched to a
+runner-up is gone, and the two rules that give a pick (and a Freestyle video's
+idea) back: a changed style, a move back to the topic.
 
-The switch is the one HTTP write of the style after the topic checkpoint, so
-every condition it checks is repeated in its UPDATE. The reset rules are the
-same SQL fragments the MCP server uses (tubematic_core.visual_styles), so the
-two processes cannot disagree on what a revision does to a pick.
+The reset rules are the same SQL fragments the MCP server uses
+(tubematic_core.visual_styles), so the two processes cannot disagree on what a
+revision does to a pick.
 
 Run from repo root: pytest renderer/api/tests/
 """
@@ -20,7 +19,6 @@ os.environ.setdefault("TUBEMATIC_DB", ":memory:")
 
 import pipeline  # noqa: E402
 from pipeline import create_pipeline_blueprint  # noqa: E402
-from tubematic_core import visual_styles as tvs  # noqa: E402
 
 NOW = "2026-11-10T00:00:00Z"
 
@@ -45,13 +43,13 @@ def client(db_path):
 
 
 def _video(db_path, vid="vid_1", status="SCRIPT_READY", style="bean_explainer",
-           pick="bean_explainer", runner_up="motion_graphics", mascot=""):
+           pick="bean_explainer", runner_up="motion_graphics", mascot="", idea=""):
     con = sqlite3.connect(db_path)
     con.execute(
         "INSERT INTO videos (id, topic, status, visual_style, style_pick, style_runner_up, "
-        "style_reason, mascot_id, script, created_at, updated_at) "
-        "VALUES (?, 't', ?, ?, ?, ?, 'why', ?, 'old script', ?, ?)",
-        (vid, status, style, pick, runner_up, mascot, NOW, NOW))
+        "style_reason, mascot_id, script, idea, created_at, updated_at) "
+        "VALUES (?, 't', ?, ?, ?, ?, 'why', ?, 'old script', ?, ?, ?)",
+        (vid, status, style, pick, runner_up, mascot, idea, NOW, NOW))
     con.commit()
     con.close()
     return vid
@@ -74,95 +72,14 @@ def _comments(db_path, vid="vid_1"):
     return rows
 
 
-# ── switch to the runner-up ──────────────────────────────────────────────────
+# ── the switch route is gone ─────────────────────────────────────────────────
 
-def test_the_switch_sends_the_video_back_to_scripting_in_the_runner_up(client, db_path):
+def test_the_switch_style_route_is_gone(client, db_path):
+    """A pick is a person's choice now; there is no runner-up to switch to."""
     _video(db_path)
-    r = client.post("/videos/vid_1/switch-style")
-    assert r.status_code == 200, r.get_json()
-    assert _row(db_path) == {"status": "TOPIC_APPROVED", "visual_style": "motion_graphics",
-                             "style_pick": "motion_graphics", "style_runner_up": "bean_explainer",
-                             "style_reason": "Switched by a person from Bean Explainer to Photo Explainer."}
-    (author, content), = _comments(db_path)
-    assert author == "human" and "Rewrite the script for Photo Explainer" in content
-    assert r.get_json()["style_pick"] == "motion_graphics"
-
-
-def test_switching_twice_goes_back(client, db_path):
-    _video(db_path)
-    client.post("/videos/vid_1/switch-style")
-    con = sqlite3.connect(db_path)
-    con.execute("UPDATE videos SET status = 'SCRIPT_READY' WHERE id = 'vid_1'")
-    con.commit()
-    con.close()
-    assert client.post("/videos/vid_1/switch-style").status_code == 200
-    assert _row(db_path)["visual_style"] == "bean_explainer"
-
-
-@pytest.mark.parametrize("runner_up", ["free_drawing", "scenes"])
-def test_a_switch_to_an_outcome_with_no_pack_leaves_auto(client, db_path, runner_up):
-    """"scenes" (mixed scenes) is a runner-up an earlier version recorded, on a video that waited at Script Ready through
-    the upgrade. It stays what the button calls it: free drawing needs an idea, which that video's comments do not hold."""
-    _video(db_path, runner_up=runner_up)
-    assert client.post("/videos/vid_1/switch-style").status_code == 200
-    row = _row(db_path)
-    assert (row["visual_style"], row["style_pick"]) == ("auto", runner_up)
-
-
-@pytest.mark.parametrize("kw, code, fragment", [
-    ({"status": "TOPIC_APPROVED"}, 409, "Script Ready"),
-    ({"status": "VOICING"}, 409, "Script Ready"),
-    ({"pick": "", "style": "motion_graphics"}, 409, "Auto picked"),
-    ({"runner_up": ""}, 409, "Auto picked"),
-    ({"runner_up": "gone_style"}, 409, "no longer a style"),
-    ({"runner_up": "illustrated"}, 409, "needs an OpenAI key"),
-])
-def test_the_switch_is_refused(client, db_path, kw, code, fragment):
-    _video(db_path, **kw)
     before = _row(db_path)
-    r = client.post("/videos/vid_1/switch-style")
-    assert r.status_code == code and fragment in r.get_json()["error"]
+    assert client.post("/videos/vid_1/switch-style").status_code in (404, 405)
     assert _row(db_path) == before
-
-
-def test_an_unknown_video_is_404(client):
-    assert client.post("/videos/nope/switch-style").status_code == 404
-
-
-def test_an_archived_video_is_refused(client, db_path):
-    _video(db_path)
-    con = sqlite3.connect(db_path)
-    con.execute("UPDATE videos SET archived_at = ? WHERE id = 'vid_1'", (NOW,))
-    con.commit()
-    con.close()
-    assert client.post("/videos/vid_1/switch-style").status_code == 409
-
-
-def test_the_switch_holds_the_write_lock_while_it_checks(client, db_path, monkeypatch):
-    """An approval, a second switch, a key removed in Settings or a GPU probe
-    result cannot commit between the switch's checks and its write: while it
-    checks what the install can make, every other writer is locked out.
-    Mutation-check: drop BEGIN IMMEDIATE and the write below goes through."""
-    _video(db_path)
-    real = tvs.routing_candidates
-    seen = []
-
-    def probing(*a, **kw):
-        other = sqlite3.connect(db_path, timeout=0)
-        try:
-            other.execute("UPDATE videos SET status = 'VOICING' WHERE id = 'vid_1'")
-            other.commit()
-            seen.append("wrote")
-        except sqlite3.OperationalError as exc:
-            seen.append(str(exc))
-        finally:
-            other.close()
-        return real(*a, **kw)
-
-    monkeypatch.setattr(tvs, "routing_candidates", probing)
-    assert client.post("/videos/vid_1/switch-style").status_code == 200
-    assert seen == ["database is locked"]
-    assert _row(db_path)["status"] == "TOPIC_APPROVED"
 
 
 # ── giving a pick back ───────────────────────────────────────────────────────
@@ -176,12 +93,54 @@ def test_a_changed_style_clears_the_pick_and_the_same_one_keeps_it(client, db_pa
                              "style_runner_up": "", "style_reason": ""}
 
 
-def test_a_move_back_to_the_topic_gives_the_pick_back_to_auto(client, db_path):
+def test_a_move_back_to_the_topic_gives_a_pick_a_person_did_not_make_back_to_freestyle(client, db_path):
+    """A pick left by the old Auto (before 3.0) is not a person's choice."""
     _video(db_path, status="REVISION_REQUESTED")
     r = client.patch("/videos/vid_1", json={"status": "TOPIC_PROPOSED"})
     assert r.status_code == 200, r.get_json()
-    assert _row(db_path) == {"status": "TOPIC_PROPOSED", "visual_style": "auto", "style_pick": "",
+    assert _row(db_path) == {"status": "TOPIC_PROPOSED", "visual_style": "freestyle", "style_pick": "",
                              "style_runner_up": "", "style_reason": ""}
+
+
+def _idea(db_path, vid="vid_1"):
+    con = sqlite3.connect(db_path)
+    out = con.execute("SELECT idea FROM videos WHERE id = ?", (vid,)).fetchone()[0]
+    con.close()
+    return out
+
+
+IDEA = json.dumps({"opening": "a", "middle": "b", "payoff": "c"})
+
+
+def test_a_move_back_to_the_topic_clears_a_freestyle_videos_idea(client, db_path):
+    _video(db_path, status="REVISION_REQUESTED", style="freestyle", pick="", runner_up="", idea=IDEA)
+    assert _idea(db_path) == IDEA
+    r = client.patch("/videos/vid_1", json={"status": "TOPIC_PROPOSED"})
+    assert r.status_code == 200, r.get_json()
+    assert _idea(db_path) == ""
+    assert _row(db_path)["visual_style"] == "freestyle"
+
+
+def test_a_move_back_to_the_topic_keeps_a_persons_pack_style(client, db_path):
+    _video(db_path, status="REVISION_REQUESTED", style="bean_explainer", pick="", runner_up="")
+    client.patch("/videos/vid_1", json={"status": "TOPIC_PROPOSED"})
+    assert _row(db_path)["visual_style"] == "bean_explainer"
+
+
+def test_a_changed_style_at_the_topic_clears_the_idea_and_the_same_one_keeps_it(client, db_path):
+    _video(db_path, status="TOPIC_PROPOSED", style="freestyle", pick="", runner_up="", idea=IDEA)
+    assert client.patch("/videos/vid_1", json={"visual_style": "freestyle"}).status_code == 200
+    assert _idea(db_path) == IDEA
+    assert client.patch("/videos/vid_1", json={"visual_style": "motion_graphics"}).status_code == 200
+    assert _idea(db_path) == ""
+    assert _row(db_path)["visual_style"] == "motion_graphics"
+
+
+def test_get_returns_the_idea_as_stored(client, db_path):
+    _video(db_path, style="freestyle", pick="", runner_up="", idea=IDEA)
+    assert client.get("/videos/vid_1").get_json()["idea"] == IDEA
+    _video(db_path, vid="vid_2", style="bean_explainer")
+    assert client.get("/videos/vid_2").get_json()["idea"] == ""
 
 
 def test_a_person_chosen_style_survives_a_move_back_to_the_topic(client, db_path):
@@ -211,28 +170,12 @@ def test_both_processes_use_the_shared_reset_sql():
     mcp_src = (pathlib.Path(__file__).resolve().parents[3] / "mcp" / "server.py").read_text()
     api_src = pathlib.Path(pipeline.__file__).read_text()
     for src in (mcp_src, api_src):
-        assert "tvs.AUTO_PICK_RESET_SET" in src
+        assert "tvs.TOPIC_RESET_SET" in src
         assert "tvs.style_change_clears_pick(" in src
 
 
-def test_a_switch_clears_the_renderer_and_canvas_of_the_old_scenes(client, db_path):
-    """The switch is followed by a new script, voice and scenes, so the canvas
-    recorded for the old ones must not be forced on the new style."""
-    _video(db_path, style="auto", pick="scenes", runner_up="illustrated")
-    con = sqlite3.connect(db_path)
-    con.execute("UPDATE videos SET resolved_renderer = 'dom', resolved_visual_style = 'light'")
-    con.execute("INSERT INTO settings (key, value) VALUES ('openai_api_key', 'sk-test')")
-    con.commit()
-    con.close()
-    assert client.post("/videos/vid_1/switch-style").status_code == 200
-    con = sqlite3.connect(db_path)
-    got = con.execute("SELECT visual_style, resolved_renderer, resolved_visual_style FROM videos").fetchone()
-    con.close()
-    assert got == ("illustrated", "", "")
-
-
 def test_a_person_changing_the_style_clears_the_old_scene_choices(client, db_path):
-    _video(db_path, status="TOPIC_PROPOSED", style="auto", pick="", runner_up="")
+    _video(db_path, status="TOPIC_PROPOSED", style="freestyle", pick="", runner_up="")
     con = sqlite3.connect(db_path)
     con.execute("UPDATE videos SET resolved_renderer = 'cartoon_3d', resolved_visual_style = 'dark'")
     con.commit()
@@ -244,7 +187,7 @@ def test_a_person_changing_the_style_clears_the_old_scene_choices(client, db_pat
         c.close()
         return out
 
-    assert client.patch("/videos/vid_1", json={"visual_style": "auto"}).status_code == 200
+    assert client.patch("/videos/vid_1", json={"visual_style": "freestyle"}).status_code == 200
     assert resolved() == ("cartoon_3d", "dark")
     assert client.patch("/videos/vid_1", json={"visual_style": "motion_graphics"}).status_code == 200
     assert resolved() == ("", "")
@@ -254,7 +197,7 @@ def test_an_approval_that_changes_the_style_is_not_refused_for_the_old_3d_render
     """A video whose old Auto recorded the Cartoon 3D renderer, back at its
     topic: approving it as Photo Explainer with a mascot must pass, because the same
     UPDATE clears that renderer."""
-    _video(db_path, status="TOPIC_PROPOSED", style="auto", pick="", runner_up="")
+    _video(db_path, status="TOPIC_PROPOSED", style="freestyle", pick="", runner_up="")
     con = sqlite3.connect(db_path)
     con.execute("UPDATE videos SET resolved_renderer = 'cartoon_3d'")
     con.execute("INSERT INTO mascots (id, name, status, approved_version, archived, created_at, updated_at) "

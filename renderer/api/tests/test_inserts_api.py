@@ -118,16 +118,15 @@ def test_post_videos_refuses_an_insert_style(client):
 
 # ── the switch to the runner-up ──────────────────────────────────────────────
 
-def test_a_switch_to_the_runner_up_decides_the_inserts_again(client, db_path):
+def test_a_return_to_the_topic_decides_the_inserts_again(client, db_path):
     con = sqlite3.connect(db_path)
     con.execute(
-        "INSERT INTO videos (id, topic, status, visual_style, style_pick, style_runner_up, style_reason, "
-        "insert_styles, insert_reason, created_at, updated_at) VALUES ('v1', 't', 'SCRIPT_READY', "
-        "'bean_explainer', 'bean_explainer', 'motion_graphics', 'why', '[\"code_scenes\"]', 'a bug', "
-        "'2026-01-01T00:00:00Z', '2026-01-01T00:00:00Z')")
+        "INSERT INTO videos (id, topic, status, visual_style, style_pick, insert_styles, insert_reason, "
+        "created_at, updated_at) VALUES ('v1', 't', 'REVISION_REQUESTED', 'bean_explainer', '', "
+        "'[\"code_scenes\"]', 'a bug', '2026-01-01T00:00:00Z', '2026-01-01T00:00:00Z')")
     con.commit()
     con.close()
-    assert client.post("/videos/v1/switch-style").status_code == 200
+    assert client.patch("/videos/v1", json={"status": "TOPIC_PROPOSED"}).status_code == 200
     got = client.get("/videos/v1").get_json()
     assert (got["insert_styles"], got["insert_reason"]) == ("", "")
 
@@ -161,7 +160,8 @@ def test_the_visual_styles_list_marks_insert_styles(client):
     styles = {s["id"]: s for s in client.get("/visual-styles").get_json()["styles"]}
     assert styles["format_packs"]["role"] == "insert"
     assert styles["cartoon_3d"]["inserts"] == {"host": False}
-    assert styles["auto"]["inserts"]["host"] is True
+    assert styles["freestyle"]["inserts"] == {"host": False}
+    assert "auto" not in styles
     assert json.dumps(styles)  # serialisable as the dashboard reads it
 
 
@@ -178,7 +178,7 @@ def test_a_video_reports_the_inserts_its_scene_config_holds(client, tmp_path, mo
         "count": 2, "seconds": 13.0, "styles": ["code_scenes", "format_packs"]}
 
 
-def test_a_return_to_the_topic_gives_a_legacy_insert_style_back_to_auto(client, db_path):
+def test_a_return_to_the_topic_gives_a_legacy_insert_style_back_to_freestyle(client, db_path):
     """A person chose an insert style before it became one: a revised topic
     gets a new script, which is never a whole video in an insert style."""
     con = sqlite3.connect(db_path)
@@ -196,7 +196,7 @@ def test_a_return_to_the_topic_gives_a_legacy_insert_style_back_to_auto(client, 
         r = client.patch(f"/videos/{vid}", json={"status": "TOPIC_PROPOSED"})
         assert r.status_code == 200, r.get_json()
     v2, v3 = client.get("/videos/v2").get_json(), client.get("/videos/v3").get_json()
-    assert (v2["visual_style"], v2["resolved_renderer"]) == ("auto", "")
+    assert (v2["visual_style"], v2["resolved_renderer"]) == ("freestyle", "")
     assert v3["visual_style"] == "bean_explainer"  # a person's main style is kept
 
 

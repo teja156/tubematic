@@ -25,7 +25,7 @@ A script is an ordered list of segments:
 - `voice_id` is optional. It names a roster voice that speaks this segment in place of the video's
   voice (see [A voice per segment](#a-voice-per-segment)).
 - `visual` is a brief for the scene author. Its kind depends on the video's
-  [visual style](10-scene-authoring.md#visual-styles): under `illustrated` and `auto`, a beat about a generic
+  [visual style](10-scene-authoring.md#visual-styles): under `illustrated` and `freestyle`, a beat about a generic
   role gets a pose brief ("scientist at a console, shocked, red alert pops in"), and otherwise a
   photographic or diagrammatic one. The visual style is frozen at the topic checkpoint for this
   reason. It must be known before the first brief is written, and changing it afterwards means a
@@ -185,8 +185,9 @@ other session.
 
 `choose_script_formula` enforces these rules:
 
-- The visual style is decided first. At `TOPIC_APPROVED` the tool refuses a video still on `auto`
-  with no `style_pick`. A revision is past that point, so the check does not apply there.
+- A Freestyle video's idea is written first. At `TOPIC_APPROVED` the tool refuses a video whose
+  `idea_owed` is `true`, and the error names `record_video_idea`. A revision is past that point, so the
+  check does not apply there.
 - The pick is made once at `TOPIC_APPROVED`. At `REVISION_REQUESTED` the agent may call the tool
   again for a revision whose comment asks for another structure, which replaces the pick, and for
   a video scripted before picks existed, which gets its first one. A video whose pick is a
@@ -205,7 +206,6 @@ These events change a pick:
 | Event | What happens |
 |---|---|
 | The video returns to `TOPIC_PROPOSED` (`set_video_status` or `PATCH /videos/<id>`) | `formulas.py::PICK_RESET_SET` empties `formula_pick`, `formula_runner_up`, `formula_reason` and `formula_evidence`. `formula_choice` stays |
-| [`POST /videos/<id>/switch-style`](05-http-api.md#post-videosvideo_idswitch-style) | The same reset, so the formula is picked again for the new style |
 | [`POST /videos/<id>/switch-formula`](05-http-api.md#post-videosvideo_idswitch-formula) | The pick and the runner-up swap, `formula_choice` becomes the new pick, `formula_evidence` is emptied, and the video returns to `TOPIC_APPROVED` to be rewritten |
 | A `script` written through [`PATCH /videos/<id>`](05-http-api.md#patch-videosvideo_id) | `PICK_RESET_SET` empties the pick with the script's record, because a script written by hand follows no formula. `formula_choice` stays |
 | [`POST /videos/<id>/switch-opening`](05-http-api.md#post-videosvideo_idswitch-opening) | The pick stays, or becomes the script's `formula_id` on a video with no pick. Another stored opening is marked as the one in use, `formula_id` is cleared, and the video returns to `TOPIC_APPROVED` to be rewritten from it |
@@ -215,8 +215,7 @@ the video is picked for again. A video scripted before picks existed has an empt
 stored `formula_id`, and one with no stored `formula_id` runs the routing skill first. An agent
 running an older skill against the current server writes its own formula, or none, which is
 accepted unless a person chose a formula for the video; then it is refused and the video waits for
-a session that runs the current skills. Both switches refuse a video still on `auto` with no
-`style_pick`, because sending it back to `TOPIC_APPROVED` would pick its style again.
+a session that runs the current skills.
 
 `scripts/eval_formula_routing.py` runs the skill over a fixed topic set with the Claude Code CLI
 and scores the picks. You run it by hand; see

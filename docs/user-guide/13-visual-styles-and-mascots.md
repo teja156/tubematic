@@ -30,7 +30,7 @@ the sounds are chosen.
 
 | Style | What you get | Needs |
 |---|---|---|
-| **Auto** | The agent works out the best pictures for the topic first, then uses a style that can draw them. When none can, it draws the whole video itself. See [How Auto picks](#how-auto-picks) | Nothing |
+| **Freestyle** | No style. The agent works out the best pictures for the topic and draws the whole video for it. See [Freestyle](#freestyle) | Nothing |
 | **Photo Explainer** | A dark canvas. Full-frame generated pictures of the real things the video is about, with slow camera moves. No drawn figures | Nothing |
 | **Illustrated** | Generated cartoon or rendered characters that stay the same from scene to scene | An OpenAI key |
 | **Bean Explainer (experimental)** | A bald cartoon character with a thick outline reacts pose by pose to the narration on a bright colour field, while props and short handwritten labels build up beside it. No images | Nothing |
@@ -56,8 +56,8 @@ background would flash, and a viewer reads that as a broken render.
 
 ### Picking one
 
-- Choose **Auto** when you have no preference. It is the only choice that can end in
-  [free drawing](#free-drawing).
+- Choose **Freestyle** when you have no preference, or when the topic's best pictures fit none of the
+  styles below. It is the choice a new topic starts with. See [Freestyle](#freestyle).
 - Choose **Photo Explainer** for real, specific things the viewer came to see: products, buildings,
   artworks, machines, named people and places, or a real event and the machine or company it
   happened to.
@@ -152,7 +152,7 @@ sentence.
 
 | Kind | What it means | Styles |
 |---|---|---|
-| Free scenes | The agent writes every scene for the video | Photo Explainer, Illustrated, and Auto's [free drawing](#free-drawing) |
+| Free scenes | The agent writes every scene for the video | Photo Explainer, Illustrated, and [Freestyle](#freestyle) |
 | Template | One built-in scene, filled with the video's content. A few short custom scenes may sit inside it ([below](#custom-scenes)) | Every other style except the two 3D worlds |
 | 3D world | The agent builds a 3D world for the video | Cartoon 3D, Low-Poly Skit |
 
@@ -160,46 +160,25 @@ sentence.
 |---|---|---|
 | One format | Works only for topics that fit its format | Case File Story, Storybook Reveal, Mid-century How-To, Code Walkthrough |
 | A family of topics | Suits one family of topics | Every style not listed in the other two rows |
-| Most topics | Suits most topics | Bean Explainer and Auto's free drawing |
+| Most topics | Suits most topics | Bean Explainer and Freestyle |
 
 A style package you install from the gallery shows as a template that suits a family of topics.
-Auto uses the scope only to break a tie.
 
-### How Auto picks
+### Freestyle
 
-When you approve a topic left on Auto, the agent decides how the video looks before it writes the script, because
-the script is written for the look. It works in this order:
+A Freestyle video has no style. The agent looks at no style and is limited by none: it makes what fits the
+topic best, and writes every scene for that one topic in code. There is no template, no list of parts and no
+house look, so two Freestyle videos can look nothing alike. The agent chooses the shapes, the colours, the
+pace, 2D or 3D, and how many scenes there are. It works for any kind of topic.
 
-1. It writes the idea: the opening, the picture that carries the middle, and the picture a viewer would remember.
-   It does this before it looks at any style.
-2. It removes the styles that cannot make the video at all: one this install cannot make, one that cannot show what the
-   video must show, one whose format the script cannot meet (a story that must end on a choice), and one the
-   domain's description rules out.
-3. It holds two to four styles against the idea and writes down what each one would lose. A style has a fixed set of
-   parts and room for so many things on screen, so a road full of cars does not fit a style that moves four.
-4. It picks a style that loses nothing. When every style loses something, it picks [free drawing](#free-drawing).
+When you approve a Freestyle topic, the agent works in this order:
 
-For example, a topic about how a parcel reaches your door may be drawn in full by Isometric Infographic, and gets that style. A
-topic whose best picture is a whole country's traffic changing lanes at once is drawn freely.
-
-The idea and the comparison are saved as a comment on the video, so you can read what the agent wanted to show and why
-it chose as it did. The agent cannot record a choice without them, and Tubematic refuses a style the agent said cannot
-draw the idea.
-
-When two styles draw the idea equally well, the style that yields ties loses (Photo Explainer), then your hint in the
-domain's description wins, then the narrower style, then the one whose mood matches the topic. The number of images a style
-generates is not part of the comparison, so Auto may pick a style that costs more per video. It considers every style this
-install can make: Illustrated only while an OpenAI key is stored; Under the Hood, Case File Story, Editorial Collage and
-Storybook Reveal only while an OpenAI key is stored and the video has no mascot; Paper Diorama, Puppet History, Mid-century
-How-To and Low-Poly Skit only while the video has no mascot; Cartoon 3D only while a GPU is working and the video has no mascot.
-
-### Free drawing
-
-In a freely drawn video the agent writes every scene for that one topic, in code. There is no template, no list of parts
-and no house look, so two freely drawn videos can look nothing alike. The agent chooses the shapes, the colours, the pace, 2D or 3D,
-and how many scenes there are. It works for any kind of topic.
-
-Free drawing is part of Auto. It is not in the style picker, and you cannot set it for a domain.
+1. It writes the idea: the opening picture, the picture that carries the middle, and the picture a viewer
+   would remember at the end. The idea is saved on the video. You can read it in the video's window under
+   **Idea** and in its comments.
+2. It writes the script so that those pictures happen while it is spoken. The script waits for your approval.
+3. After voicing, it draws the video from the idea and the narration.
+4. The [frame judges](#frame-judges) check the result against both.
 
 What stays the same as in every other video:
 
@@ -209,36 +188,35 @@ What stays the same as in every other video:
   long, and two judges look at a frame of every sentence. A video that fails three rounds comes to you with what is
   still wrong.
 
-Two things are different:
+What is different:
 
-- A freely drawn video can take longer to render than a template, most of all on a computer without a GPU. The agent is warned about
-  the drawing effects that cost the most time.
+- A Freestyle video can take longer to render than a style's video, most of all on a computer without a GPU. The agent is
+  warned about the drawing effects that cost the most time.
 - It uses no generated images unless the idea needs a real thing as it looks and an OpenAI key is stored.
+- It has no [insert scenes](#insert-scenes). The agent draws a code card or a message thread itself when the topic needs one.
+
+To steer how a Freestyle video looks, describe the look in the domain's description. The agent reads it before
+it writes the idea.
 
 ### When you pick the style
 
-A style you pick always stays. Auto does not run on that video, free drawing is never used, and the agent
-writes the script for the style you chose. This holds for a style you pick when you approve a topic or create a video, and for a
-domain's **Visual style**, which every curriculum topic of that domain starts with.
-A topic from another research mode in the same domain starts on Auto. You can change the style of any topic until you approve it.
+A style you pick is applied to the whole video. The agent writes the script for that style, draws every
+scene in it and never leaves it for another style or for Freestyle. This holds for a style you pick when you
+approve a topic or create a video, and for a domain's **Visual style**, which every curriculum topic of that
+domain starts with. A topic from another research mode in the same domain starts on Freestyle. You can change
+the style of any topic until you approve it.
 
 A template style you pick keeps its own limits. It can hold up to two short [custom scenes](#custom-scenes) for beats
-its parts cannot draw. To give the agent the freedom to draw the topic's best pictures, leave the topic, or the domain's default, on Auto.
-To keep Auto and steer the look, describe it in the domain's description.
+its parts cannot draw. To give the agent the freedom to draw the topic's best pictures, leave the topic, or the
+domain's default, on Freestyle.
 
-The video's window shows the choice under **Visual style**, after the word Auto: the picked style's
-name, or Free drawing with its canvas (dark or light) once chosen. A video from an older version can read Mixed scenes. Until the agent has chosen, it reads
-"Auto (not yet chosen)". The **Why this style** row gives the agent's reason and the runner-up, the
-style that came second.
+Nothing picks a style for you. A domain description that names a style does not select it: set the domain's
+**Visual style**.
 
-At Script Ready you can take the runner-up instead: **Switch to …** in the video's window sends the
-video back to the agent, which picks the script's [formula](03-using-tubematic.md#script-formulas)
-again and writes a new script for that style. The old script is discarded. For
-a new video nothing has been paid for at this point; for a video you sent back for revision after it
-was voiced, the new script is voiced again when you approve it. To give the style back to Auto entirely, request a revision of the
-topic: a revised topic returns to Auto, and the agent picks again after you approve it.
+The video's window shows the choice under **Visual style**: the style's name, or Freestyle with its canvas
+(dark or light) once the agent has chosen it. A video made before Freestyle existed can read Mixed scenes.
 
-A Bean Explainer video has a fixed look, so its pick is the whole decision: the agent picks the background colour, the character's
+A Bean Explainer video has a fixed look: the agent picks the background colour, the character's
 accessory and the props, and times every pose to the narration. When the library has nothing for an
 object the video needs, the agent draws that prop itself in the same style and checks the drawing
 before the video renders.
@@ -293,6 +271,18 @@ a broken image or the look of another style. Two judges must agree on a frame, a
 split. The agent fixes what they find and has the video judged again. A fix the agent makes after
 one judge fails a frame, before the second has answered, counts as a failed round.
 
+Each judge then answers for the video as a whole, and these answers are decided the same way:
+
+| Question | Applies to |
+|---|---|
+| Taken together, do the pictures show what the narration is about: the things it names and what happens to them? | Every video the judges see |
+| Is each of the idea's three pictures on screen? | A [Freestyle](#freestyle) video |
+
+A video can pass frame by frame and still fail here, for example when every frame shows a title or an
+icon where the subject should be, or when the picture the video was planned around was never drawn. A
+style keeps a video's pictures on one track. A Freestyle video has no style, so these two answers are
+what hold its pictures to the topic.
+
 Tubematic also measures whether the picture changes while the words go on. It draws the whole video
 small, without captions, and fails the round when the screen shows the same picture for over 4
 seconds, or when nothing new appears in the first 3. The agent is told the seconds and the words
@@ -335,10 +325,10 @@ look the same.
 An insert follows the video's canvas, so on a white video it is drawn dark on paper. A Cartoon 3D
 or Low-Poly Skit video takes no inserts.
 
-The **Inserts** setting decides whether a video may have them. On **Auto** the agent decides, after
-it picks the style and before it writes the script; many videos get none. On **None** the video has
+The **Inserts** setting decides whether a video may have them. On **Auto** the agent decides before it writes the script; many videos get none. On **None** the video has
 none. The video's window shows the decision in the **Inserts** row, with the agent's reason, and the
-Script tab marks each part of the script an insert shows.
+Script tab marks each part of the script an insert shows. A Freestyle video takes no inserts, whatever
+the setting says.
 
 ### Where you choose
 
@@ -350,11 +340,11 @@ Script tab marks each part of the script an insert shows.
 
 Once you approve the topic, the style and the **Inserts** setting are fixed.
 
-Click the style field to open the list. **Auto** comes first, then the 2D styles, then the 3D
+Click the style field to open the list. **Freestyle** comes first, then the 2D styles, then the 3D
 styles. A style marked **EXP** is experimental. A style marked **GPU** renders on a GPU only. A
 style this install cannot make is greyed out, with the reason under its name.
 
-![The visual style list open on the New Video page: the 2D styles, each with an eye button and most marked EXP, with Code Walkthrough chosen; under 3D, Cartoon 3D is greyed out with "needs a working GPU"; under Inserts, Code Scenes and Format Packs are greyed out because an insert style is never a whole video](../images/style-picker.png)
+![The visual style list open on the New Video page: Freestyle is chosen at the top, and the 2D styles follow, each with an eye button and most marked EXP. The Inserts setting beside the list is locked on None](../images/style-picker.png)
 
 The eye button on a row plays a few seconds of that style in a window, with **Prev** and **Next**
 to step through the others and **Use this style** to pick the one you are watching. Picking a style
@@ -456,8 +446,7 @@ are never part of the style. Ask the agent for a zip when you want to share the 
 
 ### Using an external style
 
-Pick it like any style for a video or as a domain's default. **Auto** never picks an external style
-until you tick **Auto may pick it** on its row of the Styles page.
+Pick it like any style for a video or as a domain's default.
 
 A package whose files change after you installed it (for example, edited by hand) shows as
 unavailable with "its files changed after it was approved". Press **Review** on its row to see it

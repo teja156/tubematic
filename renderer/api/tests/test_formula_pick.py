@@ -249,14 +249,15 @@ def test_an_opening_switch_keeps_a_held_pick_and_clears_the_record(client, db_pa
     assert row == {"formula_pick": "follow-the-flow", "formula_id": ""}
 
 
-@pytest.mark.parametrize("route, body", [("switch-formula", {}), ("switch-opening", {"index": 1})])
-def test_a_switch_on_a_video_whose_style_was_never_picked_is_refused(client, db_path, route, body):
-    # A pre-2.2 video on Auto with no style pick: a switch would send it back
-    # to have its style routed again under a formula picked for no style.
-    _video(db_path, style="auto")
+@pytest.mark.parametrize("route, body, status", [("switch-formula", {}, "TOPIC_APPROVED"),
+                                                ("switch-opening", {"index": 1}, "TOPIC_APPROVED")])
+def test_a_freestyle_video_with_no_style_pick_can_switch_its_formula_and_opening(client, db_path, route, body,
+                                                                                status):
+    """Freestyle has no style pick to wait for: the formula and the opening switch at Script Ready."""
+    _video(db_path, style="freestyle")
     resp = client.post(f"/videos/vid_1/{route}", json=body)
-    assert resp.status_code == 409 and "Request a revision" in resp.get_json()["error"]
-    assert _row(db_path)["status"] == "SCRIPT_READY"
+    assert resp.status_code == 200, resp.get_json()
+    assert _row(db_path)["status"] == status
 
 
 @pytest.mark.parametrize("body, status, message", [
@@ -308,19 +309,6 @@ def test_a_script_written_by_hand_drops_the_pick_and_keeps_the_choice(client, db
     row = _row(db_path, cols=("formula_pick", "formula_runner_up", "formula_choice", "formula_id"))
     assert row == {"formula_pick": "", "formula_runner_up": "", "formula_choice": "follow-the-flow",
                    "formula_id": ""}
-
-
-def test_a_style_switch_drops_the_formula_pick_so_it_is_made_for_the_new_style(client, db_path):
-    _video(db_path, choice="")
-    con = sqlite3.connect(db_path)
-    con.execute("UPDATE videos SET style_pick = 'bean_explainer', style_runner_up = 'motion_graphics' "
-                "WHERE id = 'vid_1'")
-    con.commit()
-    con.close()
-    assert client.post("/videos/vid_1/switch-style", json={}).status_code == 200
-    row = _row(db_path)
-    assert (row["status"], row["formula_pick"], row["formula_runner_up"]) == \
-        ("TOPIC_APPROVED", "", "")
 
 
 # ── a person's choice at the topic ───────────────────────────────────────────

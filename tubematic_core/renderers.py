@@ -232,7 +232,7 @@ def ensure_builtin(con, now=None) -> None:
 # ── videos ────────────────────────────────────────────────────────────────────
 
 def _style_pack(video) -> dict | None:
-    """The video's chosen style pack, or None for auto or an unknown id."""
+    """The video's chosen style pack, or None for Freestyle or an unknown id."""
     return tvs.pack(_get(video, "visual_style", "") or "")
 
 
@@ -257,7 +257,7 @@ def requires_gpu(video) -> bool:
     """Cartoon 3D and mascots render on the GPU only (policy: on the CPU they
     take hours). A 3D style whose pack says needs.gpu is false (Low-Poly Skit:
     flat shading, no ink or lens passes) renders anywhere, as does every other
-    video. A world with no chosen pack (auto that resolved to cartoon_3d)
+    video. A world with no chosen pack (an old video with no style that resolved to cartoon_3d)
     keeps the policy."""
     kind = video_kind(video)
     if kind == "cartoon_3d":

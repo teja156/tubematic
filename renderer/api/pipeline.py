@@ -126,13 +126,6 @@ SETTINGS_SPEC = {
     # model on change only (_domain_agent_error), so a stale pair never blocks
     # an unrelated save. Keep in sync: scripts/poll.py::_research_agent.
     "research_agent_id":      ("str",       ""),
-    # The installed external styles Auto may pick (TMDEV-252), by id. Empty by
-    # default: an external style is routed only once a person opts it in, since
-    # its routing text is its author's claim. Checked on change only, so a
-    # package that breaks later never blocks an unrelated save; Auto skips an
-    # id whose package is gone or broken. Keep in sync: mcp/server.py's
-    # _auto_externals.
-    "external_styles_in_auto": ("json_list", "[]"),
     # Where the dashboard's Gallery tab reads the curated styles' index.json
     # (TMDEV-253). https only; "" turns the Gallery tab off. The default is the
     # curated gallery (style_install.OFFICIAL_GALLERY_URL, TMDEV-255), the one
@@ -1561,20 +1554,6 @@ def _project_default_formula(con, project_id) -> str:
     return formula if formula in tformulas.FORMULAS else ""
 
 
-# A video scripted before Auto picked styles can sit on "auto" with no style
-# pick. A switch sends a video back to TOPIC_APPROVED, where such a video
-# would have its style routed again under a formula picked for no style, so
-# both switches refuse it; a revision rewrites it in its own style.
-_STYLE_UNDECIDED_SWITCH = ("This video was scripted before styles were picked ahead of the "
-                           "script, so a switch would pick its style again. Request a revision "
-                           "of the script instead.")
-
-
-def _style_undecided(row) -> bool:
-    return ((row["visual_style"] or "").strip() or DEFAULT_VISUAL_STYLE) == DEFAULT_VISUAL_STYLE \
-        and not (row["style_pick"] or "")
-
-
 def _insert_summary(video_id: str) -> dict | None:
     """What the video's scene config holds of insert scenes (TMDEV-224), for
     the video window: {count, seconds, styles}. None before a scene config is
@@ -2304,14 +2283,14 @@ def _watch_group_of(dimension: str, row) -> tuple:
     larger group comes first."""
     if dimension == "visual_style":
         style = row["visual_style"] or ""
-        if style in ("", tvs.AUTO):
-            # "auto" that never became a pack is free drawing when Auto
-            # recorded that, and the mixed scene system before it,
-            # unless Auto took the video to the Cartoon 3D renderer, which
-            # some videos record in resolved_renderer alone.
+        if style in ("", tvs.FREESTYLE):
+            # A video with no style is a Freestyle one, or a mixed-scenes one
+            # from before 3.0 (style_pick says so), unless an old Auto took it
+            # to the Cartoon 3D renderer, which some videos record in
+            # resolved_renderer alone.
             if row["resolved_renderer"] == "cartoon_3d" and tvs.pack("cartoon_3d"):
                 return "cartoon_3d", tvs.route_label("cartoon_3d"), 0
-            outcome = tvs.FREE if row["style_pick"] == tvs.FREE else tvs.SCENES
+            outcome = tvs.SCENES if row["style_pick"] == tvs.SCENES else tvs.FREESTYLE
             return outcome, tvs.route_label(outcome), 0
         return style, tvs.route_label(style), 0
     if dimension == "script_profile":
@@ -3099,6 +3078,9 @@ def create_pipeline_blueprint() -> Blueprint:
             "mascot_id", "formula_choice", "angle", "angle_kind", "insert_mode", "voice_speed",
         }
         fields = {k: v for k, v in body.items() if k in allowed}
+        # "auto" is what versions before 3.0 called a video with no style: a caller that still sends it means Freestyle.
+        if "visual_style" in fields:
+            fields["visual_style"] = tvs.normalize(fields["visual_style"])
         # The video's Inserts setting (TMDEV-224): Auto or None, at the topic.
         if "insert_mode" in fields:
             mode, mode_err = _insert_mode_arg(fields["insert_mode"])
@@ -3455,16 +3437,16 @@ def create_pipeline_blueprint() -> Blueprint:
             # a decision about why the agent could not move it.
             if "status" in fields:
                 set_sql += ["agent_no_progress_count = 0", "agent_stuck_at = NULL"]
-            # A style a person sets replaces Auto's pick (the same value, which
-            # the approval re-sends, keeps it); a move back to the topic gives
-            # an Auto pick back to Auto. Keep in sync: mcp/server.py's
-            # update_video and set_video_status.
+            # A style a person sets replaces what was decided under the old
+            # one (the same value, which the approval re-sends, keeps it); a
+            # move back to the topic clears a Freestyle video's idea. Keep in
+            # sync: mcp/server.py's update_video and set_video_status.
             if "visual_style" in fields:
                 clear_sql, clear_params = tvs.style_change_clears_pick(fields["visual_style"])
                 set_sql.append(clear_sql)
                 set_params += clear_params
             elif fields.get("status") == "TOPIC_PROPOSED":
-                set_sql.append(tvs.AUTO_PICK_RESET_SET)
+                set_sql.append(tvs.TOPIC_RESET_SET)
             # Back at the topic, the formula picked for the old topic is
             # dropped, to be picked again once the topic is approved. A
             # person's formula_choice stays. Keep in sync: mcp/server.py's
@@ -3694,75 +3676,6 @@ def create_pipeline_blueprint() -> Blueprint:
             video = _video_with_comments(con, video_id)
         return jsonify(video)
 
-    @bp.post("/videos/<video_id>/switch-style")
-    def switch_style(video_id: str):
-        """Switch a video to the runner-up of Auto's style pick (TMDEV-203).
-
-        Auto picks a style before the script and names a runner-up. At
-        SCRIPT_READY a person may take the runner-up instead: the video goes
-        back to TOPIC_APPROVED with that style, and its agent rewrites the
-        script for it. The new script is voiced again when it is approved, so
-        on a video that reached SCRIPT_READY through a revision, voicing is
-        paid twice. The old pick becomes the new runner-up, so a second switch
-        goes back. The formula picked for the old style is dropped and picked
-        again for the new one (a person's formula_choice stays).
-        """
-        with _conn() as con:
-            # One write transaction from the first read to the write: an
-            # approval, a second switch, a key removed in Settings or a GPU
-            # probe result waits for it, so nothing checked below can change
-            # before the UPDATE. The UPDATE repeats the row checks anyway.
-            con.execute("BEGIN IMMEDIATE")
-            row = con.execute(
-                "SELECT status, visual_style, style_pick, style_runner_up, mascot_id, archived_at "
-                "FROM videos WHERE id = ?", (video_id,)).fetchone()
-            if not row:
-                return jsonify({"error": "Video not found"}), 404
-            if row["archived_at"]:
-                return jsonify({"error": "Video is archived and can no longer be changed"}), 409
-            pick, target = row["style_pick"] or "", row["style_runner_up"] or ""
-            if not pick or not target:
-                return jsonify({"error": "Only a style Auto picked, with a runner-up, can be "
-                                         "switched"}), 409
-            if row["status"] != "SCRIPT_READY":
-                return jsonify({"error": "The style can be switched only at Script Ready, while "
-                                         f"the script waits for approval (this video is {row['status']})"}), 409
-            settings = _read_all_settings(con)
-            candidates = {c["id"]: c for c in tvs.routing_candidates(
-                bool(_secret(settings, "openai_api_key", "OPENAI_API_KEY")),
-                trenderers.gpu_status(con)["status"], bool(row["mascot_id"]))}
-            # A runner-up an earlier version recorded, on a video that waited at SCRIPT_READY through the upgrade: the
-            # person gets the mixed scenes the button names. It has no idea written for free drawing.
-            candidates[tvs.SCENES] = {"label": tvs.SCENES_LABEL, "available": True}
-            if target not in candidates:
-                return jsonify({"error": f"The runner-up {target!r} is no longer a style"}), 409
-            if not candidates[target]["available"]:
-                return jsonify({"error": f"{candidates[target]['label']} is not available: "
-                                         f"{candidates[target]['unavailable_reason']}"}), 409
-            new_style = DEFAULT_VISUAL_STYLE if target in (tvs.FREE, tvs.SCENES) else target
-            reason = (f"Switched by a person from {tvs.route_label(pick)} to "
-                      f"{tvs.route_label(target)}.")
-            now = _now()
-            cur = con.execute(
-                "UPDATE videos SET visual_style = ?, style_pick = ?, style_runner_up = ?, "
-                "style_reason = ?, status = 'TOPIC_APPROVED', agent_no_progress_count = 0, "
-                "agent_stuck_at = NULL, " + tvs.NEW_STYLE_CLEARS_SET + ", "
-                + tformulas.PICK_RESET_SET + ", updated_at = ? "
-                "WHERE id = ? AND archived_at IS NULL "
-                "AND status = 'SCRIPT_READY' AND style_pick = ? AND style_runner_up = ? AND NOT "
-                + tmascots.cartoon_mascot_clash_sql(style="?", renderer="''"),
-                (new_style, target, pick, reason, now, video_id, pick, target, new_style))
-            if cur.rowcount == 0:
-                return jsonify({"error": "The video changed while the request was in flight — "
-                                         "reload"}), 409
-            con.execute(
-                "INSERT INTO comments (video_id, author, content, created_at) VALUES (?, ?, ?, ?)",
-                (video_id, "human", f"Style switched from {tvs.route_label(pick)} to "
-                                    f"{tvs.route_label(target)}. Rewrite the script for "
-                                    f"{tvs.route_label(target)}; the old script is discarded.", now))
-            video = _video_with_comments(con, video_id)
-        return jsonify(video)
-
     @bp.post("/videos/<video_id>/switch-formula")
     def switch_formula(video_id: str):
         """Switch a video to the runner-up of its formula pick (TMDEV-213).
@@ -3776,8 +3689,10 @@ def create_pipeline_blueprint() -> Blueprint:
         always a rewrite, never an edit of the stored script.
         """
         with _conn() as con:
-            # One write transaction from the read to the write, as in
-            # switch_style; the UPDATE repeats the row checks anyway.
+            # One write transaction from the first read to the write: an
+            # approval or a second switch waits for it, so nothing checked
+            # below can change before the UPDATE. The UPDATE repeats the row
+            # checks anyway.
             con.execute("BEGIN IMMEDIATE")
             row = con.execute(
                 "SELECT status, formula_pick, formula_runner_up, visual_style, style_pick, "
@@ -3793,8 +3708,6 @@ def create_pipeline_blueprint() -> Blueprint:
             if row["status"] != "SCRIPT_READY":
                 return jsonify({"error": "The formula can be switched only at Script Ready, while "
                                          f"the script waits for approval (this video is {row['status']})"}), 409
-            if _style_undecided(row):
-                return jsonify({"error": _STYLE_UNDECIDED_SWITCH}), 409
             if target not in tformulas.FORMULAS:
                 return jsonify({"error": f"The runner-up {target!r} is no longer a formula"}), 409
             old, new = tformulas.label(pick), tformulas.label(target)
@@ -3853,8 +3766,6 @@ def create_pipeline_blueprint() -> Blueprint:
             if row["status"] != "SCRIPT_READY":
                 return jsonify({"error": "The opening can be switched only at Script Ready, while "
                                          f"the script waits for approval (this video is {row['status']})"}), 409
-            if _style_undecided(row):
-                return jsonify({"error": _STYLE_UNDECIDED_SWITCH}), 409
             stored = row["hook_alternatives"] or ""
             try:
                 hooks = _json.loads(stored) if stored else []
@@ -4032,7 +3943,7 @@ def create_pipeline_blueprint() -> Blueprint:
             # the register reads as a series identity, and curriculum is the
             # one strategy that produces a series. Keep in sync: mcp/server.py's
             # create_video. An explicit visual_style in the body still wins.
-            visual_style = (body.get("visual_style") or "").strip()
+            visual_style = tvs.normalize(body.get("visual_style") or "")
             if tvs.external_style_error(visual_style):
                 return jsonify({"error": tvs.external_style_error(visual_style)}), 400
             if visual_style and not tvs.is_known_style(visual_style):
@@ -4179,6 +4090,7 @@ def create_pipeline_blueprint() -> Blueprint:
             if raw is not None and not isinstance(raw, str):
                 return jsonify({"error": f"{key} must be a string"}), 400
             picks[key] = (raw or "").strip()
+        picks["visual_style"] = tvs.normalize(picks["visual_style"])
 
         # The same shape rules as patch_video; membership is checked below,
         # against the agent the video will actually have.
@@ -4319,10 +4231,10 @@ def create_pipeline_blueprint() -> Blueprint:
         if not isinstance(description, str):
             return jsonify({"error": _description_error(description)}), 400
         # "" means the domain has no preference, which is not the same as
-        # "auto": auto is a per-video instruction to the agent, this is the
-        # absence of a domain-level one. Keep in sync: mcp/server.py's
+        # "freestyle": that is a choice for every video of the domain, this is
+        # the absence of a domain-level one. Keep in sync: mcp/server.py's
         # upsert_project.
-        default_style = (body.get("default_visual_style") or "").strip()
+        default_style = tvs.normalize(body.get("default_visual_style") or "")
         if tvs.external_style_error(default_style):
             return jsonify({"error": "default_visual_style: " + tvs.external_style_error(default_style)}), 400
         if default_style and not tvs.is_known_style(default_style):
@@ -4669,6 +4581,9 @@ def create_pipeline_blueprint() -> Blueprint:
     @bp.post("/settings")
     def post_settings():
         body = request.get_json(force=True) or {}
+        # external_styles_in_auto listed the external styles the old Auto could pick. A caller written before
+        # 3.0 may still send it: it is dropped, so that save does not fail.
+        body = {k: v for k, v in body.items() if k != "external_styles_in_auto"}
         unknown = [k for k in body if k not in SETTINGS_SPEC]
         if unknown:
             return jsonify({
@@ -4739,14 +4654,6 @@ def create_pipeline_blueprint() -> Blueprint:
                             err.replace("default_agent_model", "research_agent_model")
                             .replace("default_agent_id", "research_agent_id")
                             .replace("The domain's agent", "The research agent"))}), 400
-
-            if "external_styles_in_auto" in coerced and \
-                    _json.loads(coerced["external_styles_in_auto"]) != current["external_styles_in_auto"]:
-                for sid in _json.loads(coerced["external_styles_in_auto"]):
-                    if not (tvs.is_external(sid) and tvs.pack(sid)):
-                        return jsonify({"error": (
-                            f"external_styles_in_auto: {sid!r} is not an installed external style "
-                            "whose package is valid")}), 400
 
             webhook = coerced.get("discord_webhook_url")
             if webhook:
@@ -5862,7 +5769,7 @@ def create_pipeline_blueprint() -> Blueprint:
 
     @bp.get("/visual-styles")
     def list_visual_styles():
-        """Every visual style, "auto" first, from the style packs, with whether
+        """Every visual style, "freestyle" first, from the style packs, with whether
         this install can produce it now and why not. The dashboard builds its
         pickers from this; the write routes stay the authority on refusals."""
         with _conn() as con:

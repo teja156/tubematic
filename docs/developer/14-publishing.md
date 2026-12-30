@@ -658,8 +658,8 @@ a time because each platform counts a view and a watched second in its own way.
   those posts. `videos` counts every post in the group.
 - `min_group` is `tubematic_core/watch.py::WATCH_MIN_GROUP` (20). The dashboard marks a group with
   fewer videos, and learned routing counts no such group.
-- `pipeline.py::_watch_group_of` places a post in a group. A `visual_style` of `auto` or `''` reads
-  as "Free drawing" when `style_pick` is `free_drawing`, as "Mixed scenes" otherwise, or as Cartoon 3D when `resolved_renderer` is `cartoon_3d`.
+- `pipeline.py::_watch_group_of` places a post in a group. A `visual_style` of `freestyle` or `''` reads
+  as "Mixed scenes" when `style_pick` is `scenes`, as Cartoon 3D when `resolved_renderer` is `cartoon_3d`, and as "Freestyle" otherwise.
 - Script length is the word count of `videos.script` without its markup (`_script_words`), in the
   bands of `SCRIPT_LENGTH_BANDS`.
 - The `formula` grouping reads `videos.formula_id` and the `hook_type` grouping reads

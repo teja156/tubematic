@@ -23,9 +23,9 @@ conversation, then call `tubematic:set_video_status` yourself. Do not advance pa
 your own judgment.
 
   - `TOPIC_PROPOSED` → show the topic and producibility score, **and ask which visual style to
-    use** — `auto` (after approval, before the script, you write the topic's strongest pictures and pick a style that can draw them
-    with the tubematic-style-routing skill, as the operator skill does at `TOPIC_APPROVED`; when
-    none can, you draw every scene yourself with the tubematic-free-drawing skill), `motion_graphics` (dark canvas, no figures at all), `illustrated` (generated character artwork, you choose the canvas
+    use** — `freestyle` (no style: after approval, before the script, you write the topic's three strongest pictures
+    with the tubematic-video-idea skill, as the operator skill does at `TOPIC_APPROVED`, and you draw every scene
+    yourself with the tubematic-freestyle skill), `motion_graphics` (dark canvas, no figures at all), `illustrated` (generated character artwork, you choose the canvas
     and whether the art is playful or serious), `bean_explainer` (a cartoon bean reacting among props, written as
     data), `storybook_atlas` (a picture book told in chapters, written as data), `under_the_hood` (close-up photographs
     of one object with labels pinned to its parts, written as data; it needs an OpenAI key),
@@ -47,7 +47,7 @@ your own judgment.
     each with `available` and `unavailable_reason`: offer an unavailable one only by saying it is
     unavailable and why, rather than leaving it out silently.
 
-    If the user picks anything other than `auto`, call
+    If the user picks anything other than `freestyle`, call
     `update_video(video_id, visual_style="<choice>")` **before** approving — the server refuses it
     afterwards with a 409, because the scripting step reads the register before it writes a single
     visual brief.

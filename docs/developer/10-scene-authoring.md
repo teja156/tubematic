@@ -46,8 +46,8 @@ Both wrong forms fail the typecheck in `validate_job`, before a render. If a sce
 
 Every video has a visual style, stored in `videos.visual_style`. A person picks it when approving the
 topic and it is frozen after that ([Frozen choices](02-pipeline.md#frozen-choices)). A person who
-leaves it on `auto` lets the agent pick one before the script is written
-([How Auto picks a style](#how-auto-picks-a-style)). The code and the
+leaves it on `freestyle`, the default, gets a video with no style: the agent draws every scene itself
+([Freestyle](#freestyle)). A style a person picks applies to the whole video. The code and the
 skill also call a style a **register**.
 [Visual Styles and Mascots](../user-guide/13-visual-styles-and-mascots.md#the-styles) shows what each
 style looks like.
@@ -63,7 +63,7 @@ scenes inside another style's video and are never a video's style
 
 | `visual_style` | Canvas | Figures | Hand-drawn line art | Generated characters |
 |---|---|---|---|---|
-| `auto` (the default) | The agent chooses | Yes | Yes | Yes |
+| `freestyle` (the default) | The agent chooses | Yes | Yes | Yes |
 | `motion_graphics` | `dark` | No | No | No |
 | `illustrated` | The agent chooses | Yes | No | Yes |
 | `bean_explainer` | `light`, painted over by its own colour field | Its own cast | No | No |
@@ -131,11 +131,11 @@ and `authoring_skill`.
 
 ### Style packs
 
-Each style except `auto` is a style pack: one JSON file in `tubematic_core/style_packs/`, named for
+Each style except `freestyle` is a style pack: one JSON file in `tubematic_core/style_packs/`, named for
 the style's id. `tubematic_core/visual_styles.py` loads them at import and refuses a malformed pack,
 so a bad file stops the process at start-up. The MCP server and the API import the same objects
 from it (`VISUAL_STYLES`, `CANVAS_BY_STYLE`, the gates), and the dashboard reads the list from
-[`GET /visual-styles`](05-http-api.md#get-visual-styles). `auto` is code: it is the absence of a
+[`GET /visual-styles`](05-http-api.md#get-visual-styles). `freestyle` is code: it is the absence of a
 style.
 
 | Field | Holds |
@@ -152,7 +152,7 @@ style.
 | `authoring_skill` | The skill that authors a video in this style; `get_video` returns it as `style.authoring_skill` |
 | `review` | Optional. The style's own block for the [AI review prompt](21-ai-review.md#the-prompts-guard-clauses) |
 | `captions` | Optional. The `subtitles` settings `write_scene_config` fills in when a config has none |
-| `routing` | What Auto reads to pick a style: `best_for`, `avoid_for`, `cannot_show`, `signals`, and the optional `holds`, `moods`, `images`, `requires` and `yields_ties` (below) |
+| `routing` | `best_for`, `avoid_for`, `signals` and `cannot_show`, and the optional `holds`, `moods`, `images`, `requires` and `yields_ties` (below) |
 | `scope` | Optional. `narrow`, `medium` or `broad`: how many kinds of topic the style was built for. Absent reads as `medium` (`visual_styles.DEFAULT_SCOPE`). A test holds every built-in main pack to stating it |
 | `custom_scene` | Optional, on a template style that hosts inserts. `{background, ink, accents, font, look}`: what a [custom scene](#custom-scenes) is drawn with. `visual_styles._check_pack` holds the shape |
 | `script` | Optional. How to write the narration and each segment's `visual` brief for this style; `get_video` returns it as `style.script` and the script-writing skill follows it |
@@ -163,42 +163,34 @@ style.
 | `insert` | An insert style only: `{max_seconds, palettes, props_key, component, review}` |
 | `sound` | Optional. The moments of the style's own motion that make a sound, and which bank sound each role makes ([Sound effects](#sound-effects)) |
 
-The `routing` block lists what the style suits (`best_for`), where it is weak (`avoid_for`),
-one sentence saying what it cannot put on screen at all (`cannot_show`, such as "any picture of a
-real thing" for a style that draws only text), and the signals in a topic or script that point to
-it (`signals`). Five fields are optional: `holds`, one sentence saying how much the style can put on screen
-("at most 3 things on screen at once"), `moods`, the tones the style suits, `images`, a whole
-number of generated images a video costs at most (0 when absent), `requires`, a list of sentences
-saying what the script must be able to do for the style to make the video at all (a story that
-ends on a choice), and `yields_ties`, `true` on a style that loses a close call to any style
-without it (`motion_graphics`, labelled Photo Explainer, is the plain photo style the richer styles
-should win close calls from). [How Auto picks a style](#how-auto-picks-a-style) reads them. An
-insert style's `routing` describes beats, because the insert-routing skill scores beats
-([Main styles and inserts](#main-styles-and-inserts)).
+The `routing` block of a main style is read in two places: `get_video` reports its `best_for` as
+`insert_routing.main_best_for`, which the insert-routing skill compares a beat with, and `images`, a whole
+number of generated images a video costs at most (0 when absent), caps a video's generated images. The schema
+holds the other fields (`avoid_for`, `signals`, `cannot_show`, and the optional `holds`, `moods`, `requires`
+and `yields_ties`) so that every package written for it loads. An insert style's `routing` describes
+beats, because the insert-routing skill scores beats ([Main styles and inserts](#main-styles-and-inserts)).
 
-`tubematic_core/tests/test_style_packs.py` pins every gate's answer for each style, `auto`, a blank
+`tubematic_core/tests/test_style_packs.py` pins every gate's answer for each style, `freestyle`, a blank
 value and an unknown one. Adding a style is a new pack file, the style's renderer work, its
 authoring skill and its preview.
 
 ### What a style is
 
 `visual_styles.style_kind` derives a pack's kind and `style_scope` reads its scope, so a person
-choosing a style and the agent routing a video can tell styles apart.
+choosing a style can tell styles apart.
 
 | Kind | How a video of it is authored | Read from |
 |---|---|---|
-| `free` | Every scene is written for the video | `authoring_skill` is `tubematic-scene-config` (Photo Explainer, Illustrated, and `auto` videos from before free drawing). Auto's [free drawing](#free-drawing) is `free` too, with a skill of its own |
+| `free` | Every scene is written for the video | `authoring_skill` is `tubematic-scene-config` (Photo Explainer and Illustrated, and mixed-scenes videos). A [Freestyle](#freestyle) video is `free` too, with a skill of its own |
 | `template` | One built-in scene filled with the video's content, with the style's own skill. A few [custom scenes](#custom-scenes) may sit inside it | Any other pack on the `dom` renderer, and an installed external style |
 | `world` | A 3D world built for the video | `renderer` is `cartoon_3d` (Cartoon 3D, Low-Poly Skit) |
 
 A scope of `narrow` means the style's validator or its pages hold the video to one format, `medium`
-a family of topics and `broad` most topics. Auto reads the scope as a tie-break only: between two
-styles that draw the idea equally well the narrower one wins, because it was built for fewer kinds of topic and so
-for this one.
+a family of topics and `broad` most topics. The dashboard shows the scope to the person choosing.
 
 `GET /visual-styles` carries both for a main style, with a label and a sentence from
-`visual_styles.what_it_is`, so the dashboard writes none of the text, and `get_video`'s `style` and
-`style_routing.candidates` carry the ids. The dashboard's preview window shows the two sentences
+`visual_styles.what_it_is`, so the dashboard writes none of the text, and `get_video`'s `style`
+carries the ids. The dashboard's preview window shows the two sentences
 (`StylePicker.tsx`).
 
 ### Style previews
@@ -230,7 +222,7 @@ for the whole video, the top-level `canvas` key of `scene-config.json`, because 
 alternates light and dark scenes flashes.
 
 `server.py::effective_canvas` gives a video's canvas. A style in `CANVAS_BY_STYLE` fixes it. Under
-`auto` and `illustrated` it is the value the agent recorded in `videos.resolved_visual_style`, which
+`freestyle` and `illustrated` it is the value the agent recorded in `videos.resolved_visual_style`, which
 is written once. [`write_scene_config`](09-remotion-project.md#canvas) rejects a contradicting value.
 
 The figure vocabulary is independent of the canvas. A stick figure is black line art on a light
@@ -239,94 +231,49 @@ the canvas. A wrong `theme` typechecks and renders a figure that cannot be seen.
 
 A scene leaves its own background transparent where the canvas should show through.
 
-### How Auto picks a style
+### Freestyle
 
-A video on `auto` gets its look before its script, at `TOPIC_APPROVED`, because the script is
-written for the look. The `tubematic-style-routing` skill makes the choice and `choose_visual_style` records it
-once. The skill starts from the pictures: it writes what the best video of the topic would show, then takes a
-style only when that style can draw it. A template picked first would decide what can be shown, because its parts and its
-limits are fixed.
+A Freestyle video has no style pack. `visual_style` is `freestyle`, the default, and the agent looks at no
+pack: it writes the video's idea, then the script, then draws every scene itself. A style pack applies only
+when a person chose it, and then it applies to the whole video. `visual_styles.normalize` reads a sent `auto`
+as `freestyle`, so the API and `update_video` store `freestyle` for it.
 
-```mermaid
-flowchart TD
-    A["TOPIC_APPROVED<br/>visual_style = auto"] --> C["describe the topic<br/>on fixed axes"]
-    C --> P["write the idea:<br/>opening, middle, payoff"]
-    P --> B["get_video:<br/>style_routing.candidates"]
-    B --> D["remove: unavailable,<br/>cannot_show covers what must be seen,<br/>a requires entry cannot be met,<br/>a look the domain's description excludes"]
-    D --> E["shortlist two to four"]
-    E --> F["for each, write what of the idea<br/>it cannot draw (holds, cannot_show)"]
-    F --> G{"a style that<br/>loses nothing?"}
-    G -->|yes| H["that style;<br/>a tie goes to yields_ties, a person's hint,<br/>scope, then mood"]
-    G -->|no| K["free_drawing"]
-    H --> I["choose_visual_style<br/>with the idea and the treatments"]
-    K --> I
-    I --> J["script written for the choice"]
-```
-
-`routing.holds` is what makes the comparison possible before a style's own skill is read. It states the limits its
-validator enforces, such as the number of moving things a board takes. `mcp/tests/test_style_treatments.py` holds the numbers in
-the sentence to the validator's.
-
-The domain's description is the person's standing instructions for the domain
-([Domain instructions](07-agent-layer.md#domain-instructions)). A look it excludes is removed. A style it asks for
-wins whenever the style can make the topic, and the agent then writes the idea in that style's terms.
-
-`avoid_for` does not remove a candidate. It is the style's own account of where it is weak, so it
-counts against the style when the candidates are compared.
-
-Cost, the number of generated images, list order and how new a style is never count.
-
-The candidates are data: `tubematic_core/visual_styles.py::routing_candidates` lists every main
-style pack in pack order, then `free_drawing` (insert styles are decided after the main style, by
-`choose_inserts`), each with its `routing` block, its `kind`, its `scope`, whether it takes custom
-scenes and whether this install and this video can have it. A style that needs an OpenAI key or a
-working GPU the install lacks is unavailable, and so is a style that takes no mascot (a 3D world, or
-a pack with `"mascot": false`) on a video with a mascot. The skill names no style, so a new pack
-with a `routing` block is a candidate the day it ships.
-
-`choose_visual_style` enforces the order:
-
-- `idea` is `{opening, middle, payoff}`, one sentence each (`visual_styles.idea_errors`). A pick without it is refused.
-- `treatments` is two to four entries `{style, opening, payoff, cannot_draw, weakest}`, each for an available candidate,
-  the pick and the runner-up among them (`visual_styles.treatment_errors`).
-- A style whose own `cannot_draw` is not empty is refused, and the message offers `free_drawing`. The same holds for a style's
-  runner-up. Free drawing's runner-up may be the style that loses the least. The tool cannot judge whether the
-  line is honest. The comment it writes (`visual_styles.treatments_comment`) shows it to the person, with the idea.
-
-The outcome is recorded in three columns ([`videos`](03-database.md#videos)):
+The code tells a video's kind apart with two functions of `visual_style` and `style_pick`:
 
 | `visual_style` | `style_pick` | Meaning |
 |---|---|---|
 | a pack id | `''` | A person chose the style |
-| a pack id | the same id | Auto picked it before the script |
-| `auto` | `free_drawing` | Auto chose [free drawing](#free-drawing) |
-| `auto` | `scenes` | Recorded before free drawing existed: Auto left the video to the mixed scene system |
-| `auto` | `''` | Not decided. Before `TOPIC_APPROVED` it is routed when picked up; after it, the video is older than Auto's picks |
+| `freestyle` | `''` | A Freestyle video: `visual_styles.is_freestyle` is true |
+| `freestyle` | `scenes` | A mixed-scenes video, written by an earlier version: `visual_styles.is_mixed_scenes` is true |
+| a pack id | the same id | A style an earlier version picked before the script. It is applied like a chosen one |
 
-A pack Auto picks is written into `visual_style` itself, so the gates, the AI review prompt and the
-authoring skill read it as if a person had chosen it. `style_runner_up` and `style_reason` are shown
-on the dashboard, where a person can switch to the runner-up at `SCRIPT_READY`
-([`POST /videos/<id>/switch-style`](05-http-api.md#post-videosvideo_idswitch-style)), which sends the
-video back to `TOPIC_APPROVED` for a new script. A video moved back to `TOPIC_PROPOSED` returns to
-`auto`, so its revised topic is routed again.
+`style_runner_up` and `style_reason` hold what an earlier version recorded with such a pick, and nothing
+writes them now.
 
-A style a person picks is never routed. `style_routing.decided` is `true` for it, so the skill does not run, and
-`choose_visual_style` refuses the video. That covers a pick at the topic checkpoint, one made when the video is created, and a
-domain's `default_visual_style`, which seeds the videos of the `curriculum` strategy only
-(`create_video` in `mcp/server.py` and `renderer/api/pipeline.py`).
+`get_video`'s `style` hands a Freestyle video to the `tubematic-freestyle` skill, with its own script guidance
+(`FREESTYLE_SCRIPT`) and picture duties (`FREESTYLE_PICTURE`). The skill is about a page long. It says what the
+machine needs, the faults freely drawn videos have had, and the steps, and leaves the look to the agent.
+The rules of `tubematic-scene-config` (its cadence, its image floor and its vocabularies) do not apply.
+Keep the skill short when you edit it, because its freedom comes from what it does not say. The `style` block
+has `kind` `free` and `scope` `broad`, takes no insert scenes (`hosts_inserts` returns `{"host": False}`), and
+`agent_view("freestyle", "scenes")` returns the label Mixed scenes and the skill `tubematic-scene-config`.
 
-### Free drawing
+#### The idea
 
-Free drawing is the outcome `free_drawing` (`visual_styles.py::FREE`): the agent writes every scene of the video for its topic. It is an outcome of Auto and has no pack,
-so no picker, domain default or request can name it as a `visual_style`. It is a candidate like a pack, with a
-`routing` block (`visual_styles.py::FREE_ROUTING`), `kind` `free` and `scope` `broad`.
-`visual_styles.is_free_drawing(visual_style, style_pick)` says whether a video is one.
+At `TOPIC_APPROVED` a Freestyle video's agent writes its idea before the formula and the script: the best
+video of the topic in three pictures, `{opening, middle, payoff}`, one sentence of at most 240 characters
+each (`visual_styles.idea_errors`, `IDEA_LINE_MAX_CHARS`). The `tubematic-video-idea` skill writes it, and
+[`record_video_idea`](06-mcp-server.md#record_video_idea) stores it once in `videos.idea` and adds it to the
+video's comments. `get_video` returns it as `idea`, and `idea_owed` is true while a Freestyle video has none.
+`choose_script_formula` refuses a video whose idea is owed, because the formula is chosen for the pictures.
 
-`get_video`'s `style` hands such a video to the `tubematic-free-drawing` skill, with its own script guidance
-(`FREE_SCRIPT`) and picture duties (`FREE_PICTURE`). The skill is about a page long. It says what the machine needs, the faults freely drawn
-videos have had, and the steps, and leaves the look to the agent. The rules of `tubematic-scene-config` (its cadence, its image
-floor and its vocabularies) do not apply. Keep the skill short when you edit it, because its freedom comes from what it does
-not say.
+The skill starts from the topic, the angle, the comments and the domain's description, which is the person's
+standing instructions for the domain's videos ([Domain instructions](07-agent-layer.md#domain-instructions)).
+It reads no style list and writes no idea in a template's terms. A video in a style a person chose takes
+no idea. A move back to `TOPIC_PROPOSED` clears it, so a revised topic gets a new one
+(`visual_styles.TOPIC_RESET_SET`).
+
+#### Checks on freely drawn scenes
 
 A template's code was tested once for every video, and a freely drawn scene is new code. These checks cover the difference:
 
@@ -336,33 +283,48 @@ A template's code was tested once for every video, and a freely drawn scene is n
 | No turbulence, displacement or backdrop filter, which can multiply the render time without a GPU | `mcp/scene_source.py`, in `validate_job` | A warning |
 | The captions are the renderer's. The stillness check leaves those out, and captions drawn in a scene would count as movement | `write_scene_config` refuses `subtitles.enabled: false` | An error |
 | Text overlaps and safe zones, measured every two seconds in a scene longer than 30 seconds | `mcp/text_audit.py::plan_passes` | A warning |
-| The picture shows what is said, is free of defects and does not stand still | [The frame judge](11-rendering-and-review.md#the-frame-judge) | Holds the video back |
+| The pictures show what is said, are free of defects and do not stand still, and the video shows its narration and its idea | [The frame judge](11-rendering-and-review.md#the-frame-judge) | Holds the video back |
+| A Cartoon 3D scene-config is refused, because a 3D world is a style a person chooses (`mcp/server.py::_check_cartoon_renderer`) | `write_scene_config` | An error |
 
 The typecheck, the image paths, the look with `preview_frames` and the AI review apply as they do to any video. The judges and the
-AI review are told there is no house style to compare with (`FREE_REVIEW`). The picture check for a turn or a payoff
+AI review are told there is no house style to compare with (`FREESTYLE_REVIEW`). The picture check for a turn or a payoff
 reads scene cuts, so it does not warn about a beat inside one of the video's own scenes: it cannot see what changes there.
+A scene may use `@remotion/three` to draw a 3D picture of its own.
 
-The renderer is always `dom`; a scene may use `@remotion/three`. The agent chooses the canvas (`dark` or `light`) with the first
+The renderer is always `dom`. The agent chooses the canvas (`dark` or `light`) with the first
 `write_scene_config`, which records it. The scenes may paint any ground over it.
 
-### Videos from before free drawing
+#### The whole-video questions
 
-An `auto` video whose `style_pick` is `scenes`, or empty on a video that already has a script, is authored and revised with
-`tubematic-scene-config`, the skill it was scripted for. The dashboard calls the first Mixed scenes. A runner-up of `scenes`
-recorded by an earlier version switches to mixed scenes, as its button says. The agent chooses the
-canvas once, `update_video(resolved_visual_style="dark" | "light")`: `dark` when images carry the video and `light` when
-roles, processes and diagrams carry it. An `auto` video whose `resolved_renderer` is `cartoon_3d` is a Cartoon 3D Short,
-authored by the Cartoon 3D skill.
+A frame can pass on its own sentence while the video drifts from its subject. So each judge of
+[the frame judge](11-rendering-and-review.md#the-frame-judge) also answers for the video as a whole, in
+`answers.video`:
 
-### Checking the routing
+| Key | Asked of | True when |
+|---|---|---|
+| `narration` | Every judged video | The pictures, taken together, show what the narration is about and what happens to it |
+| `idea` | A Freestyle video that has an idea | Each of the idea's three pictures is on screen where it belongs |
+| `why`, `fix` | Every judge | `why` is one sentence. `fix` is required when an answer is false |
 
-The topic set in `tubematic_core/tests/fixtures/style_routing_cases.json` and the hand-run
-`scripts/eval_style_routing.py` check the routing; see
-[Style routing](test-suites/style-routing.md).
+`frame_judge.verdict` decides each question like a frame: two judges must agree, and a split goes to a third.
+`fails` lists the failed frame numbers, then `narration` or `idea`, and the findings use
+`frame_judge.VIDEO_FAILS`. The record keeps the questions asked in `checks` and the idea in `idea`, and
+`frame_judge.JUDGED_AS` is part of the verdict's key, so a pass recorded without these questions stops
+counting. A style keeps a video's pictures on one track, so for a video with no style these two answers are
+what hold its pictures to the topic.
+
+#### Mixed-scenes videos
+
+A video whose `style_pick` is `scenes` is a mixed-scenes video, written by an earlier version. The agent
+authors and revises it with `tubematic-scene-config`, the skill it was scripted for, and the dashboard
+calls it Mixed scenes. The agent chooses the canvas once with
+`update_video(resolved_visual_style="dark" | "light")`: `dark` when images carry the video and `light` when
+roles, processes and diagrams carry it. A video with no style whose `resolved_renderer` is `cartoon_3d` is
+a Cartoon 3D Short, authored by the Cartoon 3D skill.
 
 ### Generated characters
 
-Under `illustrated`, and under `auto` when the agent chose them, a character is a transparent PNG made
+Under `illustrated`, and in a Freestyle video when the agent chooses them, a character is a transparent PNG made
 by `generate_character`, at one image call per pose. The scene places it with `<Img>`. It does not go
 through `ImageFX` or `KenBurnsImage`, which fill the frame.
 
@@ -373,7 +335,7 @@ through `ImageFX` or `KenBurnsImage`, which fill the frame.
   compounds drift.
 - The agent opens every asset with `read_image` and checks that it is still the same character.
 - Generated characters and `StickFigure` line art are not mixed in one video. The scene-config skill
-  holds this rule under `auto`.
+  holds this rule in a Freestyle video.
 
 Under a forced `illustrated` the agent does not check for a key and does not fall back to line art.
 If `generate_character` refuses, the agent comments on the video and ends the session.
@@ -389,7 +351,7 @@ Code Scenes code card), or a scam text, a short list, a quiz or a dated headline
 format). A whole video in an insert style is plain, so an
 insert style is never a video's style.
 
-Each pack's `role` says which it is. `code_scenes` and `format_packs` are insert styles; every other pack is a main style, and so is free drawing (`free_drawing`).
+Each pack's `role` says which it is. `code_scenes` and `format_packs` are insert styles; every other pack is a main style, and so is Freestyle, which has no pack.
 
 A main style can leave an insert style out with `inserts.exclude`, a list of insert style ids. Code Walkthrough excludes `code_scenes`, because its own cards are the same code card and an insert of it would only cut from one card to another. `visual_styles.hosted_insert_styles` gives the insert styles a main style hosts, `insert_candidates` lists only those, `choose_inserts` refuses an excluded one, and `mcp/inserts.py::check` refuses an excluded insert in a config.
 
@@ -414,7 +376,7 @@ written (`mcp/inserts.py::check`).
 
 ```mermaid
 flowchart TD
-    A["TOPIC_PROPOSED<br/>Inserts: Auto or None"] --> B["TOPIC_APPROVED<br/>main style decided"]
+    A["TOPIC_PROPOSED<br/>style chosen, Inserts: Auto or None"] --> B["TOPIC_APPROVED<br/>style chosen by a person"]
     B --> C{"insert_routing.decided?"}
     C -->|no| D["tubematic-insert-routing:<br/>beats an insert shows better,<br/>what shows the weakest beat"]
     D --> E["choose_inserts<br/>insert_styles = [...] or []"]
@@ -429,11 +391,12 @@ flowchart TD
 - A person sets the video's Inserts setting (`videos.insert_mode`, `auto` or `none`) at the topic
   checkpoint, on New Video, or through the domain's `default_insert_mode`, which seeds every new
   video. It is frozen after `TOPIC_PROPOSED`, like the style.
-- At `TOPIC_APPROVED`, once the main style is decided, the
+- At `TOPIC_APPROVED`, for a video in a style a person chose, the
   [`choose_inserts`](06-mcp-server.md#choose_inserts) call records which insert styles the script may
   use (`videos.insert_styles`, a JSON list; `''` while undecided). `get_video`'s `insert_routing`
   says whether that is decided: it is when the setting is None or the main style takes no inserts.
-  A new main style (a switch to the runner-up, a return to the topic) clears the choice.
+  A move back to the topic clears the choice. A Freestyle video takes no inserts, so only a video in a
+  style a person chose is ever asked.
 - The script marks the segments an insert shows, and `get_timeline` returns each segment's `insert`.
 - At `VOICE_READY` the main style's own skill authors the video and follows the `tubematic-inserts`
   skill for each marked segment; the insert's data is written with the insert style's own skill,
@@ -491,8 +454,7 @@ its opening check, and the AI review prompt describes it (`inserts.CUSTOM_REVIEW
 script can brief a beat the style's parts cannot draw, and `style.custom_scene` gives the colours,
 font and look the scene must use. The decision is made in the `tubematic-insert-routing` skill,
 which the agent already runs to list the video's beats: for a video whose style has
-`style.custom_scene` set and whose Inserts setting is Auto, it names the beat the style shows worst (the picked style's `Weakest beat:` line in the
-comparison comment, or its own reading when a person chose the style), chooses an insert, a custom
+`style.custom_scene` set and whose Inserts setting is Auto, it names the beat the style shows worst (by its own reading of the style), chooses an insert, a custom
 scene or a named part of the style for it, and writes that in its beats comment. The script then
 briefs that segment with `custom scene:`. A video whose inserts were chosen before this step ran has
 no such line, so `CUSTOM_SCENE_SCRIPT` tells the script step to make the same decision itself. The `tubematic-inserts` skill's "A custom scene" section
@@ -537,6 +499,10 @@ re-composites every frame.
 - The text-layout audit samples each insert's steps or screens, and names a finding by its insert.
 - The AI review prompt adds each insert's times and its pack's `insert.review` text
   ([AI review](21-ai-review.md)).
+
+The topic set in `tubematic_core/tests/fixtures/insert_routing_cases.json` and the hand-run
+`scripts/eval_insert_routing.py` check the insert-routing skill; see
+[Insert routing](test-suites/insert-routing.md).
 
 ### Adding a main style
 
@@ -640,9 +606,6 @@ tags them EXTERNAL. A `needs.gpu` pack is gated like Cartoon 3D. External styles
 host no inserts. While a video's package is broken or gone, `get_video`'s `style` stays external
 and carries `unavailable_reason`, and the skill stops there.
 
-Auto picks an external style only once a person names it in the `external_styles_in_auto` setting,
-because a package's routing text is its author's claim and Auto has never been measured on it.
-
 ### Authoring one
 
 Every external pack names the one skill `tubematic-external-style`. The agent reads the package's
@@ -720,7 +683,7 @@ scan, swaps the folder into place and records the fingerprint, so the approved b
 that run.
 
 Removing a style (`DELETE /external-styles/<id>`) is refused while an unfinished video or a domain's
-default uses it, and takes it out of `external_styles_in_auto`.
+default uses it.
 
 ### Making a style
 
@@ -934,7 +897,7 @@ The skill forbids reducing a named character, creature or real place to an icon,
 marker. A battle, a siege or an ambush has stages and also has subjects the viewer came to see, so it
 is PHOTO, or HYBRID where the beat turns on where or in what order.
 
-STICK is available under `auto`, for generic roles only. When the subject has a name, the
+STICK is available in a Freestyle video, for generic roles only. When the subject has a name, the
 beat is PHOTO. Under `motion_graphics` a role beat is a DIAGRAM, or a PHOTO if the beat needs a
 person shown. Under `illustrated` a role is a generated character.
 
@@ -1046,7 +1009,7 @@ formula's `first_frame` line, which says what the first frame shows for that str
 The video ends on the payoff picture, with no closing card after it, unless the style's pack says
 otherwise: every pack's `picture` block states its opening, turn, payoff and ending, and two packs
 end their own way. Case File Story ends on its choice card after the consequence, and Mid-century How-To may end on its summary card when the narration recounts the
-steps. Free drawing takes its own from `visual_styles.py::FREE_PICTURE`, and older `auto` videos from `SCENES_PICTURE`.
+steps. A Freestyle video takes its own from `visual_styles.py::FREESTYLE_PICTURE`, and a mixed-scenes video from `SCENES_PICTURE`.
 
 The voice starts a few frames into the video, so a picture on frame 0 cannot sit on a word. The
 styles that time events to words accept an event at frame 0 for that reason: Bean Explainer,
@@ -1796,7 +1759,7 @@ to 338 px, the picture or a card's panel down to 1240 px, the captions centred a
 and the choice buttons from 1500 px. A cream card stops above the captions, which sit on the dark
 band under it, so one caption colour reads on every beat.
 
-The pack's `script` text sets the story's form, because Auto picks the style before the script is
+The pack's `script` text sets the story's form, because the style is chosen before the script is
 written: second person and present tense, two or three quantities that move, one number made
 physical, the real name of what happened with its definition, and a last sentence that is only the
 two options (a closing line the preferences ask for comes after it). It also sets the subject's limits: invented people with no names, real limits, terms and
@@ -1999,7 +1962,7 @@ others face right, so every puppet looks toward the middle of the frame. What st
 drawn finished: beat 1 is a card or a map, or a puppet enters at frame 0, so the video never opens
 on an empty set.
 
-Its `routing` gives Auto history addressed to the viewer in a past era (a Roman legionary, a medieval
+It suits history addressed to the viewer in a past era (a Roman legionary, a medieval
 peasant, a 1920s factory worker), why an event happened told with light humour and a reversal, and a
 march or a trade route across a map. A calm history of an invention or one person's life stays with
 Storybook Atlas, a scam or a money dilemma with Case File Story, a real event told through pictures of
@@ -2184,7 +2147,7 @@ polygons and text in palette colours), which the scene paints with the same roug
 shadow as the shipped props; the agent looks at them with
 [`render_paper_props`](06-mcp-server.md#render_paper_props).
 
-The pack's `script` text sets the register, because Auto picks the style before the script is
+The pack's `script` text sets the register, because the style is chosen before the script is
 written: one concrete situation the viewer recognises, plain objects standing in for the idea, a
 two-to-five-word banner per beat, short sentences with one stressed word each, a light tone, and no
 brand, logo or real person.

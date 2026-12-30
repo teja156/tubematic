@@ -37,6 +37,9 @@ CLI with no tools:
 - the new side follows the skill in your checkout, with `slop-patterns.md` and every formula file
   appended, since the run has no tool to read one
 
+Both sides see the same video: a Freestyle video marked as mixed scenes, whose style block carries no
+script text, so only the skill and the formula shape the script.
+
 It then runs the script warnings over both sides.
 
 ```bash

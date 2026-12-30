@@ -122,14 +122,26 @@ def test_an_unknown_or_archived_video_is_refused(db):
     assert _row()["formula_pick"] == ""
 
 
-def test_the_style_is_decided_first(db):
-    _video(style="auto")
+def test_a_freestyle_video_writes_its_idea_before_the_formula(db):
+    """The formula is chosen for the pictures, so a Freestyle video at TOPIC_APPROVED with no idea is refused."""
+    _video(style="freestyle")
     out = server.choose_script_formula("vid_1", "follow-the-flow", REASON)
-    assert "Pick the style first" in out["error"] and _row()["formula_pick"] == ""
+    assert "record_video_idea" in out["error"] and _row()["formula_pick"] == ""
 
 
-def test_autos_mixed_scenes_counts_as_a_decided_style(db):
-    _video(style="auto", style_pick="scenes")
+def test_a_freestyle_video_with_its_idea_takes_a_formula(db):
+    _video(style="freestyle")
+    assert "error" not in server.record_video_idea("vid_1", {"opening": "a", "middle": "b", "payoff": "c"})
+    assert "error" not in server.choose_script_formula("vid_1", "follow-the-flow", REASON)
+
+
+def test_a_persons_style_is_not_asked_for_an_idea(db):
+    _video(style="motion_graphics")
+    assert "error" not in server.choose_script_formula("vid_1", "follow-the-flow", REASON)
+
+
+def test_a_mixed_scenes_video_is_not_asked_for_an_idea(db):
+    _video(style="freestyle", style_pick="scenes")
     assert "error" not in server.choose_script_formula("vid_1", "follow-the-flow", REASON)
 
 
@@ -387,10 +399,10 @@ def test_a_persons_choice_is_not_replaced_in_a_revision(db):
 
 
 def test_a_video_scripted_before_picks_gets_one_in_a_revision_whatever_its_style(db):
-    # A 2.1.x video: on "auto" with no style pick, no formula pick, no record.
+    # A 2.1.x video: on "freestyle" (it was "auto") with no style pick, no formula pick, no record.
     # The style check is for TOPIC_APPROVED only, or such a video could never
     # be given a formula.
-    _video(status="REVISION_REQUESTED", style="auto")
+    _video(status="REVISION_REQUESTED", style="freestyle")
     out = server.choose_script_formula("vid_1", "follow-the-flow", REASON)
     assert out["formula_pick"] == "follow-the-flow"
 

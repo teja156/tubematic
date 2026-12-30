@@ -233,7 +233,9 @@ renders. Reference the result the same way as a freshly-authored scene (`source`
 
 ## Visual Registers
 
-`visual_style` on the video is `auto` or the id of a style. For the two scene styles
+`visual_style` on the video is `freestyle` or the id of a style. A `freestyle` video reaches this skill only as a
+**mixed-scenes video**: one made before Freestyle, whose `style.label` on `get_video` is `Mixed scenes`. Every other
+`freestyle` video is drawn with **tubematic-freestyle**, never with this skill. For the two scene styles
 (`motion_graphics`, `illustrated`) it is a **permission set**, not a look. It says which
 vocabularies you may draw from, and which canvas the video is painted on. It does *not* decide any
 beat's treatment — that still follows the beat's subject, exactly as it always has.
@@ -273,19 +275,18 @@ Read `visual_style` from `get_video`:
 | `flat_vector_science` | Dark | Nothing here: the whole video is the one `FlatVectorScience` scene, written as data by the tubematic-flat-vector-science skill. |
 | `isometric_infographic` | Light (cream paper) | Nothing here: the whole video is the one `IsometricInfographic` scene, written as data by the tubematic-isometric-infographic skill. |
 | `code_walkthrough` | Dark | Nothing here: the whole video is the one `CodeScenes` scene (as a run of cards), written as data by the tubematic-code-walkthrough skill. |
-| `auto` | **You choose** | Any of them — line art, generated characters, vector animation, imagery. Only for a video Auto left to mixed scenes in an earlier version, or one scripted before Auto picked styles: free drawing has its own skill, **tubematic-free-drawing**. |
+| a mixed-scenes video | **You choose** | Any of them — line art, generated characters, vector animation, imagery. Only for a video made before Freestyle: a Freestyle video has its own skill, **tubematic-freestyle**. |
 
 The two named scene styles are restrictions; `cartoon_3d`, `bean_explainer`,
-`storybook_atlas`, `under_the_hood`, `case_file_story`, `puppet_history`, `midcentury_howto`, `night_signal`, `flat_vector_science`, `isometric_infographic` and `code_walkthrough` are systems of their own. `auto` reaches you only when the
-video is from an earlier version: Auto left it to mixed scenes, or it was scripted before Auto picked styles (a style Auto picked is the video's `visual_style` by now, and what it sent to
-free drawing is authored with **tubematic-free-drawing**). It is the absence of a restriction: **you pick the
+`storybook_atlas`, `under_the_hood`, `case_file_story`, `puppet_history`, `midcentury_howto`, `night_signal`, `flat_vector_science`, `isometric_infographic` and `code_walkthrough` are systems of their own. A mixed-scenes video reaches you only when the
+video is from an earlier version. It is the absence of a restriction: **you pick the
 register.**
 
 ### A permission is not an instruction
 
 **This is the most important rule in this section, and the easiest to get wrong.**
 
-`auto` tells you what you *may* use. It does not tell you to use it. **Every beat's treatment is
+A mixed-scenes video tells you what you *may* use. It does not tell you to use it. **Every beat's treatment is
 still decided by that beat's subject, exactly as it always has been** — the register only decides
 what is available when the subject calls for something.
 
@@ -309,7 +310,7 @@ So:
 - **If you cannot say in one sentence why this beat needs this vocabulary and not the one the
   video is already using, use the one it is already using.**
 
-This applies to `auto` above all, because `auto` is the only setting where nothing stops you.
+This applies to a mixed-scenes video above all, because it is the only one where nothing stops you.
 
 ### The one rule that cannot bend
 
@@ -323,14 +324,14 @@ white on dark, same geometry either way. Pass `theme="dark"` or `theme="light"` 
 and `StickScene` to match the canvas. Getting this wrong is invisible in the code and obvious in
 the render — a black figure on a dark canvas is a silhouette of nothing.
 
-### Resolving `auto`
+### Resolving a mixed-scenes video
 
-Under `auto` the renderer is the scene
+In a mixed-scenes video the renderer is the scene
 components (`dom`). You choose **the canvas**, once. Nothing else is fixed: every beat still picks
-its own treatment. A 3D world is a style of its own, which the style-routing skill picks before the
-script, so it is never yours to choose here.
+its own treatment. A 3D world is a style of its own, which a person chooses at the topic, so it is
+never yours to choose here.
 
-**One exception, from before Auto picked styles:** if `get_video` says `resolved_renderer` is
+**One exception, from before styles were chosen ahead of the script:** if `get_video` says `resolved_renderer` is
 `cartoon_3d`, that video was made a Cartoon 3D Short by an earlier version of this skill. Stop here
 and invoke the **tubematic-cartoon3d** skill, which authors the world.
 
@@ -363,12 +364,12 @@ That test and the cost line up: what makes generated art expensive is exactly wh
 paying for. Say which you chose in the handback, and **never mix them** — see *The illustrated tier*
 below.
 
-**Under `auto`, generated art needs an OpenAI key, so check before you choose it.** Read
+**In a mixed-scenes video, generated art needs an OpenAI key, so check before you choose it.** Read
 `illustrated_available` from the `get_video` result you already have. When it is `false`, the
 fidelity is **line art** whatever the test above says, and you never call `generate_character` —
 it would only refuse, after you had planned the whole video around it. Say in the handback that
 recognisable characters were wanted but no key is stored, so a human can add one if the next video
-needs them. This check is for `auto` only: under a forced `illustrated` there is nothing to decide
+needs them. This check is for a mixed-scenes video only: under a forced `illustrated` there is nothing to decide
 (see *The illustrated register* below).
 
 **Never re-decide.** On a revision round, read `resolved_visual_style` and use it. It is
@@ -391,7 +392,7 @@ built:
 | **PHOTO / HYBRID** — a specific, named person, creature or place | `generate_image`, then `ImageFX` or `KenBurnsImage`, **full-bleed** | `generate_image`, then `PanelImage` — framed on the canvas, never full-bleed |
 | **DIAGRAM** — a relation with no appearance | Vector scene, dark palette; `StepFlowDiagram` default | Vector scene, black line on white; `StepFlowDiagram theme="light"` |
 
-**STICK is available under `auto` only, never under a forced `motion_graphics`** — excluding
+**STICK is available in a mixed-scenes video only, never under a forced `motion_graphics`** — excluding
 figures is that option's entire purpose. There, a role beat is a PHOTO of the real thing the role
 acts on, or a HYBRID.
 
@@ -414,7 +415,7 @@ Two more things that stop a video drifting into that defect:
 
 ### The illustrated register — generated characters
 
-Under `illustrated` (or `auto`, where everything is permitted) a character is **generated art**
+Under `illustrated` (or a mixed-scenes video, where everything is permitted) a character is **generated art**
 rather than hand-drawn `StickFigure` line art. It costs an image call per pose, and it buys a
 character the viewer can *recognise* from scene to scene.
 
@@ -441,10 +442,10 @@ the video**. Two drawing styles in one video is the failure this register has to
 
 #### Choose the canvas the same way
 
-Follow *Resolving `auto`* above: image-led → `dark`, animation-led → `light`. A dark canvas lets
+Follow *Resolving a mixed-scenes video* above: image-led → `dark`, animation-led → `light`. A dark canvas lets
 generated scene imagery run full-bleed beside your characters; a light one frames it in panels.
 Record it with `update_video(video_id, resolved_visual_style="dark" | "light")` before authoring,
-exactly as `auto` does.
+exactly as a mixed-scenes video does.
 
 #### The character sheet, and why every pose references it
 
@@ -523,7 +524,7 @@ The alpha is real and soft-edged, so it composites cleanly on either canvas with
 
 **Never mix generated characters with hand-drawn `StickFigure` line art in one video.** A line
 drawing standing next to a rendered figure reads as an asset that failed to load, not as a style.
-Under `auto` no tool refuses the mix: it is yours to hold.
+In a mixed-scenes video no tool refuses the mix: it is yours to hold.
 
 ### Authoring on either canvas
 
@@ -878,7 +879,7 @@ export default function MyScene() {
 Rules:
 - `totalFrames` = `timeline.totalFrames` — never guess, copy exactly
 - `fps` = 30 always
-- `canvas` = `"dark"` under `motion_graphics`, your recorded choice under `auto`. One value for the whole video — there is no per-scene canvas, because scenes that
+- `canvas` = `"dark"` under `motion_graphics`, your recorded choice in a mixed-scenes video. One value for the whole video — there is no per-scene canvas, because scenes that
   disagree flash. A value contradicting the canvas the video has already settled on is rejected;
   omitting it is filled in for you, but write it anyway so the file says what the video is
 - `subtitles` is optional and **on when omitted** — see **Subtitles** below
@@ -1039,8 +1040,8 @@ above and should only be used because no better information exists for that vide
 ## Images
 
 **Read *Visual Registers* first.** The subject test below is unchanged — it still decides which
-beats get a generated image — but a fourth treatment (STICK) is available for generic roles under
-`auto`, and on a light canvas an image beat is framed in a `PanelImage` rather than
+beats get a generated image — but a fourth treatment (STICK) is available for generic roles in a
+mixed-scenes video, and on a light canvas an image beat is framed in a `PanelImage` rather than
 going full-bleed. The silhouette rule below applies on either canvas, word for word.
 
 Some beats want a photograph or illustration, not a diagram. Decide from the beat's **subject**, not
@@ -1183,7 +1184,7 @@ Four rules:
 **Report your classification.** If the video used more than one vocabulary, **say in one sentence
 why each was required** — that sentence is the check against reaching for variety, and an entry you
 cannot justify is one to rebuild rather than report. Your handback to the operator must open with
-the video's `visual_style` and the canvas — and for `auto`, why you chose that canvas (image-led or
+the video's `visual_style` and the canvas — and for a mixed-scenes video, why you chose that canvas (image-led or
 animation-led) — then list every segment id with its treatment and what you built for it:
 
     seg-1 HYBRID → image castle-approach + march-route overlay scene
@@ -1262,11 +1263,11 @@ its `source` points at.
 ## Validation Checklist
 
 Before handing back to the operator:
-- [ ] Canvas settled and reported: `visual_style` read from `get_video`, and under `auto` a
+- [ ] Canvas settled and reported: `visual_style` read from `get_video`, and in a mixed-scenes video a
       `resolved_visual_style` (`"dark"` or `"light"`) written with `update_video` **before** any
       scene was authored
 - [ ] `canvas` in the config matches it — `"dark"` for `motion_graphics`,
-      your recorded choice under `auto`
+      your recorded choice in a mixed-scenes video
 - [ ] Every `StickFigure` / `StickScene` passes the `theme` matching the canvas. A black figure on
       a dark canvas is a silhouette of nothing, and it typechecks
 - [ ] On a light canvas: no scene sets its own background; no bare `KenBurnsImage` or full-bleed
@@ -1277,8 +1278,8 @@ Before handing back to the operator:
 - [ ] `get_video().mascot` set: a `mascot` cue list is in the config (reactions timed to the narration, one on-screen stretch of at least a second, clear of the captions); `mascot` null: no `mascot` key
 - [ ] **Every vocabulary used is one a beat's subject required.** Nothing was added for variety,
       pacing or visual interest; no treatment appears in exactly one beat without a reason you
-      could state in one sentence. Under `auto` especially — a permission is not an instruction
-- [ ] Under `auto`, generated characters only if `get_video` reports
+      could state in one sentence. In a mixed-scenes video especially — a permission is not an instruction
+- [ ] In a mixed-scenes video, generated characters only if `get_video` reports
       `illustrated_available: true`; otherwise line art, and the handback says why
 - [ ] Under `illustrated`, every character was generated with `generate_character` — no key
       pre-check, no line-art fallback
@@ -1286,7 +1287,7 @@ Before handing back to the operator:
       beside a rendered one reads as a broken asset, not a style
 - [ ] Generated characters share **one drawing style**, chosen from the topic and stated in the
       handback — cartoon throughout, or rendered throughout, never both
-- [ ] Under `illustrated` or a character-bearing `auto`: every pose was generated with
+- [ ] Under `illustrated` or a character-bearing mixed-scenes video: every pose was generated with
       `reference=` pointing at the SAME canonical sheet, never chained pose-to-pose
 - [ ] Every character asset was opened with `read_image` and judged on **"is this still the same
       character"**, not merely "is this usable"

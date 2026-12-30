@@ -1,5 +1,5 @@
 import type { Video, VisualStyleInfo } from "./types";
-import { videoStyleId } from "./visualStyles";
+import { FREESTYLE, isMixedScenes, normalizeStyle, videoStyleId } from "./visualStyles";
 
 /**
  * The per-video Inserts setting and how a video's inserts read (TMDEV-224).
@@ -36,20 +36,24 @@ export function insertMode(raw: string | null | undefined): InsertMode {
 
 /**
  * Whether a video in this style may carry inserts. True while the list has
- * not loaded, for Auto and "" (no preference), and for a style the list does
- * not hold: the API is the authority, and a picker greyed out on a guess
+ * not loaded, for "" (no preference), and for a style the list does
+ * not hold (Freestyle's own row says it hosts none, so it reads as one that takes none): the API is the authority, and a picker greyed out on a guess
  * would hide a valid choice.
  */
 export function styleHostsInserts(styleId: string | null | undefined, styles: VisualStyleInfo[] | null): boolean {
   if (!styles || !styleId) return true;
-  const s = styles.find((x) => x.id === styleId);
+  const id = normalizeStyle(styleId);
+  const s = styles.find((x) => x.id === id);
   if (!s || !s.inserts) return true;
   return s.inserts.host;
 }
 
+const FREESTYLE_NO_INSERTS = "Freestyle takes no insert scenes: the agent draws every scene itself.";
+
 /** Why the picker is locked to None for this style, or "" when it is not. */
 export function insertsLockedReason(styleId: string | null | undefined, styles: VisualStyleInfo[] | null): string {
   if (styleHostsInserts(styleId, styles)) return "";
+  if (normalizeStyle(styleId) === FREESTYLE) return FREESTYLE_NO_INSERTS;
   return `${nameOf(styleId ?? "", styles)} takes no inserts.`;
 }
 
@@ -89,7 +93,8 @@ export function insertsRowText(
   styles: VisualStyleInfo[] | null,
 ): string {
   if (insertMode(video.insert_mode) === "none") return "None (turned off for this video)";
-  const main = videoStyleId(video);
+  // Freestyle and mixed scenes have no pack; Freestyle's own row says it hosts none.
+  const main = videoStyleId(video) || (isMixedScenes(video) ? "" : FREESTYLE);
   if (!styleHostsInserts(main, styles)) return `None (${nameOf(main, styles)} takes no inserts)`;
   const chosen = parseInsertStyles(video.insert_styles);
   // The agent decides once the topic is approved; before that the setting is all there is.

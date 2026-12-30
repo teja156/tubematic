@@ -107,8 +107,8 @@ def build_prompt(topic: dict) -> str:
         "video_id": "vid_eval", "status": "TOPIC_APPROVED", "title": topic["title"],
         "topic": topic["brief"], "comments": [], "script_profile_id": "",
         "script": None, "script_segments": None, "formula_id": "", "hook_alternatives": [],
-        "script_warnings": [], "visual_style": "auto",
-        "style": {"id": "auto", "label": "Auto", "script": ""},
+        "script_warnings": [], "visual_style": "freestyle",
+        "style": {"id": "freestyle", "label": "Mixed scenes", "script": ""},
         # The formula is picked before the script. The current skill writes in
         # this pick; a skill from before picks existed ignores it and chooses.
         "formula_routing": {"decided": True, "pick": topic["formula"], "runner_up": "",

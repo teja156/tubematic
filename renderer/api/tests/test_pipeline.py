@@ -2681,7 +2681,7 @@ def test_user_preferences_with_a_nul_are_rejected(client, db_path):
 
 def test_agent_model_is_no_longer_a_settings_key(client):
     assert "agent_model" not in pipeline.SETTINGS_SPEC
-    assert len(pipeline.SETTINGS_SPEC) == 52
+    assert len(pipeline.SETTINGS_SPEC) == 51
     assert "agent_model" not in json.loads(client.get("/settings").data)
 
 
@@ -3296,7 +3296,7 @@ def test_a_frozen_field_is_refused_if_the_video_moves_on_mid_request(client, db_
     assert (data["error"], data["current"], data["expected"]) == \
         ("Status precondition failed", moved_to, seeded)
     v = _video(client, vid)
-    assert (v["agent_id"], v["agent_effort"], v["visual_style"]) == ("claude", "", "auto")
+    assert (v["agent_id"], v["agent_effort"], v["visual_style"]) == ("claude", "", "freestyle")
 
 
 def test_an_override_leaves_the_deck_alone(client, db_path):

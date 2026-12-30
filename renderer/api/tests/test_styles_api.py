@@ -151,18 +151,21 @@ def test_remove_is_refused_while_a_video_or_domain_uses_the_style(env):
     r = env.client.delete("/external-styles/ext_test")
     assert r.status_code == 409 and "Space" in r.get_json()["error"]
     with pipeline_conn(env) as con:
-        con.execute("UPDATE projects SET default_visual_style = 'auto' WHERE id = 'd1'")
+        con.execute("UPDATE projects SET default_visual_style = 'freestyle' WHERE id = 'd1'")
     assert env.client.delete("/external-styles/ext_test").status_code == 200
     assert not (env.styles / "ext_test").exists()
     assert env.client.delete("/external-styles/night_signal").status_code == 404
 
 
-def test_remove_takes_the_style_out_of_auto(env):
+def test_remove_no_longer_writes_the_settings_table(env):
     _install(env)
-    assert env.client.post("/settings", json={"external_styles_in_auto": ["ext_test"]}).status_code == 200
-    assert env.client.get("/external-styles").get_json()["styles"][0]["in_auto"] is True
+    with pipeline_conn(env) as con:
+        before = con.execute("SELECT key, value FROM settings ORDER BY key").fetchall()
+    assert env.client.get("/external-styles").get_json()["styles"][0].get("in_auto") is None
     assert env.client.delete("/external-styles/ext_test").status_code == 200
-    assert env.client.get("/settings").get_json()["external_styles_in_auto"] == []
+    with pipeline_conn(env) as con:
+        assert con.execute("SELECT key, value FROM settings ORDER BY key").fetchall() == before
+    assert "external_styles_in_auto" not in env.client.get("/settings").get_json()
 
 
 def pipeline_conn(env):

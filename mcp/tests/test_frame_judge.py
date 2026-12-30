@@ -15,6 +15,10 @@ What matters here:
   * A picture that stands still too long (stillness.py, TMDEV-265) fails the
     round beside the judges' frames, under the same limit, so it cannot trap a
     video either.
+  * The judges also answer for the video as a whole (TMDEV-270): "narration"
+    for every video, "idea" for a Freestyle video that has one. Each is decided
+    like a frame (two agree, a third breaks a split), fails the round like a
+    frame, and counts toward the same three-round hand-over.
 
 Run from repo root: pytest mcp/tests/
 """
@@ -29,6 +33,8 @@ import stillness
 
 VID = "vid_judge"
 SEGMENTS = [{"id": f"s{i + 1}", "startFrame": i * 100, "endFrame": i * 100 + 90} for i in range(4)]
+IDEA = {"opening": "A phone lights up in a dark bedroom.", "middle": "Its light climbs the wall with every message.",
+        "payoff": "The whole room is red."}
 WORDS = [{"word": f"w{k}", "startFrame": k * 10, "endFrame": k * 10 + 8} for k in range(40)]
 TIMELINE = {"totalFrames": 400, "fps": 30, "segments": SEGMENTS, "words": WORDS}
 CONFIG = {"totalFrames": 400, "fps": 30,
@@ -65,13 +71,25 @@ def job(tmp_path, monkeypatch):
     return {"jobs": jobs, "scenes": scenes, "dir": d, "drawn": drawn, "still": still}
 
 
-def _judge(job):
-    return fj.judge(job["jobs"], VID, None, job["scenes"], watermark=True, mascot_code=None, look="- the look\n")
+def _judge(job, idea=None):
+    return fj.judge(job["jobs"], VID, None, job["scenes"], watermark=True, mascot_code=None, look="- the look\n",
+                    idea=idea)
 
 
-def _answers(frames, bad=(), seen="a thing", **more):
+def _video(narration=True, idea=None, **over):
+    """A judge's answer for the video as a whole; idea is left out of the answer unless given."""
+    said = {"narration": narration, "why": "the pictures follow the words"}
+    if idea is not None:
+        said["idea"] = idea
+    if not narration or idea is False:
+        said["fix"] = "draw what the narrator names"
+    return {**said, **over}
+
+
+def _answers(frames, bad=(), seen="a thing", video=None, **more):
     return {"frames": [{"frame": f, "seen": seen, "shows": f not in bad, "clean": True, "why": "because",
-                        **({"fix": "show the thing"} if f in bad else {})} for f in frames], **more}
+                        **({"fix": "show the thing"} if f in bad else {})} for f in frames],
+            "video": video if video is not None else _video(), **more}
 
 
 def _look(job):
@@ -144,6 +162,45 @@ def test_more_inserts_than_there_is_room_for_never_cost_the_last_frame():
 
 def test_a_timeline_without_segments_still_gets_its_ends():
     assert [f["frame"] for f in fj.pick_frames({}, {"totalFrames": 90, "words": []})] == [0, 58, 89]
+
+
+# ── what a judge is asked ────────────────────────────────────────────────────
+
+def test_the_prompt_always_asks_the_narration_question_and_the_idea_only_with_an_idea(job):
+    plain = _judge(job)["judge_prompt"]
+    assert "3. narration:" in plain and '"narration": true or false' in plain
+    assert "4. idea:" not in plain and '"idea"' not in plain and "Opening:" not in plain
+    assert "then one question about the video as a whole" in plain
+    with_idea = fj.judge_prompt(VID, fj._read(job["jobs"], VID)["frames"], "- the look", IDEA)
+    assert "3. narration:" in with_idea and "4. idea:" in with_idea
+    for line in (f"Opening: {IDEA['opening']}", f"Middle: {IDEA['middle']}", f"Payoff: {IDEA['payoff']}"):
+        assert line in with_idea
+    assert '"narration": true or false, "idea": true or false' in with_idea
+    assert "then two questions about the video as a whole" in with_idea
+
+
+def test_the_status_prompt_of_a_video_with_an_idea_carries_it(job):
+    status = _judge(job, IDEA)
+    assert f"Opening: {IDEA['opening']}" in status["judge_prompt"]
+    # asking again for the same video and idea gives the same prompt and draws nothing new
+    assert _judge(job, IDEA)["judge_prompt"] == status["judge_prompt"] and len(job["drawn"]) == 1
+
+
+def test_the_idea_is_kept_in_the_record_and_another_idea_starts_a_new_round(job):
+    """The judges' answers were about one idea: with the same files but another idea (or none) they are void."""
+    frames = _judge(job, IDEA)["frames"]
+    rec = fj._read(job["jobs"], VID)
+    assert rec["idea"] == IDEA and rec["checks"] == ["narration", "idea"]
+    _record(job, _answers(frames, video=_video(idea=True)))
+    other = dict(IDEA, payoff="The room is empty.")
+    again = _judge(job, other)
+    assert again["need"] == "two judges" and len(job["drawn"]) == 2
+    assert fj._read(job["jobs"], VID)["idea"] == other
+    # no idea at all asks the narration alone, and is a new round too
+    plain = _judge(job)
+    assert plain["need"] == "two judges" and len(job["drawn"]) == 3
+    rec = fj._read(job["jobs"], VID)
+    assert rec["idea"] is None and rec["checks"] == ["narration"]
 
 
 # ── the verdict ──────────────────────────────────────────────────────────────
@@ -234,7 +291,7 @@ def test_a_defect_fails_a_frame_that_shows_its_sentence(job):
 
 
 @pytest.mark.parametrize("mutate, fragment", [
-    (lambda a: a["frames"].pop(), "one entry for each"),
+    (lambda a: a["frames"].pop(), "one frames entry for each"),
     (lambda a: a["frames"][0].update(frame=7), "frame 0 belongs"),
     (lambda a: a["frames"][0].update(shows="yes"), "true or false"),
     (lambda a: a["frames"][0].update(why=""), "one sentence"),
@@ -252,6 +309,195 @@ def test_an_agent_without_subagents_records_one_answer_and_the_summary_says_so(j
     frames = _judge(job)["frames"]
     done = _record(job, _answers(frames, self_judged=True))
     assert done["passed"] is True and "judged its own frames" in done["summary"]
+
+
+# ── the video as a whole (TMDEV-270) ─────────────────────────────────────────
+
+@pytest.mark.parametrize("idea, mutate, fragment", [
+    (None, lambda a: a.pop("video"), "answers.video must be"),
+    (None, lambda a: a.update(video="yes"), "answers.video must be"),
+    (None, lambda a: a["video"].update(narration="yes"), "answers.video must be"),
+    (None, lambda a: a["video"].pop("narration"), "answers.video must be"),
+    (None, lambda a: a["video"].update(extra=1), "answers.video must be"),
+    (None, lambda a: a["video"].update(why=""), "answers.video.why"),
+    (None, lambda a: a["video"].pop("why"), "answers.video.why"),
+    (None, lambda a: a["video"].update(narration=False, fix="  "), "needs a fix line"),
+    (None, lambda a: a["video"].update(fix=3), "answers.video.fix must be a sentence"),
+    (IDEA, lambda a: a["video"].pop("idea"), "answers.video must be"),
+    (IDEA, lambda a: a["video"].update(idea="yes"), "answers.video must be"),
+    (IDEA, lambda a: a["video"].update(idea=False), "needs a fix line"),
+])
+def test_malformed_answers_for_the_whole_video_are_refused(job, idea, mutate, fragment):
+    a = _answers(_judge(job, idea)["frames"], video=_video(idea=True if idea else None))
+    a["video"].pop("fix", None)
+    mutate(a)
+    with pytest.raises(fj.JudgeError, match=fragment):
+        _record(job, a)
+    assert fj._read(job["jobs"], VID)["judges"] == []
+
+
+def test_an_idea_answer_with_no_idea_on_record_is_tolerated_and_decides_nothing(job):
+    """_check_video accepts the idea key (the prompt of an idea round was not the prompt of this one) but asks only the
+    questions the record holds: a false idea answer here fails nothing and is not stored."""
+    frames = _judge(job)["frames"]
+    stray = _video(idea=False)
+    _record(job, _answers(frames, video=stray))
+    done = _record(job, _answers(frames, seen="b", video=_video(idea=False)))
+    assert done["passed"] is True and done["fails"] == []
+    assert "idea" not in fj._read(job["jobs"], VID)["judges"][0]["video"]
+    assert "idea is on screen" not in done["summary"]
+
+
+def test_a_record_from_before_the_whole_video_questions_asks_for_none_and_still_gets_a_verdict(job):
+    frames = _judge(job)["frames"]
+    rec = fj._read(job["jobs"], VID)
+    del rec["checks"], rec["idea"]
+    fj._write(job["jobs"], VID, rec)
+    # the same files and no idea: still the round the judges are answering
+    assert _judge(job)["need"] == "two judges" and len(job["drawn"]) == 1
+    old = _answers(frames)
+    del old["video"]
+    _record(job, old)
+    older = _answers(frames, seen="b")
+    del older["video"]
+    done = _record(job, older)
+    assert done["passed"] is True and done["summary"].startswith("PASS") and "narration" not in done["summary"]
+    assert fj.gate(job["jobs"], VID, job["scenes"]) == ("passed", [])
+    # a Freestyle idea now exists: the older record is another round
+    assert _judge(job, IDEA)["need"] == "two judges" and len(job["drawn"]) == 2
+
+
+def test_two_judges_who_both_say_yes_pass_and_the_summary_names_the_narration(job):
+    frames = _judge(job)["frames"]
+    _record(job, _answers(frames))
+    done = _record(job, _answers(frames, seen="b"))
+    assert done["passed"] is True and done["fails"] == []
+    assert done["summary"].endswith("the pictures match the narration") and "idea" not in done["summary"]
+    assert "narration: ok - the pictures follow the words" in done["recorded"][-1]
+
+
+def test_two_judges_who_both_say_yes_pass_and_the_summary_names_the_idea_when_asked(job):
+    frames = _judge(job, IDEA)["frames"]
+    _record(job, _answers(frames, video=_video(idea=True)))
+    done = _record(job, _answers(frames, seen="b", video=_video(idea=True)))
+    assert done["passed"] is True
+    assert done["summary"].endswith("the pictures match the narration and the idea is on screen")
+    assert [r.split(":")[0] for r in done["recorded"][-2:]] == ["narration", "idea"]
+
+
+def test_two_judges_who_fail_the_narration_fail_the_video_with_the_judges_words(job):
+    frames = _judge(job)["frames"]
+    bad = _video(narration=False, why="a title card stands in for the router", fix="draw the router")
+    _record(job, _answers(frames, video=bad))
+    done = _record(job, _answers(frames, seen="b", video=dict(bad, why="stand-ins on every frame")))
+    assert done["passed"] is False and done["fails"] == ["narration"] and done["failed_rounds"] == 1
+    assert done["findings"][0].startswith(fj.VIDEO_FAILS["narration"])
+    assert "a title card stands in for the router" in done["findings"][0] and "Fix: draw the router" in done["findings"][0]
+    assert done["summary"] == "FAIL: " + fj.VIDEO_FAILS["narration"]
+    state, findings = fj.gate(job["jobs"], VID, job["scenes"])
+    assert state == "failed" and findings == done["findings"]
+    with pytest.raises(fj.JudgeError, match="already decided"):
+        _record(job, _answers(frames, seen="late"))
+
+
+def test_a_failed_frame_and_a_failed_narration_are_listed_together(job):
+    frames = _judge(job)["frames"]
+    bad = _video(narration=False)
+    _record(job, _answers(frames, bad={58}, video=bad))
+    done = _record(job, _answers(frames, bad={58}, seen="b", video=bad))
+    assert done["fails"] == [58, "narration"] and "frame 58" in done["findings"][0]
+    assert done["findings"][1].startswith(fj.VIDEO_FAILS["narration"])
+    assert "frame 58" in done["summary"] and fj.VIDEO_FAILS["narration"] in done["summary"]
+
+
+def test_a_split_on_the_idea_goes_to_a_third_judge_who_decides_it_either_way(job):
+    frames = _judge(job, IDEA)["frames"]
+    _record(job, _answers(frames, video=_video(idea=True)))
+    split = _record(job, _answers(frames, seen="b", video=_video(idea=False)))
+    assert split["need"] == "a third judge to break the tie" and split["tie"] == ["idea"]
+    assert "whether " + fj.VIDEO_FAILS["idea"] in split["summary"]
+    assert fj.gate(job["jobs"], VID, job["scenes"])[0] == "owed"
+    assert _judge(job, IDEA)["judge_prompt"]
+    yes = _record(job, _answers(frames, seen="c", video=_video(idea=True)))
+    assert yes["passed"] is True and yes["judges"] == 3
+    # and the other way: the third judge sides with the one who said it is missing
+    _change(job, 1)
+    frames = _judge(job, IDEA)["frames"]
+    _record(job, _answers(frames, video=_video(idea=True)))
+    _record(job, _answers(frames, seen="b", video=_video(idea=False, why="the payoff is never drawn")))
+    no = _record(job, _answers(frames, seen="c", video=_video(idea=False)))
+    assert no["passed"] is False and no["fails"] == ["idea"]
+    assert no["findings"][0].startswith(fj.VIDEO_FAILS["idea"]) and "the payoff is never drawn" in no["findings"][0]
+
+
+def test_a_split_on_a_frame_and_a_whole_video_question_asks_one_third_judge_for_both(job):
+    frames = _judge(job)["frames"]
+    _record(job, _answers(frames))
+    split = _record(job, _answers(frames, bad={158}, seen="b", video=_video(narration=False)))
+    assert split["tie"] == [158, "narration"]
+    done = _record(job, _answers(frames, seen="c"))
+    assert done["passed"] is True and done["judges"] == 3
+
+
+def test_a_judge_who_judged_alone_decides_the_whole_video_too(job):
+    frames = _judge(job)["frames"]
+    done = _record(job, _answers(frames, self_judged=True, video=_video(narration=False)))
+    assert done["passed"] is False and done["fails"] == ["narration"]
+    assert done["summary"] == "FAIL: " + fj.VIDEO_FAILS["narration"]
+
+
+def _fail_the_narration(job, n):
+    _change(job, n)
+    frames = _judge(job)["frames"]
+    _record(job, _answers(frames, seen=f"a{n}", video=_video(narration=False)))
+    return _record(job, _answers(frames, seen=f"b{n}", video=_video(narration=False)))
+
+
+def test_a_whole_video_failure_is_a_failed_round_and_the_third_hands_the_video_over(job):
+    assert "judge_frames again" in _fail_the_narration(job, 1)["next"]
+    assert fj.gate(job["jobs"], VID, job["scenes"])[0] == "failed"
+    _fail_the_narration(job, 2)
+    assert fj.gate(job["jobs"], VID, job["scenes"])[0] == "failed"
+    last = _fail_the_narration(job, 3)
+    assert last["failed_rounds"] == fj.MAX_ROUNDS and "goes to a person" in last["next"]
+    rounds = fj._read(job["jobs"], VID)["rounds"]
+    assert [r["fails"] for r in rounds] == [["narration"]] * 3
+    assert all(r["findings"][0].startswith(fj.VIDEO_FAILS["narration"]) for r in rounds)
+    state, findings = fj.gate(job["jobs"], VID, job["scenes"])
+    assert state == "handed_over" and findings
+
+
+def test_a_fix_after_one_judge_failed_the_narration_counts_as_a_failed_round(job):
+    """Same as a frame: the author acts on the first judge's finding before the second has answered."""
+    frames = _judge(job)["frames"]
+    assert _record(job, _answers(frames, video=_video(narration=False)))["need"] == "a second judge"
+    _change(job, 1)
+    again = _judge(job)
+    assert again["failed_rounds"] == 1 and again["need"] == "two judges" and "failed round 1 of 3" in again["note"]
+    left = fj._read(job["jobs"], VID)["rounds"]
+    assert [(r["fails"], r["judges"]) for r in left] == [(["narration"], 1)]
+    assert left[0]["findings"][0].startswith(fj.VIDEO_FAILS["narration"])
+    assert fj._left_round(fj._read(job["jobs"], VID)) is None     # the new round has no judge yet
+    same = _judge(job)
+    assert same["failed_rounds"] == 1 and "note" not in same
+
+
+def test_a_fix_after_one_judge_failed_the_idea_counts_as_a_failed_round(job):
+    frames = _judge(job, IDEA)["frames"]
+    _record(job, _answers(frames, video=_video(idea=False)))
+    rec = fj._read(job["jobs"], VID)
+    left = fj._left_round(rec)
+    assert left["fails"] == ["idea"] and left["judges"] == 1
+    _change(job, 1)
+    assert _judge(job, IDEA)["failed_rounds"] == 1
+
+
+def test_a_change_after_a_judge_who_passed_the_whole_video_counts_nothing(job):
+    frames = _judge(job, IDEA)["frames"]
+    _record(job, _answers(frames, video=_video(idea=True)))
+    assert fj._left_round(fj._read(job["jobs"], VID)) is None
+    _change(job, 1)
+    assert _judge(job, IDEA)["failed_rounds"] == 0
 
 
 # ── a verdict is for the video as it was drawn ───────────────────────────────
@@ -543,7 +789,7 @@ def test_the_judge_reads_only_the_frames_that_were_drawn(queued):
 def test_the_tools_answer_an_unknown_video_and_bad_answers_with_an_error(queued):
     assert "error" in server.judge_frames("vid_none")
     server.judge_frames(VID)
-    assert "one entry for each" in server.judge_frames_record(VID, {"frames": []})["error"]
+    assert "one frames entry for each" in server.judge_frames_record(VID, {"frames": []})["error"]
 
 
 def test_a_3d_world_video_is_not_asked_for_frame_judges(queued):
@@ -563,3 +809,66 @@ def test_the_inserts_of_a_video_add_their_look_to_the_prompt(queued):
         {"style": "code_scenes", "startFrame": 100, "durationInFrames": 60}])))
     look = server._judge_look(VID)
     assert "This is a custom scene" in look and server.tvs.INSERT_PACKS["code_scenes"]["insert"]["review"] in look
+
+
+# ── the idea reaches the judges only for a Freestyle video ───────────────────
+
+def _set_style(style, pick="", idea=None):
+    with server._conn() as con:
+        con.execute("UPDATE videos SET visual_style = ?, style_pick = ?, idea = ? WHERE id = ?",
+                    (style, pick, json.dumps(idea) if idea else "", VID))
+
+
+def test_the_judges_get_the_idea_of_a_freestyle_video_only(queued):
+    assert server._judge_idea(VID) is None                      # night_signal: a person's style
+    _set_style("freestyle")
+    assert server._judge_idea(VID) is None                      # Freestyle, no idea written yet
+    _set_style("freestyle", idea=IDEA)
+    assert server._judge_idea(VID) == IDEA
+    _set_style("freestyle", pick="scenes", idea=IDEA)
+    assert server._judge_idea(VID) is None                      # mixed scenes from before 3.0
+    _set_style("night_signal", idea=IDEA)
+    assert server._judge_idea(VID) is None                      # an idea left on a video a person gave a style
+    assert server._judge_idea("vid_none") is None
+
+
+def test_judge_frames_hands_a_freestyle_videos_idea_to_the_judges(queued):
+    _set_style("freestyle", idea=IDEA)
+    status = server.judge_frames(VID)
+    assert f"Payoff: {IDEA['payoff']}" in status["judge_prompt"]
+    assert fj._read(queued["jobs"], VID)["idea"] == IDEA
+    # a judge who leaves the idea out is refused
+    assert "answers.video must be" in _tool_record(_answers(status["frames"]))["error"]
+    assert _tool_record(_answers(status["frames"], video=_video(idea=True)))["need"] == "a second judge"
+    # the idea written after a round was drawn is another round
+    _set_style("freestyle")
+    assert "Opening:" not in server.judge_frames(VID)["judge_prompt"]
+
+
+def test_a_freestyle_videos_look_is_the_freestyle_review(queued):
+    _set_style("freestyle")
+    assert server._judge_look(VID) == server.tvs.FREESTYLE_REVIEW
+    _set_style("freestyle", pick="scenes")
+    assert server._judge_look(VID) == fj.GENERIC_LOOK
+
+
+def test_submit_render_refuses_a_video_the_judges_failed_only_on_the_whole_video(queued):
+    status = server.judge_frames(VID)
+    bad = _video(narration=False, why="a bare title stands in on every frame", fix="draw the named things")
+    _tool_record(_answers(status["frames"], video=bad))
+    done = _tool_record(_answers(status["frames"], seen="b", video=bad))
+    assert done["passed"] is False and done["fails"] == ["narration"]
+    out = server.submit_render(VID)
+    assert out["error"] == "judge_not_passed"
+    assert fj.VIDEO_FAILS["narration"] in out["detail"] and "a bare title stands in" in out["detail"]
+    assert tuple(_verdict_on_row()) == ("VOICE_READY", "")
+
+
+def test_a_video_handed_over_on_the_whole_video_is_queued_with_the_findings(queued):
+    for n in (1, 2, 3):
+        _fail_the_narration(queued, n)
+    out = server.submit_render(VID)
+    assert out["status"] == "queued" and out["judge"] == "handed_over"
+    with server._conn() as con:
+        comment = con.execute("SELECT content FROM comments WHERE video_id = ?", (VID,)).fetchone()[0]
+    assert "failed this video 3 times" in comment and fj.VIDEO_FAILS["narration"] in comment
