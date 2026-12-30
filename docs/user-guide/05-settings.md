@@ -76,7 +76,7 @@ uninstall the research agent, research goes back to the default agent until you 
 
 The list of voices videos can use. A voice is spoken by ElevenLabs or by your own speech server. A new install with an ElevenLabs key starts with two voices, Bill and Adam.
 
-![Settings, Voice tab: three voices, each with a name, a voice ID, a model, a speed, a default marker and a preview button, and a description box under each; Teja on eleven_v4 is at 1.10x, Adam on eleven_v3 at 1.00x and described as a deep, slow voice for horror stories, and Narrator on eleven_multilingual_v2 at 1.15x](../images/settings-voice.png)
+![Settings, Voice tab: four voices, each with a name, a voice ID, a model, a speed, a default marker and a preview button, and a description box under each; Teja on eleven_v4 is at 1.10x, Adam on eleven_v3 at 1.00x and described as a deep, slow voice for horror stories, Narrator on eleven_multilingual_v2 at 1.15x, and Emily on Own server (Chatterbox) with the model name chatterbox beside it](../images/settings-voice.png)
 
 For each voice you set:
 
