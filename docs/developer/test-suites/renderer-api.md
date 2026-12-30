@@ -968,6 +968,8 @@ dashboard routes under [GPU rendering](../05-http-api.md#gpu-rendering).
 - Flags: the CPU path adds nothing to a render, so `remotion.config.ts` applies. The GPU path is
   every GPU setting, with `--browser-executable` as the browser flag. The CPU options the test uses
   are compared with `remotion.config.ts`, because the Node driver does not read that file.
+- A CPU render's command carries `--timeout` with a frame limit above Remotion's 30 seconds and
+  below the default stall limit. A GPU render's command carries none.
 - An unconfigured, untested or failed GPU renders on the CPU. Only the configured NVIDIA GPU passes.
   SwiftShader, llvmpipe, an Intel GPU and another NVIDIA GPU all fail.
 - The GPU test runs with the options and environment a render gets, through a driver with its own
@@ -979,6 +981,10 @@ dashboard routes under [GPU rendering](../05-http-api.md#gpu-rendering).
   strings, so both keep the microsecond format.
 - The API and `onboard/gpu.py` agree on the `render_claim_hold_until` row and on where the built-in
   renderer's result is read.
+
+Trap: Remotion fails a render when one frame waits 30 seconds. A Freestyle 3D video rendered in
+software passed that limit on scenes that were fine, at a scene's first frame on a busy machine, and
+went back to its agent after the second time.
 
 Trap: a finished render is no evidence that the GPU was used, because a render on the wrong GL
 device finishes too, more slowly. The test must read the WebGL renderer string. `status` on

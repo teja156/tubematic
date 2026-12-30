@@ -327,6 +327,33 @@ def test_an_unverified_gpu_render_gets_no_gpu_flags(client_env, configured):
     assert "__EGL_VENDOR_LIBRARY_FILENAMES" not in kw["env"]
 
 
+def test_a_cpu_render_gives_a_frame_longer_than_remotions_thirty_seconds(client_env, configured):
+    """Remotion fails a render when one frame waits more than 30 s. A frame of a
+    3D scene drawn in software passes that when the scene mounts on a busy
+    machine: a Freestyle 3D video failed twice that way with no GPU, at 21 and
+    at 41 minutes, on scenes that were fine. The stall and total limits still
+    end a render that hangs."""
+    from .render_client_env import FakeRemotion
+    remotion = FakeRemotion()
+    with mock.patch("subprocess.Popen", side_effect=remotion):
+        render_agent._loop_once()
+    argv, _ = remotion.calls[0]
+    assert f"--timeout={render_agent.CPU_FRAME_TIMEOUT_MS}" in argv
+    # Under the default render_stall_timeout_secs (600), so Remotion's own error comes first.
+    assert 30_000 < render_agent.CPU_FRAME_TIMEOUT_MS < 600_000
+
+
+def test_a_gpu_render_keeps_remotions_own_frame_limit(client_env, configured, monkeypatch):
+    """On the GPU a frame that waits 30 s is a fault worth catching early: the
+    render is retried and the GPU tested again."""
+    from .render_client_env import FakeRemotion
+    monkeypatch.setattr(render_agent, "_gpu_verified", True)
+    remotion = FakeRemotion()
+    with mock.patch("subprocess.Popen", side_effect=remotion):
+        render_agent._loop_once()
+    assert not any(a.startswith("--timeout") for a in remotion.calls[0][0])
+
+
 # ── GET /render/gpu, POST /render/gpu/test ───────────────────────────────────
 
 @pytest.fixture

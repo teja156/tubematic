@@ -22,7 +22,10 @@ OpenGL implementation. A renderer picks one of two paths per render from its own
 
 The CPU path is the default: `renderer/remotion/remotion.config.ts` sets
 `setChromiumOpenGlRenderer("swangle")`, ANGLE over SwiftShader, which works on any machine. The
-render command gets no GL flag.
+render command gets no GL flag. It gets `--timeout` with `CPU_FRAME_TIMEOUT_MS`, five minutes for
+one frame in place of Remotion's 30 seconds, because a frame of a 3D scene drawn in software can
+wait longer than 30 seconds when the scene mounts on a busy machine. A GPU render keeps Remotion's
+limit, so a frame that hangs there is caught early and the GPU is tested again.
 
 The GPU path adds five settings, from `render_agent.py::_gl_options` (`_gl_args` turns them into
 flags):
