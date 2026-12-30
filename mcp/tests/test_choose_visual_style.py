@@ -38,10 +38,11 @@ def db(tmp_path, monkeypatch):
 
 @pytest.fixture(autouse=True)
 def treatments_given(monkeypatch):
-    """These tests are about the pick itself. The treatments choose_visual_style also asks for
-    (TMDEV-263) have their own tests in test_style_treatments.py."""
+    """These tests are about the pick itself. The idea and the treatments choose_visual_style also asks for
+    (TMDEV-263, TMDEV-267) have their own tests in test_style_treatments.py."""
+    monkeypatch.setattr(tvs, "idea_errors", lambda idea: "")
     monkeypatch.setattr(tvs, "treatment_errors", lambda treatments, style, runner_up, available: "")
-    monkeypatch.setattr(tvs, "treatments_comment", lambda treatments, style: "Auto compared styles.")
+    monkeypatch.setattr(tvs, "treatments_comment", lambda treatments, style, idea: "Auto compared styles.")
 
 
 def _gpu(ok=True):
@@ -89,13 +90,13 @@ def test_a_pack_pick_becomes_the_videos_visual_style(db):
     assert server.get_video("vid_1")["style"]["id"] == "bean_explainer"
 
 
-def test_scenes_keeps_auto_and_records_the_decision(db):
+def test_free_drawing_keeps_auto_and_records_the_decision(db):
     _video()
-    out = server.choose_visual_style("vid_1", "scenes", "No one style carries these beats.")
+    out = server.choose_visual_style("vid_1", "free_drawing", "No one style carries these beats.")
     assert out["visual_style"] == "auto"
-    assert out["style"]["authoring_skill"] == "tubematic-scene-config"
+    assert out["style"]["authoring_skill"] == "tubematic-free-drawing"
     row = _row()
-    assert (row["visual_style"], row["style_pick"]) == ("auto", "scenes")
+    assert (row["visual_style"], row["style_pick"]) == ("auto", "free_drawing")
     assert server.get_video("vid_1")["style_routing"]["decided"] is True
 
 
@@ -332,13 +333,13 @@ def test_a_pick_clears_the_renderer_and_canvas_an_earlier_auto_recorded(db):
 def test_a_stale_3d_renderer_does_not_block_a_pick_for_a_video_with_a_mascot(db):
     _video(mascot=_mascot())
     _set_resolved("cartoon_3d", "")
-    assert "error" not in server.choose_visual_style("vid_1", "scenes", "No style fits.")
+    assert "error" not in server.choose_visual_style("vid_1", "free_drawing", "No style fits.")
     assert _resolved() == ("", "")
 
 
 def test_a_topic_revision_clears_the_scene_choices_made_under_an_auto_pick(db):
     _video()
-    server.choose_visual_style("vid_1", "scenes", "No style fits.")
+    server.choose_visual_style("vid_1", "free_drawing", "No style fits.")
     _set_resolved("dom", "light")
     with server._conn() as con:
         con.execute("UPDATE videos SET status = 'REVISION_REQUESTED' WHERE id = 'vid_1'")
@@ -375,39 +376,39 @@ def test_a_topic_revision_clears_the_scene_choices_of_any_auto_video(db):
     assert _resolved() == ("", "")
 
 
-def test_a_routed_mixed_scenes_video_cannot_become_cartoon_3d(db):
+def test_a_freely_drawn_video_cannot_become_cartoon_3d(db):
     """A skill from before Auto picked styles could still record the 3D
-    renderer at VOICE_READY; on a video Auto routed to mixed scenes it is
+    renderer at VOICE_READY; on a video Auto sent to free drawing it is
     refused, so the style decision made before the script stands."""
     _gpu(ok=True)
     _video()
-    server.choose_visual_style("vid_1", "scenes", "No style fits.")
+    server.choose_visual_style("vid_1", "free_drawing", "No style fits.")
     with server._conn() as con:
         con.execute("UPDATE videos SET status = 'VOICE_READY' WHERE id = 'vid_1'")
     err = server.update_video("vid_1", resolved_renderer="cartoon_3d")
-    assert "Auto picked mixed scenes" in err["error"]
+    assert "Auto picked free drawing" in err["error"]
     assert "error" not in server.update_video("vid_1", resolved_renderer="dom")
 
 
-def test_a_cartoon_scene_is_refused_on_a_routed_mixed_scenes_video(db):
+def test_a_cartoon_scene_is_refused_on_a_freely_drawn_video(db):
     _gpu(ok=True)
     _video()
-    server.choose_visual_style("vid_1", "scenes", "No style fits.")
-    row = {"visual_style": "auto", "resolved_renderer": "", "mascot_id": "", "style_pick": "scenes"}
+    server.choose_visual_style("vid_1", "free_drawing", "No style fits.")
+    row = {"visual_style": "auto", "resolved_renderer": "", "mascot_id": "", "style_pick": "free_drawing"}
     scenes = [{"type": "installed", "src": "CartoonShort", "props": {"cartoon3d": {}}}]
     if server._cartoon_props(scenes[0]) is None:
         pytest.skip("this scene shape is not recognised as Cartoon 3D")
     err, resolve = server._check_cartoon_renderer(row, scenes)
-    assert "Auto picked mixed scenes" in err and resolve == ""
+    assert "Auto picked free drawing" in err and resolve == ""
     legacy = dict(row, style_pick="")
     assert server._check_cartoon_renderer(legacy, scenes) == ("", "cartoon_3d")
 
 
-def test_write_scene_config_refuses_a_cartoon_scene_on_a_routed_mixed_scenes_video(db):
+def test_write_scene_config_refuses_a_cartoon_scene_on_a_freely_drawn_video(db):
     """Through the real tool, so the column the check reads must be selected."""
     _gpu(ok=True)
     _video()
-    server.choose_visual_style("vid_1", "scenes", "No style fits.")
+    server.choose_visual_style("vid_1", "free_drawing", "No style fits.")
     with server._conn() as con:
         con.execute("UPDATE videos SET status = 'VOICE_READY' WHERE id = 'vid_1'")
     config = {"totalFrames": 300, "fps": 30, "canvas": "dark",
@@ -415,18 +416,18 @@ def test_write_scene_config_refuses_a_cartoon_scene_on_a_routed_mixed_scenes_vid
                           "durationInFrames": 300,
                           "props": {"cartoon3d": {"beats": [{"start": 0, "end": 299, "shot": "the quay"}]}}}]}
     err = server.write_scene_config("vid_1", config)
-    assert "Auto picked mixed scenes" in err.get("error", ""), err
+    assert "Auto picked free drawing" in err.get("error", ""), err
     assert _resolved() == ("", "")
 
 
-def test_the_mixed_scenes_message_is_only_for_mixed_scenes(db):
+def test_the_free_drawing_message_is_only_for_free_drawing(db):
     _gpu(ok=True)
     _video()
     server.choose_visual_style("vid_1", "bean_explainer", "A path.")
     with server._conn() as con:
         con.execute("UPDATE videos SET status = 'VOICE_READY' WHERE id = 'vid_1'")
     err = server.update_video("vid_1", resolved_renderer="cartoon_3d")["error"]
-    assert "mixed scenes" not in err and "nothing to resolve" in err
+    assert "free drawing" not in err and "nothing to resolve" in err
 
 
 def test_a_style_and_a_recorded_renderer_or_canvas_are_never_written_together(db):

@@ -141,7 +141,7 @@ Covers `tubematic_core/visual_styles.py` and the style packs it loads
   hosts inserts with a `dip` and excludes Code Scenes, and carries the Code Scenes captions and a sound block.
   `hosted_insert_styles` gives the insert styles each main style hosts, and `insert_candidates` lists only those.
 - Every pack says how it shows the opening, a turn, the payoff and the ending (`picture`), and
-  `agent_view` hands a copy of it to the agent, the mixed scenes' block under `auto`. Case File
+  `agent_view` hands a copy of it to the agent, the scene system's block under an undecided `auto`. Case File
   Story's ending is its choice card.
 - A malformed pack is refused with the field at fault, `auto` cannot be a pack, and every shipped
   pack passes. Every pack states what it cannot show (`routing.cannot_show`). The optional
@@ -493,17 +493,17 @@ Covers the candidate list Auto's style routing reads (`visual_styles.py::routing
 the fixed topic set in `tests/fixtures/style_routing_cases.json`
 ([How Auto picks a style](../10-scene-authoring.md#how-auto-picks-a-style)).
 
-- Every main pack, then `scenes`, is a candidate in pack order, and a pack added at run time becomes
+- Every main pack, then `free_drawing`, is a candidate in pack order, and a pack added at run time becomes
   one with no other edit. An insert style is never a candidate for the main style; every insert pack
   is an insert candidate, with its routing block and its longest length, except the ones the main style
   excludes (Code Walkthrough's candidates are Format Packs only).
-- Each candidate, `scenes` included, carries its routing block (`cannot_show` too) and its image
+- Each candidate, `free_drawing` included, carries its routing block (`cannot_show` too) and its image
   count, and the list shares no state with the packs.
 - A candidate is unavailable for the same reasons that refuse the choice: no OpenAI key, a GPU that
   is not working or not tested, a mascot on a style that takes none (a 3D world, Under the Hood, Case File Story, Paper Diorama,
   Editorial Collage, Storybook Reveal, Puppet History, Mid-century How-To, Night Signal,
   Flat Vector Science, Isometric Infographic, Code Walkthrough).
-  `scenes` is always available.
+  `free_drawing` is always available.
 - Every topic names only real outcomes, and every outcome is the first expectation of at least
   three topics. No topic expects an insert style as its main style; every insert style is expected
   as an insert in at least three topics (`inserts_expect`), and at least three topics expect none.
@@ -523,7 +523,7 @@ topic set in `tests/fixtures/formula_routing_cases.json`
   with the loaded formulas.
 - An experimental formula is unavailable until the setting allows it. A person's own choice is
   available whatever the setting says.
-- `suits_style` follows the formula's own `styles` list, is false for `auto`, `scenes` and an
+- `suits_style` follows the formula's own `styles` list, is false for `auto`, `free_drawing`, `scenes` and an
   unknown style, and removes no candidate. `recent` marks the formulas passed in and ignores an id
   that is no formula.
 - `PICK_RESET_SET` names the pick columns and `formula_evidence`, and leaves `formula_choice` and
@@ -768,7 +768,7 @@ Covers `0020`: `videos.style_pick`, `style_runner_up` and `style_reason`.
 - A second run changes nothing, and a new video starts at `''`.
 
 Trap: `''` means Auto has not decided, which is true of every video before the upgrade, so the
-migration has no backfill. A scripted `auto` video then finishes on the mixed scene system.
+migration has no backfill. A scripted `auto` video then finishes with the scene-config skill.
 
 ### `test_last_render_migration.py`
 

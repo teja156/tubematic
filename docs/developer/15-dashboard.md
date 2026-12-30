@@ -506,7 +506,7 @@ preview, so the picker is a button that opens a listbox in a popover (`@base-ui/
   closes.
 - Once the style is frozen, the video window's style row keeps an eye button
   (`StylePreviewButton`) for the style `videoStyleId` resolves: the chosen style, Auto's pick, or
-  Cartoon 3D; none while Auto has not chosen or kept mixed scenes.
+  Cartoon 3D; none while Auto has not chosen or chose free drawing.
 
 - A style whose pack needs an OpenAI key (Illustrated) is disabled, labelled "needs an OpenAI key",
   while no key is stored. The page reads `GET /settings`, whose masked `openai_api_key` is `""` when
@@ -524,8 +524,8 @@ preview, so the picker is a button that opens a listbox in a popover (`@base-ui/
 - A key supplied only through the API container's environment reads as unset here while the API
   accepts it. The e2e stack supplies other keys that way.
 - Once the pickers are gone, `videoStyleLabel` decides how the style reads on a card. A video left
-  on Auto shows what the agent chose after the word Auto (the picked style's label, or Mixed scenes
-  with its canvas), or "Auto (not yet chosen)".
+  on Auto shows what the agent chose after the word Auto (the picked style's label, or Free drawing
+  with its canvas, or Mixed scenes on a video from before free drawing), or "Auto (not yet chosen)".
 
 ### Auto's style pick
 

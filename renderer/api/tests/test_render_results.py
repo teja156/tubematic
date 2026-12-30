@@ -295,6 +295,22 @@ def test_a_style_without_review_text_passes_none(db_path, tmp_path, monkeypatch)
     assert run.call_args.kwargs["style_block"] == ""
 
 
+def test_a_freely_drawn_video_is_reviewed_as_drawn_for_its_topic(db_path, tmp_path, monkeypatch):
+    """Free drawing (TMDEV-267) has no pack, and the canvas text would describe photographs it does not have."""
+    from tubematic_core import visual_styles as tvs
+    monkeypatch.setenv("GEMINI_REVIEW_ENABLED", "true")
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+    _seed_video(db_path)
+    con = sqlite3.connect(db_path)
+    con.execute("UPDATE videos SET visual_style = 'auto', style_pick = 'free_drawing' WHERE id = 'vid-1'")
+    con.commit()
+    con.close()
+    _scene_config(tmp_path)
+    with _review() as run:
+        render_results.finish_render("vid-1")
+    assert run.call_args.kwargs["style_block"] == tvs.FREE_REVIEW
+
+
 # ── Feedback storage vs comment truncation ────────────────────────────────────
 
 def _long_review(n_chars: int = 12000) -> str:

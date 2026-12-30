@@ -23,10 +23,9 @@ conversation, then call `tubematic:set_video_status` yourself. Do not advance pa
 your own judgment.
 
   - `TOPIC_PROPOSED` → show the topic and producibility score, **and ask which visual style to
-    use** — `auto` (after approval, before the script, you pick the style that fits the topic
+    use** — `auto` (after approval, before the script, you write the topic's strongest pictures and pick a style that can draw them
     with the tubematic-style-routing skill, as the operator skill does at `TOPIC_APPROVED`; when
-    no style clearly fits, it stays mixed scenes: you pick the canvas later and use whichever
-    vocabularies the beats actually require), `motion_graphics` (dark canvas, no figures at all), `illustrated` (generated character artwork, you choose the canvas
+    none can, you draw every scene yourself with the tubematic-free-drawing skill), `motion_graphics` (dark canvas, no figures at all), `illustrated` (generated character artwork, you choose the canvas
     and whether the art is playful or serious), `bean_explainer` (a cartoon bean reacting among props, written as
     data), `storybook_atlas` (a picture book told in chapters, written as data), `under_the_hood` (close-up photographs
     of one object with labels pinned to its parts, written as data; it needs an OpenAI key),

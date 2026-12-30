@@ -99,11 +99,14 @@ def test_switching_twice_goes_back(client, db_path):
     assert _row(db_path)["visual_style"] == "bean_explainer"
 
 
-def test_a_switch_to_mixed_scenes_leaves_auto(client, db_path):
-    _video(db_path, runner_up="scenes")
+@pytest.mark.parametrize("runner_up", ["free_drawing", "scenes"])
+def test_a_switch_to_an_outcome_with_no_pack_leaves_auto(client, db_path, runner_up):
+    """"scenes" (mixed scenes) is a runner-up an earlier version recorded, on a video that waited at Script Ready through
+    the upgrade. It stays what the button calls it: free drawing needs an idea, which that video's comments do not hold."""
+    _video(db_path, runner_up=runner_up)
     assert client.post("/videos/vid_1/switch-style").status_code == 200
     row = _row(db_path)
-    assert (row["visual_style"], row["style_pick"]) == ("auto", "scenes")
+    assert (row["visual_style"], row["style_pick"]) == ("auto", runner_up)
 
 
 @pytest.mark.parametrize("kw, code, fragment", [

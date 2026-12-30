@@ -172,19 +172,19 @@ const CANVAS_LABELS: Record<string, string> = {
   light: "Auto — light canvas",
 };
 
-/** Auto's outcome when it keeps the mixed scene system (no style fit better).
- *  Keep in sync: tubematic_core/visual_styles.py SCENES and SCENES_LABEL. */
-export const SCENES = "scenes";
-export const SCENES_LABEL = "Mixed scenes";
+/** Auto's outcome when no style can draw the idea: the agent draws every scene. "scenes" is what an
+ *  earlier version recorded when it kept the mixed scene system; its videos keep that name.
+ *  Keep in sync: tubematic_core/visual_styles.py FREE, SCENES and their labels. */
+export const NO_PACK_LABELS: Record<string, string> = { free_drawing: "Free drawing", scenes: "Mixed scenes" };
 
-/** The label of one of Auto's outcomes: a style's label, or "Mixed scenes". */
+/** The label of one of Auto's outcomes: a style's label, or "Free drawing". */
 export function routeLabel(id: string, styles: VisualStyleInfo[] | null): string {
-  return id === SCENES ? SCENES_LABEL : styleLabel(id, styles);
+  return NO_PACK_LABELS[id] ?? styleLabel(id, styles);
 }
 
 /** The style a video's frozen style row names, for its preview: the chosen
  *  style, else the style Auto picked, else Cartoon 3D once Auto settled on that
- *  renderer; "" while Auto has not chosen or kept the mixed scene system (which
+ *  renderer; "" while Auto has not chosen or sent the video to free drawing (which
  *  has no pack). Follows videoStyleLabel's reading. */
 export function videoStyleId(
   video: Pick<Video, "visual_style" | "resolved_renderer" | "style_pick">,
@@ -192,7 +192,7 @@ export function videoStyleId(
   const chosen = video.visual_style ?? "auto";
   if (chosen !== "auto") return chosen;
   const pick = video.style_pick ?? "";
-  if (pick && pick !== SCENES) return pick;
+  if (pick && !NO_PACK_LABELS[pick]) return pick;
   if (video.resolved_renderer === "cartoon_3d") return "cartoon_3d";
   return "";
 }
@@ -201,7 +201,7 @@ export function videoStyleId(
  * How a video's style reads on a card once the pickers are gone.
  *
  * When Auto picked the style (style_pick, before the script), the label says
- * so: "Auto — Bean Explainer". Under the mixed scene system it also names the
+ * so: "Auto — Bean Explainer". Under free drawing it also names the
  * canvas once the agent has chosen it. A video scripted before Auto picked
  * styles reads as it always did: the canvas or the world the agent settled
  * on. Before anything is chosen, it says so rather than implying one.
@@ -212,14 +212,14 @@ export function videoStyleLabel(
 ): string {
   const chosen = video.visual_style ?? "auto";
   const pick = video.style_pick ?? "";
-  if (pick && pick !== SCENES && chosen === pick) return `Auto — ${styleLabel(pick, styles)}`;
+  if (pick && !NO_PACK_LABELS[pick] && chosen === pick) return `Auto — ${styleLabel(pick, styles)}`;
   if (chosen !== "auto") return styleLabel(chosen, styles);
   // The renderer is the first thing auto settles (before any scene exists);
   // a Cartoon 3D world has no canvas worth naming.
   if (video.resolved_renderer === "cartoon_3d") return `Auto — ${styleLabel("cartoon_3d", styles)}`;
   const resolved = video.resolved_visual_style ?? "";
-  if (pick === SCENES) {
-    return resolved ? `Auto — ${SCENES_LABEL}, ${resolved} canvas` : `Auto — ${SCENES_LABEL}`;
+  if (NO_PACK_LABELS[pick]) {
+    return resolved ? `Auto — ${NO_PACK_LABELS[pick]}, ${resolved} canvas` : `Auto — ${NO_PACK_LABELS[pick]}`;
   }
   if (!resolved) return "Auto (not yet chosen)";
   return CANVAS_LABELS[resolved] ?? `Auto — ${resolved}`;

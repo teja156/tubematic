@@ -354,9 +354,19 @@ def _quote(voice: str) -> str:
     return text + ("..." if len(words) > QUOTE_WORDS else "")
 
 
-def change_warnings(config: dict, segments: list, script_segments: list, fps: int) -> list[str]:
+def _inside_a_scene(config: dict, frame: int) -> bool:
+    """Whether a scene written for this video is already running at `frame`: its picture may change there, and only the
+    source knows."""
+    return any(isinstance(s, dict) and s.get("source", "generated") == "generated" and _int(s.get("startFrame"))
+               and _int(s.get("durationInFrames")) and s["startFrame"] < frame < s["startFrame"] + s["durationInFrames"]
+               for s in _list(config, "scenes"))
+
+
+def change_warnings(config: dict, segments: list, script_segments: list, fps: int, free_drawing: bool = False) -> list[str]:
     """Warnings for each turn, re-opening and payoff (segments annotated by
-    annotate_segments) with nothing visible starting near its first word."""
+    annotate_segments) with nothing visible starting near its first word. A
+    freely drawn video may turn inside one long scene, which this data cannot
+    show, so it is warned only where no scene of its own is running."""
     style = style_of(config)
     if style is None:
         return []
@@ -369,6 +379,8 @@ def change_warnings(config: dict, segments: list, script_segments: list, fps: in
             continue
         if any(start - CHANGE_LEAD <= f <= start + CHANGE_WINDOW for f in frames):
             continue
+        if free_drawing and style == MIXED and _inside_a_scene(config, start):
+            continue
         out.append(
             f"The {ROLE_NAMES[role]} at {_clock(start, fps)} (segment {seg.get('id')}, beat "
             f"\"{seg.get('beat')}\": \"{_quote(voices.get(seg.get('id'), ''))}\") has nothing new "
@@ -378,9 +390,9 @@ def change_warnings(config: dict, segments: list, script_segments: list, fps: in
 
 
 def check(config: dict, timeline_segments: list, script_segments: list, roles: dict,
-          fps: int) -> list[str]:
+          fps: int, free_drawing: bool = False) -> list[str]:
     """Every picture warning for one video. roles is the formula's
     {beat: role}; {} for a video with no formula, which then gets the
     first-frame check only."""
     segments = annotate_segments(timeline_segments, script_segments, roles)
-    return first_frame_warnings(config) + change_warnings(config, segments, script_segments, fps)
+    return first_frame_warnings(config) + change_warnings(config, segments, script_segments, fps, free_drawing)

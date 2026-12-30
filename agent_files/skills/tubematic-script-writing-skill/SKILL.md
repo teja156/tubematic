@@ -679,7 +679,9 @@ checkpoint, or leaves it on Auto, and then the tubematic-style-routing skill has
 before you were called (a picked style is the video's `visual_style` now). Either way it is settled
 before you write a word, which is precisely so that it is knowable *here* — changing it after the
 script exists invalidates every brief below and means a rewrite, not a re-render. A `visual_style`
-still at `"auto"` means mixed scenes: no style fit better. `code_scenes` and
+still at `"auto"` means no one style: read `style.authoring_skill`. When it is `tubematic-free-drawing`, no style could draw
+the idea and the scenes are drawn for this video alone; otherwise the video is from before Auto worked that way and uses
+mixed scenes. `code_scenes` and
 `format_packs` are insert styles, never a video's style: they appear only in segments you mark
 (Step 5, *Insert marks*).
 
@@ -698,9 +700,9 @@ purpose:
 | `motion_graphics` | a diagrammatic brief, or a photographic one if the beat genuinely needs a person shown |
 | `illustrated`, `auto` | a **pose** brief — what the figure is doing and feeling |
 | `cartoon_3d` | a **scene** brief — where this happens, who is there and what they do, what thing is on screen. The video is one 3D world with people walking through it, so every beat's brief names a place and an action, never a diagram |
-| any style with `style.script` | what `style.script` says (Flat Vector Science's, for example, asks for a **shot** brief: the one subject on screen and the number it shows) |
+| any style with `style.script`, and free drawing | what `style.script` says (Flat Vector Science's, for example, asks for a **shot** brief: the one subject on screen and the number it shows) |
 
-Note what this does *not* depend on: the canvas. Under `"auto"` (mixed scenes) the canvas is chosen
+Note what this does *not* depend on: the canvas. Under `"auto"` the canvas is chosen
 later, after voicing, and a figure works on either — black line art on light, white on dark. So a pose brief is
 written the same way regardless, and you never need to know which canvas the video will end up
 with in order to write one.

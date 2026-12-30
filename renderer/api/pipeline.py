@@ -2305,12 +2305,14 @@ def _watch_group_of(dimension: str, row) -> tuple:
     if dimension == "visual_style":
         style = row["visual_style"] or ""
         if style in ("", tvs.AUTO):
-            # "auto" that never became a pack is the mixed scene system,
+            # "auto" that never became a pack is free drawing when Auto
+            # recorded that, and the mixed scene system before it,
             # unless Auto took the video to the Cartoon 3D renderer, which
             # some videos record in resolved_renderer alone.
             if row["resolved_renderer"] == "cartoon_3d" and tvs.pack("cartoon_3d"):
                 return "cartoon_3d", tvs.route_label("cartoon_3d"), 0
-            return tvs.SCENES, tvs.SCENES_LABEL, 0
+            outcome = tvs.FREE if row["style_pick"] == tvs.FREE else tvs.SCENES
+            return outcome, tvs.route_label(outcome), 0
         return style, tvs.route_label(style), 0
     if dimension == "script_profile":
         profile = row["script_profile_id"] or ""
@@ -3729,12 +3731,15 @@ def create_pipeline_blueprint() -> Blueprint:
             candidates = {c["id"]: c for c in tvs.routing_candidates(
                 bool(_secret(settings, "openai_api_key", "OPENAI_API_KEY")),
                 trenderers.gpu_status(con)["status"], bool(row["mascot_id"]))}
+            # A runner-up an earlier version recorded, on a video that waited at SCRIPT_READY through the upgrade: the
+            # person gets the mixed scenes the button names. It has no idea written for free drawing.
+            candidates[tvs.SCENES] = {"label": tvs.SCENES_LABEL, "available": True}
             if target not in candidates:
                 return jsonify({"error": f"The runner-up {target!r} is no longer a style"}), 409
             if not candidates[target]["available"]:
                 return jsonify({"error": f"{candidates[target]['label']} is not available: "
                                          f"{candidates[target]['unavailable_reason']}"}), 409
-            new_style = DEFAULT_VISUAL_STYLE if target == tvs.SCENES else target
+            new_style = DEFAULT_VISUAL_STYLE if target in (tvs.FREE, tvs.SCENES) else target
             reason = (f"Switched by a person from {tvs.route_label(pick)} to "
                       f"{tvs.route_label(target)}.")
             now = _now()
@@ -5648,7 +5653,7 @@ def create_pipeline_blueprint() -> Blueprint:
             if not account_id and accounts:
                 account_id = accounts[0]["id"]
             fetched = con.execute(
-                "SELECT vp.platform, v.visual_style, v.resolved_renderer, v.script_profile_id,"
+                "SELECT vp.platform, v.visual_style, v.style_pick, v.resolved_renderer, v.script_profile_id,"
                 " v.project_id, v.script, v.duration_secs, v.formula_id, v.hook_type,"
                 " sp.name AS profile_name,"
                 " p.name AS project_name,"

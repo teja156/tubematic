@@ -1050,7 +1050,7 @@ Covers `choose_script_formula`, `get_video`'s `formula_routing`, the domain's de
 - A pick is recorded with its runner-up and its reason on one line. A bad formula, runner-up or
   reason is refused and nothing is written.
 - The style is decided first at `TOPIC_APPROVED`: a video still on `auto` with no style pick is
-  refused there, and a video Auto gave mixed scenes is accepted. In a revision a video scripted
+  refused there, and a video Auto sent to free drawing is accepted. In a revision a video scripted
   before picks existed gets a formula whatever its style.
 - The pick is made once at `TOPIC_APPROVED` and is refused at every status but `TOPIC_APPROVED` and
   `REVISION_REQUESTED`. In a revision the agent may pick again on a video with no person's choice.
@@ -1127,7 +1127,7 @@ Covers `choose_visual_style`, `get_video`'s `style_routing`, and the two writes 
 ([How Auto picks a style](../10-scene-authoring.md#how-auto-picks-a-style)).
 
 - A pack pick becomes the video's `visual_style`, so `get_video`'s `style` names its authoring skill
-  and script guidance. `scenes` keeps `auto` and still counts as decided.
+  and script guidance. `free_drawing` keeps `auto` and still counts as decided.
 - The choice is made once, only at `TOPIC_APPROVED`, never over a style a person chose, and never
   for an archived video. A bad style, runner-up or reason is refused.
 - An unavailable style or runner-up is refused with the reason, and a mascot rules out a 3D world
@@ -1136,12 +1136,12 @@ Covers `choose_visual_style`, `get_video`'s `style_routing`, and the two writes 
   untouched, and so does a mascot landing before a 3D pick. While the tool reads what the install
   can make, another writer is locked out.
 - `style_routing` lists every candidate and the video's domain.
-- The pick needs `treatments`: the next test file covers what the tool refuses and records.
+- The pick needs `idea` and `treatments`: the next test file covers what the tool refuses and records.
 - A pick clears the renderer and canvas recorded for earlier scenes, including a `cartoon_3d`
   renderer on a video with a mascot, and so does a return to the topic of an `auto` video or an Auto
   pick, or a person changing the style. A style a person chose keeps its canvas through a return to
   the topic.
-- A video Auto routed to mixed scenes cannot record the `cartoon_3d` renderer or take a Cartoon 3D
+- A video Auto sent to free drawing cannot record the `cartoon_3d` renderer or take a Cartoon 3D
   scene through `write_scene_config`, while a video from before Auto picked styles still can.
 - `visual_style` and a `resolved_*` field are refused in one call, and a style change with a mascot
   is not refused for the Cartoon 3D renderer the same write clears.
@@ -1155,7 +1155,7 @@ keeps a removed key or a failed GPU from landing between the availability check 
 
 ### `test_style_treatments.py`
 
-Covers the `treatments` argument of `choose_visual_style`
+Covers the `idea` and `treatments` arguments of `choose_visual_style`
 ([`choose_visual_style`](../06-mcp-server.md#choose_visual_style)).
 
 - Sound treatments pass. Too few or too many, a missing key, a blank line, a line over the limit, a
@@ -1163,10 +1163,32 @@ Covers the `treatments` argument of `choose_visual_style`
   treatment are each refused with a message that names the cause.
 - A pick without treatments is refused and changes nothing. A pick with them is recorded, and the
   comparison is left as one agent comment on the video, the pick first.
-- `get_video`'s candidates carry `kind`, `scope` and `custom_scenes`.
+- A pick without the whole idea is refused. A style whose own `cannot_draw` line is not empty is refused with free drawing
+  offered, and can still be the runner-up. The comment starts with the idea.
+- `get_video`'s candidates carry `kind`, `scope`, `custom_scenes` and, for every template, `routing.holds`.
+- Each number in a pack's `routing.holds` is the limit its validator enforces, so a changed limit fails here until the
+  sentence follows.
 
 Trap: the tool cannot judge a sketch, only require one. It exists because a skill's instruction alone
 let a pick skip the comparison, and the person reading the comment is the check on its quality.
+
+### `test_free_drawing.py`
+
+Covers [free drawing](../10-scene-authoring.md#free-drawing): `mcp/scene_source.py` and the places that treat a freely drawn
+video differently.
+
+- `get_video` sends the video to the free drawing skill. An `auto` video without a pick, or with the
+  pick `scenes` an earlier version recorded, keeps the scene-config skill, and a
+  style a person chose is never free drawing. Free drawing is not in the style list a person picks from.
+- `write_scene_config` refuses captions turned off, on a freely drawn video only.
+- Randomness, the clock, timers, CSS animation, `useFrame` and any web address or network call in a scene's source are errors. The same words in
+  a comment, an SVG namespace and ordinary variable names are not. A turbulence filter is a warning. `validate_job` applies both to
+  a freely drawn video only.
+- The turn check stays quiet inside one of the video's own scenes and still warns elsewhere.
+- The judges get `FREE_REVIEW`, and one scene that runs all video has its text measured throughout.
+
+Trap: the source check is text matching. It proves nothing about code it does not recognise, and the judges remain the check
+on the picture.
 
 ### `test_custom_scenes.py`
 

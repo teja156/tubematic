@@ -446,7 +446,7 @@ def finish_render(video_id: str) -> None:
             )
             row = con.execute(
                 "SELECT ai_review_count, script, tts_text, visual_style, "
-                "resolved_visual_style, resolved_renderer, voice_id, script_segments "
+                "style_pick, resolved_visual_style, resolved_renderer, voice_id, script_segments "
                 "FROM videos WHERE id = ?", (video_id,)
             ).fetchone()
             new_count = row["ai_review_count"] if row else 1
@@ -482,6 +482,8 @@ def finish_render(video_id: str) -> None:
             # against that description instead of the canvas blocks.
             style_pack = pipeline.tvs.pack(raw_style)
             style_block = (style_pack or {}).get("review", "")
+            if not style_block and pipeline.tvs.is_free_drawing(raw_style, (row["style_pick"] if row else "") or ""):
+                style_block = pipeline.tvs.FREE_REVIEW
 
         over_cap = new_count > max_review_loops
 

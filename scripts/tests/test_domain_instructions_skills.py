@@ -71,11 +71,10 @@ def test_script_writing_reads_it_and_keeps_its_fixed_policy_above_it():
 def test_style_and_formula_routing_rule_out_and_follow_it():
     style = _flat(_skill("tubematic-style-routing"))
     assert "The domain's description rules it out" in style
-    # A request wins only for a style that can make the topic well: forcing a
-    # style or formula onto a topic it does not fit makes a worse video.
-    assert "When the domain's description asks for one style" in style
-    assert ("A style the description asks for that cannot make this topic (Step 2) or whose sketch is plainly "
-            "weak is not picked") in style
+    # A look a person asked for wins over the agent's own idea, which is then
+    # written in that look, and only a style that cannot make the topic loses it.
+    assert "**The domain's description asks for one style**" in style
+    assert "When the style can make the topic at all, write the idea in its terms and pick it" in style
     formula = _flat(_skill("tubematic-formula-routing"))
     assert "`style_routing.domain.description`" in formula
     assert "The domain's description rules its structure out" in formula

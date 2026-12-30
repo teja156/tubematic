@@ -62,7 +62,8 @@ calling choose_visual_style and add_comment, answer with ONLY one JSON object an
 
 {"style": "<candidate id>", "runner_up": "<candidate id or empty>", "reason": "<one sentence>",
  "description": "<your Step 1 description, one line>",
- "treatments": [{"style": "<candidate id>", "opening": "...", "payoff": "...", "weakest": "..."}, ...]}
+ "idea": {"opening": "...", "middle": "...", "payoff": "..."},
+ "treatments": [{"style": "<candidate id>", "opening": "...", "payoff": "...", "cannot_draw": "...", "weakest": "..."}, ...]}
 
 The skill:
 
@@ -86,7 +87,7 @@ def build_insert_prompt(case: dict, style: str, candidates: list[dict],
                         insert_candidates: list[dict]) -> str:
     """The insert step's question (TMDEV-224): the video as get_video returns
     it once the main style is decided, with its insert_routing."""
-    visual_style = tvs.AUTO if style == tvs.SCENES else style
+    visual_style = tvs.AUTO if style == tvs.FREE else style
     host = tvs.hosts_inserts(visual_style)
     video = {
         "video_id": "vid_eval",
@@ -287,7 +288,7 @@ def render_report(rows: list[dict], model: str, started: str, cost: float = 0.0)
             for t in r.get("treatments") or []:
                 if isinstance(t, dict):
                     lines.append(f"- {t.get('style')}. Opening: {t.get('opening')} Payoff: {t.get('payoff')} "
-                                 f"Weakest: {t.get('weakest')}")
+                                 f"Cannot draw: {t.get('cannot_draw')} Weakest: {t.get('weakest')}")
             if r.get("treatment_error"):
                 lines.append(f"- The tool would refuse these treatments: {r['treatment_error']}")
             lines.append("")
@@ -352,11 +353,11 @@ def main(argv=None) -> int:
         style = str(answer.get("style", "")).strip()
         row = {"case": case, "style": style, "runner_up": str(answer.get("runner_up", "")),
                "reason": str(answer.get("reason", "")), "description": str(answer.get("description", "")),
-               "treatments": answer.get("treatments", []), "cost": cost}
+               "idea": answer.get("idea"), "treatments": answer.get("treatments", []), "cost": cost}
         row["verdict"] = verdict(case, style) if style in tvs.ROUTE_CHOICES else "wrong"
         # what choose_visual_style would say to these treatments (every style is available here)
-        row["treatment_error"] = tvs.treatment_errors(row["treatments"], style, row["runner_up"],
-                                                      set(tvs.ROUTE_CHOICES)) if style in tvs.ROUTE_CHOICES else ""
+        row["treatment_error"] = (tvs.idea_errors(row["idea"]) or tvs.treatment_errors(
+            row["treatments"], style, row["runner_up"], set(tvs.ROUTE_CHOICES))) if style in tvs.ROUTE_CHOICES else ""
         if not args.no_inserts and style in tvs.ROUTE_CHOICES:
             row.update(route_inserts(case, style))
             cost += row.pop("insert_cost", 0.0)
@@ -367,7 +368,7 @@ def main(argv=None) -> int:
 
     def route_inserts(case, style):
         """The insert step for one topic, after its main pick."""
-        visual_style = tvs.AUTO if style == tvs.SCENES else style
+        visual_style = tvs.AUTO if style == tvs.FREE else style
         if not tvs.hosts_inserts(visual_style)["host"]:
             return {"inserts": [], "insert_reason": "the main style takes no inserts",
                     "insert_verdict": insert_verdict(case, [])}

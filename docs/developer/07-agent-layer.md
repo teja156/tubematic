@@ -35,7 +35,8 @@ These skills ship in `agent_files/skills/`.
 |---|---|---|
 | `tubematic-operator` | Any pipeline session | Checks the setup, routes each workable video by status and stops at human checkpoints |
 | `tubematic-topic-research` | A scheduled research run | Proposes topics for the three research modes, each with its [angle](02-pipeline.md#topic-angle) and two scores, and ends with a summary of what it dropped |
-| `tubematic-style-routing` | `TOPIC_APPROVED` on a video left on `auto`, before the script | Describes the topic, sketches the video each of the strongest few styles would make, picks the best one and records it with its treatments through `choose_visual_style` ([How Auto picks a style](10-scene-authoring.md#how-auto-picks-a-style)) |
+| `tubematic-style-routing` | `TOPIC_APPROVED` on a video left on `auto`, before the script | Writes the topic's strongest pictures, takes a style that can draw them or free drawing when none can, and records it with the idea and the comparison through `choose_visual_style` ([How Auto picks a style](10-scene-authoring.md#how-auto-picks-a-style)) |
+| `tubematic-free-drawing` | `VOICE_READY`, or a revision of its scenes, on a video Auto sent to free drawing | Draws every scene for the topic ([Free drawing](10-scene-authoring.md#free-drawing)) |
 | `tubematic-insert-routing` | `TOPIC_APPROVED`, once the main style is decided and before the formula, while `insert_routing.decided` is `false` | Decides which insert styles the script may use and what shows the beat the main style shows worst (a [custom scene](10-scene-authoring.md#custom-scenes) is one answer), and records it with `choose_inserts` ([Main styles and inserts](10-scene-authoring.md#main-styles-and-inserts)) |
 | `tubematic-formula-routing` | `TOPIC_APPROVED`, once the style is decided and before the script. Also a script revision whose comment asks for another structure | Picks the script's [formula](08-scripting-and-voice.md#formulas) from the candidates in `get_video` and records it with `choose_script_formula` ([How a formula is picked](08-scripting-and-voice.md#how-a-formula-is-picked)) |
 | `tubematic-script-writing-skill` | `TOPIC_APPROVED`, or a script revision | The scripting contract: writing in the picked [formula](08-scripting-and-voice.md#formulas), the grammar rules, segments, length, pronunciation, pause markup, delivery tags, each beat's visual brief and the segments marked `insert` |
@@ -121,8 +122,8 @@ goes to its model provider, and `poll.log` is not redacted.
 
 This is the largest skill and the one you are most likely to change. Its rules are covered in
 [Scene Authoring](10-scene-authoring.md). It is the only place that defines scene cadence, the image
-floor and the PHOTO, HYBRID, DIAGRAM and STICK treatments. Its first step settles the video's visual
-style when the human left the choice on `auto`, because every later rule depends on the answer.
+floor and the PHOTO, HYBRID, DIAGRAM and STICK treatments. It authors Photo Explainer, Illustrated and the `auto`
+videos scripted before Auto picked styles. A freely drawn video has its own, short skill.
 
 Several of its rules are written relative to an assumed number of scenes. If you change the
 cadence, check the image floor and the bare-image cap again.

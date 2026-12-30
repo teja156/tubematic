@@ -27,7 +27,7 @@ def test_the_prompt_carries_the_video_as_get_video_returns_it():
 
 
 def test_the_answer_is_the_last_json_object_with_a_style():
-    text = 'Thinking {"not": "it"} ... {"style": "motion_graphics", "runner_up": "scenes", "reason": "r"}'
+    text = 'Thinking {"not": "it"} ... {"style": "motion_graphics", "runner_up": "free_drawing", "reason": "r"}'
     assert ev.parse_answer(text)["style"] == "motion_graphics"
     assert ev.parse_answer("no json here") is None
     # the treatments inside an answer each hold a style too: the answer is the object with the reason
@@ -209,7 +209,7 @@ def test_the_insert_prompt_carries_the_decided_main_style_and_the_insert_candida
     routing = video["insert_routing"]
     assert routing["decided"] is False and routing["host"] is True and routing["transition"] == "wipe"
     assert [c["id"] for c in routing["candidates"]] == list(tvs.INSERT_STYLES)
-    scenes = json.loads(ev.build_insert_prompt(CASE, "scenes", candidates, inserts)
+    scenes = json.loads(ev.build_insert_prompt(CASE, "free_drawing", candidates, inserts)
                         .split("```json\n")[1].split("\n```")[0])
     assert scenes["visual_style"] == "auto" and scenes["insert_routing"]["host"] is True
 

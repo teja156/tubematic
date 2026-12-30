@@ -71,39 +71,36 @@ PICTURE_KEYS = ("opening", "turn", "payoff", "ending")
 # visual_style (one voiced before 2.3.0) finishes on the old whole-video path.
 ROLES = ("main", "insert")
 
-# Auto's other outcome besides a pack: keep the mixed scene system, where the
-# agent draws each beat from any vocabulary and settles the canvas at scene
-# time. It is what Auto meant before it could pick packs, the fallback when no
-# pack clearly fits, and the path a video scripted before TMDEV-203 finishes
-# on. Not a pack, so its routing block lives here.
+# Auto's other outcome besides a pack: free drawing (TMDEV-267). The agent
+# writes the topic's pictures before it looks at the styles, and when no style
+# can draw them it draws every scene itself. It is part of Auto and not a pack,
+# so nobody picks it by hand and its routing block lives here.
+FREE = "free_drawing"
+FREE_LABEL = "Free drawing"
+# What Auto recorded, before free drawing, for a video it left to the mixed
+# scene system. Nothing picks it any more; the videos that hold it are still
+# drawn, revised and labelled as what they are.
 SCENES = "scenes"
 SCENES_LABEL = "Mixed scenes"
-SCENES_ROUTING = {
+FREE_ROUTING = {
     "best_for": [
-        "a topic where full-frame pictures of real, named things carry several beats and people or "
-        "roles acted out by figures carry others: Photo Explainer draws no figures",
-        "topics no style describes better, where no one treatment carries the whole video",
+        "a topic whose pictures no style can draw as you wrote them: it is the right pick then, and never a lesser one",
+        "one continuous picture that changes through the whole video, or a crowd, a flow or a place that fills the frame",
     ],
-    "avoid_for": [
-        "a topic one style carries from start to finish: that style is the better video",
-        "real people, places or events told only through their pictures and diagrams",
-    ],
-    "cannot_show": "one continuous 3D world the viewer moves through: every beat is a flat scene of its own",
-    "signals": [
-        "some beats want photographs of real people, places or things, others want someone acting "
-        "out a step",
-        "the beats split between pictures of real things and drawn explanations",
-    ],
+    "avoid_for": ["an idea that one style draws as you wrote it, start to finish: its parts are finished and render faster"],
+    "cannot_show": "nothing is ruled out: every picture is drawn for the video, in 2D or 3D, and a real thing can be a photograph "
+                   "when an OpenAI key is stored",
+    "signals": ["every style on the shortlist would need the idea changed"],
     "moods": [],
     "images": 6,
-    "images_per_video": "a few, only where a beat needs a picture",
+    "images_per_video": "none, unless the idea needs a real thing as it looks",
 }
 
-# How the mixed scene system hosts inserts, as a main pack's `inserts` block.
+# How a freely drawn video hosts inserts, as a main pack's `inserts` block.
 SCENES_INSERTS = {"host": True, "transition": "dip"}
 
 
-# The picture duties of Auto's mixed scene system, which has no pack.
+# The picture duties of a video with no pack that Auto has not decided (one scripted before Auto picked styles).
 SCENES_PICTURE = {
     "opening": ("Scene 1 shows the subject of the first sentence from frame 0, already moving: a "
                 "diagram already building, a photograph already pushing in, a figure mid-action. "
@@ -116,6 +113,32 @@ SCENES_PICTURE = {
     "ending": ("Hold on the payoff picture to the last frame. No closing card, logo, recap or "
                "sign-off after it."),
 }
+
+
+# The same for free drawing: the idea is the plan, so these say only what a viewer needs.
+FREE_PICTURE = {
+    "opening": ("Frame 0 is the idea's opening picture, already happening: large, about the first sentence, and changing "
+                "before 3 seconds. Never a title card, an empty frame or a slow fade in."),
+    "turn": ("On the first word of a turn or a re-opening the picture changes so that a viewer with the sound off notices: "
+             "a cut, a new state of the same picture, a camera move to somewhere new."),
+    "payoff": "The idea's payoff picture, the one a viewer would describe to a friend. Everything before it leads to it.",
+    "ending": "Hold on the payoff picture to the last frame. No closing card, logo, recap or sign-off after it.",
+}
+# What the script writer is told (get_video's style.script).
+FREE_SCRIPT = (
+    "This video is drawn from nothing for this topic, so no style limits what a sentence can show. The comment that starts "
+    "`Auto picked` holds the idea: its opening, middle and payoff pictures. Write the narration so those pictures can happen "
+    "while it is spoken, and give each segment a `visual` brief that says what is on screen and what changes in it, as a "
+    "picture and never as a list of labels. A better picture than the idea's is welcome: say so in the script comment. "
+    "Keep every fact, number and name on screen to what the narration says."
+)
+# What the frame judges and the AI review are told is intended.
+FREE_REVIEW = """\
+- Every picture in this video was drawn for its topic alone, so there is no house style to hold it to. A change of view,
+  colour or treatment between scenes can be intended, and so can plain shapes, flat colours, simple line figures that hold a pose,
+  and a plain dark, white or coloured ground around the subject. A plain ground is not a blank frame.
+- The captions are drawn by the renderer over the picture.
+"""
 
 
 # The picker's groups (TMDEV-226). A style is 3D when its world is a 3D scene.
@@ -154,6 +177,8 @@ def what_it_is(p: dict | None) -> dict:
     return {"kind": kind, "kind_label": KIND_LABELS[kind], "kind_note": KIND_NOTES[kind],
             "scope": scope, "scope_label": SCOPE_LABELS[scope], "scope_note": SCOPE_NOTES[scope]}
 FREE_SKILL = "tubematic-scene-config"
+# The skill that draws what Auto sends to free drawing.
+FREE_DRAWING_SKILL = "tubematic-free-drawing"
 
 # A custom scene (TMDEV-263): a short scene written for one video, shown inside
 # a template style's video through the insert layer. A pack that has a
@@ -181,8 +206,8 @@ def _check_pack(path: pathlib.Path, data) -> dict:
         fail(f"id {data.get('id')!r} must equal the file name {path.stem!r}")
     if data["id"] == AUTO:
         fail('"auto" is not a style and has no pack')
-    if data["id"] == SCENES:
-        fail(f'"{SCENES}" is Auto\'s mixed scene system and cannot be a pack')
+    if data["id"] in (FREE, SCENES):
+        fail(f'"{data["id"]}" is an outcome of Auto (free drawing) and cannot be a pack')
     for key in ("label", "authoring_skill"):
         if not isinstance(data.get(key), str) or not data[key].strip():
             fail(f"{key} must be a non-empty string")
@@ -304,6 +329,10 @@ def _check_pack(path: pathlib.Path, data) -> dict:
     # a real event out of a style that draws only text or boxes.
     if not (isinstance(routing.get("cannot_show"), str) and routing["cannot_show"].strip()):
         fail("routing.cannot_show must be one sentence saying what the style cannot show")
+    # Optional (TMDEV-267): how much one video or one moment of a template can
+    # hold, so Auto can tell whether the style draws its idea before it picks.
+    if "holds" in routing and not (isinstance(routing["holds"], str) and routing["holds"].strip()):
+        fail("routing.holds, when present, must be one sentence on how much the style can put on screen")
     # Optional (TMDEV-225): a style that loses a close call to a richer one.
     # Auto reads it as the first tie-break, so no style is named in the skill.
     if "yields_ties" in routing and not isinstance(routing["yields_ties"], bool):
@@ -530,7 +559,7 @@ def is_world_style(visual_style: str) -> bool:
 
 def style_kind(p: dict | None) -> str:
     """How a video of this pack is authored: "world", "free" or "template".
-    No pack (Auto's mixed scenes) is "free"."""
+    No pack (Auto's free drawing) is "free"."""
     if not p:
         return "free"
     if p["renderer"] == "cartoon_3d":
@@ -539,7 +568,7 @@ def style_kind(p: dict | None) -> str:
 
 
 def style_scope(p: dict | None) -> str:
-    """The pack's scope; mixed scenes (no pack) suits most topics."""
+    """The pack's scope; free drawing (no pack) suits most topics."""
     if not p:
         return "broad"
     return p.get("scope", DEFAULT_SCOPE)
@@ -697,7 +726,7 @@ def _unavailable_reason(p: dict, openai_key_set: bool, gpu_status: str) -> str:
     return ""
 
 
-AUTO_TAGLINE = "The agent reads the topic and picks the style that makes the best video of it."
+AUTO_TAGLINE = "The agent works out the best pictures for the topic, then uses a style that can draw them or draws the video itself."
 
 
 def public_list(openai_key_set: bool, gpu_status: str) -> list[dict]:
@@ -753,12 +782,18 @@ def _external_public_rows(openai_key_set: bool, gpu_status: str) -> list[dict]:
     return sorted(rows, key=lambda r: r["label"].lower())
 
 
-def agent_view(visual_style: str) -> dict:
+def is_free_drawing(visual_style: str, style_pick: str) -> bool:
+    """Whether Auto sent this video to free drawing (a person cannot: it is not a style)."""
+    return ((visual_style or "").strip() or AUTO) == AUTO and (style_pick or "").strip() == FREE
+
+
+def agent_view(visual_style: str, style_pick: str = "") -> dict:
     """What the agent needs to know about one video's style, for get_video:
     who authors it, what it may contain, which canvas it fixes, and how it
     shows the script's opening, turns, payoff and ending (picture). "auto"
     (or an unknown value) authors through the scene-config skill, which
-    settles the renderer and the canvas itself."""
+    settles the renderer and the canvas itself, unless Auto picked free drawing
+    (style_pick), which has a skill of its own."""
     p = pack(visual_style)
     if not p and is_external(visual_style):
         # an installed style whose package is broken or gone: still external, so the agent takes the
@@ -774,11 +809,12 @@ def agent_view(visual_style: str) -> dict:
                 "unavailable_reason": found.reason if found else "the style's package is not installed"}
     if not p:
         chosen = (visual_style or "").strip() or AUTO
-        return {"id": chosen, "label": "Auto" if chosen == AUTO else chosen,
+        free = is_free_drawing(visual_style, style_pick)
+        return {"id": chosen, "label": FREE_LABEL if free else "Auto" if chosen == AUTO else chosen,
                 "renderer": None, "canvas": None,
-                "authoring_skill": "tubematic-scene-config",
-                "allows": {k: True for k in _ALLOWS}, "script": "",
-                "picture": dict(SCENES_PICTURE), "role": "main",
+                "authoring_skill": FREE_DRAWING_SKILL if free else FREE_SKILL,
+                "allows": {k: True for k in _ALLOWS}, "script": FREE_SCRIPT if free else "",
+                "picture": dict(FREE_PICTURE if free else SCENES_PICTURE), "role": "main",
                 "inserts": dict(SCENES_INSERTS), "external": False,
                 "kind": "free", "scope": "broad", "custom_scene": None}
     tokens = custom_scene(p["id"])
@@ -795,16 +831,16 @@ def agent_view(visual_style: str) -> dict:
 
 # ── Auto's routing (TMDEV-203) ───────────────────────────────────────────────
 
-ROUTE_CHOICES = tuple(MAIN_PACKS) + (SCENES,)
+ROUTE_CHOICES = tuple(MAIN_PACKS) + (FREE,)
 
 MASCOT_EXCLUDES_3D = "the video has a mascot, which has no place in a 3D world"
 MASCOT_EXCLUDED = "the video has a mascot, which this style does not take"
 
 
 def route_label(choice: str) -> str:
-    """The label of a routing outcome: a pack's label, or "Mixed scenes"."""
-    if choice == SCENES:
-        return SCENES_LABEL
+    """The label of a routing outcome: a pack's label, or "Free drawing"."""
+    if choice in (FREE, SCENES):
+        return FREE_LABEL if choice == FREE else SCENES_LABEL
     p = pack(choice)
     return p["label"] if p else choice
 
@@ -821,14 +857,14 @@ def _auto_externals(auto_externals) -> dict:
 
 def route_choices(auto_externals=()) -> tuple:
     """Every outcome Auto may pick: the main packs, the external styles opted
-    into Auto (settings key external_styles_in_auto), then mixed scenes."""
-    return tuple(MAIN_PACKS) + tuple(_auto_externals(auto_externals)) + (SCENES,)
+    into Auto (settings key external_styles_in_auto), then free drawing."""
+    return tuple(MAIN_PACKS) + tuple(_auto_externals(auto_externals)) + (FREE,)
 
 
 def routing_candidates(openai_key_set: bool, gpu_status: str, has_mascot: bool,
                        auto_externals=()) -> list[dict]:
     """Every outcome Auto may route a video to, for get_video's style_routing:
-    each pack in pack order, then mixed scenes. Each entry carries the pack's
+    each pack in pack order, then free drawing. Each entry carries the pack's
     routing block verbatim, its generated-image count and whether this install
     and this video can have it now, with the reason when not.
 
@@ -846,18 +882,19 @@ def routing_candidates(openai_key_set: bool, gpu_status: str, has_mascot: bool,
         routing = {k: (list(v) if isinstance(v, list) else v) for k, v in p["routing"].items()}
         routing.setdefault("moods", [])
         routing.setdefault("images", 0)
+        routing.setdefault("holds", "")
         out.append({"id": sid, "label": p["label"], "experimental": p["experimental"],
                     "authoring_skill": p["authoring_skill"],
                     "kind": style_kind(p), "scope": style_scope(p), "custom_scenes": "custom_scene" in p,
                     "routing": routing,
                     "images": routing["images"], "available": not reason,
                     "unavailable_reason": reason})
-    out.append({"id": SCENES, "label": SCENES_LABEL, "experimental": False,
-                "authoring_skill": "tubematic-scene-config",
+    out.append({"id": FREE, "label": FREE_LABEL, "experimental": False,
+                "authoring_skill": FREE_DRAWING_SKILL,
                 "kind": "free", "scope": "broad", "custom_scenes": False,
                 "routing": {k: (list(v) if isinstance(v, list) else v)
-                            for k, v in SCENES_ROUTING.items()},
-                "images": SCENES_ROUTING["images"], "available": True,
+                            for k, v in FREE_ROUTING.items()},
+                "images": FREE_ROUTING["images"], "available": True,
                 "unavailable_reason": ""})
     return out
 
@@ -896,55 +933,90 @@ def insert_candidates(openai_key_set: bool, gpu_status: str, main_style: str = "
 
 STYLE_REASON_MAX_CHARS = 300
 
-# Auto's sketches (TMDEV-263): before it picks, the agent writes what the
-# opening, the payoff and the weakest beat would be in each of the few styles
-# most likely to make a strong video, and picks the best video. The tool
-# refuses a pick without them, so the comparison is made every time and a
-# person can read it in the video's comments.
-TREATMENT_KEYS = ("style", "opening", "payoff", "weakest")
+# The idea (TMDEV-267): the topic's strongest pictures, written before the
+# styles are looked at. The tool refuses a pick without it.
+IDEA_KEYS = ("opening", "middle", "payoff")
+
+# Auto's sketches (TMDEV-263): before it picks, the agent writes how each of
+# the few likeliest styles would show the idea, and what of it the style cannot
+# draw. The tool refuses a pick without them, and refuses a style that cannot
+# draw the idea by the agent's own account: the idea decides the style, and
+# never the other way round. A person can read all of it in the comments.
+TREATMENT_KEYS = ("style", "opening", "payoff", "cannot_draw", "weakest")
 TREATMENTS_MIN, TREATMENTS_MAX = 2, 4
 TREATMENT_LINE_MAX_CHARS = 240
+
+
+def _line(v) -> str:
+    return " ".join(v.split())
+
+
+def idea_errors(idea) -> str:
+    """Why choose_visual_style refuses this idea, or ""."""
+    if not isinstance(idea, dict) or set(idea) != set(IDEA_KEYS) \
+            or not all(isinstance(idea[k], str) and idea[k].strip() for k in IDEA_KEYS):
+        return ('idea must be {"opening", "middle", "payoff"}: what a viewer sees at the start, through the middle and at '
+                "the end of the best video of this topic, one sentence each, written before you look at the styles. See "
+                "the tubematic-style-routing skill.")
+    for k in IDEA_KEYS:
+        if len(_line(idea[k])) > TREATMENT_LINE_MAX_CHARS:
+            return f"idea.{k} is longer than {TREATMENT_LINE_MAX_CHARS} characters: one sentence."
+    return ""
 
 
 def treatment_errors(treatments, style: str, runner_up: str, available: set) -> str:
     """Why choose_visual_style refuses these treatments, or "". `available`
     is the ids of the candidates this video can have now."""
     need = min(TREATMENTS_MIN, len(available))
-    shape = ('treatments must be a list of {"style", "opening", "payoff", "weakest"}, one for each style you '
-             f"compared ({TREATMENTS_MIN} to {TREATMENTS_MAX}): what frame 0 shows, the strongest picture of the "
-             "video, and the beat the style shows worst with what covers it. See the tubematic-style-routing skill.")
+    shape = ('treatments must be a list of {"style", "opening", "payoff", "cannot_draw", "weakest"}, one for each style you '
+             f"compared ({TREATMENTS_MIN} to {TREATMENTS_MAX}): how it would show the idea's opening and payoff, what of the "
+             'idea it cannot draw ("" when it draws all of it), and the beat it shows worst with what covers it. See the '
+             "tubematic-style-routing skill.")
     if not isinstance(treatments, list) or not need <= len(treatments) <= TREATMENTS_MAX:
         return shape
-    seen = []
+    seen = {}
     for i, t in enumerate(treatments):
         if not isinstance(t, dict) or set(t) != set(TREATMENT_KEYS) \
-                or not all(isinstance(t[k], str) and t[k].strip() for k in TREATMENT_KEYS):
-            return f"treatments[{i}] must have exactly the keys {list(TREATMENT_KEYS)}, each a non-empty string. " + shape
+                or not all(isinstance(t[k], str) and (t[k].strip() or k == "cannot_draw") for k in TREATMENT_KEYS):
+            return (f"treatments[{i}] must have exactly the keys {list(TREATMENT_KEYS)}, each a string, and only "
+                    "cannot_draw may be empty. " + shape)
         sid = t["style"].strip()
         if sid not in available:
             return (f"treatments[{i}].style {sid!r} is not a candidate this video can have now. Compare "
                     "available candidates only.")
         if sid in seen:
             return f"treatments lists {sid!r} twice: one treatment for each style."
-        seen.append(sid)
+        seen[sid] = _line(t["cannot_draw"])
         for k in TREATMENT_KEYS[1:]:
-            if len(" ".join(t[k].split())) > TREATMENT_LINE_MAX_CHARS:
+            if len(_line(t[k])) > TREATMENT_LINE_MAX_CHARS:
                 return f"treatments[{i}].{k} is longer than {TREATMENT_LINE_MAX_CHARS} characters: one sentence."
     if style not in seen:
         return f"treatments has no entry for the style you picked ({style!r})."
     if runner_up and runner_up not in seen:
         return f"treatments has no entry for the runner-up ({runner_up!r})."
+    if seen.get(FREE):
+        return (f"{FREE!r} draws the idea as you wrote it, so its cannot_draw is \"\". When something in the idea cannot be drawn "
+                "at all, write a better idea.")
+    if style != FREE and seen[style]:
+        return (f"You wrote that {route_label(style)} cannot draw this of the idea: {seen[style]!r}. The idea comes first: pick "
+                f"a style that draws it, or {FREE!r} to draw it freely. Never change the idea to fit a style.")
+    # Free drawing's runner-up is the style that loses least. A style's is one a person can switch to and still get the idea.
+    if style != FREE and runner_up and seen[runner_up]:
+        return (f"You wrote that the runner-up {route_label(runner_up)} cannot draw this of the idea: {seen[runner_up]!r}. Name a "
+                f"style that draws it, {FREE!r}, or \"\" for none.")
     return ""
 
 
-def treatments_comment(treatments: list, style: str) -> str:
-    """The comment choose_visual_style leaves: what Auto compared, picked first."""
+def treatments_comment(treatments: list, style: str, idea: dict) -> str:
+    """The comment choose_visual_style leaves: the idea, then what Auto compared, picked first."""
     order = sorted(treatments, key=lambda t: t["style"].strip() != style)
-    lines = [f"Auto picked {route_label(style)} after comparing {len(order)} styles for this topic."]
+    lines = [f"Auto picked {route_label(style)} after comparing {len(order)} ways to draw this idea.",
+             f"The idea. Opening: {_line(idea['opening'])} Middle: {_line(idea['middle'])} Payoff: {_line(idea['payoff'])}"]
     for t in order:
-        one = {k: " ".join(t[k].split()) for k in TREATMENT_KEYS}
+        one = {k: _line(t[k]) for k in TREATMENT_KEYS}
+        cannot = f"Cannot draw: {one['cannot_draw']} " if one["cannot_draw"] else ""
         lines.append(f"- {route_label(one['style'])}. Opening: {one['opening']} Payoff: {one['payoff']} "
-                     f"Weakest beat: {one['weakest']}")
+                     f"{cannot}Weakest beat: {one['weakest']}")
     return "\n".join(lines)
 
 # SET fragments shared by the MCP server and the API, so the two processes

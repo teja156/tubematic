@@ -76,6 +76,7 @@
       "a real, named case, company or person"
     ],
     "cannot_show": "photographs, real places, faces or colour scenes: everything is a white pictogram on black, with one red threat",
+    "holds": "at most 4 pictograms standing on one line, in a band across the middle of the frame: no picture that fills the frame",
     "signals": [
       "the script is a list of rules or steps for staying safe",
       "a second-person warning: if X ever happens, do or don't do Y",
