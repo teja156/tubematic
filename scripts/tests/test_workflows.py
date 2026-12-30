@@ -827,6 +827,13 @@ def test_publish_docs_runs_only_after_the_release_is_published(release_jobs):
             f"job {name!r} depends on publish-docs; a docs failure must never block a release")
 
 
+def test_a_prerelease_does_not_publish_its_docs(release_jobs):
+    """A release candidate is cut to test the real images before the release is public. Its docs
+    would be synced as its line's version, which the site lists as the newest and opens by
+    default, so 3.0.0-rc.1 would put 3.0 on docs.tubematic.ai before 3.0.0 exists."""
+    assert release_jobs["publish-docs"].get("if") == "${{ !contains(needs.preflight.outputs.version, '-') }}"
+
+
 def test_every_docs_sync_job_names_the_environment_and_passes_the_token(release_jobs):
     docs_jobs = _load(DOCS_SITE_PATH)["jobs"]
     jobs = {"release.yml publish-docs": release_jobs["publish-docs"],

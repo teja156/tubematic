@@ -564,7 +564,8 @@ files are parsed with PyYAML and checked for structure, since GitHub Actions run
   stamped into its `GITHUB_OWNER` before the tarball is built, so a fork's renderers do not pull
   upstream's image. The stamp step fails when it cannot stamp, and the asset must be byte-identical
   to the tarball's copy.
-- The docs sync: nothing depends on `publish-docs`. Each job that syncs names the `TubeMatic`
+- The docs sync: nothing depends on `publish-docs`, and it skips a prerelease, whose line the site
+  would list as the newest version. Each job that syncs names the `TubeMatic`
   environment and passes `TUBEMATIC_DOCS_TOKEN`. `docs-site.yml` runs on a `docs/` push to `develop` or
   a `release/*.*.x` line, or by hand. It labels a line with the newest stable release it contains
   and does not sync a line with no release.

@@ -447,8 +447,13 @@ jobs:
   # nothing -- the images, tarball and Release are already published -- so a failure here leaves
   # the release intact and is recovered by re-running this job, or by docs-site.yml's manual run
   # with this version.
+  #
+  # A prerelease skips it: the site lists a synced line as the newest version and opens it by
+  # default, so a release candidate would put its line's docs in front of every reader before the
+  # release itself exists.
   publish-docs:
     needs: [preflight, release]
+    if: ${{ !contains(needs.preflight.outputs.version, '-') }}
     runs-on: ubuntu-24.04
     # TUBEMATIC_DOCS_TOKEN is an environment secret: only a job naming this environment can read it.
     environment: TubeMatic

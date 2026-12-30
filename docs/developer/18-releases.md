@@ -379,7 +379,8 @@ flowchart LR
 5. `smoke-test` brings up the published artifact and checks it (see below).
 6. `release` creates the GitHub Release and attaches the tarball, the remote renderer script and
    `CHECKSUMS.txt`.
-7. `publish-docs` syncs this tag's `docs/` into the documentation site. See
+7. `publish-docs` syncs this tag's `docs/` into the documentation site. A prerelease skips it,
+   because the site opens the newest synced line by default. See
    [Publishing the docs](#docs-siteyml-publishing-the-docs).
 8. `publish-kasm-registry` puts the release on the Kasm workspace's launch form. A prerelease
    skips it. See [Publishing the Kasm registry entry](#publishing-the-kasm-registry-entry).
@@ -419,7 +420,7 @@ commits and pushes if something changed.
 
 - `release.yml`'s `publish-docs` job runs after `release`, for the tag being released. Nothing
   depends on it, so a docs failure does not block or undo a release. Re-run the job, or run
-  `docs-site.yml` by hand with the version.
+  `docs-site.yml` by hand with the version. A prerelease tag skips the job.
 - `docs-site.yml` runs on a push that touches `docs/`, to `develop` (the site's "develop
   (unreleased)" version) or to a release line such as `release/2.0.x` (that line's version). It
   also runs by hand (`workflow_dispatch`) with `develop`, a released version or a release line.
