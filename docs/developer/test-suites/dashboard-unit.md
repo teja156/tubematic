@@ -1075,8 +1075,10 @@ Covers `lib/visualStyles.ts` ([Visual-style picker](../15-dashboard.md#visual-st
   a Freestyle video that settled on that renderer, and none for Freestyle, a mixed-scenes video or a
   stored `auto`.
 - `styleLabel` names a pack by its label and falls back to Freestyle for nothing, with or without the
-  list, and for a stored `auto` (also a literal "auto" in memory). A value it does not know shows as
-  itself. `normalizeStyle` reads `auto` as `freestyle`.
+  list, and for a stored `auto` (also a literal "auto" in memory). A built-in style that a release
+  removed reads as its name with "(removed)", with or without the list, because a published video
+  keeps such a style. Any other value it does not know shows as itself. `normalizeStyle` reads `auto`
+  as `freestyle`.
 - `parseIdea` reads the three lines of a stored idea, drops other keys, and returns `null` for
   nothing, for text that is not JSON and for anything but an object of three non-blank lines.
 - `illustratedAvailable` reads the masked `openai_api_key`, where `""` means unset, so the key

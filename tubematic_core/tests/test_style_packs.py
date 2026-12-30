@@ -837,6 +837,26 @@ def test_route_label():
     assert tvs.route_label("not_a_style") == "not_a_style"
 
 
+def test_a_removed_style_reads_by_its_name_and_says_it_is_removed():
+    # A published video keeps the style a release removed, so the label is still shown.
+    assert tvs.route_label("comic_panels") == "Comic Panels (removed)"
+    assert tvs.route_label("stick") == "Stick Explainer (removed)"
+
+
+def test_the_removed_styles_are_the_ones_the_migrations_removed_and_none_has_a_pack():
+    import importlib.util
+    migrations = pathlib.Path(tvs.__file__).parent / "migrations"
+    removed = {"stick": "Stick Explainer"}  # 0034 removes one style and names it in its text only
+    for name in ("0032_retired_styles.py", "0035_remove_still_styles.py"):
+        spec = importlib.util.spec_from_file_location(name[:-3], migrations / name)
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        removed.update(mod._LABELS)
+    assert tvs.REMOVED_STYLE_LABELS == removed
+    assert "Stick Explainer" in (migrations / "0034_remove_stick.py").read_text()
+    assert not [sid for sid in tvs.REMOVED_STYLE_LABELS if tvs.pack(sid) or sid in tvs.PACKS]
+
+
 @pytest.mark.parametrize("idea, fragment", [
     (None, "idea must be"),
     ("an idea", "idea must be"),

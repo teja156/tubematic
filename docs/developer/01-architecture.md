@@ -260,6 +260,7 @@ pinned by a source-text test.
 | `AGENT_EFFORTS` | `renderer/api/pipeline.py`, `mcp/server.py`, `scripts/agent_adapters.py::AGENT_EFFORTS`, `dashboard/lib/agents.ts`. A test reads all four as source text |
 | `_pick_agent_id`, `_agent_model_error` | `renderer/api/pipeline.py`, `mcp/server.py`. An agreement test pins `_pick_agent_id` |
 | `AUDIO_TAGS` | `tubematic_core/voice_models.py`, `dashboard/components/VideoModal.tsx`. A test reads the dashboard's copy as source text ([Audio tags](08-scripting-and-voice.md#audio-tags-eleven_v3-eleven_v4)) |
+| `REMOVED_STYLE_LABELS` | `tubematic_core/visual_styles.py`, `dashboard/lib/visualStyles.ts`. The names of the built-in styles a release removed, which a published video can still hold. A test reads the dashboard's copy as source text |
 | `POLL_LOG_DIR` | `scripts/config.py`, `onboard/config.py` |
 | API-key redaction in error strings | `renderer/api/ai_review.py`, `mcp/server.py` |
 | Enrollment token decoding, the certificate pin, the `nvidia-smi` parse, the GPU environment, the backend image name | `scripts/tubematic_remote_renderer.py`, which runs on a machine with no checkout and imports nothing from the repository. Tests in `scripts/tests/test_tubematic_remote_renderer.py` pin each copy against `tubematic_core/renderers.py`, `onboard/gpu.py` and `scripts/gen_release_compose.py` |

@@ -95,6 +95,16 @@ ROLES = ("main", "insert")
 SCENES = "scenes"
 SCENES_LABEL = "Mixed scenes"
 
+# The built-in styles a release removed, by id. Their packs are gone, and a finished
+# video still names one on its row (the removals leave published videos as they are),
+# so its name is kept here for display. Add a style in the change that removes it.
+# Keep in sync with dashboard/lib/visualStyles.ts REMOVED_STYLE_LABELS.
+REMOVED_STYLE_LABELS = {
+    "system_flow": "System Flow", "terminal_doc": "Terminal Doc", "whiteboard": "Whiteboard",
+    "stick": "Stick Explainer",
+    "process_cast": "Process Cast", "comic_panels": "Comic Panels", "archive_engraving": "Archive and Engraving",
+}
+
 # How a mixed-scenes video hosts inserts, as a main pack's `inserts` block. A Freestyle video hosts none:
 # an insert is a style's scene, and Freestyle looks at no style.
 SCENES_INSERTS = {"host": True, "transition": "dip"}
@@ -899,11 +909,14 @@ def agent_view(visual_style: str, style_pick: str = "") -> dict:
 
 
 def route_label(choice: str) -> str:
-    """The label of what a video is drawn in: a pack's label, "Freestyle", or "Mixed scenes"."""
+    """The label of what a video is drawn in: a pack's label, "Freestyle", or "Mixed scenes".
+    A style a release removed reads as its name with "(removed)"; any other unknown value as itself."""
     if choice in (FREESTYLE, SCENES):
         return FREESTYLE_LABEL if choice == FREESTYLE else SCENES_LABEL
     p = pack(choice)
-    return p["label"] if p else choice
+    if p:
+        return p["label"]
+    return f"{REMOVED_STYLE_LABELS[choice]} (removed)" if choice in REMOVED_STYLE_LABELS else choice
 
 
 def hosted_insert_styles(visual_style: str, style_pick: str = "") -> tuple[str, ...]:

@@ -191,6 +191,9 @@ To move an install to a newer version, follow [Upgrading](user-guide/07-upgradin
 - A script line with a square bracket that was never closed, such as `[Show Card` with no `]`, was
   accepted, and the voice could read the words after it aloud. Such a line is now refused when the
   agent writes the script.
+- A published video in a style that a release had removed showed the style's internal id, such as
+  `comic_panels` or `whiteboard`, as its visual style in the video window and in the watch-time
+  table on **Analytics**. It now shows the style's name followed by "(removed)".
 
 ### Removed
 

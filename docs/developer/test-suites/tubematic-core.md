@@ -178,7 +178,9 @@ Covers `tubematic_core/visual_styles.py` and the style packs it loads
   skill `tubematic-freestyle`, no renderer or canvas and no inserts, and carries `FREESTYLE_PICTURE`
   and `FREESTYLE_SCRIPT`. The same view for a Freestyle video marked `scenes` reads Mixed scenes with
   the scene-config skill, the scene system's picture and inserts, and no script text. `route_label`
-  names a pack, Freestyle or Mixed scenes, and returns an unknown id as it is.
+  names a pack, Freestyle or Mixed scenes, names a removed built-in style with "(removed)", and
+  returns any other unknown id as it is. `REMOVED_STYLE_LABELS` holds the styles the removal
+  migrations name, and none of them has a pack.
 - Insert hosting follows the pick. `hosts_inserts`, `hosted_insert_styles` and `insert_candidates` give
   a Freestyle or blank style nothing, give it every insert style under the pick `scenes`, and ignore the
   pick for a pack a person chose. Every insert pack is a candidate for a main style that hosts it, in pack
@@ -414,6 +416,10 @@ that:
 - a scripted video with no pick, or a blank style, is marked `style_pick` `scenes`, except one whose
   renderer settled on Cartoon 3D. A video already marked keeps its mark, comments and every other
   column, and a scripted video with a pick of its own keeps that pick
+- a video at `TOPIC_APPROVED` that still carries an old script is left unmarked and is a Freestyle
+  video, while a script revision of a video with no pick is marked
+- a scripted video in a removed style, at Script Ready, in a script revision or voiced, that goes
+  through `0035` and then `0036` ends at `TOPIC_APPROVED` as a Freestyle video with its one comment
 - a scripted video whose pick is the style keeps its style, pick, renderer, canvas and inserts, and
   gets no comment
 - an unfinished, unscripted video whose pick is its style goes back to Freestyle with the pick, the
@@ -426,7 +432,9 @@ that:
 Trap: the worker announces a video when its status or `updated_at` changes, so a migration that stamped
 the rows it rewrote would announce each one a second time. A scripted video has a script written for
 its style, so only a video with nothing written yet may lose the pick, and a style a person chose
-carries no pick for the migration to touch.
+carries no pick for the migration to touch. Script text on a row does not prove that a script stands:
+a style removal sends a scripted video back to `TOPIC_APPROVED` and keeps the old text, so the
+mixed-scenes mark reads the status too.
 
 ### `test_formulas.py`
 

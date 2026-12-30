@@ -194,11 +194,24 @@ describe("styleLabel", () => {
     expect(styleLabel("from_a_newer_backend", PACK_STYLES)).toBe("from_a_newer_backend");
     expect(styleLabel("motion_graphics", null)).toBe("motion_graphics");
   });
+
+  it("names a style a release removed and says it is removed, with or without the list", () => {
+    // A published video keeps such a style on its row.
+    expect(styleLabel("comic_panels", PACK_STYLES)).toBe("Comic Panels (removed)");
+    expect(styleLabel("stick", null)).toBe("Stick Explainer (removed)");
+    for (const id of ["whiteboard", "system_flow", "terminal_doc", "stick", "process_cast", "comic_panels", "archive_engraving"]) {
+      expect(styleLabel(id, PACK_STYLES)).toMatch(/^[A-Z].* \(removed\)$/);
+    }
+  });
 });
 
 describe("videoStyleLabel", () => {
   const v = (visual_style: string, style_pick = "", resolved_visual_style = "", resolved_renderer: "" | "dom" | "cartoon_3d" = "") =>
     ({ visual_style, style_pick, resolved_visual_style, resolved_renderer });
+
+  it("reads a published video in a removed style by the style's name", () => {
+    expect(videoStyleLabel(v("comic_panels"), PACK_STYLES)).toBe("Comic Panels (removed)");
+  });
 
   it("reads a pack as its plain label, also when the old Auto picked it", () => {
     expect(videoStyleLabel(v("motion_graphics"), PACK_STYLES)).toBe("Photo Explainer");

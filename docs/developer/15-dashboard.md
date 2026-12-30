@@ -544,6 +544,9 @@ preview, so the picker is a button that opens a listbox in a popover (`@base-ui/
   accepts it. The e2e stack supplies other keys that way.
 - Once the pickers are gone, `videoStyleLabel` decides how the style reads on a card: a style's label, "Mixed scenes" for a mixed-scenes video, or
   "Freestyle" followed by the canvas the agent chose (dark canvas or light canvas) once it has chosen one.
+  A published video can name a built-in style that a release removed. `styleLabel` reads it as the style's
+  name followed by "(removed)", from `REMOVED_STYLE_LABELS`, a copy of the list in
+  `tubematic_core/visual_styles.py` that names the same styles in the watch-time table.
 
 ### The idea
 

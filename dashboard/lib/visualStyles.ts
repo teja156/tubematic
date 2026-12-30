@@ -194,13 +194,24 @@ export function previewableRows(groups: StyleGroup[]): StyleRow[] {
   return groups.flatMap((g) => g.rows).filter((r) => r.preview);
 }
 
-/** The label for a stored value, falling back to the raw string so a value
- *  the list does not hold (not loaded yet, or written by a newer backend)
- *  still shows as itself rather than vanishing. Nothing reads as Freestyle. */
+/** The built-in styles a release removed. The list from the API no longer holds
+ *  them, and a published video still names one, so their names are kept here.
+ *  Keep in sync with tubematic_core/visual_styles.py REMOVED_STYLE_LABELS. */
+const REMOVED_STYLE_LABELS: Record<string, string> = {
+  system_flow: "System Flow", terminal_doc: "Terminal Doc", whiteboard: "Whiteboard",
+  stick: "Stick Explainer",
+  process_cast: "Process Cast", comic_panels: "Comic Panels", archive_engraving: "Archive and Engraving",
+};
+
+/** The label for a stored value. A style a release removed reads as its name
+ *  with "(removed)". Any other value the list does not hold (not loaded yet,
+ *  or written by a newer backend) shows as itself rather than vanishing.
+ *  Nothing reads as Freestyle. */
 export function styleLabel(value: string | undefined | null, styles: VisualStyleInfo[] | null): string {
   const id = normalizeStyle(value);
   const s = styles?.find((x) => x.id === id);
   if (s) return labelOf(s);
+  if (id in REMOVED_STYLE_LABELS) return `${REMOVED_STYLE_LABELS[id]} (removed)`;
   return id === FREESTYLE ? "Freestyle" : id;
 }
 

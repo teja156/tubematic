@@ -1404,6 +1404,19 @@ def test_dashboard_audio_tags_match_the_shared_list():
     assert tuple(re.findall(r'"([a-z ]+)"', m.group(1))) == voice_models.AUDIO_TAGS
 
 
+def test_the_dashboard_copy_of_the_removed_styles_matches():
+    """A published video keeps the style a release removed. The video window
+    names it from the dashboard's own copy of the list and the watch-time table
+    from the API's; a style missing from either shows as its raw id there."""
+    import pathlib
+    import re
+    src = (pathlib.Path(__file__).resolve().parents[3] / "dashboard" / "lib"
+           / "visualStyles.ts").read_text()
+    block = re.search(r"REMOVED_STYLE_LABELS[^=]*=\s*\{(.*?)\};", src, re.S)
+    assert block, "REMOVED_STYLE_LABELS not found in dashboard/lib/visualStyles.ts"
+    assert dict(re.findall(r'(\w+):\s*"([^"]+)"', block.group(1))) == pipeline.tvs.REMOVED_STYLE_LABELS
+
+
 def test_the_api_uses_the_shared_model_sets():
     from tubematic_core import voice_models
     assert pipeline.DICTIONARY_COMPATIBLE_MODELS is voice_models.DICTIONARY_COMPATIBLE_MODELS

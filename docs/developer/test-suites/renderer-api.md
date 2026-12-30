@@ -73,7 +73,8 @@ in more depth.
 - Copies of shared rules: `_truncate_title`, the checkpoint freeze, `_pick_agent_id`,
   `WORKABLE_STATUSES` and the mining refusal are compared with `mcp/server.py`. `AGENT_EFFORTS` is
   read from all four copies as source text, and the model sets and `AUDIO_TAGS` of
-  `tubematic_core/voice_models.py` are compared with the dashboard's TypeScript copies. See
+  `tubematic_core/voice_models.py` are compared with the dashboard's TypeScript copies, as is
+  `REMOVED_STYLE_LABELS` of `tubematic_core/visual_styles.py`. See
   [The hand-copied constants](../01-architecture.md#the-hand-copied-constants).
 - Schema: `_init_db` brings an older database up to date and can run twice, and no process holds a
   `CREATE TABLE IF NOT EXISTS` of its own outside `tubematic_core/migrations/`.
