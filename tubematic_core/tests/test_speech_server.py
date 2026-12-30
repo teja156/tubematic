@@ -346,9 +346,27 @@ def test_heard_times_move_with_the_cut_and_the_place_in_the_run(run_env):
     out = ts.voice_text("ffmpeg", "Hello world.", lambda t: _tone(1.0, lead=lead, tail=0.2).tobytes())
     # A time measured in the uncut piece, less what was cut, plus the lead-in.
     cut = lead - ts.TRIM_PAD
-    assert abs(out["words"][0]["start"] - (ts.LEAD_IN + lead + 0.10 - cut)) < 0.02
-    assert abs(out["words"][1]["end"] - (ts.LEAD_IN + lead + 0.90 - cut)) < 0.02
+    assert abs(out["words"][0]["end"] - (ts.LEAD_IN + lead + 0.40 - cut)) < 0.02
+    assert abs(out["words"][1]["start"] - (ts.LEAD_IN + lead + 0.50 - cut)) < 0.02
     assert out["aligned"] == 1.0
+
+
+def test_the_words_of_a_run_cover_the_whole_recording(run_env):
+    """validate_job allows five frames between each end of the recording and
+    the first and last word. A recogniser can time a word well inside its
+    piece (a breath before it, room noise after it in a cloned voice), which
+    left a voiced video that could never be queued for render. So the first
+    word starts with the recording and the last ends with it, as the words of
+    an ElevenLabs alignment do."""
+    lead = 0.30
+    run_env["heard"] = lambda pcm: [("hello", lead + 0.25, lead + 0.40), ("world", lead + 0.50, lead + 0.60)]
+    out = ts.voice_text("ffmpeg", "Hello world.", lambda t: _tone(1.0, lead=lead, tail=0.2).tobytes())
+    assert out["words"][0]["start"] == 0.0
+    assert out["words"][-1]["end"] == out["duration"]
+    # The times between the two ends stay as heard.
+    cut = lead - ts.TRIM_PAD
+    assert abs(out["words"][0]["end"] - (ts.LEAD_IN + lead + 0.40 - cut)) < 0.02
+    assert abs(out["words"][1]["start"] - (ts.LEAD_IN + lead + 0.50 - cut)) < 0.02
 
 
 def test_a_silent_piece_or_a_failed_request_stops_the_run(run_env):

@@ -119,6 +119,30 @@ test.describe("TopBar", () => {
     });
   }
 
+  // A release candidate's version ("3.0.0-rc.1") is twice as long as a release's,
+  // and with it the one-row bar was a few pixels wider than a 1640px window, so
+  // every page scrolled sideways. The badge gives way: it is cut short and keeps
+  // the whole version in its tooltip.
+  test("a long version string does not widen the bar at 1640px", async ({ page }) => {
+    await page.route("**/api/proxy/pipeline/status", async (route) => {
+      const response = await route.fetch();
+      await route.fulfill({ response, json: { ...(await response.json()), version: "10.10.10-rc.10" } });
+    });
+    await page.setViewportSize({ width: 1640, height: 1000 });
+    await page.goto("/");
+    const badge = page.getByTestId("version-badge");
+    await expect(badge).toHaveAttribute("title", "v10.10.10-rc.10");
+    await expect(page.getByTestId("disk-usage")).toBeVisible();
+
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(1640);
+    for (const id of ["tz-badge", "health-status", "topbar-meta"]) {
+      const box = await page.getByTestId(id).boundingBox();
+      expect(box!.height, id).toBeLessThan(24);
+    }
+    const signOut = await page.getByTestId("sign-out").boundingBox();
+    expect(signOut!.x + signOut!.width).toBeLessThanOrEqual(1640);
+  });
+
   // 1640 is the breakpoint itself: the narrowest one-row width.
   for (const width of [1640, 1920]) test(`at ${width}px the bar stays one row`, async ({ page }) => {
     await page.setViewportSize({ width, height: 1000 });

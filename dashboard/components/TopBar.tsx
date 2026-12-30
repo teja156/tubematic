@@ -192,7 +192,18 @@ function VersionBadge() {
   }, []);
 
   if (!version) return null;
-  return <span data-testid="version-badge">v{version}</span>;
+  // The one item of the row that gives way: a release candidate's version is
+  // twice as long as a release's, and at the 1640px breakpoint the row has no
+  // room left for it. Cut short it keeps the whole version in its tooltip.
+  return (
+    <span
+      data-testid="version-badge"
+      title={`v${version}`}
+      style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis" }}
+    >
+      v{version}
+    </span>
+  );
 }
 
 export function TopBar() {
@@ -505,6 +516,7 @@ export function TopBar() {
             fontSize: 11,
             color: "var(--dim)",
             whiteSpace: "nowrap",
+            minWidth: 0,
           }}
         >
           <DiskUsage />

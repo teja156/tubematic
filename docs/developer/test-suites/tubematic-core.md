@@ -1036,7 +1036,12 @@ server returns audio and no timings, so these tests guard what replaces ElevenLa
   with nothing heard the words are spread by length. Times out of order or outside the piece are
   pulled in.
 - `voice_text`: one recording with a time for every word, heard times moved by the cut and by the
-  place in the run, and a silent piece or a failed request stops the run.
+  place in the run, and a silent piece or a failed request stops the run. The first word starts
+  with the recording and the last ends with it.
+
+Trap: the recogniser can time the first word late and the last one early, for example in a cloned
+voice with room noise. `validate_job` allows five frames at each end, so a run whose words did not
+reach both ends left a voiced video that could not be queued for render.
 
 Trap: a title or initials (`Dr.`, `U.S.`) must not end a sentence, or the server is sent `Dr.` as a
 sentence of its own. The words are split on the same characters `generate_voice` counts words by,
