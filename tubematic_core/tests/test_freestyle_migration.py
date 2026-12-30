@@ -3,7 +3,9 @@
 What matters: 'auto' is renamed on every row (finished and archived ones too);
 videos.idea exists afterwards; the setting that listed the styles Auto could
 pick is gone; an old-Auto video that already has a script is marked as the
-mixed scene system it was written with, unless it is a Cartoon 3D one; a style
+mixed scene system it was written with, unless it is a Cartoon 3D one or is
+waiting at the topic for a new script (a video sent back from a removed style
+keeps its old text and is a Freestyle video); a style
 Auto picked for a scripted video stays (its script was written for it); an
 unfinished video Auto picked for that has no script yet goes back to Freestyle,
 with the pick dropped and one comment; a style a person chose is never touched;
@@ -51,6 +53,11 @@ VIDEOS = [
     ("chosen_scripted", "SCRIPT_READY", "bean_explainer", "", True, "dom", None),
     # No style and nothing to mark.
     ("auto_proposed", "TOPIC_PROPOSED", "auto", "", False, "", None),
+    # Waiting at the topic for a new script, with the old text still on the row (0035 and the
+    # earlier style removals send a video back that way): a Freestyle video, never marked.
+    ("sent_back_scripted", "TOPIC_APPROVED", "auto", "", True, "", None),
+    # A script revision of a pick-less old-Auto video: its script stands, so it is marked.
+    ("scripted_revision", "REVISION_REQUESTED", "auto", "", True, "", None),
 ]
 REWRITTEN = ("unscripted_pack", "unscripted_scenes", "unscripted_cartoon")
 
@@ -155,9 +162,51 @@ def test_the_setting_that_listed_auto_s_external_styles_is_deleted(migrated):
     assert "external_styles_in_auto" not in keys and "watermark_enabled" in keys
 
 
-@pytest.mark.parametrize("vid", ["scripted_nopick", "scripted_blank"])
+@pytest.mark.parametrize("vid", ["scripted_nopick", "scripted_blank", "scripted_revision"])
 def test_a_scripted_old_auto_video_with_no_pick_is_marked_mixed_scenes(migrated, vid):
     assert migrated[2][vid]["style_pick"] == "scenes"
+
+
+def test_a_video_waiting_at_the_topic_for_a_new_script_is_a_freestyle_video(migrated):
+    _db, before, after = migrated
+    row = after["sent_back_scripted"]
+    assert (row["status"], row["visual_style"], row["style_pick"]) == ("TOPIC_APPROVED", "freestyle", "")
+    assert row["script"] == before["sent_back_scripted"]["script"] and row["comments"] == []
+
+
+# id, status, removed style, voiced
+SENT_BACK = [("removed_script_ready", "SCRIPT_READY", "comic_panels", False),
+             ("removed_script_revision", "REVISION_REQUESTED", "process_cast", False),
+             ("removed_voiced", "VOICE_READY", "archive_engraving", True)]
+
+
+def test_a_scripted_video_0035_sent_back_from_a_removed_style_ends_as_freestyle(tmp_path):
+    """The two migrations of one upgrade, in a row: 0035 sends a scripted video in a removed style
+    back to the topic and keeps its old script text, and 0036 must not take that text for a
+    mixed-scenes script. The upgrade notes and the comment on the video say it has no style."""
+    db = tmp_path / "data" / "tubematic.db"
+    db.parent.mkdir(parents=True)
+    tdb.migrate(db, migrations_dir=_through(tmp_path, 34))
+    con = sqlite3.connect(db)
+    for vid, status, style, voiced in SENT_BACK:
+        con.execute(
+            "INSERT INTO videos (id, topic, status, visual_style, script, script_segments, voice_file_path, "
+            "created_at, updated_at) VALUES (?, ?, ?, ?, 'A script.', '[{\"voice\": \"A script.\"}]', ?, ?, ?)",
+            (vid, f"topic {vid}", status, style, f"/jobs/{vid}/audio.mp3" if voiced else "", STAMP, STAMP))
+    con.commit()
+    con.close()
+    upto = tmp_path / "upto_0036"
+    upto.mkdir()
+    for mig in tdb.discover():
+        if mig.version <= 36:
+            shutil.copy(mig.path, upto / mig.path.name)
+    result = tdb.migrate(db, migrations_dir=upto)
+    assert {35, 36} <= set(result.applied)
+    after = _rows(db)
+    for vid, _status, _style, _voiced in SENT_BACK:
+        row = after[vid]
+        assert (row["status"], row["visual_style"], row["style_pick"]) == ("TOPIC_APPROVED", "freestyle", ""), vid
+        assert row["script"] == "A script." and len(row["comments"]) == 1 and "no style" in row["comments"][0], vid
 
 
 def test_a_scripted_cartoon_3d_video_is_not_marked(migrated):

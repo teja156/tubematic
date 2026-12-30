@@ -897,7 +897,9 @@ it:
 - deletes the setting `external_styles_in_auto`
 - marks a video that has a script and no style pick as a mixed-scenes video (`style_pick` `scenes`), so it is
   still revised, drawn and labelled as mixed scenes. One whose `resolved_renderer` is `cartoon_3d` is left as
-  it is
+  it is. One at `TOPIC_PROPOSED` or `TOPIC_APPROVED` is left unmarked and is a Freestyle video: its script
+  is still to be written, and the text on its row is the old script of a video that `0035` or an earlier
+  style removal sent back
 - keeps the style of a video that has a script and a picked style, because the script was written for it
 - moves an unfinished video that has a picked style and no script to Freestyle: it clears the pick, the
   runner-up, the reason, the recorded renderer and canvas, the insert decision and the formula pick

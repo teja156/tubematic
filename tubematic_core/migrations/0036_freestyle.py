@@ -22,7 +22,11 @@ on status and updated_at, so a new value would announce a video a second time):
   mixed scene system. It is marked as that (style_pick 'scenes'), as 0034
   marked its videos, so it is still revised, drawn and labelled as mixed scenes
   and never taken for a Freestyle video. One whose renderer settled on
-  Cartoon 3D is left as it is: that record already says what it is.
+  Cartoon 3D is left as it is: that record already says what it is. One that
+  waits at the topic (TOPIC_PROPOSED, TOPIC_APPROVED) is not marked either:
+  its script is still to be written, as a Freestyle one. Text can be on such a
+  row because 0035 and the earlier style removals send a scripted video back
+  to TOPIC_APPROVED and keep its old script.
 - A video Auto had picked a style for (style_pick names it) that has a script
   keeps that style to the end: its script was written for it. Nothing is lost
   and nothing is voiced again.
@@ -87,4 +91,5 @@ def up(con):
             "UPDATE videos SET style_pick = 'scenes' "
             "WHERE COALESCE(NULLIF(visual_style, ''), 'freestyle') = 'freestyle' AND COALESCE(style_pick, '') = '' "
             f"AND (COALESCE({get('script')}, '') != '' OR COALESCE({get('script_segments')}, '') != '') "
+            "AND status NOT IN ('TOPIC_PROPOSED', 'TOPIC_APPROVED') "
             f"AND COALESCE({get('resolved_renderer')}, '') != 'cartoon_3d'")

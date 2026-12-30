@@ -13,8 +13,11 @@ as they are, as in 0032: their render is made and is never drawn again):
 - A video whose style (visual_style or style_pick) is one of them goes back to
   Auto the way 0032 and 0034 sent theirs back: its style pick, recorded
   renderer and canvas, formula pick and insert decision are cleared. One with a
-  script returns to TOPIC_APPROVED so its agent picks a style and writes a new
-  script; a topic revision with no script stays at REVISION_REQUESTED.
+  script returns to TOPIC_APPROVED so its agent writes a new script; a topic
+  revision with no script stays at REVISION_REQUESTED. The old script text
+  stays on the row, as in 0032 and 0034. 0036, which ships with this migration,
+  renames 'auto' and leaves a video waiting at the topic unmarked, so it is a
+  Freestyle video.
 - A voiced or rendered one (VOICING to VIDEO_APPROVED, or a revision with a
   voice file) goes back too, because the code that draws it is gone. Its voice,
   timeline, scene-config and render are dropped from the row (the files stay on
