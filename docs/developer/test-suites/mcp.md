@@ -339,7 +339,8 @@ server, `ffmpeg` and the recogniser are replaced.
   written. A refusal records no usage.
 - A finished run is one `speech_server` usage event at $0, and the model the video was voiced with
   is read back from it.
-- A speed is a stretch of the recording. With a recogniser, heard times land on the right frames.
+- A speed is a stretch of the recording. With a recogniser, heard times land on the right frames,
+  and the segments still start at frame 0 and end at the timeline's last frame.
 - Both providers in one video: each run goes to the provider of its voice, only ElevenLabs
   charges, and the segments stay in order.
 
