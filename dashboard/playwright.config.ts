@@ -7,7 +7,9 @@ export default defineConfig({
   workers: 1,
   retries: 1,
   timeout: 30_000,
-  reporter: [["list"], ["html", { open: "never" }]],
+  // On GitHub Actions a failed test is also an annotation on the run, so the
+  // run's summary names the test and its error without opening the job's log.
+  reporter: [["list"], ["html", { open: "never" }], ...(process.env.GITHUB_ACTIONS ? [["github"] as ["github"]] : [])],
   use: {
     baseURL: "http://localhost:3001",
     browserName: "chromium",
