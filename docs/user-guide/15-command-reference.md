@@ -48,7 +48,11 @@ The wizard asks these by default:
 | Question | Default | Required |
 |---|---|---|
 | Dashboard password, twice | None. At least 12 characters | Yes |
-| ElevenLabs API key | None | Yes |
+| Voice provider: `elevenlabs` or `chatterbox (experimental)` | `elevenlabs` | Yes |
+| ElevenLabs API key, asked for `elevenlabs` | None | Yes |
+| Chatterbox server address, asked for `chatterbox` | None | Yes |
+| Chatterbox server key, asked for `chatterbox` | None | No |
+| Voice on your server, asked for `chatterbox` | None. A pick list when the server lists its voices | Yes |
 | Gemini API key | None | No |
 | OpenAI API key | None | Yes |
 | youtube-transcript.io API key | None | No |
@@ -59,7 +63,7 @@ The wizard asks these by default:
 | Cron poll interval (minutes) | 30 | No |
 | Render on (which GPU), asked when a GPU is usable | The first GPU | No |
 
-Every other setting takes its default. `--full-questionnaire` asks those as well: the research
+Every other setting takes its default. `--full-questionnaire` asks those as well: the model name on your speech server (default `chatterbox`), the research
 limits, the trending sources, the voices, the render timeout, how long logs and published videos
 are kept, Auto Pilot, the AI review model and rounds, the render retries, the MCP port and the
 pending-topic limit. You can change all but the MCP port on the dashboard later.

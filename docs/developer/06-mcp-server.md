@@ -80,10 +80,11 @@ tool that needs it.
 | `TUBEMATIC_STILLS_SERVER` | `http://tubematic-renderer:4455` (set in Compose) | Stills server for the Cartoon 3D tools and `preview_frames` |
 | `TUBEMATIC_SANDBOX_DIR` | `/sandbox` (set in Compose) | The spool folder shared with the code sandbox. Unset, `run_code` answers `sandbox_unavailable` |
 
-API keys are settings. `generate_voice` reads `elevenlabs_api_key`, `generate_image` and
+API keys are settings. `generate_voice` reads `elevenlabs_api_key` and, for a voice on the install's
+own speech server, `speech_api_url` and `speech_api_key`. `generate_image` and
 `generate_character` read `openai_api_key`, and `mine_youtube_topics` reads `gemini_api_key`, from
-the settings table on every call. Each falls back to the same-named environment variable when the
-row is empty. A key rotated on the dashboard therefore applies to the next tool call with no
+the settings table on every call. Each key falls back to the same-named environment variable when
+the row is empty. A key rotated on the dashboard therefore applies to the next tool call with no
 restart.
 
 ---
@@ -91,7 +92,7 @@ restart.
 ## The 66 tools
 
 A tool that refuses a call returns `{"error": …}`. Four tools call a paid provider: `generate_voice`
-(ElevenLabs), `generate_image` and `generate_character` (OpenAI) and `mine_youtube_topics`
+(ElevenLabs, unless every voice of the video is on the install's own speech server), `generate_image` and `generate_character` (OpenAI) and `mine_youtube_topics`
 (Gemini). Six tools take [the scene-work claim](#the-scene-work-claim).
 
 ### Video tools
@@ -103,9 +104,9 @@ A tool that refuses a call returns `{"error": …}`. Four tools call a paid prov
 | [`create_video`](#create_video) | File a topic at `TOPIC_PROPOSED` |
 | [`set_video_status`](#set_video_status) | Guarded status write |
 | [`update_video`](#update_video) | Partial update: script, publish text, voice, agent, style |
-| [`choose_visual_style`](#choose_visual_style) | Record the style `auto` picks and the treatments it compared, before the script |
-| [`choose_inserts`](#choose_inserts) | Record which insert styles the script may use, after the main style |
-| [`choose_script_formula`](#choose_script_formula) | Record the script formula, after the style and before the script |
+| [`record_video_idea`](#record_video_idea) | Record a Freestyle video's idea, its three pictures, before the script |
+| [`choose_inserts`](#choose_inserts) | Record which insert styles the script may use, for a video in a style a person chose |
+| [`choose_script_formula`](#choose_script_formula) | Record the script formula, after the idea and before the script |
 | [`add_comment`](#add_comment) | Add an agent comment |
 
 ### Domain tools
@@ -155,7 +156,7 @@ A tool that refuses a call returns `{"error": …}`. Four tools call a paid prov
 | [`render_bean_props`](#render_bean_props) | Render a Bean Explainer video's own props as a picture |
 | [`render_storybook_props`](#render_storybook_props) | Render a Storybook Atlas video's own props as a picture |
 | [`render_paper_props`](#render_paper_props) | Render a Paper Diorama video's own props as a picture |
-| [`render_style_props`](#render_style_props) | Render a Puppet History, Mid-century How-To, Comic Panels or Process Cast video's own props as a picture |
+| [`render_style_props`](#render_style_props) | Render a Puppet History or Mid-century How-To video's own props as a picture |
 | [`render_style_parts`](#render_style_parts) | Render a Night Signal, Flat Vector Science or Isometric Infographic video's own parts as a picture |
 | [`write_scene_config`](#write_scene_config) | Validate and write `scene-config.json` |
 | [`preview_frames`](#preview_frames) | Render chosen frames of the composed scene as pictures |
@@ -216,11 +217,11 @@ The calls one video takes when it has no mascot and is not Cartoon 3D:
 
 1. `get_video(video_id)` returns the status, the comments, the `pronunciation_mode` to write for
    and the `script_profile_id`.
-2. `choose_visual_style(video_id, style, reason, runner_up, treatments)` records the style `auto`
-   picks and what it compared, when `style_routing.decided` is `false`. The script is then written
-   for that style.
+2. `record_video_idea(video_id, idea)` records a Freestyle video's idea, when `idea_owed` is `true`. The
+   script is then written from it.
 3. `choose_inserts(video_id, inserts, reason)` records which insert styles the script may mark
-   segments with, when `insert_routing.decided` is `false`; `[]` is a common answer.
+   segments with, when `insert_routing.decided` is `false`; `[]` is a common answer. A Freestyle
+   video has nothing to decide here.
 4. `choose_script_formula(video_id, formula, reason, runner_up)` records the script formula,
    when `formula_routing.decided` is `false`. The script is then written in the returned
    `formula_pick`.
@@ -228,7 +229,8 @@ The calls one video takes when it has no mascot and is not Cartoon 3D:
 6. `update_video(video_id, script_segments=[…], publish_title=…, publish_description=…,
    formula_id=…, hooks=[…])` stores the script, the text the video is posted with, the picked formula
    and the openings the script was built on. It returns `warnings`, which the agent reads before it
-   moves on.
+   moves on. The call also carries `voice_id` when `get_video`'s `voice_pick` was `agent` and the
+   writer picked a voice other than the install default.
 6. `upsert_pronunciation_lexicon(entries=[…])` registers recurring terms, if the script has any.
 7. `add_comment(video_id, "agent", …)` says what was written.
 8. `set_video_status(video_id, "SCRIPT_READY", only_if_current_status="TOPIC_APPROVED")` stops at
@@ -243,7 +245,7 @@ The calls one video takes when it has no mascot and is not Cartoon 3D:
 15. `write_scene_config(video_id, config)` writes `scene-config.json`.
 16. `validate_job(video_id)` returns `errors` to fix and `warnings` to judge.
 17. `preview_frames(video_id, frames)` shows the finished scene as the render draws it. The style's skill names the frames, and the agent fixes what it sees.
-18. `judge_frames(video_id)` draws stills across the video and returns the prompt for the frame judges, fresh subagents that read the stills with `judge_read_frame` and record their answers with `judge_frames_record`. The agent fixes what they find and calls `judge_frames` again until it reports a pass.
+18. `judge_frames(video_id)` draws stills across the video and returns the prompt for the frame judges, fresh subagents that read the stills with `judge_read_frame` and record their answers with `judge_frames_record`. The call also measures how long the picture stays the same. The agent fixes what both find and calls `judge_frames` again until it reports a pass.
 19. `submit_render(video_id)` moves the video to `RENDER_QUEUED`. The renderer takes it from there.
 
 ---
@@ -270,14 +272,18 @@ videos.
 | `formula_id`, `hook_type` | The formula the script follows and the type of the opening it uses, or `""` |
 | `hook_alternatives`, `script_warnings` | The three openings drafted and the checks' findings for the stored script, as lists. `[]` when there are none. See [What a script records](08-scripting-and-voice.md#what-a-script-records) |
 | `claimed_by`, `claim_expires_in_secs` | The live scene-work claim, or `null` |
-| `voice` | `{voice_id, name, model_id, source}` or `null` |
+| `voice` | `{voice_id, name, model_id, source}` or `null`, with the voice's `speed` and `description` when it has them |
+| `voice_pick` | `agent` when the script writer picks the video's voice from the roster's descriptions, which it does once, before the first script. `set` when the voice is decided. See [Which voice a video uses](08-scripting-and-voice.md#which-voice-a-video-uses) |
 | `elevenlabs_model_id`, `pronunciation_mode` | What the script is written for. Both follow from `voice` |
 | `voice_speed`, `effective_voice_speed`, `voice_speed_source` | The video's own speed (`null` when it has none), the speed its next voicing uses, and where that comes from (`video` or `roster`). See [Speed](08-scripting-and-voice.md#speed) |
-| `illustrated_available` | `true` when an OpenAI key is stored, which Illustrated, Under the Hood, Case File Story, Archive and Engraving, Editorial Collage and Storybook Reveal need. The key is not returned |
+| `illustrated_available` | `true` when an OpenAI key is stored, which Illustrated, Under the Hood, Case File Story, Editorial Collage and Storybook Reveal need. The key is not returned |
 | `cartoon_3d_available`, `mascots_available` | `true` while some renderer's GPU test passed (`renderers.py::gpu_status` says `working`) |
+| `allow_3d`, `drawn_in_3d` | The video's Allow 3D switch and whether it has a 3D scene, as stored (0 or 1) |
+| `three_d` | For a Freestyle video, `{allowed, switch, drawn, reason}`: whether a scene may be 3D now, and why when it may not. `null` for every other video. See [Allow 3D](10-scene-authoring.md#allow-3d) |
 | `mascot` | `{id, name, version}` or `null` |
 | `style` | The video's [style pack](10-scene-authoring.md#style-packs) as the agent needs it. See [below](#the-style-field) |
-| `style_routing` | The style decision `auto` makes before the script: `{decided, pick, runner_up, reason, candidates, domain}`. See [How Auto picks a style](10-scene-authoring.md#how-auto-picks-a-style) |
+| `idea`, `idea_owed` | A Freestyle video's idea `{opening, middle, payoff}`, or `null`, and whether it is still owed (`true` for a Freestyle video with no idea). See [Freestyle](10-scene-authoring.md#freestyle) |
+| `domain` | `{name, description}` of the video's domain. The description is the person's standing instructions for it |
 | `formula_routing` | The formula decision made before the script: `{decided, pick, runner_up, reason, choice, candidates, recent, learned}`. See [How a formula is picked](08-scripting-and-voice.md#how-a-formula-is-picked) |
 
 #### The `style` field
@@ -289,28 +295,24 @@ is the pack's [custom scene](10-scene-authoring.md#custom-scenes) block or `null
 takes custom scenes, `script` ends with the paragraph that tells the script to brief them. An
 external style whose package is broken or gone keeps `external` and its authoring skill, and adds
 `unavailable_reason`. Under
-`auto`, `renderer` and `canvas` are `null`, `authoring_skill` is `tubematic-scene-config`, `script`
-is `""` and `picture` is the mixed scenes' block.
+`freestyle`, `renderer` and `canvas` are `null`, and `authoring_skill` is `tubematic-freestyle`, with its
+own `script` and `picture` ([Freestyle](10-scene-authoring.md#freestyle)). A mixed-scenes video has
+`tubematic-scene-config`, the label Mixed scenes and an empty `script`.
 
 At `VOICE_READY` the operator skill invokes the skill named in `style.authoring_skill`.
 
 `mascot.version` is the pinned version, or the mascot's current approved version until the first
 scene-config is written.
 
-The flags are on `get_video` because a scheduled session is scoped to one video. Under `auto`, the
-scene-config skill reads `illustrated_available` before it chooses generated character art (when it
-is `false`, characters are line art and `generate_character` is not called). Under a forced
+The flags are on `get_video` because a scheduled session is scoped to one video. In a Freestyle video, the
+authoring skill reads `illustrated_available` before it chooses generated character art (when it
+is `false`, characters are line art and `generate_character` is not called). In a video in the
 `illustrated` style it makes no check: the style can be chosen only while a key is stored, and
 `generate_character` refuses before any spend if the key has gone.
 
-`style_routing.decided` is `true` once `auto` has picked (`pick` is a style id, or `scenes` for the
-mixed scene system) and whenever a person chose the style. `candidates` is
-`tubematic_core/visual_styles.py::routing_candidates`: every style pack in pack order, the
-external styles a person opted into Auto (settings key `external_styles_in_auto`), then
-`scenes`, each with its `routing` block, its generated-image count and whether this install and
-this video can have it (`available`, `unavailable_reason`). Each also carries its `kind`, its
-`scope` and `custom_scenes` (whether it takes custom scenes). `domain` is the `{name, description}`
-of the video's domain.
+`idea_owed` is `true` for a Freestyle video until `record_video_idea` stores its idea, and `idea` is `null`
+on a video in a style a person chose. `insert_routing.main_best_for` lists what the video's own style is
+made for, from its pack, and is `[]` for a video with no style.
 
 `formula_routing.decided` is `true` once a formula is picked. `pick` is the formula the script is
 written in, and `choice` is the formula a person chose for the video (`""` for Auto). `candidates`
@@ -353,7 +355,8 @@ score was sent. A kind is stored by its id whatever its spelling (`tubematic_cor
 What a new video starts with:
 
 - `voice_id`: the one passed, else the domain's `default_voice_id` while that voice is on the
-  roster, whatever the `strategy`.
+  roster, whatever the `strategy`. With neither it stays empty, and the script writer may pick the
+  voice (`get_video`'s `voice_pick`).
 - `visual_style` and `script_profile_id`: the domain's `default_visual_style` and
   `default_script_profile_id`, on a `curriculum` video. The profile applies only while it is
   `READY` and not deleted.
@@ -386,9 +389,9 @@ It refuses:
   was picked (a human chooses another, or none), or when the video is Cartoon 3D, by its style or
   its resolved renderer, and holds a mascot. Both checks are repeated in the `UPDATE`'s `WHERE`.
 
-A move to `TOPIC_PROPOSED` (a topic revision) gives a style `auto` picked back to `auto`, in the
-same `UPDATE`: `visual_style` returns to `auto` and the three `style_*` columns are cleared, so the
-revised topic is routed again after its next approval. On every `auto` video the two `resolved_*`
+A move to `TOPIC_PROPOSED` (a topic revision) clears the video's idea and returns a style an earlier
+version picked to `freestyle`, in the same `UPDATE`: the three `style_*` columns are cleared, so a
+Freestyle video gets a new idea after its next approval. On every Freestyle video the two `resolved_*`
 columns are cleared too. A style a person chose is kept, with its recorded canvas. The same
 `UPDATE` empties `formula_pick`, `formula_runner_up`, `formula_reason` and `formula_evidence`, so
 the formula is picked again for the revised topic. A person's `formula_choice` is kept.
@@ -464,10 +467,10 @@ Fields writable only at `TOPIC_PROPOSED`:
   mascot in the same update.
 - A new `mascot_id` must exist, be approved and not archived, and some renderer's GPU test must
   have passed (the not-tested case has its own message). `""` clears it, and echoing the stored
-  mascot is not refused. A mascot is refused on a `cartoon_3d`, `under_the_hood`, `case_file_story`, `paper_diorama`, `archive_engraving`, `editorial_collage`, `storybook_reveal`, `puppet_history`, `midcentury_howto`, `comic_panels`, `process_cast`, `flat_vector_science`,
+  mascot is not refused. A mascot is refused on a `cartoon_3d`, `under_the_hood`, `case_file_story`, `paper_diorama`, `editorial_collage`, `storybook_reveal`, `puppet_history`, `midcentury_howto`, `flat_vector_science`,
   `isometric_infographic`, `night_signal` or `code_walkthrough` video
   (`visual_styles.py::NO_MASCOT_STYLES`), and a switch to one of those styles clears the stored one.
-- A `visual_style` different from the stored one clears the record of a style `auto` picked
+- A `visual_style` different from the stored one clears the idea, a pick an earlier version recorded
   (`style_pick`, `style_runner_up`, `style_reason`) and the renderer and canvas recorded for the old
   scenes (`resolved_renderer`, `resolved_visual_style`). The same value again keeps them, because the
   dashboard re-sends the picker on every approval. A call that writes `visual_style` together with
@@ -491,54 +494,44 @@ Fields the agent writes once, at scene-config time. A second, different value is
 
 - `resolved_visual_style` is the canvas the agent settled on (`dark` or `light`). It is refused
   when `visual_style` already fixes the canvas.
-- `resolved_renderer` is the renderer an `auto` video uses (`dom` or `cartoon_3d`). `auto` reaches
-  Cartoon 3D by picking the `cartoon_3d` style with `choose_visual_style`, so a video still at
-  `auto` when its scenes are written records `dom`. `cartoon_3d` is kept for a video that recorded
-  it before `auto` picked styles, and refused on a video `auto` routed to mixed scenes
-  (`style_pick` is `scenes`); `write_scene_config` refuses a Cartoon 3D scene there for the same
-  reason. It is refused when `visual_style` already names the renderer.
-  `cartoon_3d` needs the same working GPU and a video with no mascot.
+- `resolved_renderer` is the renderer a video with no style uses (`dom` or `cartoon_3d`). A Freestyle
+  video's scenes are `dom`: a 3D world is the `cartoon_3d` style, which a person chooses, so `cartoon_3d`
+  is refused on every video that does not already hold it, and `write_scene_config`
+  refuses a Cartoon 3D scene there for the same reason. A video written by an
+  earlier version that recorded `cartoon_3d` keeps it. It is refused when `visual_style` already names the renderer, and
+  needs the same working GPU and a video with no mascot. The Allow 3D switch does not change this: it opens 3D
+  scenes of the video's own, and the Cartoon 3D world stays a style
+  ([Allow 3D](10-scene-authoring.md#allow-3d)).
+- A `visual_style` other than `freestyle` sets the video's `allow_3d` to 0. `update_video` takes no `allow_3d`:
+  a person sets the switch in the dashboard.
 
 A `title` over 70 characters is rejected. The tool takes none of the four job-path columns:
 `generate_voice`, `write_scene_config` and the render gateway write those, and FastMCP refuses a
 call that passes one as an unexpected argument, so nothing is applied (see
 [Path columns](03-database.md#path-columns)).
 
-### `choose_visual_style`
+### `record_video_idea`
 
-`choose_visual_style(video_id, style, reason, runner_up="", treatments=None)` records the style `auto` picks for a
-video, once, at `TOPIC_APPROVED`, before the script is written. The
-[tubematic-style-routing skill](10-scene-authoring.md#how-auto-picks-a-style) calls it. It is the
-only write of the style after the topic checkpoint.
+`record_video_idea(video_id, idea)` records a Freestyle video's idea, once, at `TOPIC_APPROVED`, before the
+formula and the script. The [`tubematic-video-idea` skill](10-scene-authoring.md#the-idea) calls it when
+`get_video`'s `idea_owed` is `true`.
 
-- `style` is a candidate id from `style_routing.candidates`. A style pack's id is written into
-  `visual_style`, so the script, the gates, the AI review prompt and the authoring skill all read the
-  picked style. `scenes` leaves `visual_style` at `auto`. The same `UPDATE` clears
-  `resolved_renderer` and `resolved_visual_style`, which belong to scenes the new script replaces.
-- `reason` is one sentence of at most 300 characters (`STYLE_REASON_MAX_CHARS`) saying what makes
-  this style's video of the topic the best one. The dashboard shows it beside the choice.
-- `treatments` is what the agent compared: two to four entries `{style, opening, payoff, weakest}`
-  (what frame 0 shows, the strongest picture, and the beat the style shows worst with what covers
-  it, one sentence each). The picked style and the runner-up must be among them, and every entry
-  must be an available candidate (`visual_styles.treatment_errors`). The tool refuses a pick
-  without them, because the routing skill asks for the comparison and a pick the agent could make
-  without writing it down would skip it. It writes them as one agent comment on the video
-  (`visual_styles.treatments_comment`), so a person reads what Auto weighed.
-- `runner_up` is another candidate, or `""`. The dashboard offers it as a switch at `SCRIPT_READY`
-  ([`POST /videos/<id>/switch-style`](05-http-api.md#post-videosvideo_idswitch-style)).
+- `idea` is `{opening, middle, payoff}`: the best video of the topic in pictures, one sentence each of at
+  most 240 characters (`visual_styles.idea_errors`, `IDEA_LINE_MAX_CHARS`). It is stored in `videos.idea`.
+- The tool adds the idea to the video's comments as an agent comment (`visual_styles.idea_comment`), so a
+  person reads it beside the script. The script and the scenes are written from it, and the
+  [frame judges](11-rendering-and-review.md#the-frame-judge) check the finished video against it.
 
-It refuses a `style` or `runner_up` that is not available (no OpenAI key, no working GPU, a mascot
-on a 3D-world style), a video not at `TOPIC_APPROVED`, a style a person chose, and a second
-decision. Every condition on the row is repeated in the `UPDATE`'s `WHERE`, so a status change, a
-style write or a mascot committed between the check and the write leaves the video untouched. It
-reads what the install can make after taking the write lock (`BEGIN IMMEDIATE`), so a key removed in
-Settings or a GPU probe result cannot commit between that check and the write. The result carries
-the new `visual_style` and `style`, so the agent writes the script for it in the same session.
+It refuses an `idea` of the wrong shape or length, an archived video, a video whose style a person chose,
+a mixed-scenes video, a video that already has an idea, and a video not at `TOPIC_APPROVED`. The `UPDATE`
+repeats those row conditions in its `WHERE`, so a status or style written between the check and the write
+leaves the video untouched. The result is `{video_id, idea, style}`, where `style` is the video's `style` as
+`get_video` gives it.
 
 ### `choose_inserts`
 
 `choose_inserts(video_id, inserts, reason)` records which insert styles a video's script may use,
-once, at `TOPIC_APPROVED`, after the main style is decided (by a person or by `auto`) and before the
+once, at `TOPIC_APPROVED`, for a video in a style a person chose and before the
 formula and the script. The tubematic-insert-routing skill calls it
 ([Main styles and inserts](10-scene-authoring.md#main-styles-and-inserts)).
 
@@ -547,15 +540,15 @@ formula and the script. The tubematic-insert-routing skill calls it
   stored as JSON in `videos.insert_styles`.
 - `reason` is one sentence of at most 300 characters, shown on the dashboard.
 
-It refuses a video not at `TOPIC_APPROVED`, a main style not decided yet, an Inserts setting of
-None, a main style that takes no inserts (Cartoon 3D, a 3D world on `auto`), an insert style the main style excludes, an insert style the install cannot make,
-and a second decision. The `UPDATE` repeats the row conditions. A new main style (a switch to the
-runner-up, a return to the topic) clears the choice, so it is made again for the new style.
+It refuses a video not at `TOPIC_APPROVED`, an Inserts setting of
+None, a Freestyle video (`FREESTYLE_NO_INSERTS`: an insert is a style's scene), a main style that takes no inserts (Cartoon 3D, a 3D world), an insert style the main style excludes, an insert style the install cannot make,
+and a second decision. The `UPDATE` repeats the row conditions. A new style written by a person and a
+return to the topic clear the choice, so it is made again.
 
 ### `choose_script_formula`
 
 `choose_script_formula(video_id, formula, reason, runner_up="", repeat_reason="", learned_stamp="")` records the
-script formula for a video, at `TOPIC_APPROVED`, after the style is decided and before the script
+script formula for a video, at `TOPIC_APPROVED`, after a Freestyle video's idea is written and before the script
 is written. The [tubematic-formula-routing skill](08-scripting-and-voice.md#how-a-formula-is-picked)
 calls it.
 
@@ -621,7 +614,8 @@ domain to one readable call. The skill compares briefs. An unknown `project_id` 
 `upsert_project(project_id, name, description=None, is_curriculum_seed=None, status=None,
 default_visual_style=None, default_voice_id=None, default_script_profile_id=None, topic_cap=None,
 default_mascot_id=None, default_agent_id=None, default_agent_model=None,
-default_agent_effort=None, default_formula_id=None)` is a partial update. An omitted field is left
+default_agent_effort=None, default_formula_id=None, default_insert_mode=None,
+default_allow_3d=None)` is a partial update. An omitted field is left
 alone on a domain that exists, and takes the creation default (`""`, `False`, `"active"`, a cap of
 100) on a new one. Pass `""` to clear `description`, `default_visual_style`, `default_voice_id`,
 `default_script_profile_id`, `default_agent_id`, `default_agent_model`, `default_agent_effort` or
@@ -644,6 +638,10 @@ HTTP route [`POST /projects`](05-http-api.md#post-projects) is a full replace.
   renderer whose GPU is `working`.
 - `default_formula_id` is a [formula](08-scripting-and-voice.md#formulas) id, or `""` for Auto. It
   is a person's choice for the domain, so an agent sets it only when a person asked for it.
+- `default_allow_3d` is Freestyle's [Allow 3D](10-scene-authoring.md#allow-3d) switch for the domain's new
+  videos, `True` or `False`. `True` is refused while the domain's default style is a pack, and turning it on
+  needs a renderer whose GPU is `working`. A `default_visual_style` set to a pack turns a stored switch off.
+  It is a person's choice too.
 
 - `default_agent_id` is a live agent's id, or `""` for the weighted deal. `default_agent_model` is
   one of that agent's models and is refused without an agent. Changing the agent without passing a
@@ -651,8 +649,8 @@ HTTP route [`POST /projects`](05-http-api.md#post-projects) is a full replace.
   is accepted while the stored agent is uninstalled.
 - `default_agent_effort` is one of the five effort levels and needs no agent.
 
-The description limit, the five defaults above it and the agent with its model are checked only
-when the value changes. Re-sending a stored value that has since become invalid is not refused.
+The description limit, the five defaults above it, the GPU for `default_allow_3d` and the agent with its model
+are checked only when the value changes. Re-sending a stored value that has since become invalid is not refused.
 
 ### `set_project_status`
 
@@ -681,13 +679,16 @@ ignored.
 ### `generate_voice`
 
 `generate_voice(video_id, script)` voices a video at `VOICING` and moves it to `VOICE_READY`. It
-spends ElevenLabs credits, unless it [reuses the kept recording](08-scripting-and-voice.md#speed). It
+spends ElevenLabs credits for every run on an ElevenLabs voice, unless it
+[reuses the kept recording](08-scripting-and-voice.md#speed). A run on a voice of the install's own
+speech server goes to that server and costs nothing (see
+[A speech server of your own](08-scripting-and-voice.md#a-speech-server-of-your-own)). It
 returns `{audio_path, timeline_path, credits, duration_secs, total_frames, voice_speed,
 reused_recording}`; `voice_speed` is a list when the runs were voiced at different speeds. See
 [Scripting and Voice](08-scripting-and-voice.md#voicing) for the text it sends and the timeline it
 writes.
 
-The request is `POST https://api.elevenlabs.io/v1/text-to-speech/{voice_id}/with-timestamps` with
+The ElevenLabs request is `POST https://api.elevenlabs.io/v1/text-to-speech/{voice_id}/with-timestamps` with
 `{stability: 0.5, similarity_boost: 0.75}` and `output_format: "mp3_44100_128"`. A run whose
 [speed plan](08-scripting-and-voice.md#speed) has a native speed other than 1.0 adds it to those
 settings; the rest of the speed is a stretch of the recording. `enable_ssml_parsing` is sent only when the
@@ -701,15 +702,17 @@ the first request. `credits` in the result is the sum over the runs.
 The voice is the video's own `voice_id`, else the install default, and the model is that voice's
 `model_id` (see [The model follows the voice](08-scripting-and-voice.md#the-model-follows-the-voice)).
 A voice that is not on the roster, including an install default that has left it, is refused before
-any request. A video at another status, or one with a `generate_voice` call already running, returns
+any request. So is a video with a run on an ElevenLabs voice and no ElevenLabs key, and a video with
+a run on a server voice and no usable `speech_api_url`. A video at another status, or one with a `generate_voice` call already running, returns
 `status_mismatch`.
 
-Usage is recorded as plan credits, from the `character-cost` response header (see
+ElevenLabs usage is recorded as plan credits, from the `character-cost` response header (see
 [How a call is priced](03-database.md#how-a-call-is-priced)). It is written to the usage ledger on
 every `200`, before the body is parsed, because a response that then fails an integrity check was
 still charged. A response without the header falls back to the local character count, marked
 estimated. That count omits markup ElevenLabs bills (a `<break>` tag costs credits) and ignores the
-model's discount.
+model's discount. A run voiced by the install's own speech server is recorded once, when the whole
+run has been made, as service `speech_server` at $0 with the characters it sent.
 
 ### `list_script_profiles`
 
@@ -772,7 +775,7 @@ things here (`visual_styles.py::_check_pictures` checks its shape):
   own. A call reserves its name under a lock before the request and releases it when it ends, so
   parallel calls cannot each take the last slot and a failed call does not keep one. The refusal is
   the pack's `pictures.cap_message`. Under the Hood is capped at 12 photographs; Case File Story at 16
-  stills plus its lead sheet, so its `routing.images` is 17. Archive and Engraving is capped at 10 engravings, Editorial Collage at 10 prints and cut-outs, and Storybook Reveal at 12 pages plus its hero sheet, so its `routing.images` is 13.
+  stills plus its lead sheet, so its `routing.images` is 17. Editorial Collage is capped at 10 prints and cut-outs, and Storybook Reveal at 12 pages plus its hero sheet, so its `routing.images` is 13.
 - The prompt. The pack's `pictures.still_style` is added after the agent's words, and
   `pictures.still_aspect`, when set, fixes the shape of every still.
 - The reference. Only a style with `pictures.sheet` takes `reference`; any other video refuses it.
@@ -798,7 +801,7 @@ The reasons are in [Case File Story](10-scene-authoring.md#the-lead-and-the-stil
 `generate_character(video_id, character_name, prompt, reference="", size="portrait")` writes a
 transparent character cut-out for the illustrated style, `<character_name>.png`, beside the scene
 images. `size` is `portrait`, `square` or `landscape`. The video's `visual_style` must be
-`illustrated` or `auto`.
+`illustrated` or `freestyle`.
 
 The model is the `character_model` setting. A first asset goes to `/v1/images/generations`. A pose
 with a `reference` goes to `/v1/images/edits`, which edits the existing asset and so keeps the same
@@ -821,7 +824,8 @@ treated copy never counts against the style's cap. The treatments a video may us
 | `engraving` | Ink on laid paper: a contrast curve, then dark ink to warm paper |
 | `pencil` | A graphite line plate from the still's edges over a light tone, which lines up with the colour still pixel for pixel |
 
-Archive and Engraving is the style that uses `engraving`; its engravings must be baked with it before a card names them. Editorial Collage uses `print` and `sticker` for its prints and cut-outs, and Storybook Reveal uses `pencil` for its pages. Every picture a scene names must be baked first.
+Editorial Collage uses `print` and `sticker` for its prints and cut-outs, and Storybook Reveal uses `pencil` for its pages. No built-in style uses `engraving`; the pack of an
+[external style](10-scene-authoring.md#external-styles) may name it. Every picture a scene names must be baked first.
 
 The looks are baked once because the same work as a CSS or SVG filter costs 10 to 100 times more per
 frame in software GL. The tool takes the scene-work claim, as it writes into the video's folder.
@@ -874,7 +878,9 @@ no code runner. The same client serves the Code Scenes output check ([Code Scene
 composed scene as the render will draw them: the main style, any insert, the captions, the mascot
 and the watermark. It returns a text block naming the frames, then the pictures at half size, and
 keeps them under `<video_id>/preview/` until the next call. It reads the scene source as it is on
-disk, takes no scene-work claim and calls no paid API. The skills ask the agent to look at the
+disk, takes no scene-work claim and calls no paid API. A frame of a video filmed in 3D is drawn after the
+frame before it, on the same page
+([A frame that plays differently](11-rendering-and-review.md#a-frame-that-plays-differently)). The skills ask the agent to look at the
 opening, the way in and out of each insert, and the turn and payoff frames after
 `write_scene_config`, fix what looks wrong and look again. `submit_render` asks for it
 ([below](#submit_render)): `validate_job` does not, so it can run before the look. The look is the
@@ -917,6 +923,13 @@ file. The temporary file gets the mode a plain `open()` would give it (`0o666` l
 the host user can read a scene the root-run MCP container wrote. A video that is `RENDER_QUEUED`
 or `RENDERING` is refused with `status_mismatch`, because the renderer bundles the generated tree
 while it renders.
+
+On a Freestyle video the tool reads the file's imports before it writes
+([Allow 3D](10-scene-authoring.md#allow-3d)). A file that imports a 3D library is refused unless
+`get_video`'s `three_d.allowed` is true, and the error carries `three_d.reason`. A file that imports the
+Cartoon 3D engine is refused in every case. After the write, `videos.drawn_in_3d` says whether the video's
+files hold a 3D scene, and `updated_at` is not changed. `delete_scene_file` updates it the same way. A video
+that is not a Freestyle one is not read.
 
 ### `read_scene_file`
 
@@ -991,13 +1004,12 @@ software GL, under the same `_heavy_checks_lock` and timeouts.
 `write_scene_config` comes first) and returns the picture after a JSON block naming them. Each prop
 is drawn with its declared box outlined in red and the first text the config gives it, beside a
 library prop for line weight and size: for Puppet History beside a library scroll, for Mid-century How-To at rest and at the end of its first
-act beside a library phone, for Comic Panels beside a library sign, for Process Cast beside a library card. A video in any other style is
+act beside a library phone. A video in any other style is
 refused. It runs the same way as [`render_bean_props`](#render_bean_props):
 `bean_preview.py::render_preview` with `script=CHARACTER_SCRIPT` runs
 `renderer/remotion/character-tools/render-props.mjs` on software GL, under the same lock and
 timeouts, and a killed preview leaves its folder in `character-tools/.tmp/`. The script draws the
-props on the style's own preview component (`PuppetHistoryPropPreview` for Puppet History, `MidcenturyPropPreview` for Mid-century How-To,
-`ComicPanelsPropPreview` for Comic Panels, `ProcessCastPropPreview` for Process Cast).
+props on the style's own preview component (`PuppetHistoryPropPreview` for Puppet History, `MidcenturyPropPreview` for Mid-century How-To).
 
 ### `render_style_parts`
 
@@ -1030,16 +1042,17 @@ It checks:
 
 - `totalFrames` is a positive integer and `scenes` is a non-empty list.
 - `canvas`, the ground painted under every scene (`dark` or `light`). A value that contradicts the
-  video's visual style is rejected, and an absent one is filled in. Under an unresolved `auto` the
+  video's visual style is rejected, and an absent one is filled in. Under an unresolved `freestyle` the
   canvas is taken as the agent's choice and recorded.
 - `subtitles`, the captions block. An unknown key is rejected, because a dropped key would show up
-  only after a render, as a caption that looks wrong.
+  only after a render, as a caption that looks wrong. `enabled: false` is refused on a
+  [Freestyle](10-scene-authoring.md#freestyle) video.
 - `mascot`, the video's cue track: a bare list of cue objects, which the renderer hands to the
   engine as the track's `cues`. It is refused on a video without a mascot, and checked with
   `tubematic_core.mascots.cue_errors` against this config's own `totalFrames` and `subtitles` (safe
   zone, captions band, walking, on screen long enough).
 - The scene kind agrees with the video's renderer. A `Cartoon3D` scene is accepted on a
-  `cartoon_3d` video or an `auto` video resolved to `cartoon_3d`. DOM scenes are refused on a video
+  `cartoon_3d` video or a video with no style whose `resolved_renderer` is `cartoon_3d`. DOM scenes are refused on a video
   whose renderer is `cartoon_3d`. A Cartoon 3D scene is refused while the video holds a mascot.
 - A Cartoon 3D config holds one `Cartoon3D` scene and no other, starting at frame 0 and spanning
   `totalFrames`. Its beat sheet (the list of beats, each a frame range) tiles the video in order
@@ -1085,13 +1098,6 @@ It checks:
   props). No other style may use `PaperDiorama`. The style pack's caption settings fill every
   `subtitles` key the config leaves out. The rules are in
   [Paper Diorama](10-scene-authoring.md#paper-diorama).
-- An `archive_engraving` video holds the one installed `ArchiveEngraving` scene, and its header and
-  beats pass `mcp/archive_engraving.py` (`check` and `check_scene_use`: beats and events on word
-  starts, at most 10 different engravings, each baked with `treat_image`, card kinds, people as
-  name cards with no picture or face field, charts with their route on the still, text within its
-  limits, no still stretch over 3.5 seconds). No other style may use `ArchiveEngraving`. The style
-  pack's caption settings fill every `subtitles` key the config leaves out. The rules are in
-  [Archive and Engraving](10-scene-authoring.md#archive-and-engraving).
 - An `editorial_collage` video holds the one installed `EditorialCollage` scene, and its stations
   pass `mcp/editorial_collage.py` (`check`, `check_scene_use` and `beat_windows`: stations and marks on
   word starts, at most 10 different prints and cut-outs, each baked with `treat_image`, headline and
@@ -1117,21 +1123,6 @@ It checks:
   narration, no still stretch over 3 seconds). No other style may use `MidcenturyHowTo`. The style
   pack's caption settings fill every `subtitles` key the config leaves out. The rules are in
   [Mid-century How-To](10-scene-authoring.md#mid-century-how-to).
-- A `comic_panels` video holds the one installed `ComicPanels` scene, and its cast, pages and panels
-  pass `mcp/comic_panels.py` (panels and items starting on words, panels read for at least 1.5
-  seconds, the prop library and the video's own props and their files, characters, props, balloons
-  and sound effects inside their panel, balloons and sound effects clear of each other, balloons
-  pointing at someone in the panel, balloons and caption boxes that do not repeat the narration, no
-  still stretch over 3 seconds). No other style may use `ComicPanels`. The style pack's caption
-  settings fill every `subtitles` key the config leaves out. The rules are in
-  [Comic Panels](10-scene-authoring.md#comic-panels).
-- A `process_cast` video holds the one installed `ProcessCast` scene, and its cast, stations and
-  events pass `mcp/process_cast.py` (events on words, the camera starting at the first station and
-  showing every station, everything happening at the station the camera shows, slots never shared,
-  bodies clear of each other and of the furniture, the prop library and the video's own props and
-  their files, no still stretch over 3 seconds). No other style may use `ProcessCast`. The style
-  pack's caption settings fill every `subtitles` key the config leaves out. The rules are in
-  [Process Cast](10-scene-authoring.md#process-cast).
 - `subtitles.emphasis`, on any style, names word indexes the narration has, at most one word in 5.
   `subtitles.look` is `plain`, `selection`, `fill`, `tags`, `highlight` or `karaoke`.
 - A `night_signal` video holds the one installed `NightSignal` scene, and its scenes pass
@@ -1148,8 +1139,8 @@ It checks:
 - An `isometric_infographic` video holds the one installed `IsometricInfographic` scene, and its boards
   pass `mcp/isometric_infographic.py` (boards and events on word starts, props on the board and apart,
   routes that lead their movers, pins on props of their board, camera moves, cutaways and explodes of
-  buildings that have them, the video's own props from the kit's solids, no still stretch over 4
-  seconds). No other style may use `IsometricInfographic`. The style pack's caption settings, with the
+  buildings that have them, the video's own props from the kit's solids, no stretch over 4 seconds in which a
+  viewer sees nothing new of the story: scenery and camera moves that go nowhere do not count). No other style may use `IsometricInfographic`. The style pack's caption settings, with the
   `card` background, fill every `subtitles` key the config leaves out. The rules are in
   [Isometric Infographic](10-scene-authoring.md#isometric-infographic).
 - A `code_walkthrough` video holds the one installed `CodeScenes` scene, and its cards pass
@@ -1166,8 +1157,8 @@ It checks:
 
 It records two things in the same transaction as the rename of the staged file into place:
 
-- The first config written for an unresolved `auto` video resolves its renderer, to `cartoon_3d`
-  (under the same GPU gate as `update_video`) or to `dom`, as a compare-and-set.
+- The first config written for a video with no style that has no renderer yet records `dom`
+  as a compare-and-set.
 - The first write for a mascot video pins `videos.mascot_version` to the mascot's approved version.
   A revision keeps it.
 
@@ -1232,7 +1223,8 @@ tool confirms or removes an install: the person does both on the dashboard.
 ### `judge_frames`
 
 `judge_frames(video_id)` is the frame judge: a check that every frame shows what the narrator is
-saying and is free of defects, made by someone other than the author. It draws up to 12 stills into
+saying and is free of defects, and that the pictures as a whole match the narration and a Freestyle
+video's idea, made by someone other than the author. It draws up to 12 stills into
 `<video_id>/preview/judge/` as the render will draw them, and returns the prompt for the judges.
 `mcp/frame_judge.py::pick_frames` chooses the frames: the opening frame, one frame late in every
 segment, the middle of every insert and custom scene, and the last frame. A segment's or an insert's
@@ -1244,18 +1236,35 @@ A judge is a fresh subagent with no other context, given `judge_prompt` verbatim
 prompt. It reads the stills with [`judge_read_frame`](#judge_read_frame) and records its answers
 with [`judge_frames_record`](#judge_frames_record). Each frame is judged on `shows` (the picture
 shows what is being said) and `clean` (no overlap, clipping, empty frame, broken image or another
-style's look). The style's `review` text and the review text of every insert in the config tell the
-judges what is intended. Two judges must agree on every frame, a frame they split on goes to a
-third (`frame_judge.verdict`), and the agent calls `judge_frames` again after each judge to read
+style's look). Each judge then answers `narration` for the video as a whole, and `idea` too when the
+video has an idea ([The whole-video questions](10-scene-authoring.md#the-whole-video-questions)). The style's `review` text and the review text of every insert in the config tell the
+judges what is intended. Two judges must agree on every frame and on each of those answers, a frame or
+answer they split on goes to a third (`frame_judge.verdict`), and the agent calls `judge_frames` again after each judge to read
 the status: `need` says which judge is still owed, and the verdict follows. An agent with no
 subagents records one answer with `self_judged`, and the verdict is read from that one answer.
+
+The first call for a video also runs the
+[stillness check](11-rendering-and-review.md#the-stillness-check): it measures how long the picture
+stays the same, and a stretch over 4 seconds, or an opening with nothing new for 3 seconds, fails the
+round beside the judges' findings. The result's `stillness` lists the stretches at once, and
+`stillness_note` asks the agent to let the judges answer before it changes anything, so that both
+sets of findings cost one round. When the video could not be measured, `stillness` says why and nothing
+is held against it.
+
+For a Freestyle video with 3D scenes the judges also fail a frame whose captions lie across the subject or are
+hard to read, that is about a quarter empty or more, whose large figure is a few bare shapes or a toy, or whose
+place reads as a model on a table. The result's `empty` lists the stretches in which a quarter of the frame or
+more is plain black, with `empty_note`, and `played` lists the frames that the playing video draws differently
+from the same frame drawn alone, with `played_note` (`played_not_compared` says when some scenes could not be
+compared)
+([A video filmed in 3D](11-rendering-and-review.md#a-video-filmed-in-3d)).
 
 The verdict is keyed to the scene-config, the timeline and the video's own scene source
 (`frame_judge.content_key`), so anything that changes the picture needs new stills and new
 judges. When the stills cannot be drawn, the tool records `unavailable` and the check passes, so a
 renderer that cannot draw never stops the pipeline. On a failure the result lists `findings` for the
-agent to fix. A video changed after a judge failed a frame, and before the judges have decided
-that round, starts a new round and counts the old one as failed (`frame_judge._left_round`); the
+agent to fix. A video changed after a judge failed a frame or the stillness check found a
+still stretch, and before the judges have decided that round, starts a new round and counts the old one as failed (`frame_judge._left_round`); the
 result's `note` says so. After `MAX_ROUNDS` (3) failed rounds `submit_render` queues the video anyway
 ([`submit_render`](#submit_render)). The tool calls no paid API, and each still costs CPU.
 
@@ -1271,7 +1280,8 @@ text block and a picture. It reads only the frames the judge prompt lists.
 ### `judge_frames_record`
 
 `judge_frames_record(video_id, answers)` records one judge's answers: `{frames: [{frame, seen,
-shows, clean, why, fix?}, …]}`, one entry per frame in the prompt's order. Identical answers are
+shows, clean, why, fix?}, …], video: {narration, idea?, why, fix?}}`, one entry per frame in the prompt's order.
+`idea` is present only when the prompt asked it, and `fix` is required when an answer is false. Identical answers are
 refused, because the next judge must be a different, fresh one. It is refused when the video changed
 after the stills were drawn, and until every frame has been opened with `judge_read_frame` since the
 last judge recorded, so answers cannot be recorded for stills nobody looked at. The tool cannot tell
@@ -1327,7 +1337,10 @@ record.
     `npx` runs `tsc` as a child of its own, and the error asks the agent to call again. The first
     20 lines of a failure are reported. The check is skipped if `npx` is unavailable or the video
     has no generated scenes.
-12. The [text-layout audit](11-rendering-and-review.md#the-text-layout-audit), which is advisory.
+12. On a Freestyle video, the scenes' source (`mcp/scene_source.py`): what makes a frame come out differently each time is an
+    error, a drawing effect that multiplies the render time a warning. A 3D scene the video does not allow and an
+    import of the Cartoon 3D engine are errors ([Allow 3D](10-scene-authoring.md#allow-3d)).
+13. The [text-layout audit](11-rendering-and-review.md#the-text-layout-audit), which is advisory.
     It runs when the checks above found no errors, the `text_layout_audit_enabled` setting is on
     and the video is not Cartoon 3D (a painted canvas has no text rects to measure). Its findings
     go to `warnings`. For a mascot video it also
@@ -1378,7 +1391,8 @@ built. Sound never refuses a submit: without a mix the video renders with the vo
 
 The answer also carries `judge`: `passed`, `handed_over` (the judges failed the video three times,
 so it is queued for a person to see) or `""` (a video with no scene-config to judge). The tool
-writes it to `videos.judge_verdict` while the video is still at `VOICE_READY`. For `handed_over`
+writes it to `videos.judge_verdict` while the video is still at `VOICE_READY`, together with
+`videos.drawn_in_3d`: 1 when a Freestyle video's files hold a 3D scene as they are queued, else 0. For `handed_over`
 it also adds a comment that lists the open findings. A video the judges cannot fix would otherwise
 loop with the agent for ever, so after `frame_judge.MAX_ROUNDS` (3) failed rounds it reaches a
 person, and [Auto Pilot](14-publishing.md#auto-pilot) does not approve it.
@@ -1531,6 +1545,7 @@ voice to −14 LUFS at the video's length (`cartoon-tools/audio/mix.py`, numpy a
 | `agents` | The live agents, each `{id, name, models, effort, is_default, weight}` |
 | `user_preferences` | The operator's standing preferences (`""` when none) |
 | `illustrated_available`, `cartoon_3d_available`, `mascots_available` | The flags `get_video` returns |
+| `allow_3d_available` | `true` while Freestyle's Allow 3D switch can be turned on: some renderer's GPU test passed |
 | `visual_styles` | Every visual style, as [`GET /visual-styles`](05-http-api.md#get-visual-styles) returns them |
 | `spend` | This calendar month's (UTC) spend from the usage ledger |
 | `scene_claims` | Every live scene-work claim |
@@ -1538,8 +1553,9 @@ voice to −14 LUFS at the video's length (`cartoon-tools/audio/mix.py`, numpy a
 - Each entry of `elevenlabs_voices` adds a derived `pronunciation_mode`, the one `get_video` would
   report for a video on that voice, so a revision that changes the voice can write for a model
   `get_video` does not report yet, and a segment with its own voice is written for that voice's
-  model. The stored roster keeps its `{name, voice_id, model_id}` shape, with a `speed` on a voice
-  that has one.
+  model. The stored roster keeps its `{name, voice_id, model_id}` shape, with a `speed` and a
+  `description` on a voice that has them. The script writer chooses voices by the descriptions
+  (see [Descriptions](08-scripting-and-voice.md#descriptions)).
 - `agents` lets a skill offer a video's agent's models and name the effort level it will otherwise
   run at. The HTTP `/pipeline/status` has no such field. The poller reads `GET /agents`.
 - `spend` is split into videos, research and other agent sessions, with the unpriced-call count and

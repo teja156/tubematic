@@ -283,7 +283,7 @@ def test_an_installed_style_has_a_pack_and_a_broken_one_has_none(installed):
     assert tvs.pack("ext_dom")["label"] == "Test ext_dom"
     assert tvs.pack("ext_broken") is None
     assert tvs.is_external("ext_dom") and tvs.is_external("ext_broken")
-    assert not tvs.is_external("night_signal") and not tvs.is_external("auto")
+    assert not tvs.is_external("night_signal") and not tvs.is_external("freestyle")
 
 
 @pytest.mark.parametrize("style, known, main, world", [
@@ -291,7 +291,7 @@ def test_an_installed_style_has_a_pack_and_a_broken_one_has_none(installed):
     ("ext_world", True, True, True),
     ("ext_broken", False, False, False),
     ("ext_absent", False, False, False),
-    ("auto", True, True, False),
+    ("freestyle", True, True, False),
     ("night_signal", True, True, False),
     ("cartoon_3d", True, True, True),
     ("code_scenes", True, False, False),
@@ -305,7 +305,7 @@ def test_style_membership_includes_installed_styles(installed, style, known, mai
 def test_an_installed_style_fixes_its_canvas(installed):
     assert tvs.fixed_canvas("ext_dom") == "dark"
     assert tvs.effective_canvas("ext_dom", "") == "dark"
-    assert tvs.fixed_canvas("auto") is None
+    assert tvs.fixed_canvas("freestyle") is None
 
 
 def test_an_installed_style_hosts_no_inserts(installed):
@@ -328,15 +328,6 @@ def test_the_agent_view_of_an_installed_style(installed):
     assert view["authoring_skill"] == ext.AUTHORING_SKILL
     assert view["external"] is True and view["props_key"] == "testStyle"
     assert tvs.agent_view("night_signal")["external"] is False
-
-
-def test_auto_routes_to_an_installed_style_only_once_opted_in(installed):
-    ids = [c["id"] for c in tvs.routing_candidates(False, "working", False)]
-    assert "ext_dom" not in ids
-    ids = [c["id"] for c in tvs.routing_candidates(False, "working", False, auto_externals=["ext_dom", "ext_broken"])]
-    assert "ext_dom" in ids and "ext_broken" not in ids
-    assert ids[-1] == tvs.SCENES
-    assert "ext_dom" in tvs.route_choices(["ext_dom"]) and "ext_dom" not in tvs.route_choices([])
 
 
 def test_an_installed_world_style_that_needs_a_gpu_is_gated(installed):

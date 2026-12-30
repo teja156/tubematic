@@ -41,8 +41,8 @@ def db(tmp_path, monkeypatch):
     server._init_db()
     with server._conn() as con:
         con.execute(
-            "INSERT INTO videos (id, project_id, topic, status, created_at, updated_at) "
-            "VALUES ('vid_c', NULL, 't', 'VOICE_READY', ?, ?)", (_now(), _now()))
+            "INSERT INTO videos (id, project_id, topic, status, visual_style, created_at, updated_at) "
+            "VALUES ('vid_c', NULL, 't', 'VOICE_READY', 'freestyle', ?, ?)", (_now(), _now()))
     monkeypatch.setattr(server, "_openai_key", lambda: "sk-test")
     return tmp_path
 

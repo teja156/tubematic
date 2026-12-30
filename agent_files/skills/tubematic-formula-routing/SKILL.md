@@ -1,14 +1,14 @@
 ---
 name: tubematic-formula-routing
-description: Pick a video's script formula before its script is written, after its visual style is decided — read the candidate formulas from get_video's formula_routing, describe the topic's shape, rule candidates out, score the rest, rotate away from the domain's recent formulas, and record the choice with choose_script_formula
+description: Pick a video's script formula before its script is written, after a Freestyle video's idea is recorded — read the candidate formulas from get_video's formula_routing, describe the topic's shape, rule candidates out, score the rest, rotate away from the domain's recent formulas, and record the choice with choose_script_formula
 ---
 
 # Tubematic formula routing skill
 
 **Invoke this skill when:** a video is at `TOPIC_APPROVED`, `get_video(video_id)` says
-`style_routing.decided` is `true` and `formula_routing.decided` is `false`. Run it once, after the
-style is decided and before the script is written, then go back to the operator skill and write the
-script in the formula the tool returned.
+`idea_owed` is `false` and `formula_routing.decided` is `false`. Run it once, after a Freestyle
+video's idea is recorded and before the script is written, then go back to the operator skill and
+write the script in the formula the tool returned.
 
 When `formula_routing.decided` is `true`, do not run this skill: the formula is picked. The
 exceptions are two kinds of script revision (see "A revision" below).
@@ -65,7 +65,7 @@ can switch to. Never pass the person's choice just because it is theirs.
 
 Read the video's `title`, its `topic` (the brief) and the comments: a person may have asked for a
 structure when approving or revising the topic. Read the domain's description too
-(`style_routing.domain.description` in `get_video`): it is the domain's standing instructions,
+(`domain.description` in `get_video`): it is the domain's standing instructions,
 written by a person, and Steps 2 and 4 follow what it says about structure. Read the topic's angle too: `angle` is one
 sentence on what the opening will use, `angle_kind` is its kind and `angle_formula` is the formula
 that kind is the first choice for. All three are `""` when the topic has no angle, which is a
@@ -214,8 +214,8 @@ written in a person's choice, say so: `Written in W (chosen by a person); Auto's
 If the call refuses:
 
 - **already picked:** read `get_video` again and write the script in `formula_routing.pick`.
-- **the style is not decided:** the style comes first. Run tubematic-style-routing, then this
-  skill again.
+- **the idea is not written:** a Freestyle video's idea comes first. Run tubematic-video-idea, then
+  this skill again.
 - **not available:** the setting changed since you read the list. Read `get_video` again and
   decide again from the new list.
 - **a recent formula with no `repeat_reason`:** go back to Step 4. Take another clear fit, or call

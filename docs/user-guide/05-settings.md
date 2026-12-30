@@ -74,19 +74,22 @@ uninstall the research agent, research goes back to the default agent until you 
 
 ## Voice
 
-The list of ElevenLabs voices videos can use. A new install starts with two, Bill and Adam.
+The list of voices videos can use. A voice is spoken by ElevenLabs or by your own speech server. A new install with an ElevenLabs key starts with two voices, Bill and Adam.
 
-![Settings, Voice tab: three voices, each with a name, a voice ID, a model, a speed, a default marker and a preview button; Teja on eleven_v4 is at 1.10x, Adam on eleven_v3 at 1.00x and Narrator on eleven_multilingual_v2 at 1.15x](../images/settings-voice.png)
+![Settings, Voice tab: four voices, each with a name, a voice ID, a model, a speed, a default marker and a preview button, and a description box under each; Teja on eleven_v4 is at 1.10x, Adam on eleven_v3 at 1.00x and described as a deep, slow voice for horror stories, Narrator on eleven_multilingual_v2 at 1.15x, and Emily on Own server (Chatterbox) with the model name chatterbox and an Experimental tag beside it](../images/settings-voice.png)
 
 For each voice you set:
 
 - a name, which is what the pickers show,
-- the voice's ElevenLabs ID, from your ElevenLabs voice library,
-- the ElevenLabs model it speaks with,
-- its speed, from 0.70x to 1.20x. 1.00x is ElevenLabs' normal pace.
+- the voice's ID: its ElevenLabs ID from your ElevenLabs voice library, or its name on your speech server,
+- the model it speaks with: an ElevenLabs model, or **Own server (Chatterbox)**, which shows a model name field (default `chatterbox`) and an **Experimental** tag,
+- its speed, from 0.70x to 1.20x. 1.00x is ElevenLabs' normal pace,
+- a description, in the box under the voice. It is optional and holds up to 300 characters.
+
+A warning appears when the list holds a server voice and no server address is set. See [Voicing with Chatterbox](16-chatterbox.md).
 
 Mark one voice as **default**. Videos use it unless their domain or you choose another. The **▶**
-button plays a sample, which spends a few ElevenLabs credits the first time you play it for a voice,
+button plays a sample, which spends a few ElevenLabs credits the first time (a server voice costs nothing) you play it for a voice,
 model and speed.
 
 Speed works on every model. `eleven_v3` and `eleven_v4` ignore ElevenLabs' own speed setting, so
@@ -98,9 +101,29 @@ A voice's speed is where each video starts. The agent picks a speed for every vi
 from 0.90x to 1.25x, and you can change it when you approve the script. See
 [Read and approve scripts](03-using-tubematic.md#3-read-and-approve-scripts).
 
-A script can give some of its lines to a second voice from this list, for example a viewer's
-objection spoken aloud. You need at least two voices for that. See
+### Descriptions
+
+A description says what a voice suits, in your own words. For example: "Deep, slow male voice.
+Horror stories and true crime." or "Bright young woman. Upbeat explainers, a teenager in a
+dialogue." The agent reads the descriptions and chooses by them in two places.
+
+The first is the voice of a video. When your list has at least two voices and one of them has a
+description, the agent picks the voice of every video that nobody picked a voice for. It picks the
+voice whose description fits the topic, and it uses your default voice when no description fits
+better. A video keeps the voice you picked for it, and the voice of its domain when the domain has
+one. The voice pickers show **Agent picks** where the choice is the agent's. See
+[Decide on topics](03-using-tubematic.md#2-decide-on-topics).
+
+The second is the voice of each speaker. When a script is a dialogue, for example a skit between
+two characters, the agent gives each character its own voice from this list, chosen by
+description, and the character keeps that voice on every line. Say who a voice could play (age,
+gender, temper) to help it cast well. A script with one speaker keeps one voice. You need at least
+two voices for a dialogue in more than one voice, and it costs no extra credits. At Script Ready
+you can change the voice of any line. See
 [Read and approve scripts](03-using-tubematic.md#3-read-and-approve-scripts).
+
+To keep a voice for one kind of video, say so in its description ("only for horror stories").
+Without any description, every video nobody picked a voice for uses your default voice.
 
 You can have up to 10 voices.
 
@@ -195,7 +218,7 @@ disk. A failed video cannot be retried once it is archived.
 
 ## API Keys
 
-One field each for ElevenLabs, Gemini, OpenAI, youtube-transcript.io and postforme.dev.
+One field each for ElevenLabs, Gemini, OpenAI, youtube-transcript.io and postforme.dev, and two for your own speech server: **Chatterbox server address** and **Chatterbox server key**, right after ElevenLabs. The address carries an **Experimental** tag, because voicing with your own server is experimental. See [Voicing with Chatterbox](16-chatterbox.md).
 
 A stored key shows as dots and its last four characters. Type over it to replace it, or clear the
 field to remove it. The key saves when you press Enter or click elsewhere, and is used from the
@@ -322,6 +345,7 @@ The dashboard records what each call to a paid service cost. This tab holds the 
 - Gemini, OpenAI and Codex calls are priced from the table on this tab.
 - Claude Code and OpenCode report their own cost for each session.
 - ElevenLabs is recorded in credits, and is not converted to dollars.
+- A voice on your own speech server is recorded as **Own speech server** at $0.00.
 
 Every dollar figure is the provider's API list price. It does not reflect a subscription, plan
 credits or a discount, so use it to compare videos and models, and read your bill from the provider.

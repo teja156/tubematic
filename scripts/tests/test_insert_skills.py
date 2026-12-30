@@ -36,9 +36,9 @@ def _row(text: str, start: str) -> str:
 
 # --- the operator -----------------------------------------------------------
 
-def test_the_operator_routes_inserts_between_the_style_and_the_formula():
+def test_the_operator_routes_inserts_between_the_idea_and_the_formula():
     row = _row(_skill("tubematic-operator"), "| `TOPIC_APPROVED` | **First")
-    order = [row.index(s) for s in ("tubematic-style-routing", "tubematic-insert-routing",
+    order = [row.index(s) for s in ("tubematic-video-idea", "tubematic-insert-routing",
                                     "tubematic-formula-routing", "tubematic-script-writing-skill")]
     assert order == sorted(order)
     assert "`insert_routing.decided` is `false`" in row
@@ -64,17 +64,12 @@ def test_insert_routing_decides_what_shows_the_weakest_beat():
     and the script guidance and the placing skill both point back at that."""
     text = _flat("tubematic-insert-routing")
     step = text[text.index("## Step 4: the weakest beat"):text.index("## Step 5: record it")]
-    for needed in ("`get_video(video_id).style.custom_scene` is not `null`", "starts `Auto picked`",
-                   "`Weakest beat:`", "a person chose the style", "**An insert**", "**A custom scene**",
+    for needed in ("`get_video(video_id).style.custom_scene` is not `null`", "`main_best_for`",
+                   "**An insert**", "**A custom scene**",
                    "**A part of the style**", "never has more than two"):
         assert needed in step, needed
     record = text[text.index("## Step 5: record it"):]
     assert "Weakest beat:" in record and "Covered by:" in record
-    # the comment the step reads is the one choose_visual_style writes
-    comment = tvs.treatments_comment(
-        [{"style": "motion_graphics", "opening": "a", "payoff": "b", "weakest": "c"},
-         {"style": "night_signal", "opening": "a", "payoff": "b", "weakest": "c"}], "motion_graphics")
-    assert comment.startswith("Auto picked") and "Weakest beat:" in comment
     # the script guidance and the placing skill name the same hand-over
     # ... and the script step makes the decision itself when routing never ran with this step
     # (insert_routing.decided was already true): the script guidance is read for every such video

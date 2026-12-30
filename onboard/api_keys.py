@@ -36,6 +36,8 @@ import re
 from dataclasses import dataclass
 from typing import Callable
 
+from tubematic_core import speech_server
+
 # Long enough for a cold TLS handshake to a busy provider, short enough that a
 # human sitting at the prompt isn't left wondering. Deliberately shorter than
 # the 30s the transcript fetch uses — nothing is blocking a person there.
@@ -432,11 +434,78 @@ def check_postforme(key: str, *, transport=None) -> KeyCheck:
 
 # ── Ask → check → re-ask ────────────────────────────────────────────────────
 
+def _speech_unreachable(base: str) -> KeyCheck:
+    return KeyCheck(UNKNOWN, (
+        f"Could not reach a speech server at {base} from this machine, so nothing was "
+        "checked. Tubematic runs in Docker containers, where localhost means the container "
+        "itself: for a server on this same machine use http://host.docker.internal:<port>, "
+        "otherwise the machine's network address."))
+
+
+def probe_speech_server(address: str, key: str, *, transport=None) -> tuple[KeyCheck, list[str]]:
+    """Check a speech server's address and key, and read its voice names.
+
+    Chatterbox has no login and no fixed way to ask "is this key right": the
+    community servers copy OpenAI's `POST /v1/audio/speech` and most keep no
+    key at all. What they do share is a voice listing, so the listing doubles
+    as the reachability check and, when the server wants a key, the key check.
+    The route is not standard (`/audio/voices` on some, `/voices` on others),
+    so the second is tried when the first does not answer 200.
+
+    A refusal (401/403) is the only INVALID: the server is there and says the
+    key is wrong, or missing when `key` is blank. Anything else that is not a
+    listing (a 404 on both routes, a 5xx) is UNKNOWN, because a server can
+    speak perfectly well and still list no voices. Only the first request's
+    transport failure says "could not reach"; the voice names come back with a
+    VALID answer, and are [] when the body is not a listing.
+    """
+    base = speech_server.base_url(address)
+    # Onboarding runs on the host, and host.docker.internal is a name only the
+    # containers know: it means this very machine. Asked for by that name the
+    # check could never reach a server that the containers will reach, so the
+    # request goes to this machine by its loopback address instead.
+    # Plain http only: over https the certificate is for the name. What this
+    # cannot see is the route the containers take, through Docker's gateway,
+    # so a server that listens on 127.0.0.1 alone passes here and is still out
+    # of their reach. The answer says so.
+    reach = re.sub(r"^http://host\.docker\.internal(?=[:/]|$)", "http://127.0.0.1", base,
+                   flags=re.IGNORECASE)
+    via_loopback = reach != base
+    headers = speech_server.request_headers(key)
+    for n, route in enumerate(("/audio/voices", "/voices")):
+        try:
+            resp = _send("GET", reach + route, headers=headers, transport=transport)
+        except _Unreachable:
+            if n == 0:
+                return _speech_unreachable(base), []
+            break
+        if resp.status_code in (401, 403):
+            return KeyCheck(INVALID, "The server refused the key." if key
+                            else "The server wants a key."), []
+        if resp.status_code == 200:
+            try:
+                names = speech_server.voices_from_listing(resp.json())
+            except ValueError:
+                names = []
+            detail = (f"Server reachable, {len(names)} voice(s) listed." if names
+                      else "Server reachable.")
+            if via_loopback:
+                detail += (" Checked on this machine's own address. Tubematic's containers reach "
+                           "it through Docker, so the server must listen on all addresses "
+                           "(0.0.0.0), not on 127.0.0.1 alone.")
+            return KeyCheck(VALID, detail), names
+    return KeyCheck(UNKNOWN, (
+        f"The server at {base} answered but lists no voices, so the key could not be "
+        "checked.")), []
+
+
 def resolve_secret(
     check: Callable[[str], KeyCheck],
     value: str,
     ask_again: Callable[[], str],
     report: Callable[[str, str], None],
+    *,
+    check_blank: bool = False,
 ) -> str:
     """Return a key the service did not reject, re-asking for as long as it does.
 
@@ -448,6 +517,11 @@ def resolve_secret(
     key: leave the field unset and let apply_install_config's presence gate
     decide whether that is fatal.
 
+    `check_blank` is for a key that is legitimately blank and still worth a
+    check: a speech server that keeps no key is the normal case, and the same
+    request proves it can be reached. Blank is then checked like any value, and
+    a rejection (the server wants a key) re-asks.
+
     `check`, `ask_again` and `report` are all injected so this loop is unit-
     testable without a terminal — onboard/tests/test_prompt.py records that
     questionary interaction itself is only ever exercised through a real pty.
@@ -457,7 +531,7 @@ def resolve_secret(
         # that gets *stored*: trimming only for the probe would verify one
         # string and store a different one.
         value = value.strip()
-        if not value:
+        if not value and not check_blank:
             return value
 
         reason = malformed_reason(value)

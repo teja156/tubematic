@@ -29,6 +29,12 @@ Covers the blueprint in `pipeline.py`: most routes on [HTTP API](../05-http-api.
 `SETTINGS_SPEC` checks, and the helpers in `db.py`. The files after it cover single routes and rules
 in more depth.
 
+- The install's own speech server: `speech_api_url` is stored as typed, cleared with an empty
+  string and refused when malformed, `speech_api_key` is masked, and a server voice shares the
+  roster with ElevenLabs voices. A server voice's
+  [preview](../05-http-api.md#post-voicesvoice_idpreview) asks the server once, is cached, is free
+  and records no usage. Without an address it answers `503`, and a refusal by the server `502`. A
+  preview cached for one server is not replayed for another.
 - Videos: the list, actionable and workable routes, guarded status changes, comments and titles.
   `VIDEO_APPROVED` stays out of `WORKABLE_STATUSES`, because
   [the agent cannot publish](../14-publishing.md#the-agent-cannot-publish) and the poller would
@@ -67,7 +73,8 @@ in more depth.
 - Copies of shared rules: `_truncate_title`, the checkpoint freeze, `_pick_agent_id`,
   `WORKABLE_STATUSES` and the mining refusal are compared with `mcp/server.py`. `AGENT_EFFORTS` is
   read from all four copies as source text, and the model sets and `AUDIO_TAGS` of
-  `tubematic_core/voice_models.py` are compared with the dashboard's TypeScript copies. See
+  `tubematic_core/voice_models.py` are compared with the dashboard's TypeScript copies, as is
+  `REMOVED_STYLE_LABELS` of `tubematic_core/visual_styles.py`. See
   [The hand-copied constants](../01-architecture.md#the-hand-copied-constants).
 - Schema: `_init_db` brings an older database up to date and can run twice, and no process holds a
   `CREATE TABLE IF NOT EXISTS` of its own outside `tubematic_core/migrations/`.
@@ -306,8 +313,8 @@ Covers external styles over HTTP:
   `POST /videos`, on `POST /videos/manual` and as a domain default, with the package's reason, and a
   style that is not installed is refused as not installed.
 - `GET /visual-styles` lists installed styles with `external` set, and a broken one as unavailable.
-- `external_styles_in_auto` accepts only installed external styles with a valid package, and is
-  checked on change only, so a list whose style broke since still saves with an unrelated key.
+- A caller that still sends `external_styles_in_auto` gets a `200`: the key is dropped, a valid key
+  sent beside it is saved, and no row is stored for the dropped one.
 
 ### `test_styles_api.py`
 
@@ -323,8 +330,9 @@ Covers `renderer/api/styles_api.py`, installing and removing external styles.
   upload over the cap is `413` before its body is read, chunked or not; a pending install can be discarded.
 - A package copied in by hand is listed as waiting for review and is approved through the same
   screen.
-- Removal is refused while an unfinished video or a domain default uses the style, and takes the
-  style out of `external_styles_in_auto`. A built-in style cannot be removed.
+- Removal is refused while an unfinished video or a domain default uses the style, and leaves the
+  settings table alone. `GET /external-styles` rows carry no `in_auto`. A built-in style cannot be
+  removed.
 - The gallery lists the index from `style_gallery_url` (https only) with the installed version, and an
   install from the curated gallery is marked reviewed. The setting's default is the curated gallery.
 
@@ -349,7 +357,7 @@ Covers the visual style over HTTP and the style contract of the AI review prompt
 - The API and the MCP server use the same style rules: each of `pipeline.py`'s style names is the
   object `tubematic_core.visual_styles` holds, and `mcp/server.py` imports the same names from it.
   The GPU gate passes only `working` and gives `unknown` its own message.
-- `GET /visual-styles` lists `auto` and every [style pack](../10-scene-authoring.md#style-packs),
+- `GET /visual-styles` lists Freestyle first and every [style pack](../10-scene-authoring.md#style-packs),
   says why a style is unavailable on the install, and `motion_graphics` can be chosen with nothing
   configured. An insert style (Code Scenes, Format Packs) is refused as a video's style, and the list
   marks each style's `role`.
@@ -359,47 +367,86 @@ The approving `PATCH` refuses it, before any spend. An unknown canvas must produ
 because a wrong contract tells the reviewer to accept defects.
 
 
+### `test_freestyle_3d_api.py`
+
+Covers Freestyle's [Allow 3D](../10-scene-authoring.md#allow-3d) switch over HTTP: `allow_3d` on
+`PATCH /videos/<id>` and `POST /videos/manual`, `default_allow_3d` on `POST /projects`, and the seeding
+of a new video.
+
+- A new video starts with the switch off. A person turns it on at the topic while a GPU works, on any
+  renderer, and it is frozen after the topic. It is a boolean.
+- It cannot be turned on without a working GPU, with a message of its own for a GPU not tested yet. An
+  approval may send a stored switch again after the GPU has gone.
+- A picked style cannot hold the switch, picking one turns it off, and `freestyle` sent again keeps it. A
+  return to the topic keeps the switch and clears `drawn_in_3d`.
+- New Video takes the switch, refuses it without a GPU or on a picked style before anything is filed,
+  and otherwise takes the `manual` domain's default.
+- A domain's switch seeds its new Freestyle videos of every `strategy` while a GPU works. A video filed
+  when the GPU has gone starts 2D and is not refused. A domain save without the key stores off, and a
+  stored switch survives every other edit after the GPU has gone.
+- `GET /visual-styles` says on the Freestyle row whether the switch can be turned on.
+
+Trap: `POST /projects` replaces the whole row, so the dashboard sends the switch with every edit of a
+domain. The GPU is therefore checked only when the switch goes from off to on.
+
+### `test_freestyle_api.py`
+
+Covers Freestyle over HTTP ([Freestyle](../10-scene-authoring.md#freestyle)).
+
+- A sent `auto` is stored as `freestyle` on `POST /videos`, `POST /videos/manual`, `PATCH` at the
+  topic and `POST /projects`. A video sent with no style, or `""`, is stored as Freestyle. A domain
+  sent `""` keeps no default.
+- `GET /visual-styles` leads with Freestyle, which hosts no inserts, and has no `auto` row.
+- `POST /settings` with the removed `external_styles_in_auto` alone answers `200` and stores nothing.
+  Beside a valid key it saves that key. `GET /settings` and `SETTINGS_SPEC` do not list it, and an
+  unknown key is still a `400` that names it, also beside the removed one.
+- A new video has `idea` `''`.
+
+Trap: a caller written for the earlier setting must not fail on it, and an unknown key must still
+fail. A route that accepted any key to be lenient would hide a typo in a real setting.
+
 ### `test_inserts_api.py`
 
 Covers the per-video Inserts setting and the HTTP side of insert scenes
 ([Main styles and inserts](../10-scene-authoring.md#main-styles-and-inserts)).
 
-- A new video starts on `auto`; a person sets `insert_mode` at the topic, a bad value is refused, and
-  the setting is frozen after `TOPIC_PROPOSED`.
+- A new video starts on Freestyle with the Inserts setting `auto`; a person sets `insert_mode` at
+  the topic, a bad value is refused, and the setting is frozen after `TOPIC_PROPOSED`.
 - A domain's `default_insert_mode` seeds every new video in it; a domain save that leaves it out
   means `auto` (the route is a full replace) and a bad value is refused.
 - An insert style is refused as a domain default on a change only, as a New Video style and on
   `POST /videos`. New Video takes the setting, or the manual domain's default.
-- A switch to the runner-up clears the inserts chosen for the old main style, and a return to the
-  topic gives an insert style a person chose back to Auto (a person's main style is kept).
+- A return to the topic clears the inserts chosen for the old main style, and gives an insert style
+  a person chose back to Freestyle (a person's main style is kept).
 - The review prompt names each insert's times, its transition frames included, with its style's
   insert review text, never a main style's; with no inserts it adds nothing.
 - A custom scene is named with its times and told to be intended, so the reviewer reports only
   what breaks the main style's look.
-- `GET /visual-styles` marks insert styles and which styles host inserts.
+- `GET /visual-styles` marks insert styles and which styles host inserts. Freestyle and Cartoon 3D
+  host none, and no row is called `auto`.
 - A single video reports `insert_summary` (count, seconds, styles) from its scene config, and `null`
   before one is written.
 
 ### `test_style_pick.py`
 
-Covers `POST /videos/<id>/switch-style` and the `PATCH` rules for a style Auto picked
-([How Auto picks a style](../10-scene-authoring.md#how-auto-picks-a-style)).
+Covers the rules that give a pick and a Freestyle video's idea back over HTTP, and the absence of a
+route that switches a video's style
+([The idea](../10-scene-authoring.md#the-idea)).
 
-- The switch moves the video to `TOPIC_APPROVED` with the runner-up as its style, swaps the pick and
-  the runner-up, and adds a human comment. The fixtures use two main styles; an insert style is never a pick or a runner-up. A second switch goes back, and a switch to `scenes`
-  leaves `auto`.
-- It is refused away from `SCRIPT_READY`, with no pick or no runner-up, for a runner-up that is no
-  longer a style or that the install cannot make, and for an archived or unknown video.
-- While the switch checks what the install can make, another writer is locked out, so nothing it
-  checked can change before its write. The switch clears the renderer and canvas of the old scenes.
+- `POST /videos/<id>/switch-style` answers `404` or `405` and changes nothing.
 - A changed `visual_style` clears the pick and the recorded renderer and canvas, and the same value
-  keeps them. An approval that changes the style and sets a mascot is not refused for the old
-  Cartoon 3D renderer. A move back to
-  `TOPIC_PROPOSED` returns a pick to `auto`, a person's style survives it, and an approval keeps it.
-- Both processes use the shared SQL fragments from `tubematic_core/visual_styles.py`.
+  sent again keeps them. A changed style at the topic clears a Freestyle video's `idea`, and the same
+  style keeps it. An approval that changes the style and sets a mascot is not refused for the old
+  Cartoon 3D renderer.
+- A move back to `TOPIC_PROPOSED` returns a pick a person did not make to Freestyle and clears a
+  Freestyle video's `idea`. A style a person chose survives it, and an approval keeps the pick.
+- `GET /videos/<id>` returns `idea` as stored, `''` for a video with none, and the pick columns.
+- Both processes use the shared `TOPIC_RESET_SET` and `style_change_clears_pick` from
+  `tubematic_core/visual_styles.py`, read from the two sources as text.
 
 Trap: the dashboard re-sends the style picker's value on every approval, so a rule that cleared the
-pick on any `visual_style` write would erase every Auto pick at its first approval.
+pick or the idea on any `visual_style` write would erase them at the first approval.
+
 ### `test_formula_pick.py`
 
 Covers `POST /videos/<id>/switch-formula`, `POST /videos/<id>/switch-opening`, `formula_choice` on
@@ -422,7 +469,7 @@ Covers `POST /videos/<id>/switch-formula`, `POST /videos/<id>/switch-opening`, `
   opening switch is refused for the opening already in use, an index outside the stored openings
   or of the wrong type, and a script with no stored openings. A refusal changes nothing.
 - A move back to `TOPIC_PROPOSED` empties the pick and keeps the person's choice. A script revision
-  keeps the pick. A style switch empties the pick, and so does a script written through `PATCH`.
+  keeps the pick. A script written by hand through `PATCH` empties the pick and keeps the choice.
 - `formula_choice` is writable at `TOPIC_PROPOSED` only, takes `""` for Auto and an experimental
   formula with the setting off, and refuses a value that is no formula.
 - `default_formula_id` is stored, is reset by an edit that leaves it out, must be a formula when it
@@ -433,8 +480,8 @@ Covers `POST /videos/<id>/switch-formula`, `POST /videos/<id>/switch-opening`, `
 - `auto_experimental_formulas` defaults to off and takes a boolean. `GET /script-formulas` says which formulas are
   experimental.
 
-Both switches are refused on a video on `auto` with no style pick, which a switch would send back
-to have its style picked again.
+A Freestyle video with no style pick can switch its formula and its opening at `SCRIPT_READY`: it
+has no pick to wait for.
 
 Trap: neither switch edits the stored script. A new formula or a new first sentence over the old
 body would be a script nobody wrote, so both send the video back to be rewritten.
@@ -539,6 +586,26 @@ Covers a voice's speed in `POST /settings` and in voice previews, and a video's 
 Trap: older versions read a roster with any key they do not know as empty. Keeping `speed` out of
 a roster nobody changed is what lets a rollback still read it.
 
+### `test_voice_descriptions.py`
+
+Covers a voice's description in `POST /settings`, and an empty `voice_id` on a video
+([Descriptions](../08-scripting-and-voice.md#descriptions)).
+
+- A description is saved with its voice, on one line, beside a speed. A blank one is never stored,
+  clearing one removes the key, and a roster without descriptions round-trips unchanged.
+- A description over 300 characters or one that is not text is a `400`, and the stored roster
+  stays as it was.
+- A new video with no voice picked, in a domain with no voice, keeps an empty `voice_id`. A
+  `PATCH` with an empty `voice_id` at `TOPIC_PROPOSED` is stored, and so is a person's pick.
+- `voice_info.agent_picks` is true for an unscripted video with no voice on a described roster,
+  at `TOPIC_PROPOSED` and `TOPIC_APPROVED`. It is false for a video with a voice, on a roster
+  nobody described, once a script exists (flat or in segments), and for a rejected, failed or
+  archived video.
+
+Trap: the MCP server reads an empty `voice_id` as "nobody chose", which is what lets the agent
+pick. A creation path that wrote the install default onto the row would turn the agent's pick off
+for every video.
+
 ### `test_segment_voices.py`
 
 Covers a voice per segment on the API
@@ -582,7 +649,8 @@ defaults, the seeding of new videos and the per-video pick.
 - The per-video pick is frozen after `TOPIC_PROPOSED` and judged against the style the video will
   have after the same `PATCH`. A switch to Cartoon 3D or Under the Hood clears the mascot and its
   `mascot_version`. An Under the Hood video is seeded with no mascot, refuses a pick, and cannot be
-  approved while it holds one.
+  approved while it holds one. A Freestyle video that settled on Cartoon 3D is refused with a
+  mascot too.
 
 Trap: the approving `PATCH` refuses a mascot archived since it was seeded, and repeats the check in
 its `UPDATE`, so an archive or a style write that commits between the check and the write still gets
@@ -677,7 +745,10 @@ publication rows of `GET /analytics` and `GET /videos/<id>/publications`,
 - The length is stored for published, unarchived videos with a readable `timeline.json`, and a
   stored length is not overwritten. One unreadable timeline leaves the other videos' lengths stored.
   An infinite length, or one above a day, is not stored. `POST /analytics/refresh` stores lengths too.
-- A video on `auto` whose `resolved_renderer` is `cartoon_3d` is grouped as Cartoon 3D.
+- The visual style grouping uses a pack's label. A Freestyle video and a blank style are Freestyle,
+  and a Freestyle video with the pick `scenes` is Mixed scenes, a group of its own. A style that is
+  not installed shows its id. A Freestyle video whose `resolved_renderer` is `cartoon_3d` is grouped
+  as Cartoon 3D, so the tab that compares looks does not mix a 3D video in with the others.
 - The `formula` and `hook_type` groupings use the labels of `tubematic_core/formulas.py`. A video
   with neither on record is in a group named "Not recorded", and one with a formula and no hook
   type, or the reverse, is in the named group of the one it has. An id `formulas.py` does not know
@@ -711,10 +782,12 @@ checkpoint for the domains it covers.
   approvals. Finished videos are still approved and scheduled at the limit, and both routes refuse a
   value past `MAX_AUTO_PILOT_IN_FLIGHT`.
 
-Trap: two cases keep the limit from closing for good. A voiced revision keeps its slot and passes
-the gate at the limit without using room, so a full set of revisions cannot deadlock. A
-`VIDEO_APPROVED` video with `auto_pilot_hold` set is not counted, because nothing in the dashboard
-clears the hold.
+Trap: the limit must not close for good, and three cases guard that. A voiced revision keeps its
+slot and passes the gate at the limit without using room, so a full set of revisions cannot
+deadlock. A `VIDEO_APPROVED` video with `auto_pilot_hold` set is not counted, because nothing in
+the dashboard clears the hold. A `PARTIALLY_PUBLISHED` video is not counted, because it leaves the
+status only when a human marks it published, and a full limit opens when a video reaches that
+status.
 
 ### `test_autopilot_slot.py`
 
@@ -742,7 +815,9 @@ one certificate test serve the app over real TLS on 127.0.0.1 and talk to it ove
   [Enrollment](../19-render-gateway.md#enrollment) is single-use.
 - [Claims](../11-rendering-and-review.md#the-claim): a renderer that is disabled, on another
   version, or has not reported a version gets nothing. A GPU-only video is offered only to a
-  renderer whose GPU passed its test. The pre-render refusals move the claim on to the next video.
+  renderer whose GPU passed its test. A Freestyle video with 3D scenes goes to the GPU renderer as an
+  ordinary video, waits for one that is offline, and after the wait is taken by a renderer without a GPU,
+  which leaves a comment on the video. A 2D video gets no such comment. The pre-render refusals move the claim on to the next video.
   Every location is derived from the ids, so a tampered row still bundles the video's own files.
 - [The lease](../19-render-gateway.md#leases): the bundle, the upload and the result answer `403` to
   anyone but the holder of the claim named in `X-Render-Claim`. A renderer whose claim reply was
@@ -919,7 +994,8 @@ its re-queue when a restarted renderer sends its first heartbeat. The worker cal
 (`finish_render`) on its review thread and the re-queue from its lease sweep.
 
 - The review step passes a style pack's review text (Bean Explainer's) as `style_block`, and `""` for a
-  style without one.
+  style without one. A Freestyle video is given Freestyle's review text, and a mixed-scenes video the
+  scene system's own.
 - The review step: the [routing](../21-ai-review.md#routing) of each outcome and the
   [fail-open](../21-ai-review.md#fail-open) path. Every outcome writes `videos.gemini_feedback`
   whole and a comment cut with a note, which is what makes a failing reviewer visible. Each review's

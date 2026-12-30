@@ -17,6 +17,7 @@ and that must keep working unchanged.
 """
 import json
 import os
+import re
 import shutil
 import sqlite3
 import subprocess
@@ -105,6 +106,52 @@ def _ensure_db_writable(ex: Executor, rep: Reporter) -> bool:
     return True
 
 
+def _chatterbox_roster(v: dict, rep: Reporter) -> tuple[str, str] | None:
+    """The roster and default voice an install on a speech server needs, as
+    (roster JSON, default voice_id), or None when the roster stays as it is.
+
+    The server voice (SPEECH_VOICE, spoken with SPEECH_MODEL) joins the roster
+    and becomes the default, so the first video is voiced by it. Voices on
+    ElevenLabs models are dropped when there is no ElevenLabs key among the
+    answers: they cannot speak without one, and on a fresh install they are
+    the two pre-loaded voices, which would otherwise stay the default of an
+    install that cannot use them. A voice already on the server (same
+    voice_id) is kept under its own name and only takes the model.
+    """
+    from onboard.config import MAX_VOICES, _parse_voices
+    from tubematic_core import voice_models
+
+    voice_id = (v.get("SPEECH_VOICE") or "").strip()
+    model = (v.get("SPEECH_MODEL") or "").strip() or voice_models.DEFAULT_SERVER_MODEL
+    if not voice_id:
+        return None
+    roster = _parse_voices(v.get("elevenlabs_voices", "[]"))
+    kept = [e for e in roster
+            if v.get("ELEVENLABS_API_KEY") or voice_models.is_server_model(e["model_id"])]
+    if any(e["voice_id"] == voice_id for e in kept):
+        kept = [{**e, "model_id": model} if e["voice_id"] == voice_id else e for e in kept]
+    else:
+        if len(kept) >= MAX_VOICES:
+            rep.warn(f"The voice roster is full ({MAX_VOICES} voices), so {voice_id} was not "
+                     "added and the default voice is unchanged. Remove a voice on the Settings "
+                     "dashboard, then re-run: python onboard.py --step install_config")
+            return None
+        taken = {e["name"].lower() for e in kept}
+        name = re.sub(r"\.[A-Za-z0-9]{1,5}$", "", voice_id) or voice_id
+        if name.lower() in taken:
+            name += " (Chatterbox)"
+        kept.append({"name": name, "voice_id": voice_id, "model_id": model})
+    # Whatever reached this point, never write a roster the readers refuse:
+    # they read a roster with one bad entry as empty, default voice and all.
+    for entry in kept:
+        err = voice_models.roster_entry_error(entry)
+        if err:
+            rep.warn(f"The voice roster was left as it is: {err}. Fix it on the Settings "
+                     "dashboard, or re-run: python onboard.py --step install_config")
+            return None
+    return json.dumps(kept), voice_id
+
+
 def _upsert_settings(ex: Executor, rows: dict, detail: str) -> None:
     """Write every key in `rows` to the settings table in one Executor intent."""
     def _write(con):
@@ -176,7 +223,24 @@ def apply_install_config(cfg: OnboardConfig, ex: Executor, rep: Reporter) -> Non
         "MCP_PORT": mcp_port,
     }
 
+    # A speech server install writes its address and key. An ElevenLabs
+    # install leaves both rows alone, so choosing ElevenLabs on a later run
+    # does not forget a server the person may switch back to.
+    if v.get("VOICE_PROVIDER") == "chatterbox":
+        values["SPEECH_API_URL"] = (v.get("SPEECH_API_URL") or "").strip()
+        values["SPEECH_API_KEY"] = (v.get("SPEECH_API_KEY") or "").strip()
+
     rows = {ENV_FIELD_TO_SETTING[k]: val for k, val in values.items()}
+
+    # The server voice joins the roster here, not in pipeline_settings, so it
+    # works when only this step runs. The same values go back into cfg.values:
+    # pipeline_settings may run next in this invocation and writes the roster
+    # from there, and would otherwise put the old one back.
+    if v.get("VOICE_PROVIDER") == "chatterbox":
+        roster = _chatterbox_roster(v, rep)
+        if roster:
+            rows["elevenlabs_voices"], rows["elevenlabs_voice_id"] = roster
+            v["elevenlabs_voices"], v["elevenlabs_voice_id"] = roster
 
     try:
         _upsert_settings(ex, rows, "seed install configuration")

@@ -56,7 +56,6 @@ import under_the_hood  # plate windows for the whole-video Under the Hood scene 
 import case_file_story  # beat windows for the whole-video Case File Story scene (TMDEV-202)
 import character_styles  # shot windows for the code-drawn character styles (TMDEV-232..235)
 import paper_diorama  # set windows for the whole-video Paper Diorama scene (TMDEV-228)
-import archive_engraving  # beat windows for the whole-video Archive and Engraving scene (TMDEV-230)
 import editorial_collage  # station windows for the whole-video Editorial Collage scene (TMDEV-229)
 import storybook_reveal  # page windows for the whole-video Storybook Reveal scene (TMDEV-231)
 import code_scenes  # step windows for a Code Scenes insert (TMDEV-239)
@@ -78,10 +77,6 @@ import picture_checks  # which style drew a config, for the mixed-scenes first-f
 # guaranteed false positive.
 ENTRANCE_ALLOWANCE_FRAMES = 45
 
-# Crossfade length when a scene doesn't specify one.
-# Keep in sync with DEFAULT_FADE in renderer/remotion/src/CompositionBuilder.tsx.
-DEFAULT_FADE_FRAMES = 8
-
 # Frames sampled per scene, spread across its settled window. More than one
 # because no single settled frame fits every scene type: StepFlowDiagram is laid
 # out fully at frame 0, but an ImageFX scene with a project() overlay moves
@@ -91,6 +86,11 @@ DEFAULT_FADE_FRAMES = 8
 # is not visible in scene-config.json. At ~70ms per frame (measured) a 15-scene
 # video costs about 5s of frame time.
 SAMPLES_PER_SCENE = 5
+# A scene written for one video may run for the whole of it (a freely drawn one often does), and five frames would then
+# look at it once in twelve seconds. One longer than LONG_SCENE_FRAMES is looked at every LONG_SCENE_STEP frames instead.
+LONG_SCENE_FRAMES = 900
+LONG_SCENE_STEP = 60
+MAX_SAMPLES_LONG_SCENE = 40
 
 # Elements fainter than this are ignored: an entrance/crossfade ramp routinely
 # leaves text at low opacity where a collision is not visible to a viewer.
@@ -173,24 +173,22 @@ _DRIVER_REL = Path("audit") / "run-text-layout-audit.mjs"
 
 # ── Frame planning (pure) ───────────────────────────────────────────────────
 
-def _fade_out_frames(scene: dict) -> int:
-    transition = scene.get("transitionToNext") or {}
-    value = transition.get("durationInFrames")
-    return DEFAULT_FADE_FRAMES if value is None else int(value)
+def _crossfade_frames(scene: dict) -> int:
+    """Frames the scene after this one fades in over it: 0, a hard cut, unless it asks for a crossfade."""
+    return int((scene.get("transitionToNext") or {}).get("durationInFrames") or 0)
 
 
 def settled_window(scenes: list[dict], index: int) -> tuple[int, int, bool]:
-    """Frame range of scene `index` with entrance and fade-out excluded.
+    """Frame range of scene `index` with its entrance and fade-in excluded.
 
     Returns (start, end, degenerate). `degenerate` is True when the scene is too
     short to have a settled window at all, in which case (start, end) collapses
     to its midpoint — a short scene still gets looked at, it just gets one
     sample and a note instead of being skipped silently.
 
-    The fade arithmetic mirrors CompositionBuilder.tsx's: a scene's fade-IN
-    length comes from the PREVIOUS scene's transitionToNext (they share the
-    overlap window), its fade-OUT from its own, and the last scene has no
-    fade-out. Keep in sync.
+    The fade arithmetic mirrors renderer/remotion/src/sceneChanges.ts: a scene
+    fades in over the previous one for that scene's transitionToNext, and never
+    fades out, because the next one covers it. Keep in sync.
     """
     scene = scenes[index]
     start = int(scene.get("startFrame", 0))
@@ -198,11 +196,10 @@ def settled_window(scenes: list[dict], index: int) -> tuple[int, int, bool]:
     last_frame = start + max(0, duration - 1)
 
     prev = scenes[index - 1] if index > 0 else None
-    fade_in = _fade_out_frames(prev) if prev is not None else 0
-    fade_out = _fade_out_frames(scene) if index < len(scenes) - 1 else 0
+    fade_in = _crossfade_frames(prev) if prev is not None else 0
 
     window_start = start + max(fade_in, ENTRANCE_ALLOWANCE_FRAMES)
-    window_end = last_frame - fade_out
+    window_end = last_frame
 
     if window_start > window_end:
         midpoint = start + max(0, duration // 2)
@@ -278,9 +275,6 @@ def plan_passes(scene_config: dict) -> tuple[list[dict], list[str]]:
                      if case_file_story.is_case_file_scene(scene)
                      # A Paper Diorama set the same way, from its last entrance or event.
                      else paper_diorama.beat_windows(scene_config) if paper_diorama.is_paper_scene(scene)
-                     # An Archive and Engraving beat the same way, once its events have played out.
-                     else archive_engraving.beat_windows(scene_config)
-                     if archive_engraving.is_archive_scene(scene)
                      # An Editorial Collage station once the camera has stopped and its events have played out.
                      else editorial_collage.beat_windows(scene_config)
                      if editorial_collage.is_collage_scene(scene)
@@ -329,6 +323,8 @@ def plan_passes(scene_config: dict) -> tuple[list[dict], list[str]]:
                 )
         else:
             count = min(SAMPLES_PER_SCENE, span + 1)
+            if span > LONG_SCENE_FRAMES:
+                count = min(MAX_SAMPLES_LONG_SCENE, span // LONG_SCENE_STEP + 1)
             step = max(1, span // max(1, count - 1))
             # Recompute count so first + step*(count-1) never runs past the
             # window; integer division can otherwise leave room for one more.

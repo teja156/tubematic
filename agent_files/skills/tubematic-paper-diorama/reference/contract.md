@@ -80,7 +80,7 @@ Every event has `at` (a word's frame inside the set, at least 8 frames before it
 | `ring` | `target`, optional `color` | An item |
 | `route` | `from`, `target`, optional `color` | Two different items of the set, both entered |
 | `label` | `target`, `text` | An item; text 1 to 16 characters |
-| `zoom` | `target` | An item. At most 3 in the whole video |
+| `zoom` | `target` | An item. At most 3 in the whole video, on top of the camera that follows the events |
 
 `color` is a palette colour name (`nogo` red is the default for a stamp and a ring, `tape` for a route).
 An event may name an item only between its entrance and its `exit`.

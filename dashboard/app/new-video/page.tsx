@@ -8,9 +8,11 @@ import { VoicePreviewButton } from "@/components/VoicePreviewButton";
 import { AgentPickers, Field, resolvePickedModel, selectStyle } from "@/components/AgentPickers";
 import { effortOptionLabel } from "@/lib/agents";
 import { NO_DOMAIN_DEFAULTS, domainAgent, domainDefaults } from "@/lib/domains";
-import { illustratedAvailable } from "@/lib/visualStyles";
+import { FREESTYLE, illustratedAvailable } from "@/lib/visualStyles";
 import { StylePicker } from "@/components/StylePicker";
-import { voiceLabel } from "@/lib/voices";
+import { Allow3DSwitch } from "@/components/Allow3DSwitch";
+import { allow3dApplies, allow3dGate } from "@/lib/allow3d";
+import { AGENT_PICKS_LABEL, agentPicksVoice, voiceLabel } from "@/lib/voices";
 import { ANGLE_MAX_CHARS, angleLength, cleanAngle, fetchAngleKinds, type AngleKind } from "@/lib/angles";
 import { useVisualStyles } from "@/components/VisualStylesProvider";
 import { formulaOptions } from "@/lib/scriptFormulas";
@@ -75,10 +77,14 @@ export default function NewVideoPage() {
   // "" is Auto: a formula is picked for the video from its topic.
   const [formula, setFormula] = useState("");
   const formulaNames = useScriptFormulaNames(true);
-  const [style, setStyle] = useState<VisualStyle>("auto");
+  const [style, setStyle] = useState<VisualStyle>(FREESTYLE);
   // The Inserts setting (TMDEV-224). null = untouched: nothing is sent and the
   // API starts the video on the manual domain's default, which is what shows.
   const [insertModePick, setInsertModePick] = useState<InsertMode | null>(null);
+  // Freestyle's Allow 3D switch (TMDEV-272). null = untouched: nothing is sent and
+  // the API starts the video on the manual domain's default, which it takes only
+  // while a GPU works, so that is what shows.
+  const [allow3dPick, setAllow3dPick] = useState<boolean | null>(null);
   const [voiceId, setVoiceId] = useState("");
   const [approve, setApprove] = useState(true);
 
@@ -153,8 +159,11 @@ export default function NewVideoPage() {
   const insertsLocked = insertsLockedReason(style, visualStyles);
   // What "Default" resolves to: the manual domain's voice while it is still in
   // the roster (the API skips a stale one the same way), else the install's.
-  const defaultVoiceId = voices.some((v) => v.voice_id === manualVoiceId)
-    ? manualVoiceId : installVoiceId;
+  // With no manual-domain voice and descriptions in the roster, no voice is
+  // the default: the agent picks one with the script (TMDEV-268).
+  const manualVoiceLive = voices.some((v) => v.voice_id === manualVoiceId);
+  const agentVoice = !manualVoiceLive && agentPicksVoice(voices);
+  const defaultVoiceId = manualVoiceLive ? manualVoiceId : agentVoice ? "" : installVoiceId;
   const defaultVoiceName = voices.find((v) => v.voice_id === defaultVoiceId)?.name;
 
   // Code points, not UTF-16 units: the API counts with Python's len(), so an
@@ -183,6 +192,7 @@ export default function NewVideoPage() {
       formula_choice: formula,
       visual_style: style,
       ...(insertModePick !== null ? { insert_mode: insertModePick } : {}),
+      ...(allow3dPick !== null && allow3dApplies(style) ? { allow_3d: allow3dPick } : {}),
       voice_id: voiceId,
       ...(angleText ? { angle: angleText, angle_kind: angleKind } : {}),
     };
@@ -330,6 +340,17 @@ export default function NewVideoPage() {
             />
           </Field>
 
+          {/* Only inside Freestyle. */}
+          {allow3dApplies(style) && (
+            <Allow3DSwitch
+              testId="new-video-allow-3d"
+              caption="3D"
+              checked={allow3dPick ?? (manualDefaults.default_allow_3d && allow3dGate(gpu) === "ok")}
+              gpu={gpu}
+              onChange={setAllow3dPick}
+            />
+          )}
+
           <Field label="Inserts">
             {/* A style that takes no inserts shows None, locked. */}
             <select
@@ -353,7 +374,7 @@ export default function NewVideoPage() {
                   onChange={(e) => setVoiceId(e.target.value)}
                   style={selectStyle}
                 >
-                  <option value="">{defaultVoiceName ? `Default (${defaultVoiceName})` : "Default"}</option>
+                  <option value="">{agentVoice ? AGENT_PICKS_LABEL : defaultVoiceName ? `Default (${defaultVoiceName})` : "Default"}</option>
                   {voices.map((v) => <option key={v.voice_id} value={v.voice_id}>{voiceLabel(v)}</option>)}
                 </select>
               </Field>

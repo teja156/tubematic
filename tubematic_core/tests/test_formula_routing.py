@@ -80,7 +80,7 @@ def test_a_persons_own_choice_is_available_whatever_the_setting_says():
     assert not cands[EXPERIMENTAL[1]]["available"]
 
 
-@pytest.mark.parametrize("style", ["", "auto", "scenes", "no_such_style"])
+@pytest.mark.parametrize("style", ["", "freestyle", "free_drawing", "scenes", "no_such_style"])
 def test_no_formula_suits_a_style_that_is_not_a_pack(style):
     assert not any(c["suits_style"] for c in tf.routing_candidates(style))
 

@@ -138,8 +138,8 @@ render is not handed out.
   (`voice_file_path`, `timeline_path`, `scene_config_path`) whose file (`audio.mp3`,
   `timeline.json`, `scene-config.json`) is absent, or whose value is empty because that step did not
   finish. Images are optional and are not checked.
-- A video whose style takes no mascot (Cartoon 3D, Under the Hood, Case File Story, Paper Diorama, Archive and Engraving,
-  Editorial Collage, Storybook Reveal, Puppet History, Mid-century How-To, Comic Panels, Process Cast, Flat Vector Science, Isometric Infographic,
+- A video whose style takes no mascot (Cartoon 3D, Under the Hood, Case File Story, Paper Diorama,
+  Editorial Collage, Storybook Reveal, Puppet History, Mid-century How-To, Flat Vector Science, Isometric Infographic,
   Night Signal, Code Walkthrough, Low-Poly Skit) that also holds a mascot, and a mascot video whose pinned
   code cannot be read, go to `FAILED`
   ([The mascot's code](20-gpu-and-remote-renderers.md#the-mascots-code)).
@@ -365,7 +365,7 @@ with `jobfiles.py::join_below`, which refuses a symlink in any component.
 
 ## The stills server
 
-The MCP container's Cartoon 3D tools (`cartoon_beat_gate`, `cartoon_still`) and `preview_frames` need stills of a
+The MCP container's Cartoon 3D tools (`cartoon_beat_gate`, `cartoon_still`), `preview_frames` and `judge_frames` need stills of a
 video's composition, and the built-in renderer's container is the one on the main install that can have the
 GPU. The built-in renderer therefore runs `renderer/remotion/cartoon-tools/stills-server.mjs` as a
 child process. A remote renderer has no `/jobs` volume and runs none.
@@ -392,11 +392,16 @@ child process. A remote renderer has no `/jobs` volume and runs none.
   Its port takes requests with no credential, so `cartoon-tools/out-path.mjs::planRequest` checks
   every file a request would write before it bundles or opens a browser, and the server answers 400
   to a path outside `/jobs/<video_id>/cartoon/` and `/jobs/<video_id>/preview/`, a path through any symlink, or frames that are not
-  non-negative integers. It checks again once the request's turn comes, since renders are
+  non-negative integers. A `/strip` request names a folder, held to the same rule (`stripError`), and its
+  pictures are written only as new files. Its optional `alone` lists up to 24 frames to draw a second time into
+  the folder's `alone/` ([A video filmed in 3D](#a-video-filmed-in-3d)). It checks again once the request's turn comes, since renders are
   serialised, and then writes only the files that were checked.
 - It listens on `TUBEMATIC_STILLS_PORT` (4455) on the Compose network only. The MCP container
   reaches it as `TUBEMATIC_STILLS_SERVER`, and renders its stills locally when it does not answer.
 - It renders one still at a time and shares the GPU with renders.
+- A `/still` or `/stills` request with `"played": true` draws each frame after the frame before it, on one page
+  (`cartoon-tools/strip.mjs::drawPlayed`), which is how a render draws it. `preview_frames` and the frame judge
+  ask for that for a video filmed in 3D. A server from before this field draws the frame alone.
 - Before every still it compares a stamp of the generated source tree (each file's path, size and
   mtime) with the one its bundle was made from, and bundles again when they differ. An edit to a
   video's code costs its next still about twenty seconds. A request names its video
@@ -437,11 +442,13 @@ which knows their beats, and every other video takes this one.
 The record is `<video_id>/preview/judge/judge.json`. It also lists the frames opened since the
 last judge recorded, and `judge_frames_record` refuses answers until every frame is on that list.
 Each failed round is kept there with its failed frames and findings. A round the agent leaves by
-changing the video after a judge failed a frame, before the judges have decided it, is kept as a
-failed round too, with the number of judges that had answered, so an agent that fixes after the
+changing the video after a judge failed a frame or the picture was found to stand still, before the
+judges have decided it, is kept as a failed round too, with the number of judges that had answered, so an agent that fixes after the
 first judge still reaches the limit. The verdict is keyed to the scene-config, the
 timeline and the video's own scene source (`frame_judge.content_key`), so a change to any of them
-needs new stills and new judges, and an unchanged video is not judged again. When the stills
+needs new stills and new judges, and an unchanged video is not judged again. The key also carries
+`frame_judge.JUDGED_AS`, which is raised in a release that changes how built-in scenes draw or what a round
+looks at: a pass from before the upgrade stops counting. When the stills
 cannot be drawn the record says `unavailable` and the check passes, so a renderer that cannot draw
 never stops the pipeline.
 
@@ -452,6 +459,95 @@ video the agent cannot fix would otherwise loop for ever and never reach a perso
 renders and reaches `VIDEO_READY` like any other, the dashboard shows it, and
 [Auto Pilot](14-publishing.md#approval) does not approve it. A 3D world video is not asked for
 judges: its record is `passed` once its beat gate has passed.
+
+### The stillness check
+
+A dozen separate stills cannot show that nothing moved between two of them, and a style's own rule
+against a still picture counts scheduled events, which may change nothing a viewer notices. So
+`judge_frames` also measures the picture (`mcp/stillness.py`), for every video the frame judges judge:
+
+1. It draws a strip: one picture every `EVERY` (10) frames, a fifth of full size, with captions and
+   watermark off. The captions are turned off in a copy of the scene-config, so a renderer of any
+   version draws the same strip. The command line (`src/cartoon3d/gate/stripCli.ts`) asks the
+   [stills server](#the-stills-server) for it (`POST /strip`) and draws it in the MCP container when
+   no server answers or the server is older than that route. One page walks through the whole video
+   (`cartoon-tools/strip.mjs`), which costs about 0.1 CPU seconds a picture without a GPU, and the
+   local fallback adds one bundle.
+2. `renderer/remotion/motion-tools/stillness.py` shrinks the pictures to 108x192 and finds, from each
+   one, the first that is different: more than 2% of its pixels differ by more than 18 of 255 levels
+   in a colour channel. Each picture is compared with the one the stretch began on, so a slow move
+   that adds up counts as change, and a flicker or a small loop does not. The script runs as a
+   subprocess, because the MCP server's own modules import no numpy.
+3. A stretch seen to last `STILL_SECS` (4) or longer is a finding, and so is an opening in which
+   nothing new appears for `OPENING_SECS` (3). The first `SETTLE_SECS` (0.5) do not count as new,
+   because a card that lands and then stands shows nothing more.
+
+Each finding names the seconds and the words spoken meanwhile. The last line says what to change, and
+names the changes that are no answer: scenery the words do not name, a drifting background, a camera
+move over a picture that stays the same. The measure cannot tell such a change from a useful one. The
+judges' question whether each frame shows its sentence is what catches it in the next round.
+
+The findings are kept in `judge.json` under `stillness`, with the same content key as the judges'
+answers. A round with such a finding fails when its judges have answered, counts toward `MAX_ROUNDS`
+and ends in the same hand-over to a person. A strip that cannot be drawn or measured, or takes longer
+than `BUDGET_SECS` (300), is recorded as `unavailable` with the reason and holds nothing back.
+
+### A video filmed in 3D
+
+A Freestyle video with 3D scenes ([Allow 3D](10-scene-authoring.md#allow-3d)) is held to more than a 2D one.
+`judge_frames` passes `three_d` to the judge when the video's own files hold a 3D scene
+(`server.py::_freestyle_3d_now`), and the record keeps it, so a verdict given before the video had a 3D scene is
+drawn and judged again.
+
+The judges are told of five defects of a frame (`frame_judge.THREE_D_DEFECTS`), under the `clean` question:
+
+- The captions lie across the subject: a person, an animal, a face, a label or the thing the narrator is naming.
+- About a quarter of the frame or more is empty: plain black, or one flat colour with nothing in it.
+- A person, an animal or an object that is large in the frame is built from a few bare shapes, or reads as a toy.
+  A crowd of cones or pegs is a defect at any size.
+- The captions are hard to read against a bright, patterned or busy picture.
+- The place reads as a model on a table: land that ends at a cut edge, a large place seen small from above
+  with no horizon, plain ground, nothing that gives its size.
+
+The strip of the stillness check is measured a second time. The engine gives, for every picture, the share of
+its pixels whose luminance is under `DARK` (18 of 255). A stretch of `DARK_SECS` (2) or longer in which
+`DARK_SHARE` (0.25) of the frame or more is that dark is a finding (`stillness.dark_stretches`), kept in
+`judge.json` under `stillness.empty` and returned as `empty`. It fails the round like a still stretch. The fix
+line names what is no answer: specks or stars scattered over the black, a vignette, a gradient laid over the
+picture. A 2D video on the dark canvas has black as its ground and is not measured this way.
+
+The numbers come from frames of test videos: a black sky or a void under a cave roof covered 0.30 to 0.90 of the
+frame, and a frame filled with ground, floor or haze 0.00 to 0.21, which is shadow and the vignette's corners.
+
+#### A frame that plays differently
+
+A still is the first thing its page draws. A render draws frame after frame on one page, so a scene that loses
+something when it is drawn a second time looks right in a still and wrong in the video. The usual cause is an
+instanced mesh that gets a new geometry in its `args` on every draw, with its places set once in an effect: from
+the second draw on, every copy lies at the origin. Two things cover it for a video filmed in 3D:
+
+- Its stills are drawn as the video plays them. `frame_preview.preview` takes `played`, the `still` command line
+  takes `--played`, and each frame is drawn after the frame before it on the same page (`drawPlayed`). Both
+  `preview_frames` and the judges' stills use it, so what is lost on a second draw is lost in the pictures too.
+  What adds up over many frames is not in them: that is the strip's to find.
+- The strip is compared with frames drawn alone. `stillness.alone_frames` names one frame of every scene, the
+  strip's picture nearest two thirds of the way through it and never its first frame, at most `PLAYED_MAX` (12). A
+  scene too short to hold such a picture is not compared. `drawStrip` draws each of them a
+  second time with `renderStill` into `alone/`, in what is left of the strip's budget, and the engine gives the
+  share of each that differs from the strip's picture of the same frame. A share of `PLAYED_SHARE` (0.005) or
+  more is a finding (`stillness.played_findings`), kept in `judge.json` under `stillness.played` and returned as
+  `played` with `played_note`. It fails the round like a still stretch. When some of the frames could not be
+  drawn alone, because the strip's budget ran out or the stills server is older than the field, the record's
+  `stillness.why` says how many, `judge_frames` returns it as `played_not_compared`, and nothing is held against
+  the video for them. When the command that draws a 3D video's strip fails, the strip is drawn once more before it is recorded as
+  `unavailable`, since nothing else compares the playing video with its stills. A busy video, a missing tool and a
+  time limit are not tried again.
+
+A scene that is a function of its frame number gives the same picture both ways: two test videos measured 0 in
+every scene, and one whose columns were rebuilt on each draw measured 0.07 to 0.11 in every scene. The strip
+catches what two draws do not show, such as a value that is added to on every frame. `validate_job` names the
+usual cause earlier, as a warning, when a file builds an object with `new` inside an element's `args`
+(`scene_source.rebuilt`).
 
 ## Logs
 
@@ -489,9 +585,9 @@ counts as settled, the 150/170/60/60 safe zone, and a 180-second timeout.
 A Bean Explainer video's one scene is sampled shot by shot, with the same allowance at each shot's
 start. An Under the Hood video's plate
 by plate, ending before a zoom-through takes a plate's labels away, and a Case File Story video's
-beat by beat, from the frame a card's last part has appeared. A Paper Diorama video's one scene is sampled once in each set, at the windows `mcp/paper_diorama.py::beat_windows` gives. An Archive and Engraving video's one scene is sampled once in each beat, at the windows `mcp/archive_engraving.py::beat_windows` gives. An Editorial Collage video's one scene is sampled once in each beat, at the windows `mcp/editorial_collage.py::beat_windows` gives. A Storybook Reveal video's one scene is sampled once in each page, at the windows `mcp/storybook_reveal.py::page_windows` gives. A Puppet History video's one scene is sampled beat by beat once the entrances have landed, a Mid-century How-To video's shot by shot from the frame its step header and entrances have settled, a Comic Panels video's panel by panel once the camera has arrived and the panel has inked in, and a Process Cast video's station by station once the camera has arrived and the entrances have settled (`character_styles.py` lists the styles sampled this way). A Night Signal video's scenes, a Flat Vector
+beat by beat, from the frame a card's last part has appeared. A Paper Diorama video's one scene is sampled once in each set, at the windows `mcp/paper_diorama.py::beat_windows` gives. An Editorial Collage video's one scene is sampled once in each beat, at the windows `mcp/editorial_collage.py::beat_windows` gives. A Storybook Reveal video's one scene is sampled once in each page, at the windows `mcp/storybook_reveal.py::page_windows` gives. A Puppet History video's one scene is sampled beat by beat once the entrances have landed, and a Mid-century How-To video's shot by shot from the frame its step header and entrances have settled (`character_styles.py` lists the styles sampled this way). A Night Signal video's scenes, a Flat Vector
 Science video's shots and an Isometric Infographic video's boards are each sampled once their text has
-arrived, with the same per-window logic. A Code Walkthrough video's steps are each sampled once their morph and output pane have settled (`mcp/code_walkthrough.py::scene_windows`). A Storybook Atlas video's one
+arrived, with the same per-window logic. A Code Walkthrough video's steps are each sampled once their change and output pane have settled (`mcp/code_walkthrough.py::scene_windows`). A Storybook Atlas video's one
 scene is sampled once in each stretch between two of its events (twice in a long one), after things
 have arrived, and never during a push or a wipe between chapters.
 

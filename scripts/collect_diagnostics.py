@@ -74,7 +74,7 @@ MCP_URL = "http://localhost:4100"
 # imported: pipeline.py pulls in Flask, and renderer/ is not in the release tarball.
 SECRET_SETTING_KEYS = (
     "discord_webhook_url", "elevenlabs_api_key", "gemini_api_key", "openai_api_key",
-    "youtube_transcript_api_key", "postforme_api_key",
+    "youtube_transcript_api_key", "postforme_api_key", "speech_api_key",
 )
 PASSWORD_KEY = tauth.PASSWORD_KEY
 

@@ -47,10 +47,12 @@ Step 3.5 — Ask which voice to use, if there's a real choice:
   Call tubematic:get_pipeline_status() and read elevenlabs_voices and elevenlabs_voice_id. Each
   voice carries its own ElevenLabs model_id, and the model decides which pronunciation markup the
   script can use — show it next to the name.
-  - If elevenlabs_voices has 2 or more entries: list the names with their models (marking the
-    default — the domain's default_voice_id from list_projects if it has one, else
-    elevenlabs_voice_id) and ask the user which to use. Pass their choice as voice_id to
-    create_video below.
+  - If elevenlabs_voices has 2 or more entries: list the names with their models and, where a
+    voice has one, its description (marking the default — the domain's default_voice_id from
+    list_projects if it has one, else elevenlabs_voice_id) and ask the user which to use. Pass
+    their choice as voice_id to create_video below. When the domain has no default voice and at
+    least one voice has a description, also offer "let the agent pick": leave voice_id blank, and
+    the script writer picks the voice from the descriptions.
   - If it has 0 or 1 entries, skip the question — there's no real choice, and leaving voice_id
     blank already gives the video its domain's default voice, or the install default.
 

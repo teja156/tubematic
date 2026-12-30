@@ -73,10 +73,52 @@ const NATIVE_SPEED_MODELS = [
 // 0.70 to 1.20 in steps of 0.05: ElevenLabs' range, on the step the API takes.
 const SPEED_OPTIONS = Array.from({ length: 11 }, (_, i) => Math.round((0.7 + i * 0.05) * 100) / 100);
 
-// A roster entry as the API stores it: no speed at 1.0.
-function withSpeed(voice: Voice): Voice {
-  const { speed, ...rest } = voice;
-  return speed !== undefined && speed !== 1 ? { ...rest, speed } : rest;
+// A voice whose model is not an ElevenLabs one is spoken by the user's own
+// speech server (Chatterbox); its model_id is sent to that server as the
+// request's model. The select's option for it, and the default model name.
+const SERVER_OPTION = "__server__";
+const DEFAULT_SERVER_MODEL = "chatterbox";
+const SERVER_OPTION_LABEL = "Own server (Chatterbox)";
+
+/** Whether a roster model is a speech-server one rather than an ElevenLabs one. */
+function isServerVoiceModel(model: string): boolean {
+  return !!model && !DICTIONARY_COMPATIBLE_MODELS.includes(model);
+}
+
+// What a speech-server model name may be: 1 to 64 characters, a letter or
+// digit first, then letters, digits and . _ : / -; not an ElevenLabs model and
+// not one starting eleven_. Keep in sync with tubematic_core/voice_models.py
+// is_server_model, which the API enforces.
+const SERVER_MODEL_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._:/-]{0,63}$/;
+const SERVER_MODEL_RULE =
+  "A speech server model name is 1 to 64 characters: a letter or digit first, then letters, "
+  + "digits and . _ : / -. It cannot be an ElevenLabs model or start with eleven_.";
+
+function isServerModelName(name: string): boolean {
+  return SERVER_MODEL_PATTERN.test(name) && !DICTIONARY_COMPATIBLE_MODELS.includes(name)
+    && !name.startsWith("eleven_");
+}
+
+// A voice's description is at most this long (TMDEV-268). Keep in sync with
+// tubematic_core/voice_models.py DESCRIPTION_MAX_LEN.
+const VOICE_DESCRIPTION_MAX_LEN = 300;
+const VOICE_DESCRIPTION_PLACEHOLDER =
+  "What this voice suits, for the agent (optional). For example: deep, slow male voice for horror stories";
+
+// A description as the API stores it: trimmed, on one line, single spaces.
+function oneLine(text: string): string {
+  return text.trim().split(/\s+/).join(" ");
+}
+
+// A roster entry as the API stores it: no speed at 1.0, no blank description.
+function asStored(voice: Voice): Voice {
+  const { speed, description, ...rest } = voice;
+  const text = oneLine(description ?? "");
+  return {
+    ...rest,
+    ...(speed !== undefined && speed !== 1 ? { speed } : {}),
+    ...(text ? { description: text } : {}),
+  };
 }
 
 function SpeedSelect({ testId, model, speed, onChange, inputStyle }: {
@@ -87,13 +129,15 @@ function SpeedSelect({ testId, model, speed, onChange, inputStyle }: {
   inputStyle: React.CSSProperties;
 }) {
   const native = NATIVE_SPEED_MODELS.includes(model);
+  const server = isServerVoiceModel(model);
   return (
     <select
       data-testid={testId}
       aria-label="Speed"
       value={speed.toFixed(2)}
       onChange={(e) => onChange(Number(e.target.value))}
-      title={native ? "How fast this voice speaks. 1.00 is ElevenLabs' normal pace."
+      title={server ? "How fast this voice speaks. The recording is sped up or slowed down after your speech server makes it, keeping the pitch."
+            : native ? "How fast this voice speaks. 1.00 is ElevenLabs' normal pace."
                     : `How fast this voice speaks. ${model} ignores ElevenLabs' speed, so the recording is sped up or slowed down after it is made, keeping the pitch.`}
       style={{ ...inputStyle, width: 82 }}
     >
@@ -571,6 +615,28 @@ function PreferencesEditor({
 
 // ── Row helper ────────────────────────────────────────────────────────────────
 
+/** The amber "Experimental" tag, placed beside the control that turns an experimental feature on. */
+function ExperimentalTag({ testId }: { testId: string }) {
+  return (
+    <span
+      data-testid={testId}
+      style={{
+        fontFamily: "var(--mono)",
+        fontSize: 9.5,
+        letterSpacing: "0.16em",
+        textTransform: "uppercase",
+        padding: "3px 8px",
+        border: "1px solid color-mix(in oklab, var(--amber) 40%, transparent)",
+        background: "color-mix(in oklab, var(--amber) 10%, transparent)",
+        color: "var(--amber)",
+        whiteSpace: "nowrap",
+      }}
+    >
+      Experimental
+    </span>
+  );
+}
+
 function Row({ label, note, children }: { label: string; note?: string; children: React.ReactNode }) {
   return (
     <div style={{ display: "flex", alignItems: "center", gap: 16, padding: "10px 0", borderBottom: "1px solid var(--border)" }}>
@@ -929,22 +995,7 @@ function SettingsBody() {
         <Row label="Gemini review" note="Off by default. Sends each rendered video to Gemini to look for defects, and back for revision if it finds any (needs the Gemini key). If the review itself fails, the video still goes to your review as if it had passed — so check its comments to see whether a review ran.">
           {/* Experimental (TMDEV-165): named beside the switch, not only in
               the heading, because this is where review is turned on. */}
-          <span
-            data-testid="ai-review-experimental"
-            style={{
-              fontFamily: "var(--mono)",
-              fontSize: 9.5,
-              letterSpacing: "0.16em",
-              textTransform: "uppercase",
-              padding: "3px 8px",
-              border: "1px solid color-mix(in oklab, var(--amber) 40%, transparent)",
-              background: "color-mix(in oklab, var(--amber) 10%, transparent)",
-              color: "var(--amber)",
-              whiteSpace: "nowrap",
-            }}
-          >
-            Experimental
-          </span>
+          <ExperimentalTag testId="ai-review-experimental" />
           <SaveStatus status={statuses.get("gemini_review_enabled")} testId="status-toggle-gemini-review" />
           <button
             data-testid="toggle-gemini-review"
@@ -1139,14 +1190,22 @@ function SettingsBody() {
       {/* ── Section 5: Voice & Pronunciation ── */}
       <SectionLabel label="Voice & Pronunciation" />
       <div style={{ marginBottom: 8, fontFamily: "var(--mono)", fontSize: 10, color: "var(--mute)", letterSpacing: "0.04em" }}>
-        Named ElevenLabs voices available for TTS (up to {MAX_VOICES}), each with the model it
-        speaks with. Mark one as the default — used whenever a video doesn&apos;t have its own voice
-        picked.
+        Named voices available for TTS (up to {MAX_VOICES}), each with the model it speaks with: an
+        ElevenLabs model, or Own server (experimental) for a voice on your own speech server, which
+        needs its address on the API Keys tab. Mark one as the default — used whenever a video doesn&apos;t
+        have its own voice picked. Describe what a voice suits and the agent chooses by it: the
+        voice of a video nobody picked one for, and the voice of each character in a dialogue.
       </div>
+      {val("elevenlabs_voices").some((v) => isServerVoiceModel(v.model_id)) && !val("speech_api_url") && (
+        <div data-testid="voice-server-address-missing" style={{ marginBottom: 8, fontFamily: "var(--mono)", fontSize: 10, color: "var(--amber)", letterSpacing: "0.04em" }}>
+          A voice on your own server is in the roster, but no server address is set. Add it on the API Keys tab.
+        </div>
+      )}
       <VoicesEditor
         voices={val("elevenlabs_voices")}
         defaultVoiceId={val("elevenlabs_voice_id")}
         onSave={saveVoices}
+        onInvalid={(message) => statuses.fail("voices", message)}
         saving={false}
         inputStyle={inputStyle}
       />
@@ -1155,11 +1214,14 @@ function SettingsBody() {
         {/* Pronunciation is not a separate setting (TMDEV-26): the term
             lexicon and inline <respell> tags work on every model. A voice's
             model only adds exact control on top, detected automatically. */}
-        Every model takes the pronunciation lexicon and &lt;respell&gt; tags.{" "}
+        Every ElevenLabs model takes the pronunciation lexicon and &lt;respell&gt; tags.{" "}
         {PHONEME_COMPATIBLE_MODELS.join("/")} also take exact &lt;phoneme&gt; tags;{" "}
         {IPA_COMPATIBLE_MODELS.join("/")} exact IPA. A script is written for its voice&apos;s model,
         so changing a voice&apos;s model can stop scripts already written for it from being approved
-        with it — request a revision on those.
+        with it — request a revision on those. A voice on Own server (Chatterbox) takes the lexicon,
+        &lt;respell&gt; tags and &lt;break&gt; pauses, but no &lt;ipa&gt;, &lt;phoneme&gt; or [pause] tags.
+        Voicing on Own server (Chatterbox) is experimental: its captions are timed less exactly than
+        with ElevenLabs.
       </div>
         </TabsContent>
 
@@ -1368,12 +1430,12 @@ function SettingsBody() {
       {/* ── API keys (TMDEV-73) ── */}
       <SectionLabel label="API Keys" />
       {([
-        ["elevenlabs_api_key", "ElevenLabs", "Voice generation. Required to voice a video."],
+        ["elevenlabs_api_key", "ElevenLabs", "Voice generation. Needed only for voices on ElevenLabs models; a voice on your own speech server does not use it."],
         ["gemini_api_key", "Gemini", "Optional — topic mining and AI review. Without it, both are off."],
         ["openai_api_key", "OpenAI", "Required — scene images and the Illustrated style's characters. Without it, no scene image can be generated and Illustrated cannot be chosen."],
         ["youtube_transcript_api_key", "youtube-transcript.io", "Optional — fetches the transcripts a Script Profile is built from. Topic mining does not use it."],
         ["postforme_api_key", "postforme.dev", "Publishing to social platforms. The most powerful key here — it can post to every account connected to that postforme project."],
-      ] as const).map(([key, label, note]) => (
+      ] as const).flatMap(([key, label, note]) => [
         <Row
           key={key}
           label={label}
@@ -1386,8 +1448,41 @@ function SettingsBody() {
             onCommit={(v) => { void save({ [key]: v } as Partial<Settings>, key); }}
             onSame={() => clearError(key)}
           />
-        </Row>
-      ))}
+        </Row>,
+        // Right after ElevenLabs: the optional speech server for voices that
+        // are not on ElevenLabs. A malformed address is refused by the API
+        // with a 400, shown beside the field like any refused save.
+        ...(key === "elevenlabs_api_key" ? [
+          <Row
+            key="speech_api_url"
+            label="Chatterbox server address"
+            note="Experimental and optional. The address of your own speech server, for voices that are not on ElevenLabs. Any server that answers OpenAI's speech route works, for example http://host.docker.internal:8004. Tubematic does not install Chatterbox."
+          >
+            {/* Voicing with a speech server is experimental: tagged here, where it is turned on. */}
+            <ExperimentalTag testId="speech-server-experimental" />
+            <TextInput
+              value={val("speech_api_url")}
+              testId="input-speech-api-url"
+              status={statuses.get("speech_api_url")}
+              onCommit={(v) => { void save({ speech_api_url: v }, "speech_api_url"); }}
+              onSame={() => clearError("speech_api_url")}
+            />
+          </Row>,
+          <Row
+            key="speech_api_key"
+            label="Chatterbox server key"
+            note={`Optional. Sent to your speech server as a Bearer token. Leave it empty when your server has no key. ${val("speech_api_key") ? "Stored — type to replace, or clear the field to remove it." : "Not set."}`}
+          >
+            <SecretInput
+              value={val("speech_api_key")}
+              testId="input-speech-api-key"
+              status={statuses.get("speech_api_key")}
+              onCommit={(v) => { void save({ speech_api_key: v }, "speech_api_key"); }}
+              onSame={() => clearError("speech_api_key")}
+            />
+          </Row>,
+        ] : []),
+      ])}
         </TabsContent>
 
         <TabsContent value="publishing">
@@ -1467,7 +1562,7 @@ function SettingsBody() {
           ["notify_topic_proposed", "Topics are proposed",
            "One bundled message per research run, not one per topic."],
           ["notify_script_ready", "A script is ready",
-           "The checkpoint before ElevenLabs charges for voicing."],
+           "The checkpoint before voicing. A voice on ElevenLabs spends its credits then; a voice on your own speech server costs nothing."],
           ["notify_video_ready", "A video is ready",
            "A finished render waiting for your sign-off."],
           ["notify_partially_published", "A publish partly fails",
@@ -1715,6 +1810,9 @@ interface RemovedVoice {
 
 // What a model adds on top of the lexicon and <respell>, which every model takes.
 function modelNote(model: string): string {
+  if (isServerVoiceModel(model)) {
+    return "Spoken by your own speech server. Pronunciation via the lexicon and <respell> tags; pauses via <break> tags.";
+  }
   if (IPA_COMPATIBLE_MODELS.includes(model)) return "Supports exact IPA via <ipa> tags.";
   if (PHONEME_COMPATIBLE_MODELS.includes(model)) return "Supports exact <phoneme> tags.";
   return "Pronunciation via the lexicon and <respell> tags only.";
@@ -1727,6 +1825,7 @@ function VoiceRow({
   onCommit,
   onSetDefault,
   onRemove,
+  onInvalid,
   inputStyle,
 }: {
   index: number;
@@ -1735,16 +1834,23 @@ function VoiceRow({
   onCommit: (patch: Partial<Voice>) => void;
   onSetDefault: () => void;
   onRemove: () => void;
+  onInvalid: (message: string) => void;
   inputStyle: React.CSSProperties;
 }) {
   const [name, setName] = useState(voice.name);
   const [voiceId, setVoiceId] = useState(voice.voice_id);
+  const [serverModel, setServerModel] = useState(voice.model_id);
+  const server = isServerVoiceModel(voice.model_id);
+  const [description, setDescription] = useState(voice.description ?? "");
 
   useEffect(() => { setName(voice.name); }, [voice.name]);
   useEffect(() => { setVoiceId(voice.voice_id); }, [voice.voice_id]);
+  useEffect(() => { setServerModel(voice.model_id); }, [voice.model_id]);
+  useEffect(() => { setDescription(voice.description ?? ""); }, [voice.description]);
 
   return (
-    <div data-testid={`voice-row-${index}`} style={{ display: "flex", gap: 8, alignItems: "center" }}>
+    <div data-testid={`voice-row-${index}`} style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+    <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
       <input
         data-testid={`voice-name-${index}`}
         type="text"
@@ -1761,7 +1867,7 @@ function VoiceRow({
         data-testid={`voice-id-${index}`}
         type="text"
         value={voiceId}
-        placeholder="voice id"
+        placeholder={server ? "voice name on your server" : "voice id"}
         onChange={(e) => setVoiceId(e.target.value)}
         onBlur={() => {
           if (voiceId.trim() && voiceId !== voice.voice_id) onCommit({ voice_id: voiceId.trim() });
@@ -1772,15 +1878,40 @@ function VoiceRow({
       />
       <select
         data-testid={`voice-model-${index}`}
-        value={voice.model_id}
-        onChange={(e) => onCommit({ model_id: e.target.value })}
+        value={server ? SERVER_OPTION : voice.model_id}
+        onChange={(e) => onCommit({ model_id: e.target.value === SERVER_OPTION
+                                                ? DEFAULT_SERVER_MODEL : e.target.value })}
         title={modelNote(voice.model_id)}
         style={{ ...inputStyle, width: 190 }}
       >
         {DICTIONARY_COMPATIBLE_MODELS.map((m) => (
           <option key={m} value={m}>{m}</option>
         ))}
+        <option value={SERVER_OPTION}>{SERVER_OPTION_LABEL}</option>
       </select>
+      {server && (
+        <input
+          data-testid={`voice-server-model-${index}`}
+          type="text"
+          value={serverModel}
+          aria-label="Model name on your server"
+          placeholder={DEFAULT_SERVER_MODEL}
+          onChange={(e) => setServerModel(e.target.value)}
+          onBlur={() => {
+            const next = serverModel.trim();
+            if (next === voice.model_id) { setServerModel(voice.model_id); return; }
+            if (!isServerModelName(next)) {
+              setServerModel(voice.model_id);
+              onInvalid(SERVER_MODEL_RULE);
+              return;
+            }
+            onCommit({ model_id: next });
+          }}
+          onKeyDown={(e) => { if (e.key === "Enter") (e.target as HTMLInputElement).blur(); }}
+          style={{ ...inputStyle, width: 110 }}
+        />
+      )}
+      {server && <ExperimentalTag testId={`voice-server-experimental-${index}`} />}
       <SpeedSelect
         testId={`voice-speed-${index}`}
         model={voice.model_id}
@@ -1805,6 +1936,23 @@ function VoiceRow({
         Remove
       </button>
     </div>
+      <input
+        data-testid={`voice-description-${index}`}
+        type="text"
+        aria-label={`What ${voice.name} suits`}
+        value={description}
+        maxLength={VOICE_DESCRIPTION_MAX_LEN}
+        placeholder={VOICE_DESCRIPTION_PLACEHOLDER}
+        title="The agent reads this to pick the voice of a video, and of each character in a dialogue."
+        onChange={(e) => setDescription(e.target.value)}
+        onBlur={() => {
+          if (oneLine(description) !== (voice.description ?? "")) onCommit({ description: oneLine(description) });
+          else setDescription(voice.description ?? "");
+        }}
+        onKeyDown={(e) => { if (e.key === "Enter") (e.target as HTMLInputElement).blur(); }}
+        style={{ ...inputStyle, width: "100%", maxWidth: 760 }}
+      />
+    </div>
   );
 }
 
@@ -1812,6 +1960,7 @@ function VoicesEditor({
   voices,
   defaultVoiceId,
   onSave,
+  onInvalid,
   saving,
   inputStyle,
 }: {
@@ -1819,6 +1968,8 @@ function VoicesEditor({
   defaultVoiceId: string;
   /** Resolves to whether the change was stored. */
   onSave: (voices: Voice[], defaultVoiceId: string, removed?: RemovedVoice) => Promise<boolean>;
+  /** Shows a refusal made here, before anything is sent. */
+  onInvalid: (message: string) => void;
   saving: boolean;
   inputStyle: React.CSSProperties;
 }) {
@@ -1826,13 +1977,17 @@ function VoicesEditor({
   const [newId, setNewId] = useState("");
   const [newModel, setNewModel] = useState(DICTIONARY_COMPATIBLE_MODELS[0]);
   const [newSpeed, setNewSpeed] = useState(1);
+  const newServer = isServerVoiceModel(newModel);
+  // The server model's text while it is typed; newModel holds the last valid one.
+  const [newServerText, setNewServerText] = useState(DEFAULT_SERVER_MODEL);
+  const [newDescription, setNewDescription] = useState("");
 
   function commitRow(index: number, patch: Partial<Voice>) {
     // A new voice id on the default voice moves the default with it, or the
     // default would point at an id no longer in the roster and read as none.
     const wasDefault = voices[index].voice_id === defaultVoiceId;
     const nextDefault = wasDefault && patch.voice_id ? patch.voice_id : defaultVoiceId;
-    onSave(voices.map((v, i) => (i === index ? withSpeed({ ...v, ...patch }) : v)), nextDefault);
+    onSave(voices.map((v, i) => (i === index ? asStored({ ...v, ...patch }) : v)), nextDefault);
   }
 
   function removeRow(index: number) {
@@ -1846,15 +2001,24 @@ function VoicesEditor({
 
   function addVoice() {
     if (!newName.trim() || !newId.trim() || voices.length >= MAX_VOICES) return;
+    // Read from the box, in case Add is pressed before the model's blur lands.
+    const model = newServer ? newServerText.trim() : newModel;
+    if (newServer && !isServerModelName(model)) {
+      setNewServerText(newModel);
+      onInvalid(SERVER_MODEL_RULE);
+      return;
+    }
     // The row empties only once the voice is stored: refused, what you typed
     // (a long ElevenLabs id) is still there to correct.
-    void onSave([...voices, withSpeed({ name: newName.trim(), voice_id: newId.trim(),
-                                        model_id: newModel, speed: newSpeed })],
+    void onSave([...voices, asStored({ name: newName.trim(), voice_id: newId.trim(),
+                                       model_id: model, speed: newSpeed,
+                                       description: newDescription })],
                 defaultVoiceId).then((ok) => {
       if (!ok) return;
       setNewName("");
       setNewId("");
       setNewSpeed(1);
+      setNewDescription("");
     });
   }
 
@@ -1869,11 +2033,13 @@ function VoicesEditor({
           onCommit={(patch) => commitRow(i, patch)}
           onSetDefault={() => onSave(voices, v.voice_id)}
           onRemove={() => removeRow(i)}
+          onInvalid={onInvalid}
           inputStyle={inputStyle}
         />
       ))}
       {voices.length < MAX_VOICES ? (
-        <div data-testid="voice-add-row" style={{ display: "flex", gap: 8, alignItems: "center" }}>
+        <div data-testid="voice-add-row" style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+        <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
           <input
             data-testid="voice-add-name"
             type="text"
@@ -1885,22 +2051,53 @@ function VoicesEditor({
           <input
             data-testid="voice-add-id"
             type="text"
-            placeholder="voice id"
+            placeholder={newServer ? "voice name on your server" : "voice id"}
             value={newId}
             onChange={(e) => setNewId(e.target.value)}
             style={{ ...inputStyle, width: 180 }}
           />
           <select
             data-testid="voice-add-model"
-            value={newModel}
-            onChange={(e) => setNewModel(e.target.value)}
+            value={newServer ? SERVER_OPTION : newModel}
+            onChange={(e) => {
+              if (e.target.value === SERVER_OPTION) {
+                setNewModel(DEFAULT_SERVER_MODEL);
+                setNewServerText(DEFAULT_SERVER_MODEL);
+              } else {
+                setNewModel(e.target.value);
+              }
+            }}
             title={modelNote(newModel)}
             style={{ ...inputStyle, width: 190 }}
           >
             {DICTIONARY_COMPATIBLE_MODELS.map((m) => (
               <option key={m} value={m}>{m}</option>
             ))}
+            <option value={SERVER_OPTION}>{SERVER_OPTION_LABEL}</option>
           </select>
+          {newServer && (
+            <input
+              data-testid="voice-add-server-model"
+              type="text"
+              value={newServerText}
+              aria-label="Model name on your server"
+              placeholder={DEFAULT_SERVER_MODEL}
+              onChange={(e) => setNewServerText(e.target.value)}
+              onBlur={() => {
+                const next = newServerText.trim();
+                if (isServerModelName(next)) {
+                  setNewModel(next);
+                  setNewServerText(next);
+                } else {
+                  setNewServerText(newModel);
+                  onInvalid(SERVER_MODEL_RULE);
+                }
+              }}
+              onKeyDown={(e) => { if (e.key === "Enter") (e.target as HTMLInputElement).blur(); }}
+              style={{ ...inputStyle, width: 110 }}
+            />
+          )}
+          {newServer && <ExperimentalTag testId="voice-add-server-experimental" />}
           <SpeedSelect
             testId="voice-add-speed"
             model={newModel}
@@ -1916,6 +2113,17 @@ function VoicesEditor({
           >
             Add
           </button>
+        </div>
+          <input
+            data-testid="voice-add-description"
+            type="text"
+            aria-label="What the new voice suits"
+            value={newDescription}
+            maxLength={VOICE_DESCRIPTION_MAX_LEN}
+            placeholder={VOICE_DESCRIPTION_PLACEHOLDER}
+            onChange={(e) => setNewDescription(e.target.value)}
+            style={{ ...inputStyle, width: "100%", maxWidth: 760 }}
+          />
         </div>
       ) : (
         <div data-testid="voice-cap-note" style={{ fontFamily: "var(--mono)", fontSize: 10, color: "var(--mute)" }}>

@@ -10,7 +10,7 @@ import {
 } from "./contract";
 import { ICON_DRAW, ICON_FILL } from "./icons";
 import { fillWordColor } from "../Subtitles";
-import { barsAt, beatIndexAt, countAt, gridCellAt, hudAt, meterValues, panelAt, quietSpans, viewAt } from "./stage";
+import { barsAt, beatIndexAt, countAt, definitionFrames, gridCellAt, hudAt, meterValues, panelAt, quietSpans, viewAt } from "./stage";
 
 const ROOT = path.resolve(__dirname, "../../../../../..");
 const CASES = JSON.parse(fs.readFileSync(path.join(ROOT, "mcp/tests/fixtures/case_file_story_contract.json"), "utf8"));
@@ -149,6 +149,26 @@ describe("the cards", () => {
     const parts = partFrames(card);
     expect(barsAt(card, parts[parts.length - 1] - 1).payoff).toBe(false);
     expect(barsAt(card, parts[parts.length - 1]).payoff).toBe(true);
+  });
+});
+
+describe("the definition", () => {
+  const card = { type: "term" as const, start: 100, term: "X", definition: "A long con before the money goes.", stamp: "FRAUD", definitionFrame: 120, stampFrame: 200 };
+  const say = (text: string, from: number, step: number) => text.split(" ").map((word, i) => ({ word, startFrame: from + i * step }));
+  it("lands each word on the frame the narration says it", () => {
+    expect(definitionFrames(card, say("butchering. A long con, before the money goes. It is fraud.", 112, 8))).toEqual([120, 128, 136, 144, 152, 160, 168]);
+  });
+  it("puts words the narration leaves out between the ones it says", () => {
+    const at = definitionFrames(card, say("A long before money goes", 120, 10));
+    expect(at[2]).toBeGreaterThan(at[1]);
+    expect(at[2]).toBeLessThan(at[3]);
+    expect([...at].sort((a, b) => a - b)).toEqual(at);
+  });
+  it("spreads them up to the stamp when the narration says something else", () => {
+    const at = definitionFrames(card, say("and here is another sentence altogether", 120, 10));
+    expect(at[0]).toBe(120);
+    expect(at[at.length - 1]).toBeLessThan(200);
+    expect(new Set(at).size).toBe(7);
   });
 });
 

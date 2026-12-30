@@ -320,6 +320,33 @@ Trap: an explicit `voice_id=""` beside a script means the install default, and t
 is still written on the video. Otherwise a later change of the default would swap the model under
 a written script.
 
+### `test_speech_server_voice.py`
+
+Covers `generate_voice` for a voice on the install's own speech server
+([A speech server of your own](../08-scripting-and-voice.md#a-speech-server-of-your-own)). The
+server, `ffmpeg` and the recogniser are replaced.
+
+- A server voice is voiced one sentence per request, with the roster entry's voice and model, and
+  the timeline has the script's words in order and the segment spans built from them.
+- It needs no ElevenLabs key. The server's key is sent only when one is stored.
+- A `<break>` is never sent and adds its length in frames. A respelling and a lexicon term reach
+  the server, and the captions keep the written word.
+- `[pause]`, an ElevenLabs audio tag, `<ipa>` and `<phoneme>` are refused before any request, and
+  `update_video` refuses them when the script is written.
+- A speed-only re-voice reuses the kept recording of the same server and asks again after the
+  address changed.
+- No address, a refusal by the server, or no `ffmpeg` leaves the video at `VOICING` with nothing
+  written. A refusal records no usage.
+- A finished run is one `speech_server` usage event at $0, and the model the video was voiced with
+  is read back from it.
+- A speed is a stretch of the recording. With a recogniser, heard times land on the right frames.
+- Both providers in one video: each run goes to the provider of its voice, only ElevenLabs
+  charges, and the segments stay in order.
+
+Trap: the ElevenLabs key check moved behind the plan of the runs. It still refuses before any
+request, and only for a video that uses an ElevenLabs voice. A video on ElevenLabs voices alone
+must not ask for a speech server.
+
 ### `test_voice_speed.py`
 
 Covers a video's [speed](../08-scripting-and-voice.md#speed) in `generate_voice`, `update_video`
@@ -347,6 +374,28 @@ and `get_video`.
 Trap: a re-voice with nothing changed is how a person asks for a new take of a bad recording, so
 the kept recording is used only when a speed changed. Reusing it there would hand back the same
 audio.
+
+### `test_voice_descriptions.py`
+
+Covers a voice's description, the agent's pick of a video's voice, and a script cast across
+several voices ([Descriptions](../08-scripting-and-voice.md#descriptions),
+[Which voice a video uses](../08-scripting-and-voice.md#which-voice-a-video-uses)).
+
+- The roster reader keeps a description and reads a roster with a bad one as empty.
+  `get_pipeline_status` returns each description, which is all the agent has to choose by.
+- `get_video`'s `voice_pick` is `agent` for a video with no voice on a described roster, also
+  when it was filed into a domain with no voice. It is `set` for a video with a voice, for a
+  video seeded with its domain's voice, on a roster nobody described, and for a scripted video
+  whose voice was cleared.
+- The pick arrives with the script in one `update_video` call, and the script is checked against
+  the picked voice's model: markup the install default would refuse is accepted. A script written
+  without a pick records the install default. Either way `voice_pick` is `set` afterwards.
+- A script may give its lines to three voices on three models. `generate_voice` voices one run
+  per change of speaker, each with its own voice and model, and the timeline holds every segment.
+
+Trap: `test_the_agents_pick_arrives_with_the_script_and_is_then_set` first writes the same script
+with no `voice_id` and expects a refusal. Without that control the test would pass if the script
+were checked against the wrong voice.
 
 ### `test_voice_segments.py`
 
@@ -447,7 +496,7 @@ Covers `generate_character`, the transparent cut-out for the illustrated style
 ([Generated characters](../10-scene-authoring.md#generated-characters)).
 
 - A model that cannot draw a transparent background and a missing OpenAI key are refused before
-  any request. Only an `auto` or `illustrated` video may generate characters.
+  any request. Only a Freestyle or `illustrated` video may generate characters.
 - A pose with a `reference` goes to the edits endpoint.
 - The tool reports the stored file's pixel dimensions, and every call is one usage row.
 - The four hand-kept copies of the OpenAI model catalog agree, the defaults match
@@ -634,7 +683,8 @@ Covers the `subtitles` block that `write_scene_config` accepts, and source guard
 component ([`subtitles`](../09-remotion-project.md#subtitles)).
 
 - An absent key means captions are on, and the tool does not write the defaults into the file.
-  Opting out is an explicit `enabled: false`.
+  Opting out is an explicit `enabled: false`, which these tests send for a mixed-scenes video: a
+  Freestyle video keeps its captions ([`test_freestyle.py`](#test_freestylepy)).
 - `maxWords` outside 1 to 7 is refused and not clamped. An unknown key or `background` is refused,
   and a refused block writes nothing.
 - Source guards: a caption's hold is capped so it does not stay through a long pause, and each
@@ -652,7 +702,8 @@ renderer checks ([Visual styles](../10-scene-authoring.md#visual-styles),
 [The topic group](../02-pipeline.md#the-topic-group)).
 
 - `visual_style` is frozen after `TOPIC_PROPOSED`, and the freeze covers that field only. The two
-  `resolved_*` fields are write-once under `auto`.
+  `resolved_*` fields are write-once on a Freestyle video, and neither `freestyle` nor `auto` is a
+  canvas that `resolved_visual_style` can hold.
 - `illustrated` needs a stored OpenAI key. `cartoon_3d` needs a working GPU. `_gpu_probe_status`
   reads `tubematic_core.renderers.gpu_status` over the `renderers` table, so a GPU on a remote
   renderer counts.
@@ -662,10 +713,24 @@ renderer checks ([Visual styles](../10-scene-authoring.md#visual-styles),
   refuses a scene kind that disagrees with the video's renderer. Both 3D worlds (Cartoon 3D and
   Low-Poly Skit) take the one generated scene and never DOM scenes, and a Low-Poly Skit video is chosen and
   its scene written with no GPU tested.
-- The first config resolves an unresolved `auto` video's renderer as a compare-and-set, and a
-  failed write or commit leaves the file and the row agreeing.
+- A Cartoon 3D scene is refused on a Freestyle video, whatever it resolved to, and the refusal names
+  the `cartoon_3d` style and records nothing, so the video can still take DOM scenes. A video from
+  before Freestyle that already resolved to `cartoon_3d` still takes one, and takes no DOM scenes.
+  `resolved_renderer` set to `cartoon_3d` is refused for a video with no style, with or without an
+  idea and in a mixed-scenes video.
+- The first config resolves an unresolved Freestyle video's renderer as a compare-and-set: a DOM
+  config resolves it to `dom`, so a later Cartoon 3D config cannot discard the scenes already
+  written. A failed write or commit leaves the file and the row agreeing.
 - The server's style names are the objects in `tubematic_core.visual_styles`, `get_video` returns the
-  video's `style` with the skill that authors it, and `get_pipeline_status` lists every style.
+  video's `style` with the skill that authors it (Freestyle's, or the scene-config skill for a
+  mixed-scenes video), and `get_pipeline_status` lists every style.
+- A style's agent view says whether it is a template, a free style or a 3D world, and how broad it
+  is. Each template pack says in `routing.holds` how much it can put on screen, and each number in
+  it is the limit its validator enforces, so a changed limit fails here until the sentence follows.
+
+Trap: a 3D world is a style a person chooses, so no scene or `resolved_renderer` write may turn a
+Freestyle video into one. Without that, a video whose idea was drawn on DOM scenes could be switched
+to a renderer that discards them.
 
 Trap: write-once on `resolved_visual_style` is the only thing that keeps a revision round on the
 canvas the video already uses, since no code on the revision path reads the field. A domain
@@ -815,7 +880,8 @@ the style: the reference picture, the text added to the prompt and the cap on pi
   punch-in; a `set` or `panel` naming the wrong meter; card text over its limit; an unknown icon or
   kind; a bar, result, payoff line, stamp or button timed off a word or out of order; a card whose
   last part comes too late to read. A shot or a finished card that sits unchanged for over 4
-  seconds is refused, and a punch-in fixes the shot. More than 16 different stills is refused and a
+  seconds is refused, and a punch-in fixes the shot. A term left alone on its card for over 2 seconds is
+  refused and passes at 2. More than 16 different stills is refused and a
   reused one is free. A value of the wrong type gets a sentence back and raises nothing, and so does
   a broken beat whose own problem falls past the 12 that are reported.
 - The text audit samples each beat, a card from the frame its last part has appeared.
@@ -868,7 +934,8 @@ text audit's per-set sampling, the picture checks, and `render_paper_props`
 JSON `true` or `false` (Python reads `true` as 1); a field the event does not
   take, including a `camera` on a set. Events are read in frame order, so an event after its prop's
   exit is refused wherever the exit sits in the list, and the critter walking onto a prop is refused
-  like two props covering each other. Too many snap zooms are refused, a stage still for over 3 seconds is refused and an
+  like two props covering each other. Too many snap zooms are refused, a story that stays over 15 seconds in one room is
+  refused and another room in between fixes it, a stage still for over 3 seconds is refused and an
   event fixes it, and a custom prop is checked piece by piece (size, count, box, colour and text).
 - With insert windows passed as `quiet`, nothing may start inside a window, and a window over a still
   stretch does not count as still.
@@ -889,35 +956,6 @@ JSON `true` or `false` (Python reads `true` as 1); a field the event does not
 Trap: the tests read the TypeScript source for the contract, so a limit changed on one side only
 fails here before it reaches a render.
 
-### `test_archive_engraving.py`
-
-Covers `mcp/archive_engraving.py`, the checks `write_scene_config` runs on an Archive and Engraving
-config, the text audit's per-beat sampling, the picture checks, the cap on engravings and
-`treat_image`'s `engraving` look
-([Archive and Engraving](../10-scene-authoring.md#archive-and-engraving)).
-
-- The limits, timings, zones, card kinds, events, emblems and footnotes equal the ones in the
-  renderer's `contract.ts`, and the pack lists the same values. Both sides answer the shared cases in
-  `fixtures/archive_engraving_contract.json` (title layout, the plate's push and crop, a still's
-  point on the page, the ruler's scale and a cleaned title word).
-- The skill's worked example passes, and the pack's captions are the `fill` look on a `chip` that the
-  server accepts.
-- Each refusal names its beat, card or event and cause. A person given a picture or a face field is
-  refused, a name card with only its name fields passes, and no field hides a footnote. A chart
-  needs its route on the still and one route event. More than ten different engravings are refused,
-  and a page where nothing new happens for too long is refused.
-- With insert windows passed as `quiet`, nothing may start inside a window, and a window over a still
-  stretch does not count as still.
-- A silent pause in the narration is not a stall: a stretch of nothing new covered by one passes, and one covered by a short gap is refused.
-- The text audit samples each beat after its last event, and the picture checks read the style.
-- `write_scene_config` writes a sound config with the style's captions, writes nothing for a broken
-  one and refuses `ArchiveEngraving` on another style.
-- An eleventh new engraving is refused by `_image_cap_error` before any paid call, and a call for it
-  never reaches OpenAI. Regenerating an existing name stays allowed. The image plan adds the
-  engraving prompt text and fixes the shape to 9:16, and refuses a reference.
-- `treat_image` bakes `engraving` into a path the validator accepts, refuses `print` for this style,
-  and a treated copy does not count against the cap.
-
 ### `test_editorial_collage.py`
 
 Covers `mcp/editorial_collage.py`, the checks `write_scene_config` runs on an Editorial Collage
@@ -927,9 +965,9 @@ config, the text audit's per-station sampling, the picture checks, the cap on st
 
 - The limits, timings, zones, headline and hero kinds, events and notes equal the ones in the
   renderer's `contract.ts`, and the pack lists the same values. Both sides answer the shared cases in
-  `fixtures/editorial_collage_contract.json` (the stepped motion, the station layout, the camera, the
+  `fixtures/editorial_collage_contract.json` (the stepped motion, the station layout, the
   headline layout, the typed index line, a figure's text and a cleaned headline word).
-- The camera zig-zags down the desk, rests on each station and glides between them. The skill's
+- The stations zig-zag down the desk. The skill's
   worked example passes and shows every headline kind and every hero kind but the stack, and the
   pack's captions are the `highlight` look that the server accepts.
 - Each refusal names its station, headline, hero or event and cause. A face or portrait field is
@@ -1068,80 +1106,6 @@ strict source rules (`character_kit.py::STRICT_SOURCE`) to Bean Explainer's. The
 so each looks for the bare word, and a name split from its call by a comment or a bracket must not
 slip past.
 
-### `test_comic_panels.py`
-
-Covers `mcp/comic_panels.py`, the checks `write_scene_config` runs on a Comic Panels config,
-`render_style_props` for this style, the picture checks and the text audit's per-panel sampling
-([Comic Panels](../10-scene-authoring.md#comic-panels)).
-
-- The limits, timings, layouts and catalogues equal the renderer's, read from
-  `fixtures/comic_panels_contract.json`, and the pack's `extra` lists the same catalogues. Both sides
-  answer the fixture's worked cases (balloon and sound-effect boxes). After a change to
-  `contract.ts`, `stage.ts` or the library, `node character-tools/sync-contract.mjs` (from
-  `renderer/remotion`) rewrites the fixture and the pack's `extra`; never edit them by hand.
-- The style is registered in `character_styles.BY_ID` and takes no mascot.
-- The skill's worked example passes. Each refusal names its page, panel or item and the cause: a
-  page or panel out of order or off a word, a layout with the wrong number of panels, a panel read
-  for too short a time, too many items, items out of frame order or too close together, an unknown
-  pose, face, tone, hair, outfit or balloon kind, a character, prop, balloon or sound effect past its
-  panel's edge, text over its limit, a balloon pointing at nothing in its panel, a balloon or caption
-  box repeating the narration, two hits within 8 frames anywhere on a page, a panel with no character or prop, and a
-  still stretch. A value of the wrong type gets a sentence back and raises nothing.
-- Balloons and sound effects in one panel may not cover each other, because they are the panel's
-  words and one hidden behind another cannot be read.
-- A character may be cut off at the bottom of its panel and no other edge, because panels frame
-  people from the waist up. Its box depends on its pose (`actor_box`): a cheer's hands above the
-  hair and a shrug's spread past the shoulders must stay inside the top and sides.
-- The sound-effect box covers the capitals and the burst, both centred on the item, and a `layout`
-  that is not text gets a sentence back.
-- An item, a panel or a page starting inside an insert window is refused.
-- The skill's example prop passes the source rules; a hook, an SVG pattern and an import of another
-  style's file are refused. So are `require`, `eval`, `Function`, a `constructor` lookup, `React[...]`,
-  a dynamic import and `import.meta`, and a hook name split from its call by a comment or a bracket.
-- `write_scene_config` writes a sound config with the style's captions and refuses a broken one by
-  the style's name. `render_style_props` returns the picture for this style (the renderer stubbed),
-  and the preview script's `STYLES` table names this style's preview component.
-- The picture checks find the style and warn when page 1, panel 1 has no character or prop by frame
-  3, and the text audit samples each panel after the camera has arrived and the panel has inked in.
-
-### `test_process_cast.py`
-
-Covers `mcp/process_cast.py`, the checks `write_scene_config` runs on a Process Cast config,
-`render_style_props` for this style, the picture checks and the text audit's per-station sampling
-([Process Cast](../10-scene-authoring.md#process-cast)).
-
-- The limits, timings, geometry and catalogues equal the renderer's, read from
-  `fixtures/process_cast_contract.json`, and the pack's `extra` lists the same catalogues. Both sides
-  answer the fixture's worked cases (body sizes, slot positions and counts, where a prop sits, clone
-  ids, the blink). After a change to `contract.ts`, `stage.ts` or the library,
-  `node character-tools/sync-contract.mjs` (from `renderer/remotion`) rewrites the fixture and the
-  pack's `extra`; never edit them by hand.
-- The style is registered in `character_styles.BY_ID` and takes no mascot.
-- The skill's worked example passes. Each refusal names its event or entry and cause: too many characters,
-  an id ending in a digit, an unknown body, kind or face, too many cubes or cubes on a body that is
-  not `units`, a name or sign too long, a station the camera never shows, events out of order, a slot
-  out of range or taken, a clone count out of range, a join with an actor not on stage, a card or
-  prop text too long, a prop off the library or off screen, nothing entering at frame 0, an event at a
-  station the camera has left, an event off its word, and a still stretch. A card handed by a
-  character that holds none and a clone that splits are refused. A value of the wrong type gets a
-  sentence back and raises nothing.
-- An event inside an insert window is refused.
-- The skill's example prop passes the source rules; a hook, an SVG pattern and an import of another
-  style's file are refused.
-- `write_scene_config` writes a sound config with the style's captions and refuses a broken one by
-  the style's name. `render_style_props` returns the picture for this style (the renderer stubbed),
-  and the preview script's `STYLES` table names this style's preview component.
-- The picture checks find the style and warn when no character enters by frame 3, a camera move
-  counts as a change and a look does not, and the text audit samples each station after the
-  camera's glide.
-- Bodies that would overlap each other or the furniture are refused
-  (`process_cast.py::crowding`), as is a body that would reach past the frame's edge in an outer
-  slot.
-- A slot an exiting actor and its clones leave is not free until the slide-out ends, a `hand` from
-  an actor to itself is refused, and a station id that is not text gets a sentence back.
-
-Trap: the slots are spaced for ordinary bodies, so a `units` body that grows past them by a join
-draws over its neighbour or the furniture unless the crowding check catches it.
 ### `test_choose_script_formula.py`
 
 Covers `choose_script_formula`, `get_video`'s `formula_routing`, the domain's default formula in
@@ -1150,8 +1114,9 @@ Covers `choose_script_formula`, `get_video`'s `formula_routing`, the domain's de
 
 - A pick is recorded with its runner-up and its reason on one line. A bad formula, runner-up or
   reason is refused and nothing is written.
-- The style is decided first at `TOPIC_APPROVED`: a video still on `auto` with no style pick is
-  refused there, and a video Auto gave mixed scenes is accepted. In a revision a video scripted
+- A Freestyle video's formula waits for its idea: at `TOPIC_APPROVED` with no idea the pick is
+  refused with a message naming `record_video_idea`, and accepted once the idea is recorded. A
+  style a person chose and a mixed-scenes video are not held up. In a revision a video scripted
   before picks existed gets a formula whatever its style.
 - The pick is made once at `TOPIC_APPROVED` and is refused at every status but `TOPIC_APPROVED` and
   `REVISION_REQUESTED`. In a revision the agent may pick again on a video with no person's choice.
@@ -1184,6 +1149,9 @@ Covers `choose_script_formula`, `get_video`'s `formula_routing`, the domain's de
 - The domain's default formula seeds every new video whatever its strategy. A default that is no
   formula seeds nothing, a new default must be a formula, an omitted one is left alone, and a
   stored one that was dropped does not block another edit.
+
+Trap: the formula is chosen for the pictures, so a Freestyle video's formula needs its idea first.
+Picked earlier, the formula would shape pictures that the idea then contradicts.
 
 Trap: the `formula` argument is the agent's own best formula on every call. A tool that took the
 person's choice as the argument would lose what Auto would have picked, which the dashboard offers
@@ -1222,52 +1190,113 @@ Trap: the record is worked out by the server under the pick's write lock, and on
 agent scored with the same stamp. Without that check, a session that read two videos before
 picking either would score the second with learned points while its record called it a trial pick.
 
-### `test_choose_visual_style.py`
+### `test_record_video_idea.py`
 
-Covers `choose_visual_style`, `get_video`'s `style_routing`, and the two writes that give a pick back
-([How Auto picks a style](../10-scene-authoring.md#how-auto-picks-a-style)).
+Covers `record_video_idea`, the `idea`, `idea_owed` and `domain` that `get_video` returns, and the
+writes that give an idea or a scene choice back
+([The idea](../10-scene-authoring.md#the-idea)).
 
-- A pack pick becomes the video's `visual_style`, so `get_video`'s `style` names its authoring skill
-  and script guidance. `scenes` keeps `auto` and still counts as decided.
-- The choice is made once, only at `TOPIC_APPROVED`, never over a style a person chose, and never
-  for an archived video. A bad style, runner-up or reason is refused.
-- An unavailable style or runner-up is refused with the reason, and a mascot rules out a 3D world
-  and Under the Hood.
-- A status, style, pick or archive change between the row read and the `UPDATE` leaves the video
-  untouched, and so does a mascot landing before a 3D pick. While the tool reads what the install
-  can make, another writer is locked out.
-- `style_routing` lists every candidate and the video's domain.
-- The pick needs `treatments`: the next test file covers what the tool refuses and records.
-- A pick clears the renderer and canvas recorded for earlier scenes, including a `cartoon_3d`
-  renderer on a video with a mascot, and so does a return to the topic of an `auto` video or an Auto
-  pick, or a person changing the style. A style a person chose keeps its canvas through a return to
-  the topic.
-- A video Auto routed to mixed scenes cannot record the `cartoon_3d` renderer or take a Cartoon 3D
-  scene through `write_scene_config`, while a video from before Auto picked styles still can.
-- `visual_style` and a `resolved_*` field are refused in one call, and a style change with a mascot
-  is not refused for the Cartoon 3D renderer the same write clears.
-- A move back to `TOPIC_PROPOSED`, guarded or not, returns an Auto pick to `auto`. A person's style
-  survives it, and other moves keep the pick. A changed `visual_style` clears the pick and the same
-  value keeps it.
+- A sound idea is stored as JSON on the video, comes back from `get_video`, and is left as one agent
+  comment, and the status stays at `TOPIC_APPROVED`. Each line is stored on one line, and a line of
+  the maximum length is taken.
+- A missing or extra key, a blank or non-text line, a line over the limit and anything that is not
+  an object are refused with a message that starts with `idea`, and change nothing.
+- An unknown video and an archived one are refused. A style a person chose and a mixed-scenes video
+  take no idea, and their style is never replaced. The idea is written once, and only at
+  `TOPIC_APPROVED`.
+- The `UPDATE` repeats every check of the read. A status, style, pick, archive or idea committed
+  between the two leaves the video untouched, and no comment is added.
+- `get_video` has no `style_routing`, names the video's domain (empty with none), and reports
+  `idea_owed` for a Freestyle video with no idea at any status. An idea that is not valid JSON reads
+  as none and as owed.
+- A Freestyle video takes no inserts: `get_video` says the choice is made and nothing is hosted, and
+  `choose_inserts` refuses with the reason.
+- `update_video` and `upsert_project` store a sent `auto` as `freestyle`, and a domain default of
+  `auto` seeds new videos as Freestyle.
+- A return to `TOPIC_PROPOSED`, guarded or not, clears a Freestyle video's idea, and a pick an
+  earlier version recorded goes back to Freestyle. A style a person chose survives it. Other moves
+  keep the idea.
+- A new style at the topic clears the idea and a stored pick, and the same style sent again, even
+  under its old name, keeps both. A Freestyle video's recorded renderer and canvas are cleared by the
+  return to the topic, and a style a person chose keeps them. A person changing the style clears
+  the old ones.
+- A style and a recorded renderer or canvas are refused in one call, and a style change with a
+  mascot is not judged against the old 3D renderer that the same write clears.
 
-Trap: the race and lock tests are mutation-checked. Each clause of the `UPDATE`'s `WHERE` is there
-because a check made on an earlier read can be out of date by the write, and the write lock is what
-keeps a removed key or a failed GPU from landing between the availability check and the write.
+Trap: the idea is what the script and the judges are held to, so a topic revision or a new style
+gives it back. An idea written for the old topic would be checked against a video about another one.
 
-### `test_style_treatments.py`
+Trap: the race test is mutation-checked. Each clause of the `UPDATE`'s `WHERE` is there because a
+check made on the earlier read can be out of date by the write, and dropping one lets a second
+writer land an idea on a video that moved on.
 
-Covers the `treatments` argument of `choose_visual_style`
-([`choose_visual_style`](../06-mcp-server.md#choose_visual_style)).
+### `test_freestyle_3d.py`
 
-- Sound treatments pass. Too few or too many, a missing key, a blank line, a line over the limit, a
-  style that is not an available candidate, the same style twice, and a pick or runner-up with no
-  treatment are each refused with a message that names the cause.
-- A pick without treatments is refused and changes nothing. A pick with them is recorded, and the
-  comparison is left as one agent comment on the video, the pick first.
-- `get_video`'s candidates carry `kind`, `scope` and `custom_scenes`.
+Covers Freestyle's [Allow 3D](../10-scene-authoring.md#allow-3d) switch in the MCP server: the import
+check in `mcp/scene_source.py`, `write_scene_file`, `validate_job`, `get_video`'s `three_d`, and the
+domain default in `upsert_project` and `create_video`.
 
-Trap: the tool cannot judge a sketch, only require one. It exists because a skill's instruction alone
-let a pick skip the comparison, and the person reading the comment is the check on its quality.
+- A file is a 3D scene when it imports a 3D library or the installed `Stage3D`, by `import`, a dynamic import,
+  `require` or a re-export. A file of the video's own named `three` or `Stage3D`, another installed helper, a
+  commented import and ordinary words are not. An
+  import of the Cartoon 3D engine is refused in both positions of the switch and does not mark the video.
+- `get_video` says 3D is off until a person turns it on, allowed with the switch on and a working GPU,
+  and 2D with the reason when the GPU has gone. It answers `null` for a video that is not Freestyle.
+  `get_pipeline_status` says whether the switch can be turned on.
+- `write_scene_file` refuses a 3D scene, also in a module, while 3D is not allowed, and writes nothing. It
+  accepts one with the switch on, marks the video `drawn_in_3d` and leaves `updated_at` alone. A video
+  already drawn in 3D is revised in 3D after the GPU has gone. The mark follows the files: rewriting the last
+  3D scene in 2D, or deleting it, clears it, and a new 3D scene is then refused while the GPU is gone. A video in a picked style, a 3D style and a
+  mixed-scenes video are not checked.
+- `validate_job` reads every file of a Freestyle video, and `submit_render` records what the video is
+  drawn in as it is queued.
+- The Cartoon 3D world stays refused with the switch on: `resolved_renderer` `cartoon_3d` and a Cartoon 3D
+  scene-config.
+- A domain's switch needs a working GPU to turn on and a domain with no picked style. One stored on
+  survives other edits after the GPU has gone, and a picked default style turns it off. A new Freestyle
+  video takes the domain's switch while a GPU works and starts 2D otherwise, without being refused.
+- A style set on a video turns its switch off. The switch is in `TOPIC_ONLY_FIELDS`, and neither
+  `update_video` nor `create_video` takes an `allow_3d` argument.
+
+Trap: the check that turns the switch on must not run when a stored value is sent again. A GPU that
+stopped working would then refuse every edit of the domain and every approval that carries the switch.
+
+Also here: `validate_job` warns a 3D video none of whose cameras is framed with `frameOn`, counts a call in a
+shared file, ignores one in a comment and tells a 2D video nothing. It warns of an object built with `new`
+inside an element's `args` (built once and passed, plain numbers and a commented line are left alone) and of a 3D
+video whose captions have neither a plate nor an outline. `preview_frames` asks for a 3D video's frames as the
+video plays them and for a 2D video's alone.
+
+Trap: a scene on the installed stage imports no 3D library, because three.js elements are JSX names. If the
+stage's import did not count, such a scene would be written with the switch off and would leave `drawn_in_3d` at 0.
+
+Trap: an agent has no way to turn a video's switch on. If `update_video` took `allow_3d`, an agent could
+open 3D for a topic to make it easier to draw, which is a person's choice.
+
+### `test_freestyle.py`
+
+Covers [Freestyle](../10-scene-authoring.md#freestyle): the skill and guidance a Freestyle video is
+given, `mcp/scene_source.py`, and the places that treat a freely drawn video differently
+([Checks on freely drawn scenes](../10-scene-authoring.md#checks-on-freely-drawn-scenes)).
+
+- `get_video` sends a Freestyle video to the Freestyle skill with its script and picture guidance
+  and no inserts. `auto` is read as `freestyle`. A mixed-scenes video (a Freestyle row whose
+  `style_pick` is `scenes`) keeps the scene-config skill, hosts inserts and is labelled Mixed scenes,
+  and a style a person chose is never Freestyle. Mixed scenes is not in the style list a person
+  picks from, and Freestyle leads it.
+- `write_scene_config` refuses captions turned off on a Freestyle video only, and accepts the other
+  caption settings.
+- Randomness, the clock, timers, CSS animation, `useFrame` and any web address or network call in a
+  scene's source are errors. The same words in a comment, an SVG namespace and ordinary variable
+  names are not. A turbulence filter is a warning. `validate_job` applies both to a Freestyle video
+  only, reads a second file the entry exports, and refuses a web address handed to a scene in the
+  config.
+- The turn check stays quiet inside one of the video's own scenes and still warns elsewhere.
+- The judges are given Freestyle's review look for a Freestyle video and the generic look for a
+  mixed-scenes one, and the text of one scene that runs all video is measured throughout.
+
+Trap: the source check is text matching. It proves nothing about code it does not recognise, and the
+judges remain the check on the picture.
 
 ### `test_custom_scenes.py`
 
@@ -1300,7 +1329,8 @@ Covers `mcp/inserts.py`, the insert half of `write_scene_config`, `choose_insert
   running into the next segment, in the first or last segment, over the payoff's first word, back to
   back or overlapping another, inserts over a third of the video, a main scene starting under one, a
   marked segment with no insert over it, and a style the video did not choose.
-- The Inserts setting None and a main style that hosts none (Cartoon 3D) each refuse inserts with their own message.
+- The Inserts setting None and a main style that hosts none (Cartoon 3D, and Freestyle) each refuse
+  inserts with their own message. A mixed-scenes video from before Freestyle hosts them.
 - The insert style's own checks run over the window: a first step or screen off the insert's first
   frame is refused.
 - Captions low in the frame leave an insert in place or lift it a little; captions at the top push
@@ -1308,8 +1338,8 @@ Covers `mcp/inserts.py`, the insert half of `write_scene_config`, `choose_insert
   the main style's transition, and a mascot cue may not land inside an insert.
 - `write_scene_config` writes the filled insert; `CodeScenes` as a scene is refused with the insert
   message.
-- `choose_inserts` records the styles once, accepts `[]`, and refuses an undecided main style,
-  Inserts None, Cartoon 3D, a video past `TOPIC_APPROVED`, unknown styles and an insert style the
+- `choose_inserts` records the styles once, accepts `[]`, and refuses a Freestyle video, Inserts
+  None, Cartoon 3D, a video past `TOPIC_APPROVED`, unknown styles and an insert style the
   main style excludes (Code Walkthrough takes no Code Scenes). `insert_routing` is
   decided when there is nothing to choose and lists every insert style the main style hosts. A config
   that carries an excluded insert is refused by `check` with its own message.
@@ -1477,8 +1507,7 @@ Covers `mcp/external_style.py` and the external-style path through `mcp/server.p
 - `submit_render` records the package's fingerprint in `style-source.json`, and refuses with
   `style_unavailable` when a file was edited in place after `write_scene_config`, leaving the video
   at `VOICE_READY`.
-- Auto routes to an external style only once `external_styles_in_auto` names it, and a malformed
-  value opts none in. The stills CLI's environment names the video's external style and the video.
+- The stills CLI's environment names the video's external style and the video.
 - A schema's `$ref` to a URL or a file is refused and never fetched, and a reference inside the schema
   still works.
 - `validate_job`'s external checks (`_external_scene_errors`) check the props against the schema
@@ -1522,13 +1551,13 @@ text audit's per-step sampling and the picture checks
   on card 1, and a payoff with no highlight or no output pane (an inherited pane counts, a pane cleared
   by a code change does not). A value of the wrong type is reported, never raised.
 - A card is checked as an insert: its step limits, character set and header fit come from
-  `code_scenes.check_insert`, with the walkthrough's longer stillness limit. A voiced pause and an
+  `code_scenes.check_insert`, with the walkthrough's own stillness limit. A voiced pause and an
   insert window are not stillness, and no card or step may start inside an insert window.
 - The output panes are run through a fake runner: the last pane of each card is run and a difference is
   refused with what the code printed; a run that could not happen refuses nothing; a config of ten
   cards costs at most six runs and the last card is run first.
 - The scene rule: only a Code Walkthrough video uses the one scene, and no other scene is allowed in it.
-- The text audit samples each step once its morph and pane have settled, and the picture checks read
+- The text audit samples each step once its change and pane have settled, and the picture checks read
   card starts and steps as changes and warn on an empty first card.
 - `write_scene_config` writes a sound config with the style's captions, writes nothing for a broken
   one, refuses a pane that is not what the code prints (the runner stubbed), and refuses the scene in
@@ -1552,7 +1581,7 @@ audit's per-scene sampling and the `letterSpacing` caption key
   the threat; an item that steps before it appears; a text over its limit; a card cut before its last
   part has finished arriving and been read; a second green mark; a value of the wrong type (reported,
   never raised);
-  and a stretch with nothing new for over 5 seconds, where the small running loops do not count.
+  and a stretch with nothing new for over 4 seconds, where the small running loops do not count.
 - A custom part is refused for a bad shape, a tone, a box overflow (a circle's radius and a line's width
   count) or too many shapes, and can stand in a scene while it cannot reuse a library name.
 - With insert windows passed as `quiet`, nothing starts or lands inside a window, a scene may start on a
@@ -1604,10 +1633,14 @@ Infographic config, and `render_style_parts` for the style
   hanging off it at its scale, two big props on each other's ground, a route off the board, a pin on no
   prop of its board or built before its prop lands, a camera move out of range, a cutaway of a building
   with no inside, a lift, cutaway or explode before its prop lands or out of time order, a readout that is not an object, turns red twice, has a `red` or `back` that is not
-  true or false, or counts cubes under 1 unit each, a legend that does not fit, and a stretch with
-  nothing new for over 4 seconds. A mover that sets off before its route draws is refused, going `back`
+  true or false, or counts cubes under 1 unit each, a legend that does not fit, and a stretch in which a viewer
+  sees nothing new for over 4 seconds. A mover that sets off before its route draws is refused, going `back`
   or not.
-- A board's last change must have finished 20 frames before the board ends (a mover's whole trip
+- The stillness rule counts only what a viewer sees and the story is about. Trees and other props nothing
+  names, a landing behind a tower, camera moves to the view the board has, a lift given twice and a readout step
+  that changes nothing leave a stretch still, and the refusal says why each did not count. Finished videos had
+  passed the old rule on these while their picture stood still.
+- A board's last change must have finished 20 frames before the board ends (a mover's shortest trip
   counts), and the readout and the legend must have finished rolling or rising 20 frames before the
   end, each by its own length. A value of the wrong type is reported, never raised.
 - The first board needs a pin at frame 0, and frame 0 is accepted when the narration starts later.
@@ -1664,8 +1697,8 @@ Covers `mcp/text_audit.py`, the decision layer of the text-layout audit
 
 - On the fixtures, real collisions and safe-zone breaches are reported once with the worst frame,
   and nested, rotated, faint and boundary cases are not.
-- Sampling takes several frames per scene, inside a window that leaves out the entrance and both
-  crossfades.
+- Sampling takes several frames per scene, inside a window that leaves out the entrance and the
+  fade-in over the scene before.
 - The driver's result is read from a file, because Remotion writes browser console lines to its
   own stdout.
 - Every failure of the subprocess returns a warning and does not raise. A timeout kills the
@@ -1785,6 +1818,7 @@ command line, so nothing is bundled or rendered.
   `mascotPath` for a video with a mascot, with the pinned code staged beside the pictures. A mascot
   file left by an earlier call is removed when the video has no mascot, and one that is a planted
   symlink is replaced, never written through.
+- With `played` the command line is given `--played` before the frames, and without it nothing more.
 - A call clears the previous call's pictures. A Cartoon 3D video is sent to `cartoon_still`. A missing
   job file names the step that writes it. A symlinked `preview/` or job file is refused before anything is written.
 - `preview/record.json` holds the hash of the scene-config and timeline looked at, `ok` or `unavailable`.
@@ -1822,9 +1856,73 @@ Covers `mcp/frame_judge.py`, the three judge tools and the judge check in `submi
   nothing. An unreadable config is no way past the judges.
 - `submit_render` refuses a video the judges have not passed, and names the findings of a failed
   verdict. A 3D world video is sent to its beat gate. The prompt carries each insert's look.
+- The judges also answer for the video as a whole. The prompt always asks the `narration` question
+  and asks the `idea` question only with a Freestyle video's idea, which it quotes. The record keeps
+  the questions and the idea, and another idea, or none, starts a new round. A `video` block with a
+  missing, extra or non-boolean key, a blank `why`, or a false answer with no `fix` is refused and
+  stores nothing. An `idea` answer with no idea on record is tolerated and decides nothing, and a
+  record from before the questions asks for none and still gets a verdict.
+- Each whole-video question is decided like a frame: two judges who agree decide it, a split goes to a
+  third (one third judge for a split frame and a split question together), and a judge who judged
+  alone decides it too. A failed question fails the video, is listed beside the failed frames, and
+  appears in the summary and in the refusal `submit_render` gives. A change after a judge failed
+  one counts as a failed round, and the third such round hands the video over with the findings.
+- `submit_render` and `judge_frames` give the judges the idea of a Freestyle video that has one and
+  nobody else's: not a style a person chose, a mixed-scenes video or a Freestyle video with no idea
+  yet. A Freestyle video's look is Freestyle's review, and a mixed-scenes video's the generic one.
+- The judges of a video filmed in 3D are told of its five defects under `clean`, and no other video's judges
+  are. A verdict given before the video was 3D is judged again without a round charged. An empty stretch fails a
+  3D video whose frames all pass, is listed after the judges' findings and the still stretches, and counts as a
+  failed round when the author changes the video on reading it. The flag reaches the strip's measure.
+- A frame that plays differently from the frame drawn alone fails a 3D video whose frames all pass, is listed
+  last, and counts as a failed round when the author changes the video on reading it. Scenes that could not be
+  compared are told to the author and hold nothing back. The stills of a 3D video
+  are asked for as the video plays them, and a 2D video's are not.
+- A still picture ([`test_stillness.py`](#test_stillnesspy), a stub here) fails a round whose frames all
+  pass, is listed beside the judges' findings, and is told to the author on the first call. Three such
+  rounds hand the video over, also when the author changes it at once each time, and judges still look
+  at the last version. An unmeasured picture is reported and holds nothing back, and a verdict from
+  before the check stands.
 
 Trap: a verdict that survived an edit would queue a fix, or a regression, unjudged, and a video the
 judges keep failing must reach a person instead of stalling.
+
+Trap: the judges' answers are about one idea. A video judged with another idea, or with none, must
+need a new round, or a verdict about a different video would queue this one.
+
+### `test_stillness.py`
+
+Covers `mcp/stillness.py` and its engine `renderer/remotion/motion-tools/stillness.py`
+([The stillness check](../11-rendering-and-review.md#the-stillness-check)). The strip's drawing is a stub.
+
+- A stretch fails once the samples prove it lasted 4 seconds, and an opening once they prove 3 with
+  nothing new. A card that lands in the first half second and then stands is an opening with nothing
+  new. Overlapping stretches are reported once.
+- A finding names the seconds and the words spoken meanwhile, and the fix line rules out scenery and
+  camera moves that show nothing new.
+- Two percent of the pixels is the line between the same picture and another. A slow move that adds up
+  is change, a small loop is not.
+- The strip is drawn from a copy of the config with captions off, without the watermark, with the
+  mascot, and its folder is removed.
+- A failed or slow drawing, a missing picture and a busy video all end as `unavailable` and release the
+  video's lock. A link in the folder's place is not followed.
+- Near black is counted by luminance, so a navy that reads as black counts and a dim colour does not. A quarter
+  of the frame black for two seconds is an empty stretch, one lit picture ends a stretch, and a stretch is named
+  with its seconds, its share and the words. Only a video filmed in 3D is measured, and an engine that gives no
+  shares finds nothing.
+- The engine gives, for each picture in the strip's `alone/`, the share that differs from the strip's picture of
+  that frame, and skips what is no picture or lies past the strip. One frame of every scene is named, the strip's
+  picture nearest two thirds through it and never the scene's first frame, a scene too short for one gives none,
+  and many scenes are sampled across the video. A finding names the second, the frame, the words and the share, and its fix line names the cause seen in
+  a finished video. Only a video filmed in 3D has frames drawn alone. An engine or a renderer that draws none or
+  fewer finds nothing in them, and the record says how many scenes were not compared. A 3D video's strip is drawn
+  once more when the drawing command fails, a 2D video's is not, and neither is a strip that was not measured for
+  another reason.
+
+Needs: numpy for the engine's tests, and ffmpeg for the one that reads real pictures. Each skips without.
+
+Trap: an exception out of this check would stop `judge_frames`, and with it every video on an install
+whose renderer cannot draw the strip.
 
 ### `test_cartoon_scene.py`
 
@@ -1865,14 +1963,14 @@ Covers a mascot on a video: `create_video`, `update_video`, `set_video_status`, 
 - The pick is frozen after the topic stage, needs a working GPU when it changes, is refused on an
   Under the Hood video, and is cleared by a switch to `cartoon_3d` or `under_the_hood` in the same
   write.
-- Topic approval is refused for a withdrawn mascot and for a Cartoon 3D video that holds one,
-  including when the other write commits between the check and the `UPDATE`.
+- Topic approval is refused for a withdrawn mascot and for a Cartoon 3D video that holds one (a video
+  with no style that resolved to Cartoon 3D counts too), including when the other write commits between the check and the `UPDATE`.
 - Invalid cues are refused with their reasons and nothing written. The mascot version is fixed by
   the first config write and kept by a revision.
 - `validate_job` and `submit_render` refuse a mascot video with no cues.
 
-Trap: `update_video` does not let `auto` settle on `cartoon_3d` while a mascot is chosen. That
-pair leaves no scene kind `write_scene_config` accepts, so the video could not move. A test also
+Trap: `update_video` does not let a video with no style settle on `cartoon_3d` while a mascot is
+chosen. That pair leaves no scene kind `write_scene_config` accepts, so the video could not move. A test also
 compares `write_scene_config`'s description with the shared cue rules, so the agent does not learn
 the allowed values from refusals.
 
@@ -1960,9 +2058,12 @@ bring back the restart after a key change, and no other test would fail.
 
 ### `test_removed_tools.py`
 
-Covers the removal of the GIF tool
-([No agent-authored Python](../06-mcp-server.md#no-agent-authored-python)).
+Covers the tools an agent must not have: the GIF tool
+([No agent-authored Python](../06-mcp-server.md#no-agent-authored-python)) and the style picker,
+whose job a person's choice and a Freestyle video's idea now do.
 
 - `write_gif_script` is absent from the tool list an agent sees.
+- `choose_visual_style` is absent from the tool list and from `server`, and `record_video_idea` is
+  offered, takes `video_id` and `idea` alone, and says in its description that it is for Freestyle.
 - Nothing under `mcp/` imports the GIF toolkit, `numpy` or `imageio`. `requirements.txt` keeps
   `pillow`, and lists `numpy` for the Cartoon 3D soundtrack engine alone.

@@ -19,13 +19,14 @@ You need:
   finishes without Node, and the agent then writes scenes without that skill.
 - One agent CLI, installed and logged in: Claude Code (`claude`), Codex (`codex`) or OpenCode v2
   (`opencode`).
-- An ElevenLabs API key and an OpenAI API key. The OpenAI key's project needs billing enabled.
+- An OpenAI API key, and a voice: an ElevenLabs API key, or a speech server you run yourself, which is
+  experimental (see [Voicing with Chatterbox](user-guide/16-chatterbox.md)). The OpenAI key's project needs billing enabled.
 
 On Ubuntu, [Preparing an Ubuntu machine](user-guide/02-installing.md#preparing-an-ubuntu-machine) has
 the commands for Docker, `python3-venv` and Node.js.
 
-Tubematic is free. Each video spends ElevenLabs credits, OpenAI image calls and your agent's model
-usage. The dashboard shows what each video cost.
+Tubematic is free. Each video spends OpenAI image calls and your agent's model usage, and ElevenLabs
+credits unless your own speech server voices it. The dashboard shows what each video cost.
 
 ---
 
@@ -91,7 +92,7 @@ for you.
 | Stage | Who | What you do |
 |---|---|---|
 | The script is written | The agent | Wait. The agent starts within the poll interval, 30 minutes by default. To start it now, run `python3 scripts/poll.py` |
-| Script Ready | You | Press **Read** on the video's row under **Quick Actions**, then **Approve**. Voicing spends ElevenLabs credits from this point |
+| Script Ready | You | Press **Read** on the video's row under **Quick Actions**, then **Approve**. Voicing spends ElevenLabs credits from this point, unless the voice is on your own speech server |
 | Voice, images and scenes | The agent | Wait. This is the longest stage |
 | Rendering | The renderer | Wait |
 | Video Ready | You | Press **Watch**, then **Approve** |

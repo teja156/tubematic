@@ -4,7 +4,7 @@
  * The visual style picker (TMDEV-226), used wherever a style is chosen: a
  * domain's defaults, New Video, the video window at Topic Proposed and Quick
  * Actions. A native <select> cannot show a preview, so this is a button that
- * opens a list: Auto, then the 2D and 3D styles, then the insert styles (shown
+ * opens a list: Freestyle, then the 2D and 3D styles, then the insert styles (shown
  * for reference, never a video's style). Each row carries its tags (experimental,
  * GPU) and an eye button that opens the style's preview loop in a window, where
  * Prev/Next step through every style and "Use this style" picks the one shown.
@@ -319,7 +319,7 @@ export function StylePicker({
               <div ref={listRef} role="listbox" aria-label="Visual style" data-testid={`${testId}-list`}
                    onKeyDown={onListKey} style={{ display: "grid", gap: 2 }}>
                 {groups.map((g) => (
-                  <div key={g.key} role="group" aria-label={g.title || "Auto"} data-testid={`${testId}-group-${g.key}`}
+                  <div key={g.key} role="group" aria-label={g.title || "Freestyle"} data-testid={`${testId}-group-${g.key}`}
                        style={{ display: "grid", gap: 2 }}>
                     {g.title && (
                       <div style={{ fontFamily: "var(--mono)", fontSize: 10, letterSpacing: "0.14em", textTransform: "uppercase",

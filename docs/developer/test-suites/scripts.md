@@ -564,7 +564,8 @@ files are parsed with PyYAML and checked for structure, since GitHub Actions run
   stamped into its `GITHUB_OWNER` before the tarball is built, so a fork's renderers do not pull
   upstream's image. The stamp step fails when it cannot stamp, and the asset must be byte-identical
   to the tarball's copy.
-- The docs sync: nothing depends on `publish-docs`. Each job that syncs names the `TubeMatic`
+- The docs sync: nothing depends on `publish-docs`, and it skips a prerelease, whose line the site
+  would list as the newest version. Each job that syncs names the `TubeMatic`
   environment and passes `TUBEMATIC_DOCS_TOKEN`. `docs-site.yml` runs on a `docs/` push to `develop` or
   a `release/*.*.x` line, or by hand. It labels a line with the newest stable release it contains
   and does not sync a line with no release.
@@ -721,19 +722,6 @@ Covers the `tubematic-paper-diorama` skill ([Paper Diorama](../10-scene-authorin
   props with `render_paper_props`, and to hand inserts to the `tubematic-inserts` skill.
 - The worked example is valid JSON with the one `PaperDiorama` scene and carries no `subtitles`.
 
-### `test_archive_engraving_skill.py`
-
-Covers the `tubematic-archive-engraving` skill ([Archive and Engraving](../10-scene-authoring.md#archive-and-engraving)).
-
-- The skill is loadable by an unattended run (not explicit-only), its pack names it as the authoring
-  skill, and the operator skill routes by `style.authoring_skill`.
-- The skill and its contract list every card kind, event and emblem, and the limits it states are
-  the ones `mcp/archive_engraving.py` enforces.
-- Every still is engraved with `treat_image`, and the skill never pictures a named person.
-- The skill hands inserts to the `tubematic-inserts` skill, and its look step points at
-  `preview_frames`.
-- The worked example is valid JSON with the one `ArchiveEngraving` scene and carries no `subtitles`.
-
 ### `test_editorial_collage_skill.py`
 
 Covers the `tubematic-editorial-collage` skill ([Editorial Collage](../10-scene-authoring.md#editorial-collage)).
@@ -798,39 +786,6 @@ Covers the `tubematic-midcentury-howto` skill
 
 Trap: a skill that teaches a limit the validator does not enforce gets the agent refused on every
 video. Change a limit in `contract.ts`, run the sync script, and change the skill text with it.
-
-### `test_comic_panels_skill.py`
-
-Covers the `tubematic-comic-panels` skill ([Comic Panels](../10-scene-authoring.md#comic-panels)).
-
-- The skill is loadable by an unattended run (not explicit-only), its pack names it as the authoring
-  skill, and the operator skill routes to it.
-- `reference/contract.md` lists the pack's props and layouts and every catalogue the validator accepts.
-- The limits the skill states are the ones `mcp/comic_panels.py` enforces.
-- It says the narrator is off screen and a balloon is never the narration read aloud, that the cast
-  is invented and never a real person, and that the style takes no mascot.
-- The worked example passes the validator, its worked prop, `example-prop-trophy.tsx`, passes the
-  source checks, and the uninstaller removes the skill.
-
-Trap: skill text that lets a balloon repeat the narration, or a character look like a real person,
-leads the agent to a video the validator or the AI review refuses. The test pins the wording.
-
-### `test_process_cast_skill.py`
-
-Covers the `tubematic-process-cast` skill ([Process Cast](../10-scene-authoring.md#process-cast)).
-
-- The skill is loadable by an unattended run (not explicit-only), its pack names it as the authoring
-  skill, and the operator skill routes to it.
-- `reference/contract.md` lists the pack's props and stations and no others, and every catalogue
-  the validator accepts.
-- The limits and timings the skill states are the ones `mcp/process_cast.py` enforces.
-- It says the cast has nothing to do with an install's mascot and the style takes no mascot, that a
-  face never moves its mouth with the words, never calls `generate_image`, and runs no code or shell.
-- The worked example passes the validator, its worked prop, `example-prop-ticket.tsx`, passes the
-  source checks, and the uninstaller removes the skill.
-
-Trap: skill text that calls the cast mascots, or lets a character talk, leads the agent to the wrong
-video for this style. The test pins the wording that keeps them apart.
 
 ### `test_gallery.py`
 
@@ -933,8 +888,8 @@ and command.
 - The command starts the skill with its disclaimer, for both agents.
 - The shot-change command runs at a log level that keeps `showinfo`'s lines, which are logged at
   info level: at `-v error` it prints no cuts.
-- The package rules say how scenes join: the renderer's default fade between generated scenes (read from
-  `CompositionBuilder.tsx`) and the `transitionToNext` setting a hard-cut style's guide must ask for.
+- The package rules say how scenes join: a hard cut unless a scene asks for a crossfade (checked against
+  `sceneChanges.ts`), and the `transitionToNext` setting that keeps a hard cut on an older install.
 
 Trap: the skill runs on a person's machine with their accounts. The order (disclaimer, check, study,
 build, stage, install, samples) is what keeps it from spending or downloading before they agreed.
@@ -1057,30 +1012,90 @@ Covers the `tubematic-isometric-infographic` skill
 - The skill teaches the tools and leaves the captions to the style.
 - The reference example passes the validator, and the uninstaller removes the skill.
 
-### `test_style_routing_skill.py`
+### `test_video_idea_skill.py`
 
-Covers the `tubematic-style-routing` skill
-([How Auto picks a style](../10-scene-authoring.md#how-auto-picks-a-style)).
+Covers the `tubematic-video-idea` and `tubematic-freestyle` skills
+([Freestyle](../10-scene-authoring.md#freestyle)). A Freestyle video has no style: the agent writes the
+video's idea, three pictures, with the first skill and draws every scene from it with the second.
 
-- The skill is loadable by an unattended run and names no style id or label.
-- It reads every field `routing_candidates` gives a candidate, names the real fallback, and calls
-  `choose_visual_style` with its real arguments and reason limit.
-- The operator runs it before the script-writing skill at `TOPIC_APPROVED`, the script-writing skill
-  follows `style.script`, and the uninstaller and the skills README know it.
-- A candidate whose pack sets `routing.yields_ties` loses a tie first, before scope, and at
-  least one main pack sets it.
-- The skill reads every field a candidate carries (`kind`, `scope`, `custom_scenes`,
-  `routing.requires`) and every kind and scope word.
-- Only what makes a video impossible removes a candidate: unavailable, `cannot_show`, an unmet
-  `routing.requires` entry, or a domain description that rules it out. An `avoid_for` entry counts
-  against a style in the comparison and never removes it.
-- The pick is made by sketching the opening, payoff and weakest beat of each shortlisted style and
-  comparing them. No points, no clear-fit threshold, and no tie broken by cost or list order.
-- The skill hands its sketches to `choose_visual_style` as `treatments`, two to four.
+- Both skills are loadable by an unattended run, and `FREESTYLE_SKILL` names the second.
+- The idea skill has a section that says to look at no style, and names no style id or label.
+- It names `record_video_idea` with its real arguments, the `idea_owed` flag that calls it, the three
+  keys of an idea and the line limit, reads `domain.description`, and carries no ticket id.
+- The operator runs the angle, the idea, the inserts, the formula and the script in that order at
+  `TOPIC_APPROVED`, and hands a voiced Freestyle video to the Freestyle skill at `VOICE_READY`.
+- Both skills are deployed, uninstalled and listed in the skills README. The retired
+  `tubematic-style-routing` skill is on the retired lists of the uninstaller and the agent install, is
+  shipped nowhere and is absent from the README.
+- Nothing under `agent_files/` names a removed skill, tool or key (`tubematic-style-routing`,
+  `tubematic-free-drawing`, `choose_visual_style`, `style_routing`).
+- The Freestyle skill reads the video's `three_d` for [Allow 3D](../10-scene-authoring.md#allow-3d) and
+  never sets it, draws in 2D when it is not allowed and does not wait for a GPU, and names no 3D style's skill
+  or tool. Its plain import list holds no 3D library and no stage.
+- With 3D allowed the skill makes the whole video a 3D one: it decides once for the video, puts what is flat
+  into the place, plans a shot list, names the five signs of depth, and leaves 2D as a rare choice for the whole
+  video that the hand-back explains. It sends the agent to `reference/3d.md` before planning, while looking and
+  from its list of faults.
+- The reference names the five signs and has a section for the place, the camera, light, materials, the lens,
+  words, the stage and looking at the stills. Its example passes the source checks a Freestyle scene is held to,
+  stands on the installed stage and is the only code example in the skill. It documents every prop of `Stage3D`,
+  `KeyLight`, `Focus` and `Bloom` and every field of a camera key, read from the renderer's source.
+- The reference says how to light the side the camera sees, expose for the subject and light a dark place, how to
+  stage in depth with whole subjects, and where the caption band is. The lines that advised a key from behind, things
+  side by side and darker colours are absent. Its example frames every key with `frameOn`, and the clear part it
+  states is the one in the code.
+- The reference says how to build a figure for its size or keep it small, how to fill the tall frame with no black
+  void, and where the captions' foreground lies. It lists what a 3D video is checked for, and the test reads the
+  numbers and the judges' wording from the code: the share and seconds of black, the defects, the warning.
+- The reference says how a video plays differently from its stills (a thing set up once that does not survive
+  the next frame's render, with the instanced mesh as the case), that a 3D video's stills are drawn as the video
+  plays them, and that the round compares a frame of every scene both ways. Its example passes the check for an
+  object rebuilt in `args`.
+- The reference says how captions stay readable over a place, what gives a model of a place away and what makes a
+  figure a toy, and the test reads the judges' wording and the weak caption looks from the code. The line that
+  asked whether a figure would pass in a toy shop is absent.
+- The idea skill plans the three pictures as views of a place only when the video allows 3D.
+- The Freestyle skill draws the idea from `get_video`'s `idea`, looks at no visual style, takes no
+  insert scenes, names the two whole-video checks (the idea and the narration) and `judge_frames`,
+  and is the authoring skill the Freestyle `agent_view` names with inserts off.
 
-Trap: a skill that named styles would prefer the ones it knew about, and a new pack would need an
-edit to be picked. The candidates are data for that reason. A skill that took a style out on one
-`avoid_for` match favoured the plain styles, which carry the fewest such lines.
+Trap: with 3D allowed, a skill that lets the agent sort pictures into 3D and flat produces a video of a few
+shaded 3D scenes among flat diagrams, which does not read as a 3D video. The switch decides the whole video.
+
+Trap: an agent cannot read the renderer's source, so a stage prop missing from the reference does not exist for it.
+
+Trap: `preview_frames` and the judges' stills each draw one frame on a fresh page, and the render draws frame
+after frame on one page. A scene that loses what an effect set once is right in every still and wrong in the video.
+No check sees it today.
+
+Trap: an agent follows the reference's advice to the letter. A line that suggested a key light from behind produced
+subjects seen from their unlit side.
+
+Trap: a skill that named styles would prefer the ones it knew about, and a video meant to have no
+style would be drawn in one. The idea skill names none for that reason. A retired skill still named in
+a shipped file sends the agent to a skill the install does not have.
+
+### `test_voice_casting_skills.py`
+
+Covers the agent's choice of voices from their descriptions
+([Descriptions](../08-scripting-and-voice.md#descriptions)).
+
+- The script-writing skill decides the voices in its Step 1b, before it drafts, from `get_video`'s
+  `voice_pick` and each voice's `description`.
+- It picks the video's voice only when `voice_pick` is `agent`. With `set`, or with no
+  `voice_pick` from an older tool server, it writes for the video's voice and passes no `voice_id`.
+- It keeps the install default when no description fits better, and sends a pick in the same
+  `update_video` call as the script.
+- A dialogue gives each speaker one voice on every line, one speaker per segment, and the skill
+  holds no limit of one extra voice.
+- A style's script text that has one narrator read every character does not stop the casting.
+- The hand-off reports the voices. The tool docstrings describe the fields the skill reads, both
+  copies of `/tubematic-submit-new-job` show descriptions, and the operator lists them when a
+  person picks a voice.
+- The operator's own `update_video` call for a new script carries the writer's voice pick and
+  keeps each segment's `voice_id`.
+- The dashboard's `agentPicksVoice` and the description length limit match
+  `tubematic_core/voice_models.py`.
 
 ### `test_domain_instructions_skills.py`
 
@@ -1089,18 +1104,17 @@ its standing instructions to the agent.
 
 - The note under the description box on the Topics page says the agent follows it for topics,
   scripts and look, and that it cannot skip an approval.
-- The operator reads it from `get_video`'s `style_routing.domain` on every video, ranks it above
+- The operator reads it from `get_video`'s `domain` on every video, ranks it above
   the user preferences, and lets it cross no checkpoint.
 - Research reads it from `list_projects()` as scope and instructions, both where curriculum topics
   are made and where any topic is filed.
 - The script-writing skill reads it and keeps its fixed policy above it.
 - Research also says that `mine_youtube_topics` carries it to Gemini.
-- Style and formula routing rule out what it excludes. Style routing picks a style it asks for only
-  when that style's sketch is sound and it can make the topic; formula routing picks a formula it
-  asks for only when that candidate is a clear fit. A formula it asks for that is recent is recorded with a
-  `repeat_reason`, which `choose_script_formula` requires.
-- The `choose_visual_style` and `choose_script_formula` docstrings accept the reasons the skills
-  give for such a pick.
+- The idea skill imagines the pictures in the look the description asks for. Formula routing rules out
+  what it excludes and picks a formula it asks for only when that candidate is a clear fit. A
+  formula it asks for that is recent is recorded with a `repeat_reason`, which `choose_script_formula`
+  requires.
+- The `choose_script_formula` docstring accepts the reason the skill gives for such a pick.
 
 Trap: the dashboard note is a promise about agent behaviour. A skill edit that drops one of these
 sentences makes the note untrue with nothing else failing.
@@ -1118,7 +1132,7 @@ Covers the `tubematic-formula-routing` skill
 - It names the rotation window the server enforces, routes around a person's choice with the
   agent's own best formula, covers every refusal the tool makes, and uses the topic's angle only
   when there is one.
-- The operator runs it after style routing and before the script-writing skill at
+- The operator runs it after the idea skill and before the script-writing skill at
   `TOPIC_APPROVED`, and names it on a script revision. A revision runs it for a video with no
   formula, and a person's choice is kept with a comment saying so. A pick in a revision is for a
   script revision only and always goes back to a person. Rotation is skipped beside a person's
@@ -1196,12 +1210,12 @@ that omits a step sends its agent into a refusal it was not told about.
 Covers the skills that make a video with insert scenes
 ([Main styles and inserts](../10-scene-authoring.md#main-styles-and-inserts)).
 
-- The operator runs `tubematic-insert-routing` after style routing and before formula routing at
+- The operator runs `tubematic-insert-routing` after the idea skill and before formula routing at
   `TOPIC_APPROVED`, and names every insert pack as an insert style.
 - `tubematic-insert-routing` has a step that names the beat the main style shows worst and chooses
-  an insert, a custom scene or a part of the style for it, reading the comment `choose_visual_style`
-  writes, and the script guidance and `tubematic-inserts` both refer to that step. The script
-  guidance also makes the decision itself when no comment carries it, because insert routing is
+  an insert, a custom scene or a part of the style for it, comparing the beat with the style's
+  `main_best_for`, and the script guidance and `tubematic-inserts` both refer to that step. The script
+  guidance also makes the decision itself when routing never ran, because insert routing is
   skipped for a video whose inserts are already chosen. A custom scene
   described only in a paragraph of the placing skill is one an author passes over.
 - The script-writing skill's insert marks keep to the rules `update_video` enforces (never the first
@@ -1209,7 +1223,7 @@ Covers the skills that make a video with insert scenes
   the target length from `tubematic_core/inserts.py` and the `insert_long` warning the server
   returns, and its segment shape names the `insert` key.
 - Every main style that takes inserts, by its pack, sends its authoring skill to
-  `tubematic-inserts`, and the mixed scene system does too. Case File Story keeps inserts off its
+  `tubematic-inserts`. Case File Story keeps inserts off its
   cards and its ending. The scene system draws a marked beat as the insert, and under Photo
   Explainer draws no diagram scene of its own (a labelled photograph instead). Cartoon 3D,
   whose pack takes none, says so.
@@ -1227,10 +1241,11 @@ Covers the plumbing of `scripts/eval_formula_routing.py` ([Formula routing](form
 model is called.
 
 - The prompt carries the video as `get_video` returns it at `TOPIC_APPROVED`, with its style
-  decided, the style's script text and every candidate. A topic is routed with experimental
-  formulas only when it says so, and a topic with no style is a video on mixed scenes.
-- The answer is the last JSON object in the reply that names a formula, and the style eval's own
-  answer key still works.
+  settled, the style's script text, the idea flag and the domain, no `style_routing`, and every
+  candidate. A topic is routed with experimental formulas only when it says so, and a topic with no
+  style is a Freestyle video whose formula candidates suit no style.
+- The answer is the last JSON object in the reply that names a formula. The helper that finds it is
+  shared with the insert eval, and its default key is still `style`.
 - The report counts best, acceptable and failed picks overall and by formula, and lists the wrong
   ones. Every topic in the set builds a prompt.
 - A topic with no `learned` reaches the skill with the server's inactive shape and 0 points
@@ -1238,17 +1253,31 @@ model is called.
   unnamed formula is thin, and in a trial pick the formulas with the points are thin and the rest
   counted.
 
-### `test_eval_style_routing.py`
+### `test_eval_insert_routing.py`
 
-Covers the plumbing of `scripts/eval_style_routing.py` ([Style routing](style-routing.md)). No model
+Covers the plumbing of `scripts/eval_insert_routing.py` ([Insert routing](insert-routing.md)). No model
 is called.
 
-- The prompt carries the video as `get_video` returns it at `TOPIC_APPROVED`, with every candidate.
-- The answer is the last JSON object in the reply that names a style.
-- A pick is scored best, acceptable or wrong, and the report counts each and lists the wrong ones.
+- The prompt carries the video as `get_video` returns it at `TOPIC_APPROVED` in the case's own style:
+  the idea and its flag, the domain, and the `insert_routing` block with every insert style the style
+  hosts as a candidate, its host transition and the style's `main_best_for`. It has no
+  `style_routing`, and a style that excludes an insert does not offer it.
+- A case is runnable only when its style is a pack that hosts inserts, so Freestyle, mixed scenes,
+  the old `auto` and `free_drawing`, an unknown style and a blank one are not. Every case in the
+  fixture is runnable and names a title, a brief and a style.
+- The answer is the last JSON object in the reply that holds the asked-for key, and the shared verdict
+  the formula eval uses still scores best, acceptable and wrong.
+- A set of inserts is right when it holds every expected style and nothing outside the expected and
+  acceptable ones, wrong otherwise, and unscored when the case expects nothing in particular. The report
+  counts the right ones and the errors, lists the wrong ones, and shows the cost only when OpenRouter
+  reports one.
+- The system prompt is the `tubematic-insert-routing` skill with the instruction before it, and the
+  eval keeps no style prompt or `--no-inserts` flag.
 - `--openrouter` sends the skill as the system message and the video as the user message, with the
   key as a bearer token; a reply with no answer is an error, and a missing key stops the run before
-  any call. The report shows the run's cost when OpenRouter reports one.
+  any call.
+- `main` routes each runnable case through a stubbed model, and a title filter that matches nothing
+  stops the run.
 - A reply that trickles whitespace past the deadline is given up on in time, and a reply that
   arrives in pieces is still read whole, both against a server on loopback. OpenRouter holds a slow
   request open with whitespace, which a socket timeout never catches.
@@ -1265,7 +1294,7 @@ Covers what the agent is told about a [topic's angle](../02-pipeline.md#topic-an
   dropped, with the dropped list first because the poller logs only the start of the agent's
   final message. It tells the missing-score refusal from the two that mean a drop. Its examples name
   no install's domains.
-- The operator skill fills a missing angle before the style and the script, leaves an approved
+- The operator skill fills a missing angle before the idea and the script, leaves an approved
   angle alone, and lets a topic revision rewrite it.
 - The formula router reads the angle and `angle_formula`, and still works with no angle. The
   script-writing skill reads the angle and builds its openings on it. An angle rewritten in a

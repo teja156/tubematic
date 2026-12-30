@@ -202,4 +202,32 @@ describe("VoicePreviewButton", () => {
     await act(async () => { fireEvent.click(screen.getByTestId("voice-preview-abc123")); });
     await waitFor(() => expect(screen.getByTestId("voice-preview-abc123").textContent).toBe("▶"));
   });
+
+  // A voice on the user's own speech server: its id is a file name on that
+  // server, and a preview of it spends nothing.
+  it("sends a voice id with a dot as one encoded path segment, with its model", async () => {
+    stubFetch();
+    render(<VoicePreviewButton voiceId="Emily.wav" modelId="chatterbox" speed={1} />);
+    await act(async () => { fireEvent.click(screen.getByTestId("voice-preview-Emily.wav")); });
+    expect(fetch).toHaveBeenCalledWith("/api/proxy/voices/Emily.wav/preview", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ model_id: "chatterbox", speed: 1 }),
+    });
+    await waitFor(() => expect(HTMLMediaElement.prototype.play).toHaveBeenCalled());
+  });
+
+  it("encodes a space or a slash in a voice id, so it cannot change the path", async () => {
+    stubFetch();
+    render(<VoicePreviewButton voiceId="my voice/2.wav" />);
+    await act(async () => { fireEvent.click(screen.getByTestId("voice-preview-my voice/2.wav")); });
+    expect(fetch).toHaveBeenCalledWith("/api/proxy/voices/my%20voice%2F2.wav/preview", { method: "POST" });
+  });
+
+  it("claims no ElevenLabs credits in its label or title, for any voice", () => {
+    stubFetch();
+    render(<VoicePreviewButton voiceId="Emily.wav" modelId="chatterbox" />);
+    const btn = screen.getByTestId("voice-preview-Emily.wav");
+    expect(btn.title).toBe("Preview this voice");
+    expect(btn.textContent + btn.title + (btn.getAttribute("aria-label") ?? "")).not.toMatch(/credit|ElevenLabs|\$/i);
+  });
 });

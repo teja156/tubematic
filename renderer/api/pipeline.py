@@ -58,6 +58,7 @@ try:
     from tubematic_core import jobfiles as tjobs
     from tubematic_core import prices as tprices
     from tubematic_core import renderers as trenderers
+    from tubematic_core import speech_server as tspeech
     from tubematic_core import usage as tusage
     from tubematic_core import version as tversion
     from tubematic_core import voice_models as tvoice
@@ -77,6 +78,7 @@ except ModuleNotFoundError:  # pragma: no cover - exercised by the vqa scripts
     from tubematic_core import jobfiles as tjobs
     from tubematic_core import prices as tprices
     from tubematic_core import renderers as trenderers
+    from tubematic_core import speech_server as tspeech
     from tubematic_core import usage as tusage
     from tubematic_core import version as tversion
     from tubematic_core import voice_models as tvoice
@@ -126,13 +128,6 @@ SETTINGS_SPEC = {
     # model on change only (_domain_agent_error), so a stale pair never blocks
     # an unrelated save. Keep in sync: scripts/poll.py::_research_agent.
     "research_agent_id":      ("str",       ""),
-    # The installed external styles Auto may pick (TMDEV-252), by id. Empty by
-    # default: an external style is routed only once a person opts it in, since
-    # its routing text is its author's claim. Checked on change only, so a
-    # package that breaks later never blocks an unrelated save; Auto skips an
-    # id whose package is gone or broken. Keep in sync: mcp/server.py's
-    # _auto_externals.
-    "external_styles_in_auto": ("json_list", "[]"),
     # Where the dashboard's Gallery tab reads the curated styles' index.json
     # (TMDEV-253). https only; "" turns the Gallery tab off. The default is the
     # curated gallery (style_install.OFFICIAL_GALLERY_URL, TMDEV-255), the one
@@ -227,6 +222,12 @@ SETTINGS_SPEC = {
     # directly, none over HTTP — and masked only at the two /settings route
     # boundaries, never in _read_all_settings, which internal callers use.
     "elevenlabs_api_key":         ("secret", ""),
+    # The install's own speech server (TMDEV-271): Chatterbox, or any server
+    # that answers OpenAI's POST /v1/audio/speech. A roster voice whose model
+    # is not an ElevenLabs model is spoken by it. Blank address = no server.
+    # The key is optional: most Chatterbox servers have none.
+    "speech_api_url":             ("str",    ""),
+    "speech_api_key":             ("secret", ""),
     "gemini_api_key":             ("secret", ""),
     "openai_api_key":             ("secret", ""),
     "youtube_transcript_api_key": ("secret", ""),
@@ -289,6 +290,9 @@ VOICE_PREVIEW_SAMPLE_TEXT = (
     "Here's a quick preview of this voice, narrating a short animated explainer "
     "the way it would sound in a real Tubematic video."
 )
+# How long a preview waits for the install's own speech server (TMDEV-271):
+# one sentence, which a CPU-only Chatterbox takes a minute or two over.
+VOICE_PREVIEW_SERVER_TIMEOUT = 300
 
 
 def _elevenlabs_credits(resp, text: str) -> tuple:
@@ -1010,9 +1014,8 @@ def _coerce_setting(key: str, raw) -> tuple:
             raise ValueError(f"{key} allows at most {MAX_VOICES} voices, got {len(parsed)}")
         names, ids = set(), set()
         for entry in parsed:
-            # Shape, model and speed (TMDEV-216): the rules every roster
-            # reader shares. A speed on a model that ignores it is refused
-            # here, so a stored speed always changes the audio.
+            # Shape, model, speed (TMDEV-216) and description (TMDEV-268):
+            # the rules every roster reader shares.
             err = tvoice.roster_entry_error(entry)
             if err:
                 raise ValueError(f"{key}: {err}")
@@ -1027,8 +1030,9 @@ def _coerce_setting(key: str, raw) -> tuple:
                 raise ValueError(f"Duplicate voice_id {voice_id!r} in {key}")
             names.add(name)
             ids.add(voice_id)
-        # A speed of 1.0 is never stored: a roster nobody gave a speed keeps
-        # the exact shape older versions read, so a rollback still finds it.
+        # A speed of 1.0 and a blank description are never stored: a roster
+        # nobody gave either keeps the exact shape older versions read, so a
+        # rollback still finds it.
         parsed = [tvoice.normalize_roster_entry(e) for e in parsed]
         return (parsed, _json.dumps(parsed))
 
@@ -1105,6 +1109,13 @@ def _coerce_setting(key: str, raw) -> tuple:
                     f"dashboard_base_url must start with http:// or https://, got {stripped!r}"
                 )
             stripped = stripped.rstrip("/")
+        # Stored as typed; tubematic_core.speech_server.base_url reads every
+        # form a person pastes. A user name or password in it is refused: the
+        # address is shown unmasked and quoted in errors.
+        if key == "speech_api_url" and stripped:
+            err = tspeech.address_error(stripped)
+            if err:
+                raise ValueError(err)
         if key == "style_gallery_url" and stripped and not re.match(r"^https://[^\s/]+", stripped):
             raise ValueError(f"style_gallery_url must start with https://, got {stripped!r}")
         # The text is carried inside an agent's argv, and exec refuses an
@@ -1405,6 +1416,31 @@ def _cartoon3d_gpu_error(con, style: str) -> str:
     return cartoon_3d_gpu_error(style, trenderers.gpu_status(con)["status"])
 
 
+def _allow_3d_on_error(con, style_after: str, was_on: bool) -> str:
+    """Why Freestyle's Allow 3D switch (TMDEV-272) may not be on for a video, or a domain, whose
+    style will be `style_after` ("" is a domain with no style, whose videos are Freestyle), or "".
+    The style is checked every time; the GPU only when the switch is turned on (`was_on` false), so
+    a stored switch sent again is never refused for a GPU that has gone since. Keep in sync:
+    mcp/server.py's upsert_project."""
+    if (style_after or tvs.FREESTYLE) != tvs.FREESTYLE:
+        return tvs.ALLOW_3D_FREESTYLE_ONLY
+    if was_on:
+        return ""
+    return tvs.allow_3d_gpu_error(trenderers.gpu_status(con)["status"])
+
+
+def _seed_allow_3d(con, project_id, visual_style: str) -> int:
+    """The Allow 3D switch a new video starts with: its domain's default_allow_3d, taken only by a
+    Freestyle video and only while a renderer's GPU is working. Anything else is 0: seeding is a
+    convenience and never refuses a video. Keep in sync: mcp/server.py's create_video."""
+    if not project_id or (visual_style or tvs.FREESTYLE) != tvs.FREESTYLE:
+        return 0
+    row = con.execute("SELECT default_allow_3d FROM projects WHERE id = ?", (project_id,)).fetchone()
+    if not row or not row[0]:
+        return 0
+    return 1 if trenderers.gpu_status(con)["status"] == "working" else 0
+
+
 def _illustrated_needs_key(con, style: str) -> bool:
     """True when `style`'s pack needs an OpenAI key and none is stored.
 
@@ -1487,6 +1523,11 @@ def _script_voice_conflict(video: dict, settings: dict, voice_id: str) -> str | 
 _PRE_VOICE_STATUSES = frozenset({"TOPIC_PROPOSED", "TOPIC_APPROVED", "SCRIPT_READY", "VOICING"})
 
 
+# The statuses before a video's first script, where its voice can still be
+# the agent's to pick (TMDEV-268).
+_VOICE_OPEN_STATUSES = frozenset({"TOPIC_PROPOSED", "TOPIC_APPROVED"})
+
+
 def _voice_info(con, video: dict, settings: dict) -> dict:
     """The voice and ElevenLabs model the video modal shows (TMDEV-147).
 
@@ -1521,6 +1562,16 @@ def _voice_info(con, video: dict, settings: dict) -> dict:
         "model_id": voiced or (entry["model_id"] if entry else ""),
         "model_voiced": bool(voiced),
         "other_voices": others,
+        # Nobody chose the voice and the agent will pick it with the script
+        # (TMDEV-268): the install default above is then only a placeholder,
+        # and the window says "Agent picks" instead of naming it. Only while
+        # a script is still to come: a rejected, failed or archived video that
+        # never got one keeps naming the default.
+        "agent_picks": (video.get("status") in _VOICE_OPEN_STATUSES
+                        and not video.get("archived_at")
+                        and tvoice.agent_picks_voice(
+                            video.get("voice_id") or "", settings["elevenlabs_voices"],
+                            scripted=bool(video.get("script") or video.get("script_segments")))),
         # The speed (TMDEV-227). Before voicing, the one the voicing will use:
         # the video's own, else the voice's roster speed, which the Script
         # Ready picker offers as "Voice default" (keep in sync with
@@ -1559,20 +1610,6 @@ def _project_default_formula(con, project_id) -> str:
                       (project_id,)).fetchone()
     formula = ((row[0] if row else "") or "").strip()
     return formula if formula in tformulas.FORMULAS else ""
-
-
-# A video scripted before Auto picked styles can sit on "auto" with no style
-# pick. A switch sends a video back to TOPIC_APPROVED, where such a video
-# would have its style routed again under a formula picked for no style, so
-# both switches refuse it; a revision rewrites it in its own style.
-_STYLE_UNDECIDED_SWITCH = ("This video was scripted before styles were picked ahead of the "
-                           "script, so a switch would pick its style again. Request a revision "
-                           "of the script instead.")
-
-
-def _style_undecided(row) -> bool:
-    return ((row["visual_style"] or "").strip() or DEFAULT_VISUAL_STYLE) == DEFAULT_VISUAL_STYLE \
-        and not (row["style_pick"] or "")
 
 
 def _insert_summary(video_id: str) -> dict | None:
@@ -1727,7 +1764,8 @@ ACTIONABLE_STATUSES = {"TOPIC_PROPOSED", "SCRIPT_READY", "VIDEO_READY"}
 # frozen only while an agent or the renderer holds the video.
 # Keep in sync: mcp/server.py's TOPIC_ONLY_FIELDS, AGENT_CHECKPOINT_FIELDS and
 # HUMAN_CHECKPOINT_STATUSES.
-TOPIC_ONLY_FIELDS = ("script_profile_id", "visual_style", "mascot_id", "formula_choice", "insert_mode")
+TOPIC_ONLY_FIELDS = ("script_profile_id", "visual_style", "mascot_id", "formula_choice", "insert_mode",
+                     "allow_3d")
 
 
 def _body_angle(body: dict, *, with_score: bool):
@@ -2190,7 +2228,9 @@ def in_flight_count(con, project_ids) -> int:
       behind it. Project-scoped, so a human's unrelated manual project cannot
       freeze Auto Pilot. A VIDEO_APPROVED row on auto_pilot_hold is left out:
       it cannot be scheduled and nothing in the dashboard clears the hold, so
-      counting it would shut the gate for good, silently.
+      counting it would shut the gate for good, silently. A PARTIALLY_PUBLISHED
+      row is out for the same reason (TMDEV-273): it is live, and only a human
+      marking it published moves it.
     - Every post waiting to go out at a future time, install-wide and whoever
       scheduled it (TMDEV-143's rule: the calendar is shared). An overdue
       SCHEDULED row or an ambiguous PUBLISHING one in another project is not
@@ -2205,7 +2245,8 @@ def in_flight_count(con, project_ids) -> int:
     if project_ids:
         production = (
             "(project_id IN (%s)"
-            " AND status NOT IN ('PUBLISHED', 'FAILED', 'TOPIC_REJECTED')"
+            " AND status NOT IN ('PUBLISHED', 'PARTIALLY_PUBLISHED', 'FAILED',"
+            " 'TOPIC_REJECTED')"
             " AND (voice_file_path != '' OR status IN (%s))"
             " AND NOT (status = 'VIDEO_APPROVED' AND auto_pilot_hold = 1))"
             % (",".join("?" * len(project_ids)), past_gate))
@@ -2304,13 +2345,15 @@ def _watch_group_of(dimension: str, row) -> tuple:
     larger group comes first."""
     if dimension == "visual_style":
         style = row["visual_style"] or ""
-        if style in ("", tvs.AUTO):
-            # "auto" that never became a pack is the mixed scene system,
-            # unless Auto took the video to the Cartoon 3D renderer, which
-            # some videos record in resolved_renderer alone.
+        if style in ("", tvs.FREESTYLE):
+            # A video with no style is a Freestyle one, or a mixed-scenes one
+            # from before 3.0 (style_pick says so), unless an old Auto took it
+            # to the Cartoon 3D renderer, which some videos record in
+            # resolved_renderer alone.
             if row["resolved_renderer"] == "cartoon_3d" and tvs.pack("cartoon_3d"):
                 return "cartoon_3d", tvs.route_label("cartoon_3d"), 0
-            return tvs.SCENES, tvs.SCENES_LABEL, 0
+            outcome = tvs.SCENES if row["style_pick"] == tvs.SCENES else tvs.FREESTYLE
+            return outcome, tvs.route_label(outcome), 0
         return style, tvs.route_label(style), 0
     if dimension == "script_profile":
         profile = row["script_profile_id"] or ""
@@ -3095,14 +3138,24 @@ def create_pipeline_blueprint() -> Blueprint:
             "gemini_feedback", "voice_id", "agent_id", "agent_model", "agent_effort",
             "script_profile_id", "visual_style", "publish_title", "publish_description",
             "mascot_id", "formula_choice", "angle", "angle_kind", "insert_mode", "voice_speed",
+            "allow_3d",
         }
         fields = {k: v for k, v in body.items() if k in allowed}
+        # "auto" is what versions before 3.0 called a video with no style: a caller that still sends it means Freestyle.
+        if "visual_style" in fields:
+            fields["visual_style"] = tvs.normalize(fields["visual_style"])
         # The video's Inserts setting (TMDEV-224): Auto or None, at the topic.
         if "insert_mode" in fields:
             mode, mode_err = _insert_mode_arg(fields["insert_mode"])
             if mode_err or mode is None:
                 return jsonify({"error": mode_err or "insert_mode must be \"auto\" or \"none\""}), 400
             fields["insert_mode"] = mode
+        # Freestyle's Allow 3D switch (TMDEV-272): true or false, at the topic.
+        if "allow_3d" in fields:
+            allow, allow_err = tvs.allow_3d_arg(fields["allow_3d"])
+            if allow_err or allow is None:
+                return jsonify({"error": allow_err or "allow_3d must be true or false"}), 400
+            fields["allow_3d"] = allow
         # The video's own voice speed (TMDEV-227), which a person changes at
         # SCRIPT_READY only (bound below); null clears it back to the voice's
         # roster speed. Keep in sync with mcp/server.py's update_video.
@@ -3327,6 +3380,23 @@ def create_pipeline_blueprint() -> Blueprint:
                 if gpu_err:
                     return jsonify({"error": gpu_err}), 400
 
+            # Freestyle's Allow 3D switch (TMDEV-272) is judged against the style
+            # the video will have once this PATCH lands. Turning it on needs a
+            # working GPU; a stored switch sent again (the approving PATCH always
+            # may) is not refused for a GPU that has gone since. A style a person
+            # picks takes the switch off in the same UPDATE (below).
+            clear_allow_3d = False
+            if "allow_3d" in fields or "visual_style" in fields:
+                held_3d = con.execute("SELECT allow_3d, visual_style FROM videos WHERE id = ?",
+                                      (video_id,)).fetchone()
+                style_3d = fields.get("visual_style", held_3d["visual_style"]) or tvs.FREESTYLE
+                if fields.get("allow_3d"):
+                    err = _allow_3d_on_error(con, style_3d, bool(held_3d["allow_3d"]))
+                    if err:
+                        return jsonify({"error": err}), 400
+                elif "allow_3d" not in fields and style_3d != tvs.FREESTYLE:
+                    clear_allow_3d = True
+
             # The mascot: a pick is checked on CHANGE only, so a client echoing
             # the stored value (the approving PATCH always may) is not refused for
             # a GPU that has gone since. It is judged against the style the video
@@ -3453,16 +3523,18 @@ def create_pipeline_blueprint() -> Blueprint:
             # a decision about why the agent could not move it.
             if "status" in fields:
                 set_sql += ["agent_no_progress_count = 0", "agent_stuck_at = NULL"]
-            # A style a person sets replaces Auto's pick (the same value, which
-            # the approval re-sends, keeps it); a move back to the topic gives
-            # an Auto pick back to Auto. Keep in sync: mcp/server.py's
-            # update_video and set_video_status.
+            # A style a person sets replaces what was decided under the old
+            # one (the same value, which the approval re-sends, keeps it); a
+            # move back to the topic clears a Freestyle video's idea. Keep in
+            # sync: mcp/server.py's update_video and set_video_status.
             if "visual_style" in fields:
                 clear_sql, clear_params = tvs.style_change_clears_pick(fields["visual_style"])
                 set_sql.append(clear_sql)
                 set_params += clear_params
+                if clear_allow_3d:
+                    set_sql.append("allow_3d = 0")
             elif fields.get("status") == "TOPIC_PROPOSED":
-                set_sql.append(tvs.AUTO_PICK_RESET_SET)
+                set_sql.append(tvs.TOPIC_RESET_SET)
             # Back at the topic, the formula picked for the old topic is
             # dropped, to be picked again once the topic is approved. A
             # person's formula_choice stays. Keep in sync: mcp/server.py's
@@ -3692,72 +3764,6 @@ def create_pipeline_blueprint() -> Blueprint:
             video = _video_with_comments(con, video_id)
         return jsonify(video)
 
-    @bp.post("/videos/<video_id>/switch-style")
-    def switch_style(video_id: str):
-        """Switch a video to the runner-up of Auto's style pick (TMDEV-203).
-
-        Auto picks a style before the script and names a runner-up. At
-        SCRIPT_READY a person may take the runner-up instead: the video goes
-        back to TOPIC_APPROVED with that style, and its agent rewrites the
-        script for it. The new script is voiced again when it is approved, so
-        on a video that reached SCRIPT_READY through a revision, voicing is
-        paid twice. The old pick becomes the new runner-up, so a second switch
-        goes back. The formula picked for the old style is dropped and picked
-        again for the new one (a person's formula_choice stays).
-        """
-        with _conn() as con:
-            # One write transaction from the first read to the write: an
-            # approval, a second switch, a key removed in Settings or a GPU
-            # probe result waits for it, so nothing checked below can change
-            # before the UPDATE. The UPDATE repeats the row checks anyway.
-            con.execute("BEGIN IMMEDIATE")
-            row = con.execute(
-                "SELECT status, visual_style, style_pick, style_runner_up, mascot_id, archived_at "
-                "FROM videos WHERE id = ?", (video_id,)).fetchone()
-            if not row:
-                return jsonify({"error": "Video not found"}), 404
-            if row["archived_at"]:
-                return jsonify({"error": "Video is archived and can no longer be changed"}), 409
-            pick, target = row["style_pick"] or "", row["style_runner_up"] or ""
-            if not pick or not target:
-                return jsonify({"error": "Only a style Auto picked, with a runner-up, can be "
-                                         "switched"}), 409
-            if row["status"] != "SCRIPT_READY":
-                return jsonify({"error": "The style can be switched only at Script Ready, while "
-                                         f"the script waits for approval (this video is {row['status']})"}), 409
-            settings = _read_all_settings(con)
-            candidates = {c["id"]: c for c in tvs.routing_candidates(
-                bool(_secret(settings, "openai_api_key", "OPENAI_API_KEY")),
-                trenderers.gpu_status(con)["status"], bool(row["mascot_id"]))}
-            if target not in candidates:
-                return jsonify({"error": f"The runner-up {target!r} is no longer a style"}), 409
-            if not candidates[target]["available"]:
-                return jsonify({"error": f"{candidates[target]['label']} is not available: "
-                                         f"{candidates[target]['unavailable_reason']}"}), 409
-            new_style = DEFAULT_VISUAL_STYLE if target == tvs.SCENES else target
-            reason = (f"Switched by a person from {tvs.route_label(pick)} to "
-                      f"{tvs.route_label(target)}.")
-            now = _now()
-            cur = con.execute(
-                "UPDATE videos SET visual_style = ?, style_pick = ?, style_runner_up = ?, "
-                "style_reason = ?, status = 'TOPIC_APPROVED', agent_no_progress_count = 0, "
-                "agent_stuck_at = NULL, " + tvs.NEW_STYLE_CLEARS_SET + ", "
-                + tformulas.PICK_RESET_SET + ", updated_at = ? "
-                "WHERE id = ? AND archived_at IS NULL "
-                "AND status = 'SCRIPT_READY' AND style_pick = ? AND style_runner_up = ? AND NOT "
-                + tmascots.cartoon_mascot_clash_sql(style="?", renderer="''"),
-                (new_style, target, pick, reason, now, video_id, pick, target, new_style))
-            if cur.rowcount == 0:
-                return jsonify({"error": "The video changed while the request was in flight — "
-                                         "reload"}), 409
-            con.execute(
-                "INSERT INTO comments (video_id, author, content, created_at) VALUES (?, ?, ?, ?)",
-                (video_id, "human", f"Style switched from {tvs.route_label(pick)} to "
-                                    f"{tvs.route_label(target)}. Rewrite the script for "
-                                    f"{tvs.route_label(target)}; the old script is discarded.", now))
-            video = _video_with_comments(con, video_id)
-        return jsonify(video)
-
     @bp.post("/videos/<video_id>/switch-formula")
     def switch_formula(video_id: str):
         """Switch a video to the runner-up of its formula pick (TMDEV-213).
@@ -3771,8 +3777,10 @@ def create_pipeline_blueprint() -> Blueprint:
         always a rewrite, never an edit of the stored script.
         """
         with _conn() as con:
-            # One write transaction from the read to the write, as in
-            # switch_style; the UPDATE repeats the row checks anyway.
+            # One write transaction from the first read to the write: an
+            # approval or a second switch waits for it, so nothing checked
+            # below can change before the UPDATE. The UPDATE repeats the row
+            # checks anyway.
             con.execute("BEGIN IMMEDIATE")
             row = con.execute(
                 "SELECT status, formula_pick, formula_runner_up, visual_style, style_pick, "
@@ -3788,8 +3796,6 @@ def create_pipeline_blueprint() -> Blueprint:
             if row["status"] != "SCRIPT_READY":
                 return jsonify({"error": "The formula can be switched only at Script Ready, while "
                                          f"the script waits for approval (this video is {row['status']})"}), 409
-            if _style_undecided(row):
-                return jsonify({"error": _STYLE_UNDECIDED_SWITCH}), 409
             if target not in tformulas.FORMULAS:
                 return jsonify({"error": f"The runner-up {target!r} is no longer a formula"}), 409
             old, new = tformulas.label(pick), tformulas.label(target)
@@ -3848,8 +3854,6 @@ def create_pipeline_blueprint() -> Blueprint:
             if row["status"] != "SCRIPT_READY":
                 return jsonify({"error": "The opening can be switched only at Script Ready, while "
                                          f"the script waits for approval (this video is {row['status']})"}), 409
-            if _style_undecided(row):
-                return jsonify({"error": _STYLE_UNDECIDED_SWITCH}), 409
             stored = row["hook_alternatives"] or ""
             try:
                 hooks = _json.loads(stored) if stored else []
@@ -4027,7 +4031,7 @@ def create_pipeline_blueprint() -> Blueprint:
             # the register reads as a series identity, and curriculum is the
             # one strategy that produces a series. Keep in sync: mcp/server.py's
             # create_video. An explicit visual_style in the body still wins.
-            visual_style = (body.get("visual_style") or "").strip()
+            visual_style = tvs.normalize(body.get("visual_style") or "")
             if tvs.external_style_error(visual_style):
                 return jsonify({"error": tvs.external_style_error(visual_style)}), 400
             if visual_style and not tvs.is_known_style(visual_style):
@@ -4089,6 +4093,9 @@ def create_pipeline_blueprint() -> Blueprint:
             # The domain's Inserts setting seeds EVERY video too (TMDEV-224).
             # Keep in sync: mcp/server.py's create_video.
             insert_mode = _project_default_insert_mode(con, body.get("project_id"))
+            # The domain's Allow 3D switch seeds every Freestyle video too, while
+            # a GPU works (TMDEV-272). Keep in sync: mcp/server.py's create_video.
+            allow_3d = _seed_allow_3d(con, body.get("project_id"), visual_style)
             # The check above runs outside any transaction, so a pause or another
             # session's topic committed since then would be missed; the INSERT
             # re-checks both itself.
@@ -4097,14 +4104,14 @@ def create_pipeline_blueprint() -> Blueprint:
                    (id, project_id, title, topic, strategy, producibility_score,
                     status, video_version, voice_id, agent_id, agent_model, agent_effort,
                     visual_style, script_profile_id, mascot_id, formula_choice, angle, angle_kind,
-                    angle_score, insert_mode, created_at, updated_at)
-                   SELECT ?, ?, ?, ?, ?, ?, 'TOPIC_PROPOSED', 1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
+                    angle_score, insert_mode, allow_3d, created_at, updated_at)
+                   SELECT ?, ?, ?, ?, ?, ?, 'TOPIC_PROPOSED', 1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
                    WHERE {_DOMAIN_OPEN_GUARD}""",
                 (vid, body.get("project_id"), title,
                  body["topic"], body["strategy"], body["producibility_score"], voice_id,
                  agent_id, agent_model, agent_effort, visual_style, script_profile_id,
-                 mascot_id, formula_choice, angle, angle_kind, angle_score, insert_mode, now, now,
-                 body["strategy"], body.get("project_id")),
+                 mascot_id, formula_choice, angle, angle_kind, angle_score, insert_mode, allow_3d,
+                 now, now, body["strategy"], body.get("project_id")),
             )
             if cur.rowcount == 0:
                 return jsonify({"error": _closed_domain_error(con, body["project_id"])
@@ -4174,6 +4181,7 @@ def create_pipeline_blueprint() -> Blueprint:
             if raw is not None and not isinstance(raw, str):
                 return jsonify({"error": f"{key} must be a string"}), 400
             picks[key] = (raw or "").strip()
+        picks["visual_style"] = tvs.normalize(picks["visual_style"])
 
         # The same shape rules as patch_video; membership is checked below,
         # against the agent the video will actually have.
@@ -4206,6 +4214,10 @@ def create_pipeline_blueprint() -> Blueprint:
         insert_mode, mode_err = _insert_mode_arg(body.get("insert_mode"))
         if mode_err:
             return jsonify({"error": mode_err}), 400
+        # Freestyle's Allow 3D switch (TMDEV-272): sent, or the manual domain's default.
+        allow_3d, allow_err = tvs.allow_3d_arg(body.get("allow_3d"))
+        if allow_err:
+            return jsonify({"error": allow_err}), 400
         voice_id = picks["voice_id"]
         profile_id = picks["script_profile_id"]
         formula_choice, formula_err = _formula_choice_arg(picks["formula_choice"])
@@ -4265,16 +4277,25 @@ def create_pipeline_blueprint() -> Blueprint:
                 formula_choice = _project_default_formula(con, MANUAL_PROJECT_ID)
             if insert_mode is None:
                 insert_mode = _project_default_insert_mode(con, MANUAL_PROJECT_ID)
+            # A switch turned on here is checked as a person's choice; one left
+            # alone takes the manual domain's default, which never refuses.
+            if allow_3d:
+                err = _allow_3d_on_error(con, visual_style, False)
+                if err:
+                    con.rollback()
+                    return jsonify({"error": err}), 400
+            elif allow_3d is None:
+                allow_3d = _seed_allow_3d(con, MANUAL_PROJECT_ID, visual_style)
             con.execute(
                 """INSERT INTO videos
                    (id, project_id, title, topic, strategy, producibility_score, status,
                     video_version, voice_id, agent_id, agent_model, agent_effort,
                     script_profile_id, visual_style, mascot_id, formula_choice, angle,
-                    angle_kind, insert_mode, created_at, updated_at)
-                   VALUES (?, ?, ?, ?, 'manual', 0, ?, 1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                    angle_kind, insert_mode, allow_3d, created_at, updated_at)
+                   VALUES (?, ?, ?, ?, 'manual', 0, ?, 1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
                 (vid, MANUAL_PROJECT_ID, title, topic, status, voice_id, agent_id,
                  agent_model, agent_effort, profile_id, visual_style, mascot_id,
-                 formula_choice, angle, angle_kind, insert_mode, now, now),
+                 formula_choice, angle, angle_kind, insert_mode, allow_3d, now, now),
             )
             video = _video_with_comments(con, vid)
         return jsonify(video), 201
@@ -4314,10 +4335,10 @@ def create_pipeline_blueprint() -> Blueprint:
         if not isinstance(description, str):
             return jsonify({"error": _description_error(description)}), 400
         # "" means the domain has no preference, which is not the same as
-        # "auto": auto is a per-video instruction to the agent, this is the
-        # absence of a domain-level one. Keep in sync: mcp/server.py's
+        # "freestyle": that is a choice for every video of the domain, this is
+        # the absence of a domain-level one. Keep in sync: mcp/server.py's
         # upsert_project.
-        default_style = (body.get("default_visual_style") or "").strip()
+        default_style = tvs.normalize(body.get("default_visual_style") or "")
         if tvs.external_style_error(default_style):
             return jsonify({"error": "default_visual_style: " + tvs.external_style_error(default_style)}), 400
         if default_style and not tvs.is_known_style(default_style):
@@ -4360,6 +4381,13 @@ def create_pipeline_blueprint() -> Blueprint:
         if mode_err:
             return jsonify({"error": mode_err.replace("insert_mode", "default_insert_mode")}), 400
         default_insert_mode = default_insert_mode or tinserts.DEFAULT_INSERT_MODE
+        # Freestyle's Allow 3D switch for the domain's new videos (TMDEV-272).
+        # Absent and null mean off, which on this full replace is what omission
+        # means. Keep in sync: mcp/server.py's upsert_project.
+        default_allow_3d, allow_err = tvs.allow_3d_arg(body.get("default_allow_3d"))
+        if allow_err:
+            return jsonify({"error": allow_err.replace("allow_3d", "default_allow_3d")}), 400
+        default_allow_3d = default_allow_3d or 0
         # The agent, model and effort the domain's new videos start on
         # (TMDEV-207). "" on the agent is Automatic, the weighted deal. Absent
         # and null mean "", which on this full replace is what omission means;
@@ -4398,7 +4426,7 @@ def create_pipeline_blueprint() -> Blueprint:
             prev = con.execute(
                 "SELECT description, default_visual_style, default_voice_id, "
                 "default_script_profile_id, default_mascot_id, default_agent_id, "
-                "default_agent_model, default_formula_id FROM projects WHERE id = ?",
+                "default_agent_model, default_formula_id, default_allow_3d FROM projects WHERE id = ?",
                 (pid,)).fetchone()
             # The id names the domain's output directory, so a NEW one must be a
             # plain path segment (TMDEV-158). Only a new one: this is an upsert
@@ -4424,6 +4452,14 @@ def create_pipeline_blueprint() -> Blueprint:
             gpu_err = "" if unchanged else _cartoon3d_gpu_error(con, default_style)
             if gpu_err:
                 return jsonify({"error": gpu_err}), 400
+            # The Allow 3D switch belongs to Freestyle, so a domain with a picked
+            # default style cannot hold it. Turning it on needs a working GPU; one
+            # stored on is kept through every other edit (TMDEV-272).
+            if default_allow_3d:
+                err = _allow_3d_on_error(con, default_style, bool(prev is not None and prev["default_allow_3d"]))
+                if err:
+                    return jsonify({"error": err.replace("Allow 3D is", "default_allow_3d: Allow 3D is")
+                                    if err == tvs.ALLOW_3D_FREESTYLE_ONLY else err}), 400
             # The default voice (TMDEV-121) follows the same rule: checked
             # against the roster only when it changes, so a voice removed from
             # the roster later does not block every other edit to the domain.
@@ -4488,8 +4524,8 @@ def create_pipeline_blueprint() -> Blueprint:
                                          default_script_profile_id, default_mascot_id,
                                          default_agent_id, default_agent_model,
                                          default_agent_effort, default_formula_id, topic_cap,
-                                         default_insert_mode, created_at)
-                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                                         default_insert_mode, default_allow_3d, created_at)
+                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                    ON CONFLICT(id) DO UPDATE SET
                      name=excluded.name,
                      description=excluded.description,
@@ -4504,11 +4540,12 @@ def create_pipeline_blueprint() -> Blueprint:
                      default_agent_effort=excluded.default_agent_effort,
                      default_formula_id=excluded.default_formula_id,
                      topic_cap=excluded.topic_cap,
-                     default_insert_mode=excluded.default_insert_mode""",
+                     default_insert_mode=excluded.default_insert_mode,
+                     default_allow_3d=excluded.default_allow_3d""",
                 (pid, body["name"], description, is_seed, status,
                  default_style, default_voice, default_profile, default_mascot,
                  default_agent, default_agent_model, default_agent_effort, default_formula,
-                 topic_cap, default_insert_mode, _now()),
+                 topic_cap, default_insert_mode, default_allow_3d, _now()),
             )
             row = con.execute(f"{_PROJECT_SELECT} WHERE p.id = ?", (pid,)).fetchone()
         return jsonify(_project_out(row)), 201
@@ -4664,6 +4701,9 @@ def create_pipeline_blueprint() -> Blueprint:
     @bp.post("/settings")
     def post_settings():
         body = request.get_json(force=True) or {}
+        # external_styles_in_auto listed the external styles the old Auto could pick. A caller written before
+        # 3.0 may still send it: it is dropped, so that save does not fail.
+        body = {k: v for k, v in body.items() if k != "external_styles_in_auto"}
         unknown = [k for k in body if k not in SETTINGS_SPEC]
         if unknown:
             return jsonify({
@@ -4735,14 +4775,6 @@ def create_pipeline_blueprint() -> Blueprint:
                             .replace("default_agent_id", "research_agent_id")
                             .replace("The domain's agent", "The research agent"))}), 400
 
-            if "external_styles_in_auto" in coerced and \
-                    _json.loads(coerced["external_styles_in_auto"]) != current["external_styles_in_auto"]:
-                for sid in _json.loads(coerced["external_styles_in_auto"]):
-                    if not (tvs.is_external(sid) and tvs.pack(sid)):
-                        return jsonify({"error": (
-                            f"external_styles_in_auto: {sid!r} is not an installed external style "
-                            "whose package is valid")}), 400
-
             webhook = coerced.get("discord_webhook_url")
             if webhook:
                 verdict, detail = discord_notify.verify_webhook(webhook)
@@ -4772,8 +4804,11 @@ def create_pipeline_blueprint() -> Blueprint:
 
     @bp.post("/voices/<voice_id>/preview")
     def voice_preview(voice_id):
-        if not re.fullmatch(r"[A-Za-z0-9_-]+", voice_id):
-            return jsonify({"error": "voice_id must match [A-Za-z0-9_-]+"}), 400
+        # A dot too: a voice of the install's own speech server is often a
+        # file name ("Emily.wav"). The id is a cache key and a path segment of
+        # a request, never a file path here.
+        if not re.fullmatch(r"[A-Za-z0-9_.-]+", voice_id) or not voice_id.strip("."):
+            return jsonify({"error": "voice_id must match [A-Za-z0-9_.-]+ and not be only dots"}), 400
 
         with _conn() as con:
             settings = _read_all_settings(con)
@@ -4789,10 +4824,14 @@ def create_pipeline_blueprint() -> Blueprint:
         # the dashboard proxy sends every preview with an empty body.
         body = request.get_json(silent=True)
         model_id = (body.get("model_id") if isinstance(body, dict) else None) or voice["model_id"]
-        if not isinstance(model_id, str) or model_id not in DICTIONARY_COMPATIBLE_MODELS:
+        # A voice of the install's own speech server (TMDEV-271) has the
+        # server's model name, which only has to be well formed.
+        on_server = tvoice.is_server_model(model_id)
+        if not on_server and (not isinstance(model_id, str)
+                              or model_id not in DICTIONARY_COMPATIBLE_MODELS):
             return jsonify({
-                "error": f"model_id must be one of {sorted(DICTIONARY_COMPATIBLE_MODELS)}, "
-                         f"got {model_id!r}"
+                "error": f"model_id must be one of {sorted(DICTIONARY_COMPATIBLE_MODELS)} or "
+                         f"your own speech server's model name, got {model_id!r}"
             }), 400
 
         # The speed the preview speaks at (TMDEV-216): the body's, so Settings
@@ -4809,10 +4848,16 @@ def create_pipeline_blueprint() -> Blueprint:
         else:
             speed = tvoice.voice_speed(voice)
         native, stretch = tvoice.speed_plan(speed, model_id)
-        ffmpeg = shutil.which("ffmpeg") if stretch != 1.0 else None
+        ffmpeg = shutil.which("ffmpeg") if stretch != 1.0 or on_server else None
 
         api_key = _secret(settings, "elevenlabs_api_key", "ELEVENLABS_API_KEY")
-        if not api_key:
+        speech_address = settings["speech_api_url"]
+        if on_server and tspeech.address_error(speech_address):
+            return jsonify({
+                "error": "This voice is on your own speech server, and no address is set for "
+                         "it. Add the Chatterbox server address on the Settings page (API Keys)."
+            }), 503
+        if not on_server and not api_key:
             return jsonify({
                 "error": "ElevenLabs API key not configured — previews require ElevenLabs "
                          "access. Add it on the Settings page."
@@ -4822,10 +4867,15 @@ def create_pipeline_blueprint() -> Blueprint:
         # preview cached before speeds existed is still found.
         preview_dir = OUTPUT_DIR / "voice-previews"
 
+        # A server voice's key also names its server: after a change of
+        # address the same voice name is another server's voice.
+        server_part = f"|{tspeech.base_url(speech_address)}" if on_server else ""
+
         def _key(at: float) -> str:
             part = "" if at == tvoice.DEFAULT_SPEED else f"|{at:.2f}"
             return hashlib.sha256(
-                f"{voice_id}|{model_id}{part}|{VOICE_PREVIEW_SAMPLE_TEXT}".encode()).hexdigest()[:16]
+                f"{voice_id}|{model_id}{part}{server_part}|{VOICE_PREVIEW_SAMPLE_TEXT}".encode()
+            ).hexdigest()[:16]
 
         cache_key = _key(speed)
         preview_path = preview_dir / f"{cache_key}.mp3"
@@ -4833,7 +4883,7 @@ def create_pipeline_blueprint() -> Blueprint:
 
         if preview_path.exists():
             return jsonify({"path": container_path, "cached": True, "credits": 0})
-        if stretch != 1.0 and not ffmpeg:
+        if (stretch != 1.0 or on_server) and not ffmpeg:
             return jsonify({"error": "ffmpeg must be on PATH in the API container to preview "
                                      f"{model_id} at speed {speed:.2f}"}), 503
 
@@ -4846,6 +4896,26 @@ def create_pipeline_blueprint() -> Blueprint:
         from_cache = stretch != 1.0 and native_path.exists()
         if from_cache:
             audio = native_path.read_bytes()
+        elif on_server:
+            # One request, like one sentence of a voicing, cut to its speech
+            # and brought to the loudness a voicing has. Free, so nothing is
+            # recorded in the usage ledger. The preview's own timeout: a
+            # person is waiting on the button.
+            try:
+                raw = tspeech.synthesize(speech_address,
+                                         _secret(settings, "speech_api_key", "SPEECH_API_KEY"),
+                                         model_id, voice_id, VOICE_PREVIEW_SAMPLE_TEXT,
+                                         timeout=VOICE_PREVIEW_SERVER_TIMEOUT)
+                cut = tspeech.trim_and_level(tspeech.decode(ffmpeg, raw))
+                if cut is None:
+                    raise tspeech.SpeechServerError("the speech server returned silence", 200)
+                audio = tspeech.encode_mp3(ffmpeg, cut[0])
+            except tspeech.SpeechServerError as e:
+                return jsonify({"error": f"Your speech server: {e}"}), 502
+            except Exception as e:
+                return jsonify({"error": f"the speech server's audio could not be read: {e}"}), 502
+            preview_dir.mkdir(parents=True, exist_ok=True)
+            native_path.write_bytes(audio)
         else:
             import httpx as _httpx
             payload = {
@@ -5648,7 +5718,7 @@ def create_pipeline_blueprint() -> Blueprint:
             if not account_id and accounts:
                 account_id = accounts[0]["id"]
             fetched = con.execute(
-                "SELECT vp.platform, v.visual_style, v.resolved_renderer, v.script_profile_id,"
+                "SELECT vp.platform, v.visual_style, v.style_pick, v.resolved_renderer, v.script_profile_id,"
                 " v.project_id, v.script, v.duration_secs, v.formula_id, v.hook_type,"
                 " sp.name AS profile_name,"
                 " p.name AS project_name,"
@@ -5857,7 +5927,7 @@ def create_pipeline_blueprint() -> Blueprint:
 
     @bp.get("/visual-styles")
     def list_visual_styles():
-        """Every visual style, "auto" first, from the style packs, with whether
+        """Every visual style, "freestyle" first, from the style packs, with whether
         this install can produce it now and why not. The dashboard builds its
         pickers from this; the write routes stay the authority on refusals."""
         with _conn() as con:

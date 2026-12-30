@@ -20,7 +20,7 @@ kind is refused with its reason. The renderer always paints the note
 nothing here can turn them off.
 
 Keep in sync: ZONES, DESK, HEADLINE, LIMITS, TIMING and the catalogues mirror
-contract.ts, and stepped, station_center, camera_at, headline_layout,
+contract.ts, and stepped, station_center, headline_layout,
 typed_chars, type_frames and figure_text mirror stage.ts.
 mcp/tests/test_editorial_collage.py reads the TypeScript constants and the
 style pack, and both sides run the shared cases in
@@ -120,25 +120,6 @@ def stepped(frame: float) -> float:
 def station_center(i: int) -> tuple[int, int]:
     """The desk point the camera rests on for station i: a zig-zag down the desk."""
     return (DESK["dx"] if i % 2 == 1 else 0, i * DESK["dy"])
-
-
-def _ease_in_out_sine(t: float) -> float:
-    t = max(0.0, min(1.0, t))
-    return -(math.cos(math.pi * t) - 1) / 2
-
-
-def camera_at(starts: list[int], frame: float) -> tuple[float, float]:
-    """The desk point at the centre of the frame (stage.ts::cameraAt)."""
-    k = 0
-    for i, s in enumerate(starts):
-        if frame >= s:
-            k = i
-    to = station_center(k)
-    if k == 0:
-        return (float(to[0]), float(to[1]))
-    fr = station_center(k - 1)
-    t = _ease_in_out_sine((frame - starts[k]) / TIMING["glide"])
-    return (fr[0] + (to[0] - fr[0]) * t, fr[1] + (to[1] - fr[1]) * t)
 
 
 def clean_word(w: str) -> str:

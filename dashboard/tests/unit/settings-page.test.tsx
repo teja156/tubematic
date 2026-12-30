@@ -39,6 +39,8 @@ const MOCK_SETTINGS: Settings = {
   max_concurrent_agent_sessions: 3,
   agent_session_timeout_secs: 5400,
   elevenlabs_api_key: "••••••••4f2a",
+  speech_api_url: "",
+  speech_api_key: "",
   gemini_api_key: "••••••••9b21",
   openai_api_key: "",
   youtube_transcript_api_key: "",
@@ -153,6 +155,8 @@ const TAB_OF: Record<string, string> = {
   "input-max-concurrent-agent-sessions": "scheduling",
   "input-agent-session-timeout-mins": "scheduling",
   "input-postforme-api-key": "api-keys",
+  "input-speech-api-url": "api-keys",
+  "input-speech-api-key": "api-keys",
   "toggle-publishing": "publishing",
   "input-log-retention-days": "logs",
   "input-retention-days": "retention",
@@ -646,6 +650,185 @@ describe("SettingsPage", () => {
     expect(screen.getByTestId("voice-model-legend").textContent).toMatch(/eleven_v3\/eleven_v4 exact IPA/);
   });
 
+  // ── a voice on the user's own speech server (Chatterbox) ──────────────────
+
+  const SERVER_VOICES = [
+    { name: "Narrator", voice_id: "abc123", model_id: "eleven_multilingual_v2" },
+    { name: "Emily", voice_id: "Emily.wav", model_id: "chatterbox" },
+  ];
+  const withServerVoice = (extra: Partial<Settings> = {}) =>
+    stubFetch({ ...MOCK_SETTINGS, elevenlabs_voices: SERVER_VOICES, ...extra });
+
+  it("the intro and legend are true for both kinds of voice", async () => {
+    await renderTab("voice");
+    const intro = screen.getByTestId("voices-editor").previousElementSibling as HTMLElement;
+    expect(intro.textContent).toMatch(/Own server/);
+    expect(intro.textContent).toMatch(/address on the API Keys tab/);
+    const legend = screen.getByTestId("voice-model-legend").textContent!;
+    expect(legend).toMatch(/Every ElevenLabs model takes the pronunciation lexicon/);
+    expect(legend).toMatch(/Own server \(Chatterbox\)/);
+    expect(legend).toMatch(/no <ipa>, <phoneme> or \[pause\] tags/);
+    // Chatterbox voicing is experimental, and both texts say so.
+    expect(intro.textContent).toMatch(/Own server \(experimental\)/);
+    expect(legend).toMatch(/Voicing on Own server \(Chatterbox\) is experimental/);
+    // The ElevenLabs sentences are still there, unchanged.
+    expect(legend).toMatch(/eleven_v3\/eleven_v4 exact IPA/);
+  });
+
+  it("an ElevenLabs voice row has the Own server option but no model-name input", async () => {
+    await renderTab("voice");
+    const select = screen.getByTestId("voice-model-0") as HTMLSelectElement;
+    expect(select.value).toBe("eleven_multilingual_v2");
+    const own = [...select.options].find((o) => o.value === "__server__");
+    expect(own?.textContent).toBe("Own server (Chatterbox)");
+    expect(screen.queryByTestId("voice-server-model-0")).toBeNull();
+    expect((screen.getByTestId("voice-id-0") as HTMLInputElement).placeholder).toBe("voice id");
+    expect(select.title).toMatch(/Supports|Pronunciation via the lexicon and <respell> tags only/);
+    expect(select.title).not.toMatch(/speech server/);
+  });
+
+  it("a server voice row shows the Own server option selected and its model name", async () => {
+    withServerVoice({ speech_api_url: "http://box:8004" });
+    await renderTab("voice");
+    const select = screen.getByTestId("voice-model-1") as HTMLSelectElement;
+    expect(select.value).toBe("__server__");
+    expect((screen.getByTestId("voice-server-model-1") as HTMLInputElement).value).toBe("chatterbox");
+    expect((screen.getByTestId("voice-id-1") as HTMLInputElement).placeholder)
+      .toBe("voice name on your server");
+    expect(select.title).toBe("Spoken by your own speech server. Pronunciation via the lexicon and <respell> tags; pauses via <break> tags.");
+    expect(screen.getByTestId("voice-speed-1").title).toMatch(/after your speech server makes it/);
+    // The ElevenLabs row beside it is unchanged.
+    expect((screen.getByTestId("voice-model-0") as HTMLSelectElement).value).toBe("eleven_multilingual_v2");
+    expect(screen.queryByTestId("voice-server-model-0")).toBeNull();
+    // Only the server voice carries the Experimental tag.
+    expect(screen.getByTestId("voice-server-experimental-1").textContent).toBe("Experimental");
+    expect(screen.queryByTestId("voice-server-experimental-0")).toBeNull();
+  });
+
+  it("choosing Own server on an ElevenLabs voice sets its model to chatterbox", async () => {
+    const fetchMock = vi.mocked(fetch);
+    await renderTab("voice");
+    await act(async () => {
+      fireEvent.change(screen.getByTestId("voice-model-0"), { target: { value: "__server__" } });
+    });
+    await flushSaves();
+    expect(savedBody(fetchMock).elevenlabs_voices).toEqual([
+      { name: "Narrator", voice_id: "abc123", model_id: "chatterbox" }]);
+  });
+
+  it("choosing an ElevenLabs model on a server voice sets that model", async () => {
+    withServerVoice();
+    const fetchMock = vi.mocked(fetch);
+    await renderTab("voice");
+    await act(async () => {
+      fireEvent.change(screen.getByTestId("voice-model-1"), { target: { value: "eleven_v3" } });
+    });
+    await flushSaves();
+    expect(savedBody(fetchMock).elevenlabs_voices[1]).toEqual(
+      { name: "Emily", voice_id: "Emily.wav", model_id: "eleven_v3" });
+  });
+
+  it("a server model name is committed on blur and on Enter", async () => {
+    withServerVoice();
+    const fetchMock = vi.mocked(fetch);
+    await renderTab("voice");
+    const input = screen.getByTestId("voice-server-model-1");
+    fireEvent.change(input, { target: { value: "chatterbox-turbo" } });
+    await act(async () => { fireEvent.blur(input); });
+    await flushSaves();
+    expect(savedBody(fetchMock).elevenlabs_voices[1].model_id).toBe("chatterbox-turbo");
+
+    fetchMock.mockClear();
+    fireEvent.change(input, { target: { value: "org/model:v2.1" } });
+    // Enter blurs the field, which is what commits; a field must hold focus to blur.
+    await act(async () => { input.focus(); fireEvent.keyDown(input, { key: "Enter" }); });
+    await flushSaves();
+    expect(postedBodies(fetchMock)[0].elevenlabs_voices[1].model_id).toBe("org/model:v2.1");
+  });
+
+  it.each([
+    ["an empty name", ""],
+    ["a name starting with a symbol", "-chatterbox"],
+    ["a name with a space", "chatter box"],
+    ["a name over 64 characters", "a".repeat(65)],
+    ["an ElevenLabs model", "eleven_v3"],
+    ["a name starting eleven_", "eleven_custom"],
+  ])("refuses %s as a server model: reset, nothing sent, reason shown", async (_label, value) => {
+    withServerVoice();
+    const fetchMock = vi.mocked(fetch);
+    await renderTab("voice");
+    fetchMock.mockClear();
+    const input = screen.getByTestId("voice-server-model-1") as HTMLInputElement;
+    fireEvent.change(input, { target: { value } });
+    await act(async () => { fireEvent.blur(input); });
+    await flushSaves();
+    expect(input.value).toBe("chatterbox");
+    expect(postedBodies(fetchMock)).toEqual([]);
+    expect(screen.getByTestId("status-voices").textContent).toMatch(/1 to 64 characters/);
+  });
+
+  it("a server voice is added with the model name typed beside the option", async () => {
+    const fetchMock = vi.mocked(fetch);
+    await renderTab("voice");
+    expect(screen.queryByTestId("voice-add-server-model")).toBeNull();
+    expect(screen.queryByTestId("voice-add-server-experimental")).toBeNull();
+    fireEvent.change(screen.getByTestId("voice-add-model"), { target: { value: "__server__" } });
+    expect((screen.getByTestId("voice-add-server-model") as HTMLInputElement).value).toBe("chatterbox");
+    expect(screen.getByTestId("voice-add-server-experimental").textContent).toBe("Experimental");
+    expect((screen.getByTestId("voice-add-id") as HTMLInputElement).placeholder)
+      .toBe("voice name on your server");
+    fireEvent.change(screen.getByTestId("voice-add-server-model"), { target: { value: "chatterbox-turbo" } });
+    fireEvent.change(screen.getByTestId("voice-add-name"), { target: { value: "Emily" } });
+    fireEvent.change(screen.getByTestId("voice-add-id"), { target: { value: "Emily.wav" } });
+    await act(async () => { fireEvent.click(screen.getByTestId("voice-add")); });
+    await flushSaves();
+    expect(savedBody(fetchMock).elevenlabs_voices[1]).toEqual(
+      { name: "Emily", voice_id: "Emily.wav", model_id: "chatterbox-turbo" });
+  });
+
+  it("the add row refuses a bad server model name and picking an ElevenLabs model hides the input", async () => {
+    await renderTab("voice");
+    fireEvent.change(screen.getByTestId("voice-add-model"), { target: { value: "__server__" } });
+    const input = screen.getByTestId("voice-add-server-model") as HTMLInputElement;
+    fireEvent.change(input, { target: { value: "eleven_v3" } });
+    await act(async () => { fireEvent.blur(input); });
+    expect(input.value).toBe("chatterbox");
+    expect(screen.getByTestId("status-voices").textContent).toMatch(/1 to 64 characters/);
+    fireEvent.change(screen.getByTestId("voice-add-model"), { target: { value: "eleven_v4" } });
+    expect(screen.queryByTestId("voice-add-server-model")).toBeNull();
+    expect((screen.getByTestId("voice-add-id") as HTMLInputElement).placeholder).toBe("voice id");
+  });
+
+  it("warns when the roster holds a server voice and no address is set", async () => {
+    withServerVoice({ speech_api_url: "" });
+    await renderTab("voice");
+    expect(screen.getByTestId("voice-server-address-missing").textContent).toMatch(/API Keys tab/);
+  });
+
+  it("does not warn once the address is set, nor for an ElevenLabs-only roster", async () => {
+    withServerVoice({ speech_api_url: "http://box:8004" });
+    const { unmount } = render(<SettingsPage />);
+    await waitFor(() => screen.getByTestId("tab-voice"));
+    await openTab("voice");
+    expect(screen.queryByTestId("voice-server-address-missing")).toBeNull();
+    unmount();
+    cleanup();
+    stubFetch();
+    await renderTab("voice");
+    expect(screen.queryByTestId("voice-server-address-missing")).toBeNull();
+  });
+
+  it("previewing a server voice posts the id with its dot, model and speed", async () => {
+    withServerVoice({ speech_api_url: "http://box:8004" });
+    const fetchMock = vi.mocked(fetch);
+    await renderTab("voice");
+    await act(async () => { fireEvent.click(screen.getByTestId("voice-preview-Emily.wav")); });
+    expect(fetchMock).toHaveBeenCalledWith("/api/proxy/voices/Emily.wav/preview", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ model_id: "chatterbox", speed: 1 }),
+    });
+  });
+
   it("changing a voice's model saves the roster with it, and no install-wide model", async () => {
     const fetchMock = vi.mocked(fetch);
     await renderTab("voice");
@@ -737,6 +920,98 @@ describe("SettingsPage", () => {
     await flushSaves();
     expect(savedBody(fetchMock).elevenlabs_voices[1])
       .toEqual({ name: "Adam", voice_id: "a1", model_id: "eleven_multilingual_v2", speed: 1.1 });
+  });
+
+  // ── description (TMDEV-268) ──────────────────────────────────────────────
+  // The agent picks a video's voice, and each character's, by what this box
+  // says, so it has to reach the stored roster, and a blank one must not.
+
+  it("a voice's description is saved with the roster when the box loses focus", async () => {
+    const fetchMock = vi.mocked(fetch);
+    await renderTab("voice");
+    const box = screen.getByTestId("voice-description-0") as HTMLInputElement;
+    expect(box.value).toBe("");
+    await act(async () => {
+      fireEvent.change(box, { target: { value: "  Deep and slow. Horror stories.  " } });
+      fireEvent.blur(box);
+    });
+    await flushSaves();
+    expect(savedBody(fetchMock).elevenlabs_voices).toEqual([
+      { name: "Narrator", voice_id: "abc123", model_id: "eleven_multilingual_v2",
+        description: "Deep and slow. Horror stories." }]);
+  });
+
+  it("a stored description is shown, and clearing it sends none", async () => {
+    stubFetch({ ...MOCK_SETTINGS, elevenlabs_voices: [
+      { name: "Narrator", voice_id: "abc123", model_id: "eleven_multilingual_v2",
+        description: "Calm narrator." }] });
+    const fetchMock = vi.mocked(fetch);
+    await renderTab("voice");
+    const box = screen.getByTestId("voice-description-0") as HTMLInputElement;
+    expect(box.value).toBe("Calm narrator.");
+    await act(async () => {
+      fireEvent.change(box, { target: { value: "   " } });
+      fireEvent.blur(box);
+    });
+    await flushSaves();
+    expect(savedBody(fetchMock).elevenlabs_voices).toEqual([
+      { name: "Narrator", voice_id: "abc123", model_id: "eleven_multilingual_v2" }]);
+  });
+
+  it("another change to a voice keeps its description", async () => {
+    stubFetch({ ...MOCK_SETTINGS, elevenlabs_voices: [
+      { name: "Narrator", voice_id: "abc123", model_id: "eleven_multilingual_v2",
+        description: "Calm narrator." }] });
+    const fetchMock = vi.mocked(fetch);
+    await renderTab("voice");
+    await act(async () => {
+      fireEvent.change(screen.getByTestId("voice-speed-0"), { target: { value: "1.15" } });
+    });
+    await flushSaves();
+    expect(savedBody(fetchMock).elevenlabs_voices).toEqual([
+      { name: "Narrator", voice_id: "abc123", model_id: "eleven_multilingual_v2", speed: 1.15,
+        description: "Calm narrator." }]);
+  });
+
+  it("a new voice is added with the description typed under it", async () => {
+    const fetchMock = vi.mocked(fetch);
+    await renderTab("voice");
+    await act(async () => {
+      fireEvent.change(screen.getByTestId("voice-add-name"), { target: { value: "Adam" } });
+      fireEvent.change(screen.getByTestId("voice-add-id"), { target: { value: "a1" } });
+      fireEvent.change(screen.getByTestId("voice-add-description"), { target: { value: "Young, nervous man." } });
+      fireEvent.click(screen.getByTestId("voice-add"));
+    });
+    await flushSaves();
+    expect(savedBody(fetchMock).elevenlabs_voices[1])
+      .toEqual({ name: "Adam", voice_id: "a1", model_id: "eleven_multilingual_v2",
+                 description: "Young, nervous man." });
+    await waitFor(() =>
+      expect((screen.getByTestId("voice-add-description") as HTMLInputElement).value).toBe(""));
+  });
+
+  it("a description is compared and sent as the API stores it, so the same text is not saved again", async () => {
+    stubFetch({ ...MOCK_SETTINGS, elevenlabs_voices: [
+      { name: "Narrator", voice_id: "abc123", model_id: "eleven_multilingual_v2",
+        description: "Calm narrator." }] });
+    const fetchMock = vi.mocked(fetch);
+    await renderTab("voice");
+    const box = screen.getByTestId("voice-description-0") as HTMLInputElement;
+    const posts = () => fetchMock.mock.calls.filter(([url, init]) =>
+      String(url).includes("/settings") && (init as RequestInit | undefined)?.method === "POST").length;
+    const before = posts();
+    await act(async () => {
+      fireEvent.change(box, { target: { value: "  Calm   narrator. " } });
+      fireEvent.blur(box);
+    });
+    await flushSaves();
+    expect(posts()).toBe(before);
+    expect(box.value).toBe("Calm narrator.");
+  });
+
+  it("the description box takes no more than the API stores", async () => {
+    await renderTab("voice");
+    expect((screen.getByTestId("voice-description-0") as HTMLInputElement).maxLength).toBe(300);
   });
 
   it("the Images tab has no provider control: OpenAI is the only image provider", async () => {
@@ -1246,6 +1521,97 @@ describe("SettingsPage — API keys", () => {
     await waitFor(() => screen.getByTestId("input-elevenlabs-api-key"));
     const input = screen.getByTestId("input-elevenlabs-api-key") as HTMLInputElement;
     expect(input.value).toBe("••••••••4f2a");
+  });
+
+  it("lists the speech server rows right after ElevenLabs, with their notes", async () => {
+    render(<SettingsPage />);
+    await waitFor(() => screen.getByTestId("tab-api-keys"));
+    await openTab("api-keys");
+    await waitFor(() => screen.getByTestId("input-speech-api-url"));
+    const ids = ["input-elevenlabs-api-key", "input-speech-api-url", "input-speech-api-key",
+                 "input-gemini-api-key"];
+    const els = ids.map((id) => screen.getByTestId(id));
+    for (let i = 0; i < els.length - 1; i++) {
+      expect(els[i].compareDocumentPosition(els[i + 1]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    }
+    const rowText = (id: string) => screen.getByTestId(id).closest("div[style*='border-bottom']")!.textContent!;
+    expect(rowText("input-speech-api-url")).toContain("Chatterbox server address");
+    // Chatterbox voicing is experimental: tagged beside the address, where it is turned on, and said in its note.
+    expect(screen.getByTestId("speech-server-experimental").textContent).toBe("Experimental");
+    expect(rowText("input-speech-api-url")).toContain("Experimental and optional.");
+    expect(rowText("input-speech-api-url")).toContain("http://host.docker.internal:8004. Tubematic does not install Chatterbox.");
+    expect(rowText("input-speech-api-key")).toContain("Sent to your speech server as a Bearer token. Leave it empty when your server has no key.");
+    // The ElevenLabs note no longer says it is required to voice a video.
+    expect(rowText("input-elevenlabs-api-key")).toContain("Needed only for voices on ElevenLabs models");
+    expect(rowText("input-elevenlabs-api-key")).not.toContain("Required to voice a video");
+    // The other keys' notes are unchanged.
+    expect(rowText("input-openai-api-key")).toContain("Required — scene images");
+  });
+
+  it("the speech server address is a plain text field saved on blur, alone", async () => {
+    const fetchMock = vi.mocked(fetch);
+    render(<SettingsPage />);
+    await waitFor(() => screen.getByTestId("tab-api-keys"));
+    await openTab("api-keys");
+    await waitFor(() => screen.getByTestId("input-speech-api-url"));
+    const input = screen.getByTestId("input-speech-api-url") as HTMLInputElement;
+    expect(input.type).toBe("text");
+    fetchMock.mockClear();
+    fireEvent.change(input, { target: { value: " http://host.docker.internal:8004 " } });
+    await act(async () => { fireEvent.blur(input); });
+    await flushSaves();
+    expect(body(fetchMock)).toEqual({ speech_api_url: "http://host.docker.internal:8004" });
+  });
+
+  it("shows the API's error when the speech server address is refused", async () => {
+    render(<SettingsPage />);
+    await waitFor(() => screen.getByTestId("tab-api-keys"));
+    await openTab("api-keys");
+    await waitFor(() => screen.getByTestId("input-speech-api-url"));
+    const held = holdPosts();
+    const input = screen.getByTestId("input-speech-api-url") as HTMLInputElement;
+    fireEvent.change(input, { target: { value: "not a url" } });
+    await act(async () => { fireEvent.blur(input); });
+    await held.answer(0, { ok: false, status: 400,
+      json: async () => ({ error: "speech_api_url must be an http or https address" }) });
+    expect(screen.getByTestId("status-input-speech-api-url").textContent)
+      .toBe("Not saved: speech_api_url must be an http or https address");
+    expect(input.value).toBe("not a url");
+  });
+
+  it("the speech server key is a masked secret: a mask round-trips as no change, a new key posts alone", async () => {
+    stubFetch({ ...MOCK_SETTINGS, speech_api_key: "••••••••77aa" });
+    const fetchMock = vi.mocked(fetch);
+    render(<SettingsPage />);
+    await waitFor(() => screen.getByTestId("tab-api-keys"));
+    await openTab("api-keys");
+    await waitFor(() => screen.getByTestId("input-speech-api-key"));
+    const input = screen.getByTestId("input-speech-api-key") as HTMLInputElement;
+    expect(input.value).toBe("••••••••77aa");
+    expect(input.type).toBe("password");
+    fetchMock.mockClear();
+    await act(async () => { fireEvent.focus(input); fireEvent.blur(input); });
+    await flushSaves();
+    expect(body(fetchMock)).toBeNull();
+    fireEvent.change(input, { target: { value: "  srv-key " } });
+    await act(async () => { fireEvent.blur(input); });
+    await flushSaves();
+    expect(body(fetchMock)).toEqual({ speech_api_key: "srv-key" });
+  });
+
+  it("an empty speech server key saves as empty: the key is optional", async () => {
+    stubFetch({ ...MOCK_SETTINGS, speech_api_key: "••••••••77aa" });
+    const fetchMock = vi.mocked(fetch);
+    render(<SettingsPage />);
+    await waitFor(() => screen.getByTestId("tab-api-keys"));
+    await openTab("api-keys");
+    await waitFor(() => screen.getByTestId("input-speech-api-key"));
+    fetchMock.mockClear();
+    const input = screen.getByTestId("input-speech-api-key");
+    fireEvent.change(input, { target: { value: "" } });
+    await act(async () => { fireEvent.blur(input); });
+    await flushSaves();
+    expect(body(fetchMock)).toEqual({ speech_api_key: "" });
   });
 
   it("hides the value until the field is focused", async () => {

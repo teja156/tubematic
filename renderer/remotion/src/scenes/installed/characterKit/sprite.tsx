@@ -19,6 +19,7 @@
  * as an image cannot see the document's fonts.
  */
 import React, { useLayoutEffect, useReducer } from "react";
+import { flushSync } from "react-dom";
 import { renderToStaticMarkup } from "react-dom/server";
 import { Img, cancelRender, continueRender, delayRender } from "remotion";
 import { fontFaceCss, type FontFile } from "./fonts";
@@ -71,13 +72,15 @@ export type SpriteProps = {
   /** Mirror the bitmap left to right around the drawing's (0, 0). */
   flip?: boolean;
   fonts?: readonly FontFile[];
+  /** Bitmap pixels per frame pixel: above 1 for a drawing a camera comes close to. */
+  density?: number;
 };
 
 /** A drawing at (x, y) as a cached bitmap. */
-export const Sprite: React.FC<SpriteProps> = ({ id, draw, box, x, y, scale = 1, transform, opacity, flip, fonts }) => {
+export const Sprite: React.FC<SpriteProps> = ({ id, draw, box, x, y, scale = 1, transform, opacity, flip, fonts, density = 1 }) => {
   const s = Math.round(scale * 100) / 100;
   // the box is part of the key: two looks that round to one id but need different boxes never share a bitmap
-  const key = `${id}@${s}@${box.left},${box.top},${box.width},${box.height}`;
+  const key = `${id}@${s}@${box.left},${box.top},${box.width},${box.height}@${density}`;
   const url = urls.get(key);
   const [, rerender] = useReducer((n: number) => n + 1, 0);
   useLayoutEffect(() => {
@@ -85,12 +88,13 @@ export const Sprite: React.FC<SpriteProps> = ({ id, draw, box, x, y, scale = 1, 
     const handle = delayRender(`Sprite: drawing ${id}`);
     let job = pending.get(key);
     if (!job) {
-      job = rasterise(key, draw, box, s, fonts).finally(() => pending.delete(key));
+      job = rasterise(key, draw, box, s * density, fonts).finally(() => pending.delete(key));
       pending.set(key, job);
     }
     job
       .then(() => {
-        rerender();
+        // committed before the frame is released: a deferred update let a busy host capture a frame without the drawing
+        flushSync(rerender);
         continueRender(handle);
       })
       .catch((err) => cancelRender(err));

@@ -5,7 +5,7 @@ import type { VideoStatus } from "@/lib/types";
 /** The one disclaimer, worded once so the surfaces cannot drift apart. */
 export const AUTO_PILOT_DISCLAIMER = [
   "Auto Pilot approves topics, scripts and finished videos with no human review.",
-  "It spends money on every topic research files: ElevenLabs credits, image generation " +
+  "It spends money on every topic research files: ElevenLabs credits (for voices on ElevenLabs), image generation " +
     "and agent sessions. The pending-proposal cap no longer holds anything back, so only " +
     "the research caps and the in-progress limit bound how many videos are made.",
   "It posts publicly to real accounts, including videos the AI review flagged, could not " +

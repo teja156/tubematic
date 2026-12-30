@@ -30,7 +30,7 @@ the sounds are chosen.
 
 | Style | What you get | Needs |
 |---|---|---|
-| **Auto** | The agent picks the style that makes the best video of the topic before it writes the script, or mixes treatments when none does. See [How Auto picks](#how-auto-picks) | Nothing |
+| **Freestyle** | No style. The agent works out the best pictures for the topic and draws the whole video for it. See [Freestyle](#freestyle) | Nothing |
 | **Photo Explainer** | A dark canvas. Full-frame generated pictures of the real things the video is about, with slow camera moves. No drawn figures | Nothing |
 | **Illustrated** | Generated cartoon or rendered characters that stay the same from scene to scene | An OpenAI key |
 | **Bean Explainer (experimental)** | A bald cartoon character with a thick outline reacts pose by pose to the narration on a bright colour field, while props and short handwritten labels build up beside it. No images | Nothing |
@@ -40,17 +40,14 @@ the sounds are chosen.
 | **Paper Diorama (experimental)** | A playful explainer in rooms of cut paper. A taped banner names each beat, paper props pop in on the narrator's words, a small clay critter reacts, and the captions are torn paper tags. No images | Nothing |
 | **Editorial Collage (experimental)** | An evidence desk. Newspaper-style clippings with the video's own headlines, grey halftone prints, cut-out stickers, typed index cards and big figures, joined by a red string as the camera glides across the desk. Red pen, highlighter and stamps land on the key words | An OpenAI key. Up to 10 generated pictures per video |
 | **Storybook Reveal (experimental)** | A picture book for a fable or a moral story. Each page is one painted picture that appears as a pencil drawing and then floods with colour, under a hand-lettered title. The hero looks the same on every page | An OpenAI key. Up to 12 generated pages per video, and one reference picture |
-| **Archive and Engraving (experimental)** | A documentary page on parchment. Engraved plates in museum frames, a serif title with one red word, red strike-throughs, stamps, routes on old charts and a timeline. People appear as name cards, never as faces | An OpenAI key. Up to 10 generated engravings per video |
 | **Puppet History (experimental)** | Round-headed cut-out puppets in era costumes act out "you are now a..." history on flat sets, document cards with stamps and struck-out numbers, and maps of today's countries, with hard cuts between scenes. No images | Nothing |
 | **Mid-century How-To (experimental)** | A 1950s classroom-film cartoon. A gloved presenter walks you through a task in numbered steps, each on its own flat colour, pressing buttons on phones, keypads and other flat objects, with checks, circled numbers and a closing card that lists the steps. No images | Nothing |
-| **Comic Panels (experimental)** | A comic page builds up panel by panel on cream newsprint, with a hero, a villain, speech balloons and sound effects like POW. The camera moves from panel to panel and pulls back to the whole page. No images | Nothing |
-| **Process Cast (experimental)** | Little drawn characters with faces, such as a packet, a cell or a byte made of cubes, act out an invisible process at stations along one ground line. They carry task cards, split and join up, and the camera glides between stations. No images | Nothing |
 | **Cartoon 3D (experimental)** | Inked cartoon characters in a painted 3D world, with a moving camera | A renderer with a working NVIDIA GPU |
 | **Low-Poly Skit (experimental)** | Toy people made of flat-shaded shapes act out a story in small 3D dioramas, with a new shot about every second, a camera jolt on every footstep and hit, and crowds of hundreds. The captions turn yellow word by word. No images | Nothing |
 | **Flat Vector Science (experimental)** | Flat glowing creatures, cells and planets drift on a dark backdrop, named by pills whose words light up as they are spoken. Shots show scale: a dive through the ocean, a ladder of sizes, a zoom by powers of ten. No images | Nothing |
-| **Isometric Infographic (experimental)** | A small isometric world of flat blocks on cream paper. One thing travels a route that draws ahead of it, buildings drop in, pins name places with a number, and a counter keeps the running total. No images | Nothing |
+| **Isometric Infographic (experimental)** | A small isometric world of flat blocks on cream paper. One thing travels a route that draws ahead of it and the camera goes with it, buildings drop in, pins name places, and a counter keeps the running total. No images | Nothing |
 | **Night Signal (experimental)** | A calm warning told in glowing white pictograms on black, with the one danger in red: a stranger at the door, a doorbell camera, a phone screen, RULE cards and a card of steps. Scenes change through short glitches. No images | Nothing |
-| **Code Walkthrough (experimental)** | Code read on screen, card by card. The lines being read light up, a bug gets a red squiggle, the code changes into its fix and a small pane shows what it prints. It cuts to a new card when the subject changes. No images | Nothing |
+| **Code Walkthrough (experimental)** | Code read up close. The camera goes to each line as it is read, a marker follows what is named, a bug gets a red squiggle, the code changes into its fix and what it prints drops out below. No images | Nothing |
 
 Photo Explainer and Illustrated set the canvas and how people are drawn. They do not limit what a scene can show.
 
@@ -59,7 +56,8 @@ background would flash, and a viewer reads that as a broken render.
 
 ### Picking one
 
-- Choose **Auto** when you have no preference.
+- Choose **Freestyle** when you have no preference, or when the topic's best pictures fit none of the
+  styles below. It is the choice a new topic starts with. See [Freestyle](#freestyle).
 - Choose **Photo Explainer** for real, specific things the viewer came to see: products, buildings,
   artworks, machines, named people and places, or a real event and the machine or company it
   happened to.
@@ -87,8 +85,8 @@ background would flash, and a viewer reads that as a broken render.
   ends found out or named as a crime. Each picture is an OpenAI image call, up to 16 per video and
   one more for the character's reference picture, so it costs more per video than the styles
   without images. It is experimental.
-- Choose **Paper Diorama** for a tech, product or safety idea told playfully inside one familiar
-  place: a password manager as a bank vault, cafe Wi-Fi in a diner, two-factor login as a second lock.
+- Choose **Paper Diorama** for a tech, product or safety idea told playfully in familiar
+  places: a password manager as a bank vault, cafe Wi-Fi in a diner, two-factor login as a second lock.
   Plain paper props stand in for the idea (a note for your data, a padlock for encryption) and the
   script is light and warm. It suits one idea with a before and after better than a list of tips or
   a process walked through step by step, and it never shows real products, logos or people. The props
@@ -96,23 +94,17 @@ background would flash, and a viewer reads that as a broken render.
   experimental.
 - Choose **Editorial Collage** for a real incident, breach, outage or market event told as an
   investigation: what happened when, the documents, the numbers, and how it spread from one company
-  or person to the next. Real people are named in the headlines and never shown as faces, every
+  or person to the next. It also suits serious history told through its records, such as a market crash
+  or a warning nobody heeded. Real people are named in the headlines and never shown as faces, every
   grey print carries a small "Illustration" note, and a card that copies a real document says
   "Recreation". For a real place or machine the viewer came to see as pictures, Photo Explainer fits
   better. Each picture is an OpenAI image call, up to 10 per video. It is experimental.
 - Choose **Storybook Reveal** for a fable, a myth, a parable or a small story about one character that
   ends on a lesson, such as a habit that grows or a kindness repaid. The script is told as a calm tale
   in a few pages. The agent first makes a reference picture of the hero, so the hero looks the same on
-  every page. It does not suit real history (Storybook Atlas and Archive and Engraving fit that) or a
+  every page. It does not suit real history (Storybook Atlas and Editorial Collage fit that) or a
   list of tips. Each page is an OpenAI image call, up to 12 per video and one more for the hero's
   reference picture. It is experimental.
-- Choose **Archive and Engraving** for history told seriously: how an old belief was overturned, an
-  idea passed from one thinker to the next, a voyage on old maps, the history of a market or an
-  invention told as a documentary. A real person appears as a name card with their dates and an
-  emblem, never as a picture of their face, and every picture carries a small "Illustration" note so
-  no one takes it for a real archive print. A card that copies a real document says "Recreation".
-  For a light story of how an everyday thing was invented, Storybook Atlas fits better. Each plate is
-  an OpenAI image call, up to 10 per video. It is experimental.
 - Choose **Puppet History** for history told to the viewer as "you": a job, a rank or a rule in a
   past era, such as a Roman legionary's twenty-five years or a week as a medieval peasant, why an
   event happened told with light humour and a reversal at the end, or an army's march or a trade
@@ -127,26 +119,15 @@ background would flash, and a viewer reads that as a broken render.
   opens on why the task matters, then numbers each step aloud and names what to tap, type or turn
   on. It suits a procedure better than a list of separate tips, how something works inside, or a
   story. It is experimental.
-- Choose **Comic Panels** for a fight or a showdown told round by round: a defender against an
-  invader, such as your password against a guessing attack or an antibiotic against a superbug, an
-  arms race where each side answers the other's move, or a short punchy story with an invented hero
-  and villain. The script sets the scene in a line, gives each round one move and one answer, and
-  writes a few short lines for the characters to say, which the video shows as balloons and the
-  narrator never reads out. A process with no fight in it suits Process Cast better. The characters are invented and never look
-  like a real person. It is experimental.
-- Choose **Process Cast** for an invisible process whose actors are things: bits adding up to a
-  byte, cells and organs at work, the layers of a system met one by one, a build passing through
-  named stages, a message handed from one part of a system to the next. The script names each part once and keeps calling it by that name, because each part
-  becomes a character with that name on its tag, and it moves the story from one place to the next.
-  The characters are the style's own cast and have nothing to do with mascots. It is
-  experimental.
 - Choose **Cartoon 3D** for a story told by characters on a 3D set. It is experimental.
 - Choose **Low-Poly Skit** for a what-if told to "you" as a chain of consequences that grows with each step, such as
   what happens if everyone jumps at once, or if you dug through the Earth: one small set per sentence, a crowd or a planet as the
-  payoff. It is playful, fast and experimental. It does not suit a real, named person or product, or a diagram of how something
+  payoff. It also suits a contest told round by round, such as a password against a guessing attack.
+  It is playful, fast and experimental. It does not suit a real, named person or product, or a diagram of how something
   works.
 - Choose **Flat Vector Science** for size and scale in nature and space: how deep the ocean goes, how
-  big a star is, what happens to your body somewhere extreme, how a virus copies itself. The script
+  big a star is, what happens to your body somewhere extreme, how a virus copies itself,
+  how your immune system or your digestion works. The script
   asks one question and answers it with numbers that carry units, each compared with something
   familiar. Its subjects come from a library of drawn creatures, organs, planets and objects, and the
   agent can draw one more when the library lacks it. It is experimental.
@@ -171,7 +152,7 @@ sentence.
 
 | Kind | What it means | Styles |
 |---|---|---|
-| Free scenes | The agent writes every scene for the video | Photo Explainer, Illustrated, and Auto's mixed scenes |
+| Free scenes | The agent writes every scene for the video | Photo Explainer, Illustrated, and [Freestyle](#freestyle) |
 | Template | One built-in scene, filled with the video's content. A few short custom scenes may sit inside it ([below](#custom-scenes)) | Every other style except the two 3D worlds |
 | 3D world | The agent builds a 3D world for the video | Cartoon 3D, Low-Poly Skit |
 
@@ -179,60 +160,117 @@ sentence.
 |---|---|---|
 | One format | Works only for topics that fit its format | Case File Story, Storybook Reveal, Mid-century How-To, Code Walkthrough |
 | A family of topics | Suits one family of topics | Every style not listed in the other two rows |
-| Most topics | Suits most topics | Bean Explainer and Auto's mixed scenes |
+| Most topics | Suits most topics | Bean Explainer and Freestyle |
 
 A style package you install from the gallery shows as a template that suits a family of topics.
-Auto uses the scope only to break a tie.
 
-### How Auto picks
+### Freestyle
 
-When you approve a topic left on Auto, the agent picks a style before it writes the script, because
-the script is written for the style: a Night Signal script is a calm list of rules,
-for example. It does not look for the style that fits the topic best. It looks for the style that
-makes the best video of it. It removes the styles that cannot make the video at all: one this
-install cannot make, one that cannot show what the video must show (a style that draws only text
-cannot show a real rocket), one whose format the script cannot meet (a story that must end on a
-choice), and one the domain's description rules out. A style that is a poor fit for the topic stays
-in the comparison and counts against it. The agent keeps three or four styles, writes what the
-opening, the payoff and the weakest beat would be in each, and picks the best video. The comparison is
-saved as a comment on the video, so you can read what it weighed. The agent has to write
-it before it can record the pick, so no pick skips the comparison. On a tie the style that yields
-ties loses (Photo Explainer), then your hint in the domain's description wins, then the narrower
-style, then the one whose mood matches the topic. It considers every style this install can make: Illustrated only
-while an OpenAI key is stored, Under the Hood, Case File Story, Editorial Collage, Archive and
-Engraving and Storybook Reveal only while an OpenAI key is stored and the video has no mascot, Paper
-Diorama, Puppet History, Mid-century How-To, Comic Panels and Process Cast only while the video has no
-mascot, Cartoon 3D only while a GPU is working and the video has no mascot, Low-Poly Skit only while the video has no mascot.
-It may pick a style that generates images, which costs more per video, because the cost is not part
-of the comparison. It does not pick a style for variety.
+A Freestyle video has no style. The agent looks at no style and is limited by none: it makes what fits the
+topic best, and writes every scene for that one topic in code. There is no template, no list of parts and no
+house look, so two Freestyle videos can look nothing alike. The agent chooses the shapes, the colours, the
+pace and how many scenes there are. A Freestyle video is drawn in 2D unless you turn on its
+[**Allow 3D**](#allow-3d) switch. It works for any kind of topic.
 
-The agent keeps **mixed scenes** when the topic needs two things no single style has, such as
-full-frame pictures of a real bank next to stick figures acting out the run on it, or when mixed
-scenes make the best video.
-A real event told through its pictures goes to Photo Explainer. So does a real
-failure with a technical cause, such as a rocket lost to a software bug: the agent rules out any
-style that cannot show the real rocket, however much of the topic is about a number or a line of
-code. The agent then
-chooses a dark or a white canvas for the whole video once the voice exists (dark when images carry
-the video, white when roles, processes and diagrams do), and draws each part of the script in
-whatever way suits it: an image, a diagram, line-art figures or generated characters. A mixed video can combine what the named
-styles keep apart. One on a dark canvas can use line-art figures for "the user" and "the server",
-which Photo Explainer leaves out. The agent uses generated characters only for a character the
-viewer must recognise across scenes, and only while an OpenAI key is stored.
+When you approve a Freestyle topic, the agent works in this order:
 
-The video's window shows the choice under **Visual style**, after the word Auto: the picked style's
-name, or Mixed scenes with its canvas once chosen. Until the agent has chosen, it reads
-"Auto (not yet chosen)". The **Why this style** row gives the agent's reason and the runner-up, the
-style that came second.
+1. It writes the idea: the opening picture, the picture that carries the middle, and the picture a viewer
+   would remember at the end. The idea is saved on the video. You can read it in the video's window under
+   **Idea** and in its comments.
+2. It writes the script so that those pictures happen while it is spoken. The script waits for your approval.
+3. After voicing, it draws the video from the idea and the narration.
+4. The [frame judges](#frame-judges) check the result against both.
 
-At Script Ready you can take the runner-up instead: **Switch to …** in the video's window sends the
-video back to the agent, which picks the script's [formula](03-using-tubematic.md#script-formulas)
-again and writes a new script for that style. The old script is discarded. For
-a new video nothing has been paid for at this point; for a video you sent back for revision after it
-was voiced, the new script is voiced again when you approve it. To give the style back to Auto entirely, request a revision of the
-topic: a revised topic returns to Auto, and the agent picks again after you approve it.
+What stays the same as in every other video:
 
-A Bean Explainer video has a fixed look, so its pick is the whole decision: the agent picks the background colour, the character's
+- The script follows the same [formulas and rules](03-using-tubematic.md#script-formulas), and waits for your approval.
+- The captions are Tubematic's own, word by word. The agent chooses their look and cannot turn them off.
+- Before the video renders, its text is measured for overlaps and cut-off words, the picture is checked for standing still too
+  long, and two judges look at a frame of every sentence. A video that fails three rounds comes to you with what is
+  still wrong.
+
+What is different:
+
+- A Freestyle video can take longer to render than a style's video, most of all on a computer without a GPU. The agent is
+  warned about the drawing effects that cost the most time.
+- It uses no generated images unless the idea needs a real thing as it looks and an OpenAI key is stored.
+- It has no [insert scenes](#insert-scenes). The agent draws a code card or a message thread itself when the topic needs one.
+
+To steer how a Freestyle video looks, describe the look in the domain's description. The agent reads it before
+it writes the idea.
+
+### Allow 3D
+
+**Allow 3D** is a switch inside Freestyle. It appears with the style field while **Freestyle** is the chosen
+style, and a style you pick has no such switch. On a Quick Actions row it is the small **3D** box above the
+style field.
+
+| Switch | What the agent draws |
+|---|---|
+| Off | A 2D video. This is where every video starts |
+| On | A 3D video: a place with depth and light, filmed by a camera that moves through it |
+
+With the switch on, the agent films the whole video in 3D. It builds a place for the topic, lights it, and plans
+a camera move for each part of the narration: a push in on the thing a sentence names, a pull back to show how
+large something is, a turn around a shape. Surfaces have their own finish, things cast shadows, the distance
+fades, and the lens keeps the subject sharp. A number or a chart is built into the place or shown as a label on
+the thing it belongs to. The agent keeps a video 2D only when nothing in the topic can stand in a place, and it
+says so when it hands the video back.
+
+Before a 3D video renders it is checked for more than a 2D one: captions that lie across the subject or are
+hard to read over the picture, a part of the frame left plain black, a person or object that is large in the
+frame and built from a few bare shapes or looking like a toy, and a place that looks like a model on a table.
+The video is also played through and compared with its previews, so a thing that is in every preview and
+missing from the finished video is found. A video that fails is drawn again, up to three rounds, like any other
+finding of the judges.
+
+A 3D Freestyle video is the agent's own work, like a 2D one. It is drawn with three.js, the 3D library that
+Cartoon 3D and Low-Poly Skit use, and it takes neither of their looks: no inked characters and no toy figures.
+To get one of those looks, pick that style. To steer the look of a 3D Freestyle video, describe it in the
+domain's description, as for any Freestyle video.
+
+You can turn the switch on only while a renderer's GPU test has passed. The renderer can be the built-in one or
+a [remote renderer](11-remote-renderers.md). Without one, the switch is greyed out and the line under it says
+why (on a Quick Actions row, hover over it):
+
+- **Needs a working GPU**: no renderer has passed its GPU test. See [GPU Rendering](10-gpu-rendering.md).
+- **GPU not tested yet**: the renderer has not finished its first test. Wait a minute, or press **Test GPU** on
+  its card under **Settings → Rendering**.
+
+You set the switch where you choose the style, and it is fixed once you approve the topic. After that, the
+video's window shows it in the **3D** row.
+
+If the GPU stops working after you turned the switch on:
+
+- The switch stays on, and you can turn it off. You cannot turn it on anywhere else until a GPU works again.
+- A video that is not drawn yet is drawn in 2D. It does not wait for the GPU. Its **3D** row reads "Allowed, but
+  no GPU is working now: drawn in 2D".
+- A video that already has 3D scenes keeps them. It waits up to 30 minutes for a renderer with a GPU, then a
+  renderer without one renders it. That render takes longer, and a comment on the video says so. The video
+  does not fail.
+- A new video in a domain whose switch is on starts with its own switch off.
+
+When a GPU works again, everything goes back to how it was. You change nothing.
+
+### When you pick the style
+
+A style you pick is applied to the whole video. The agent writes the script for that style, draws every
+scene in it and never leaves it for another style or for Freestyle. This holds for a style you pick when you
+approve a topic or create a video, and for a domain's **Visual style**, which every curriculum topic of that
+domain starts with. A topic from another research mode in the same domain starts on Freestyle. You can change
+the style of any topic until you approve it.
+
+A template style you pick keeps its own limits. It can hold up to two short [custom scenes](#custom-scenes) for beats
+its parts cannot draw. To give the agent the freedom to draw the topic's best pictures, leave the topic, or the
+domain's default, on Freestyle.
+
+Nothing picks a style for you. A domain description that names a style does not select it: set the domain's
+**Visual style**.
+
+The video's window shows the choice under **Visual style**: the style's name, or Freestyle with its canvas
+(dark or light) once the agent has chosen it. A video made before Freestyle existed can read Mixed scenes.
+
+A Bean Explainer video has a fixed look: the agent picks the background colour, the character's
 accessory and the props, and times every pose to the narration. When the library has nothing for an
 object the video needs, the agent draws that prop itself in the same style and checks the drawing
 before the video renders.
@@ -263,18 +301,6 @@ presenter is the same character in every video, and he never moves his mouth to 
 the narrator is off screen. When the library has no object the video needs, such as a smoke alarm,
 the agent draws one in the same style and checks the drawing before the video renders.
 
-A Comic Panels video works the same way: the agent casts a hero, a villain and any invented people,
-lays the story out as one to three comic pages of three or four panels, and times every panel, character,
-balloon, sound effect and camera punch to the narration. The narrator stays off screen, so a balloon
-is always a line a character says and never the narration read twice. When the library has no prop the
-video needs, the agent draws one in the same style and checks the drawing before the video renders.
-
-A Process Cast video works the same way: the agent casts each part of the process as a character,
-picks its body, colour and name, sets up the stations, and times every entrance, hop, card, copy and
-reaction, and every camera move, to the narration. Faces show feelings and never move to the words.
-When the library has no prop the video needs, the agent draws one in the same style and checks the
-drawing before the video renders.
-
 ### Custom scenes
 
 A template style draws one built-in scene, so a beat it has no part for would have no good picture.
@@ -298,6 +324,25 @@ what is being said, and is the frame free of defects such as overlap, cut-off te
 a broken image or the look of another style. Two judges must agree on a frame, and a third breaks a
 split. The agent fixes what they find and has the video judged again. A fix the agent makes after
 one judge fails a frame, before the second has answered, counts as a failed round.
+
+Each judge then answers for the video as a whole, and these answers are decided the same way:
+
+| Question | Applies to |
+|---|---|
+| Taken together, do the pictures show what the narration is about: the things it names and what happens to them? | Every video the judges see |
+| Is each of the idea's three pictures on screen? | A [Freestyle](#freestyle) video |
+
+A video can pass frame by frame and still fail here, for example when every frame shows a title or an
+icon where the subject should be, or when the picture the video was planned around was never drawn. A
+style keeps a video's pictures on one track. A Freestyle video has no style, so these two answers are
+what hold its pictures to the topic.
+
+Tubematic also measures whether the picture changes while the words go on. It draws the whole video
+small, without captions, and fails the round when the screen shows the same picture for over 4
+seconds, or when nothing new appears in the first 3. The agent is told the seconds and the words
+spoken meanwhile, and what does not count as a fix, such as scenery the words do not mention. A video
+that cannot be measured is judged on its frames alone. On a
+computer without a graphics card the check adds about a minute to each round.
 
 If the video still fails after three rounds, Tubematic renders it anyway so you can see it, because
 a video the agent cannot fix would otherwise stall. The **Frame judges** row in the video's window
@@ -334,26 +379,29 @@ look the same.
 An insert follows the video's canvas, so on a white video it is drawn dark on paper. A Cartoon 3D
 or Low-Poly Skit video takes no inserts.
 
-The **Inserts** setting decides whether a video may have them. On **Auto** the agent decides, after
-it picks the style and before it writes the script; many videos get none. On **None** the video has
+The **Inserts** setting decides whether a video may have them. On **Auto** the agent decides before it writes the script; many videos get none. On **None** the video has
 none. The video's window shows the decision in the **Inserts** row, with the agent's reason, and the
-Script tab marks each part of the script an insert shows.
+Script tab marks each part of the script an insert shows. A Freestyle video takes no inserts, whatever
+the setting says.
 
 ### Where you choose
 
 | Where | What it sets |
 |---|---|
-| A topic waiting for approval, on its Quick Actions row or in its window | That video's style and its **Inserts** setting |
-| The **New Video** page | The style and the **Inserts** setting of the video you are creating |
-| **Edit domain** on a domain's row on the **Topics** page | The style its curriculum topics arrive with, and the **Inserts** setting every new video in it starts with. You can still change both on each topic |
+| A topic waiting for approval, on its Quick Actions row or in its window | That video's style, its **Inserts** setting, and **Allow 3D** when the style is Freestyle |
+| The **New Video** page | The style, the **Inserts** setting and **Allow 3D** of the video you are creating |
+| **Edit domain** on a domain's row on the **Topics** page | The style its curriculum topics arrive with. The **Inserts** setting every new video in it starts with, and **Allow 3D** for its new Freestyle videos. You can still change all three on each topic |
 
-Once you approve the topic, the style and the **Inserts** setting are fixed.
+Once you approve the topic, the style, the **Inserts** setting and **Allow 3D** are fixed.
 
-Click the style field to open the list. **Auto** comes first, then the 2D styles, then the 3D
+On a domain, **Allow 3D** shows while the domain's style is **No style** or **Freestyle**, because its videos
+are then Freestyle ones. A new video takes the domain's switch only while a GPU works.
+
+Click the style field to open the list. **Freestyle** comes first, then the 2D styles, then the 3D
 styles. A style marked **EXP** is experimental. A style marked **GPU** renders on a GPU only. A
 style this install cannot make is greyed out, with the reason under its name.
 
-![The visual style list open on the New Video page: the 2D styles, each with an eye button and most marked EXP, with Code Walkthrough chosen; under 3D, Cartoon 3D is greyed out with "needs a working GPU"; under Inserts, Code Scenes and Format Packs are greyed out because an insert style is never a whole video](../images/style-picker.png)
+![The visual style list open on the New Video page: Freestyle is chosen at the top, and the 2D styles follow, each with an eye button and most marked EXP. The Allow 3D switch sits under the script profile, off, and the Inserts setting beside it is locked on None](../images/style-picker.png)
 
 The eye button on a row plays a few seconds of that style in a window, with **Prev** and **Next**
 to step through the others and **Use this style** to pick the one you are watching. Picking a style
@@ -372,8 +420,8 @@ preview of the style the video uses.
 
 A style the install cannot make stays in the list, greyed out, with the reason under its name:
 
-- **needs an OpenAI key** (Illustrated, Under the Hood, Case File Story, Editorial Collage, Archive
-  and Engraving, Storybook Reveal): no OpenAI key is stored.
+- **needs an OpenAI key** (Illustrated, Under the Hood, Case File Story, Editorial Collage,
+  Storybook Reveal): no OpenAI key is stored.
   Add one on **Settings → API Keys**.
 - **needs a working GPU** (Cartoon 3D): no renderer has passed its GPU test. See
   [GPU Rendering](10-gpu-rendering.md).
@@ -384,7 +432,8 @@ A topic that already holds a greyed-out style cannot be approved until you pick 
 
 A Cartoon 3D video renders on a GPU only. If the GPU stops working after you approve the topic, the
 video fails with a comment saying why. See
-[GPU Rendering](10-gpu-rendering.md) for how to check the GPU.
+[GPU Rendering](10-gpu-rendering.md) for how to check the GPU. A Freestyle video with 3D scenes does not
+fail: see [Allow 3D](#allow-3d).
 
 ---
 
@@ -455,8 +504,7 @@ are never part of the style. Ask the agent for a zip when you want to share the 
 
 ### Using an external style
 
-Pick it like any style for a video or as a domain's default. **Auto** never picks an external style
-until you tick **Auto may pick it** on its row of the Styles page.
+Pick it like any style for a video or as a domain's default.
 
 A package whose files change after you installed it (for example, edited by hand) shows as
 unavailable with "its files changed after it was approved". Press **Review** on its row to see it
@@ -483,13 +531,13 @@ surprised, has an idea, hops, glances at something. It does not narrate and does
 
 Mascots are experimental and off by default. A video has one only if you pick it. They are drawn on
 the GPU, so you can pick a mascot only while a renderer's GPU test has passed. Cartoon 3D, Low-Poly Skit, Under
-the Hood, Case File Story, Paper Diorama, Editorial Collage, Archive and Engraving, Storybook
-Reveal, Puppet History, Mid-century How-To, Comic Panels, Process Cast, Flat Vector Science, Isometric
+the Hood, Case File Story, Paper Diorama, Editorial Collage, Storybook
+Reveal, Puppet History, Mid-century How-To, Flat Vector Science, Isometric
 Infographic, Night Signal and Code Walkthrough videos cannot have one: Under
 the Hood and Mid-century How-To have their own presenter, Case File Story its own lead character, Paper
-Diorama its own critter and Storybook Reveal its own hero, Editorial Collage and Archive and Engraving
-are serious documentary pages a cartoon character would not suit, and Puppet History, Comic Panels and
-Process Cast have a whole cast of drawn characters that a mascot would be confused with, and a Code Walkthrough card is all code, with no room for a character over it. Flat
+Diorama its own critter and Storybook Reveal its own hero, Editorial Collage
+is a serious documentary page a cartoon character would not suit, Puppet History
+has a whole cast of drawn characters that a mascot would be confused with, and a Code Walkthrough card is all code, with no room for a character over it. Flat
 Vector Science, Isometric Infographic and Night Signal draw a world a mascot would not fit, at a scale
 or in colours it would break. Low-Poly Skit is built from one house figure made of 3D shapes, and a flat mascot picture would not sit in its world.
 

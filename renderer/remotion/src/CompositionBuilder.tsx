@@ -6,7 +6,6 @@ import {
   Sequence,
   continueRender,
   delayRender,
-  interpolate,
   useCurrentFrame,
   useVideoConfig,
 } from "remotion";
@@ -14,6 +13,7 @@ import { TextRevealScene, TimelineWord } from "./scenes/TextRevealScene";
 import Subtitles, { SubtitleConfig } from "./scenes/installed/Subtitles";
 import Watermark from "./Watermark";
 import { MascotCue, MascotLayer } from "./mascot/MascotLayer";
+import { crossfadeFrames, overlapFrames } from "./sceneChanges";
 import { TRANSITION_FRAMES, activeInsert, heldFrame, insertLook, transitionOf, type InsertWindow } from "./inserts/transitions";
 
 // ── Types (the shape of scene-config.json; docs/developer/09-remotion-project.md) ───
@@ -31,9 +31,9 @@ interface SfxEntry {
   volume: number;
 }
 
-/** Controls the crossfade OUT of this scene into the next. */
+/** A crossfade from this scene into the next. Without one the scenes hard-cut. */
 interface TransitionConfig {
-  /** Frames for the crossfade. Default: 8. Set to 0 to hard-cut. */
+  /** Frames the next scene takes to fade in over this scene's last picture. */
   durationInFrames?: number;
 }
 
@@ -62,10 +62,7 @@ interface GeneratedSceneConfig {
    *   (webpack-override.mjs).
    */
   source?: "generated" | "installed" | "external";
-  /**
-   * Crossfade transition OUT of this scene into the next.
-   * Omit for the default 8-frame fade. Set durationInFrames: 0 to hard-cut.
-   */
+  /** A crossfade into the next scene. Omit for a hard cut. */
   transitionToNext?: TransitionConfig;
 }
 
@@ -180,57 +177,40 @@ interface CompositionBuilderProps {
   mascotPath?: string;
 }
 
-// ── Crossfade wrapper ───────────────────────────────────────────────────────
+// ── Changes between scenes ───────────────────────────────────────────────────
 //
-// Fades a scene in at its start and out at its end, using Remotion's
-// useCurrentFrame() (which is rebased to 0 inside each <Sequence>).
-// This gives every scene-boundary a smooth dissolve without touching the
-// absolute startFrame positions, so audio sync is preserved exactly.
+// A scene change is a hard cut. A scene that asks for a crossfade (transitionToNext)
+// stays on screen under the next one, holding its last picture, while the next fades
+// in over it on the canvas colour: the mix is an exact dissolve of the two pictures
+// whether or not the scenes paint a ground of their own, and never passes through an
+// empty frame. The next scene still starts on its startFrame, so audio sync is kept.
 
-const DEFAULT_FADE = 8; // frames
-
-const SceneWithFades: React.FC<{
+const SceneLayer: React.FC<{
   children: React.ReactNode;
   durationInFrames: number;
   fadeInFrames: number;
-  fadeOutFrames: number;
-}> = ({ children, durationInFrames, fadeInFrames, fadeOutFrames }) => {
+  /** Frames the scene stays past its own end, under the next one's fade (0 for a hard cut). */
+  overlap: number;
+  canvasColor: string;
+}> = ({ children, durationInFrames, fadeInFrames, overlap, canvasColor }) => {
   const frame = useCurrentFrame();
-
-  // Each ramp only calls interpolate() when its own fade is non-zero, so the
-  // input range is always strictly increasing (no degenerate [0,0,...] or
-  // [...,N,N] case — this is what crashed before whenever a scene had no
-  // preceding/following scene to fade from/into, i.e. almost always).
-  // Math.min() combines the two ramps into one envelope and naturally handles
-  // overlapping ramps on very short scenes too — no separate clamp needed.
-  const fadeInOpacity =
-    fadeInFrames > 0
-      ? interpolate(
-          frame,
-          [0, Math.min(fadeInFrames, durationInFrames)],
-          [0, 1],
-          { extrapolateLeft: "clamp", extrapolateRight: "clamp" },
-        )
-      : 1;
-
-  const fadeOutOpacity =
-    fadeOutFrames > 0
-      ? interpolate(
-          frame,
-          [durationInFrames - Math.min(fadeOutFrames, durationInFrames), durationInFrames],
-          [1, 0],
-          { extrapolateLeft: "clamp", extrapolateRight: "clamp" },
-        )
-      : 1;
-
-  const opacity = Math.min(fadeInOpacity, fadeOutOpacity);
+  const fading = frame < fadeInFrames;
 
   // data-tm-layer marks the scene layer apart from the captions, watermark and
   // mascot drawn over it, so the text-layout audit can measure what the scene
   // itself shows on its first frame. An attribute changes nothing on screen.
   return (
-    <AbsoluteFill style={{ opacity }} data-tm-layer="scene">
-      {children}
+    <AbsoluteFill
+      style={fading ? { opacity: (frame + 1) / (fadeInFrames + 1), backgroundColor: canvasColor } : undefined}
+      data-tm-layer="scene"
+    >
+      {overlap > 0 ? (
+        <Freeze frame={durationInFrames - 1} active={(f) => f >= durationInFrames}>
+          {children}
+        </Freeze>
+      ) : (
+        children
+      )}
     </AbsoluteFill>
   );
 };
@@ -460,29 +440,18 @@ export const CompositionBuilder: React.FC<CompositionBuilderProps> = ({
         }
 
         if (scene.type === "generated") {
-          // Crossfade: fade-in duration comes from the PREVIOUS scene's
-          // transitionToNext (they share the same overlap window).
-          // Fade-out duration comes from THIS scene's transitionToNext.
-          const prev = sceneConfig.scenes[i - 1];
-          const fadeInFrames =
-            prev?.type === "generated"
-              ? (prev.transitionToNext?.durationInFrames ?? DEFAULT_FADE)
-              : 0;
-          const fadeOutFrames =
-            i < sceneConfig.scenes.length - 1
-              ? (scene.transitionToNext?.durationInFrames ?? DEFAULT_FADE)
-              : 0; // no fade-out on the last scene
-
+          const overlap = overlapFrames(sceneConfig.scenes, i);
           return (
             <Sequence
               key={i}
               from={scene.startFrame}
-              durationInFrames={scene.durationInFrames}
+              durationInFrames={scene.durationInFrames + overlap}
             >
-              <SceneWithFades
+              <SceneLayer
                 durationInFrames={scene.durationInFrames}
-                fadeInFrames={fadeInFrames}
-                fadeOutFrames={fadeOutFrames}
+                fadeInFrames={i > 0 ? crossfadeFrames(sceneConfig.scenes, i - 1) : 0}
+                overlap={overlap}
+                canvasColor={canvasColor}
               >
                 <GeneratedScene
                   src={scene.src}
@@ -491,7 +460,7 @@ export const CompositionBuilder: React.FC<CompositionBuilderProps> = ({
                   props={scene.props}
                   words={timeline.words}
                 />
-              </SceneWithFades>
+              </SceneLayer>
             </Sequence>
           );
         }
@@ -564,8 +533,8 @@ export const CompositionBuilder: React.FC<CompositionBuilderProps> = ({
       {/*
         Last, so it paints over every scene, and deliberately NOT inside a
         Sequence: a Sequence would rebase useCurrentFrame() while the word
-        timings stay absolute, and SceneWithFades would dissolve the captions
-        at every scene boundary. Default-on — an absent key is enabled.
+        timings stay absolute, and a crossfade would dissolve the captions with
+        the scene. Default-on — an absent key is enabled.
       */}
       <Subtitles
         words={timeline.words}

@@ -7,8 +7,9 @@
  * is a run of shots under one header and badge; with `list` on, each section
  * after the first opens with the badge carousel.
  */
+import { planFollow, unionBox, type Box, type FollowOptions, type Framing, type Look as CameraLook } from "../followCamera";
 import {
-  BADGE, GEOMETRY, H, TIMING, W, beanScale, propInstanceId,
+  BADGE, GEOMETRY, H, TIMING, W, beanScale, labelBox, propBox, propInstanceId,
   type BECast, type BEEvent, type BESection, type BEShot, type BeanExplainerData, type CastId, type Face, type Look,
   type MarkType, type Pose,
 } from "./contract";
@@ -171,6 +172,69 @@ export function anchorOf(state: StageState, key: string): [number, number] | nul
   const b = state.beans.find((q) => q.id === key);
   if (b) return [b.x, GEOMETRY.floorY - GEOMETRY.beanHeight * b.scale * 0.72];
   return null;
+}
+
+// ── the camera ───────────────────────────────────────────────────────────────
+/** The stage above the captions. They are dark text on the floor strip, so the floor never drops into them. */
+export const CAMERA: FollowOptions = {
+  view: [50, 232, 1030, 1340], stage: [W, H], maxScale: 1.8, fill: 0.8, floor: { y: GEOMETRY.floorY, lowest: 1345 },
+};
+
+/** Poses that are a reaction: the words are about how it feels, so the camera goes to the face. */
+const REACTIONS: readonly Pose[] = ["shrug", "think", "facepalm", "hands-hips", "panic", "cheer"];
+
+/**
+ * What a shot's words are about, in order: a prop when it comes in, acts, is
+ * crossed out or pointed at, a label with the prop beside it, the bean's face
+ * when it reacts, both ends of an arrow.
+ */
+export function shotLooks(data: BeanExplainerData, i: number): CameraLook[] {
+  const events = [...(data.shots[i] as BEShot).events].sort((a, b) => a.frame - b.frame);
+  const props = new Map<string, Box>();
+  for (const e of events) if (e.type === "prop") props.set(propInstanceId(e), propBox(e.prop, e.x, e.y, e.scale ?? 1, data.customProps));
+  const scale = beanScale(new Set(events.flatMap((e) => (e.type === "pose" ? [e.who] : []))).size);
+  const beans = new Map<string, Box>();
+  const looks: CameraLook[] = [];
+  const look = (at: number, box: Box | undefined, more: Partial<CameraLook> = {}) => {
+    if (box) looks.push({ at, box, ...more });
+  };
+  const of = (key: string) => props.get(key) ?? beans.get(key);
+  for (const e of events) {
+    if (e.type === "pose") {
+      const x = e.x !== undefined ? e.x * W : ((beans.get(e.who)?.[0] ?? W / 2 - 190 * scale) + 190 * scale);
+      const top = GEOMETRY.floorY - GEOMETRY.beanHeight * scale - 40;
+      beans.set(e.who, [x - 190 * scale, top, x + 190 * scale, GEOMETRY.floorY - 360 * scale]);
+      if (e.at) look(e.frame, of(e.at), { weak: true });
+      else if (REACTIONS.includes(e.pose)) look(e.frame, beans.get(e.who), { strong: events.some((q) => q.type === "impact" && Math.abs(q.frame - e.frame) <= 2) });
+    } else if (e.type === "prop") look(e.frame, props.get(propInstanceId(e)));
+    else if (e.type === "act") look(e.frame, props.get(e.target));
+    else if (e.type === "strike") look(e.frame, props.get(e.target), { strong: true });
+    else if (e.type === "arrow") {
+      const a = of(e.from), b = of(e.to);
+      if (a && b) look(e.frame, unionBox(a, b));
+    } else if (e.type === "label") {
+      const box = labelBox(e.text, e.x, e.y);
+      const gap = (b: Box) => Math.max(b[0] - box[2], box[0] - b[2], 0) + Math.max(b[1] - box[3], box[1] - b[3], 0);
+      const beside = [...props.values()].sort((a, b) => gap(a) - gap(b))[0];
+      look(e.frame, beside && gap(beside) < 200 ? unionBox(box, beside) : box);
+    }
+  }
+  return looks;
+}
+
+/** The camera's framings over a shot. A section opens on the whole stage, under
+ *  its header; a later shot of the section cuts straight to what it starts with. */
+export function shotCamera(data: BeanExplainerData, i: number, total: number): Framing[] {
+  const { start, end } = shotWindows(data, total)[i];
+  const opens = data.sections.findIndex((s) => Math.abs(s.start - start) <= 2);
+  return planFollow(shotLooks(data, i), opens >= 0 ? sectionContentStart(data, opens) : start, end, { ...CAMERA, openClose: opens < 0 });
+}
+
+/** How much of the title, header and badge shows: all of it while a section
+ *  opens and whenever the whole stage is on screen. A close framing brings the
+ *  stage up into their place. */
+export function headerShown(age: number, scale: number): number {
+  return Math.max(1 - clamp01((age - 48) / 8), 1 - clamp01((scale - 1.02) / 0.1));
 }
 
 export const BADGE_SLOT = BADGE;

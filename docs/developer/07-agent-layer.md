@@ -35,9 +35,10 @@ These skills ship in `agent_files/skills/`.
 |---|---|---|
 | `tubematic-operator` | Any pipeline session | Checks the setup, routes each workable video by status and stops at human checkpoints |
 | `tubematic-topic-research` | A scheduled research run | Proposes topics for the three research modes, each with its [angle](02-pipeline.md#topic-angle) and two scores, and ends with a summary of what it dropped |
-| `tubematic-style-routing` | `TOPIC_APPROVED` on a video left on `auto`, before the script | Describes the topic, sketches the video each of the strongest few styles would make, picks the best one and records it with its treatments through `choose_visual_style` ([How Auto picks a style](10-scene-authoring.md#how-auto-picks-a-style)) |
-| `tubematic-insert-routing` | `TOPIC_APPROVED`, once the main style is decided and before the formula, while `insert_routing.decided` is `false` | Decides which insert styles the script may use and what shows the beat the main style shows worst (a [custom scene](10-scene-authoring.md#custom-scenes) is one answer), and records it with `choose_inserts` ([Main styles and inserts](10-scene-authoring.md#main-styles-and-inserts)) |
-| `tubematic-formula-routing` | `TOPIC_APPROVED`, once the style is decided and before the script. Also a script revision whose comment asks for another structure | Picks the script's [formula](08-scripting-and-voice.md#formulas) from the candidates in `get_video` and records it with `choose_script_formula` ([How a formula is picked](08-scripting-and-voice.md#how-a-formula-is-picked)) |
+| `tubematic-video-idea` | `TOPIC_APPROVED` on a Freestyle video, before the formula and the script, while `idea_owed` is `true` | Writes the topic's three strongest pictures and records them with `record_video_idea` ([The idea](10-scene-authoring.md#the-idea)) |
+| `tubematic-freestyle` | `VOICE_READY`, or a revision of its scenes, on a Freestyle video | Draws every scene for the topic from its idea ([Freestyle](10-scene-authoring.md#freestyle)) |
+| `tubematic-insert-routing` | `TOPIC_APPROVED` on a video in a style a person chose, before the formula, while `insert_routing.decided` is `false` | Decides which insert styles the script may use and what shows the beat the main style shows worst (a [custom scene](10-scene-authoring.md#custom-scenes) is one answer), and records it with `choose_inserts` ([Main styles and inserts](10-scene-authoring.md#main-styles-and-inserts)) |
+| `tubematic-formula-routing` | `TOPIC_APPROVED`, once a Freestyle video's idea is recorded and before the script. Also a script revision whose comment asks for another structure | Picks the script's [formula](08-scripting-and-voice.md#formulas) from the candidates in `get_video` and records it with `choose_script_formula` ([How a formula is picked](08-scripting-and-voice.md#how-a-formula-is-picked)) |
 | `tubematic-script-writing-skill` | `TOPIC_APPROVED`, or a script revision | The scripting contract: writing in the picked [formula](08-scripting-and-voice.md#formulas), the grammar rules, segments, length, pronunciation, pause markup, delivery tags, each beat's visual brief and the segments marked `insert` |
 | `tubematic-create-script-writing-skill` | A script profile is queued at `PENDING` | Extracts a creator's style from transcripts into profile markdown |
 | `tubematic-scene-config` | `VOICE_READY`, and the revision path | Turns a voiced script and its timeline into images, scene TSX and `scene-config.json` |
@@ -51,17 +52,14 @@ These skills ship in `agent_files/skills/`.
 | `tubematic-under-the-hood` | `VOICE_READY` for an Under the Hood video, and its revision path | Makes and checks the close-up photographs with `generate_image` and `read_image`, then writes the video as one scene's data (plates, labels pinned to points of each photograph, arcs, counters, stats, charts and the presenter's poses, timed to the narration), validates and submits it ([Under the Hood](10-scene-authoring.md#under-the-hood)) |
 | `tubematic-case-file-story` | `VOICE_READY` for a Case File Story video, and its revision path | Makes the lead sheet and the painted stills with `generate_image`, checks each with `read_image`, then writes the video as one scene's data (meters, shots, cards and the closing choice), validates and submits it ([Case File Story](10-scene-authoring.md#case-file-story)) |
 | `tubematic-paper-diorama` | `VOICE_READY` for a Paper Diorama video, and its revision path | Writes the video as one scene's data (sets in the paper rooms, the clay critter's moves, props from the shipped library and any it paints itself, timed to the narration), previews its own props with `render_paper_props`, then validates and submits it ([Paper Diorama](10-scene-authoring.md#paper-diorama)) |
-| `tubematic-archive-engraving` | `VOICE_READY` for an Archive and Engraving video, and its revision path | Makes the engravings with `generate_image`, bakes each with `treat_image`, checks each with `read_image`, then writes the video as one scene's data, validates and submits it ([Archive and Engraving](10-scene-authoring.md#archive-and-engraving)) |
 | `tubematic-editorial-collage` | `VOICE_READY` for an Editorial Collage video, and its revision path | Makes the prints and cut-outs with `generate_image`, bakes each with `treat_image`, checks each with `read_image`, then writes the video as one scene's data (stations with a headline and a hero, and the marks that land on them), validates and submits it ([Editorial Collage](10-scene-authoring.md#editorial-collage)) |
 | `tubematic-storybook-reveal` | `VOICE_READY` for a Storybook Reveal video, and its revision path | Makes the hero sheet from text, paints each page from it with `generate_image`, bakes each with `treat_image`, checks each with `read_image`, then writes the video as one scene's data (pages and their reveal), validates and submits it ([Storybook Reveal](10-scene-authoring.md#storybook-reveal)) |
 | `tubematic-puppet-history` | `VOICE_READY` for a Puppet History video, and its revision path | Writes the video as one scene's data (the puppets and the beats on sets, cards and maps, timed to the narration), draws any hand prop the library lacks and checks it with `render_style_props`, then validates and submits it ([Puppet History](10-scene-authoring.md#puppet-history)) |
 | `tubematic-midcentury-howto` | `VOICE_READY` for a Mid-century How-To video, and its revision path | Writes the video as one scene's data (numbered steps, the presenter's poses, objects, presses and checks, timed to the narration), draws any object the library lacks and checks it with `render_style_props`, then validates and submits it ([Mid-century How-To](10-scene-authoring.md#mid-century-how-to)) |
-| `tubematic-comic-panels` | `VOICE_READY` for a Comic Panels video, and its revision path | Writes the video as one scene's data (the cast, the comic pages and each panel's characters, props, balloons, sound effects and hits, timed to the narration), draws any prop the library lacks and checks it with `render_style_props`, then validates and submits it ([Comic Panels](10-scene-authoring.md#comic-panels)) |
-| `tubematic-process-cast` | `VOICE_READY` for a Process Cast video, and its revision path | Writes the video as one scene's data (the cast, the stations and every entrance, hop, task card, clone, join, reaction and camera move, timed to the narration), draws any prop the library lacks and checks it with `render_style_props`, then validates and submits it ([Process Cast](10-scene-authoring.md#process-cast)) |
 | `tubematic-night-signal` | `VOICE_READY` for a Night Signal video, and its revision path | Writes the video as one scene's data (tableaux, doorbell-camera panels, phone screens, RULE, case and steps cards, timed to the narration), draws any missing pictogram as flat shapes and checks it with `render_style_parts`, then validates and submits it ([Night Signal](10-scene-authoring.md#night-signal)) |
 | `tubematic-flat-vector-science` | `VOICE_READY` for a Flat Vector Science video, and its revision path | Writes the video as one scene's data (subject, ladder, zoom, descent and stages shots, word-lit pills, counters and rules), draws a missing prop as a still React component and checks it with `render_style_parts`, then validates and submits it ([Flat Vector Science](10-scene-authoring.md#flat-vector-science)) |
 | `tubematic-isometric-infographic` | `VOICE_READY` for an Isometric Infographic video, and its revision path | Writes the video as one scene's data (boards of areas and props, routes, movers, pins, camera moves, lifts, cutaways, the readout and the legend), builds a missing prop from the kit's solids and checks it with `render_style_parts`, then validates and submits it ([Isometric Infographic](10-scene-authoring.md#isometric-infographic)) |
-| `tubematic-code-walkthrough` | `VOICE_READY` for a Code Walkthrough video, and its revision path | Writes the video as one scene's data (a run of code cards, each with its steps: the highlight, an error callout, the code morphing into its fix and an output pane, timed to the narration), then validates and submits it ([Code Walkthrough](10-scene-authoring.md#code-walkthrough)) |
+| `tubematic-code-walkthrough` | `VOICE_READY` for a Code Walkthrough video, and its revision path | Writes the video as one scene's data (a run of code cards, each with its steps: the highlight, an error callout, the code changing into its fix and an output pane, timed to the narration), then validates and submits it ([Code Walkthrough](10-scene-authoring.md#code-walkthrough)) |
 | `tubematic-mascot-builder` | A mascot waits to be built or changed (the poller names the skill and the mascot id) | Writes one mascot's p5.js drawing code, renders its three model sheets with `render_mascot_sheets` and submits it for human review with `submit_mascot` |
 | `tubematic-troubleshooting` | A person asks for it by name | Triages a broken install with that person, runs the diagnostics collector and drafts a redacted bug report |
 
@@ -81,9 +79,9 @@ The skill then routes each video by status:
 
 | Status | Action |
 |---|---|
-| `TOPIC_APPROVED` | Give a video with no [angle](02-pipeline.md#topic-angle) one, or comment that its topic has none. Then invoke the scripting skill, write `script_segments`, upsert lexicon entries, comment, advance to `SCRIPT_READY` |
+| `TOPIC_APPROVED` | Give a video with no [angle](02-pipeline.md#topic-angle) one, or comment that its topic has none. Then record the idea, decide inserts, pick the formula, invoke the scripting skill, write `script_segments`, upsert lexicon entries, comment, advance to `SCRIPT_READY` |
 | `VOICING` | Call `generate_voice`, which saves the paths and advances to `VOICE_READY`. The skill says the `SCRIPT_READY` approval authorizes the spend, because an agent that asks again leaves the video in `VOICING` |
-| `VOICE_READY` | Invoke the skill `get_video` names in `style.authoring_skill` (the scene-config skill for `auto` and the scene styles), check the image floor where the style has images, `validate_job`, `submit_render`. Queue the render and stop without polling |
+| `VOICE_READY` | Invoke the skill `get_video` names in `style.authoring_skill` (`tubematic-freestyle` for a Freestyle video, the scene-config skill for the scene styles), check the image floor where the style has images, `validate_job`, `submit_render`. Queue the render and stop without polling |
 | `REVISION_REQUESTED` | Diagnose from the comment thread and route back, or escalate to `FAILED` |
 | `TOPIC_PROPOSED`, `SCRIPT_READY`, `VIDEO_READY` | Stop. A human decides, or the worker for a domain on [Auto Pilot](14-publishing.md#auto-pilot). A video found past a checkpoint is authorized whoever moved it |
 | `VIDEO_APPROVED`, `PARTIALLY_PUBLISHED` | Take no action. No MCP tool publishes, and the skill forbids writing `SCHEDULED`, `PUBLISHING`, `PUBLISHED` or `PARTIALLY_PUBLISHED` |
@@ -124,8 +122,8 @@ goes to its model provider, and `poll.log` is not redacted.
 
 This is the largest skill and the one you are most likely to change. Its rules are covered in
 [Scene Authoring](10-scene-authoring.md). It is the only place that defines scene cadence, the image
-floor and the PHOTO, HYBRID, DIAGRAM and STICK treatments. Its first step settles the video's visual
-style when the human left the choice on `auto`, because every later rule depends on the answer.
+floor and the PHOTO, HYBRID, DIAGRAM and STICK treatments. It authors Photo Explainer, Illustrated and the
+mixed-scenes videos written by an earlier version. A Freestyle video has its own, short skill.
 
 Several of its rules are written relative to an assumed number of scenes. If you change the
 cadence, check the image floor and the bare-image cap again.
@@ -466,15 +464,14 @@ no prompt block:
 |---|---|
 | Topic research | Each project's `description` in `list_projects()` |
 | Mining | `mine_youtube_topics` puts the domain's `description` in Gemini's prompt |
-| Every per-video stage | `get_video`'s `style_routing.domain`, `{name, description}` |
+| Every per-video stage | `get_video`'s `domain`, `{name, description}` |
 
 The operator skill states the rule once for every stage: apply the parts that fit the stage, as with
-user preferences. The research, script-writing, style-routing and formula-routing skills say what
-it changes in their own steps. Style and formula routing rule out a look or a structure it
-excludes. Style routing picks a style it asks for when that style's treatment is sound, over a
-stronger treatment elsewhere. Formula routing picks a formula it asks for when that formula is a
+user preferences. The research, video-idea, script-writing and formula-routing skills say what
+it changes in their own steps. The video-idea skill imagines the pictures in a look the description asks for. Formula routing rules out a structure it
+excludes and picks a formula it asks for when that formula is a
 clear fit, over a higher score and over the formula rotation. A requested candidate that does not
-fit is not picked, because a style or structure forced onto the wrong topic makes a worse video. The domain's
+fit is not picked, because a structure forced onto the wrong topic makes a worse video. The domain's
 `default_formula_id` pins a formula on every new video, and its `default_visual_style` pins a style
 on curriculum videos. A formula picked this way may be a recent one, so its `repeat_reason`
 names the description, which `choose_script_formula` accepts.

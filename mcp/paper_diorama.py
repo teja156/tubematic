@@ -67,12 +67,12 @@ LIMITS = {
     "maxSets": 24, "minSetSeconds": 1.2, "maxItemsPerSet": 6, "maxEvents": 160,
     "bannerChars": 28, "labelChars": 16, "stampChars": 12, "textChars": 14,
     "maxCustomProps": 8, "maxPieces": 60, "maxPropW": 520, "maxPropH": 620,
-    "maxZooms": 3, "maxStillSeconds": 3,
+    "maxZooms": 3, "maxStillSeconds": 3, "maxRoomSeconds": 15,
 }
 TIMING = {
     "snap": 2, "pop": 8, "slide": 10, "drop": 9, "exit": 6, "move": 12, "swap": 2, "hop": 12,
     "stamp": 6, "ring": 9, "route": 18, "label": 6, "zoomIn": 4, "zoomHold": 14, "zoomOut": 12,
-    "tear": 12, "zoomScale": 1.18, "readFrames": 8,
+    "tear": 12, "zoomScale": 1.18, "readFrames": 8, "bannerHold": 48, "bannerOut": 10,
 }
 
 MAX_ERRORS = 12
@@ -526,6 +526,7 @@ def check(config: dict, fps: int, word_starts: list[int], extra: dict, quiet=(),
             "matter most.")
 
     _check_quiet(starts, change_frames, quiet, err)
+    _check_rooms(sets, starts, total, fps, err)
 
     if not errors:
         still = round(LIMITS["maxStillSeconds"] * fps)
@@ -537,6 +538,24 @@ def check(config: dict, fps: int, word_starts: list[int], extra: dict, quiet=(),
                         f"longest stretch allowed is {LIMITS['maxStillSeconds']} s. Add an event on a word in "
                         "between (a label, a ring, a hop, a swap), or start the next set sooner.")
     return errors
+
+
+def _check_rooms(sets, starts, total, fps, err) -> None:
+    """The story leaves a room before the viewer has seen all of it: a run of
+    sets in one room lasts at most LIMITS["maxRoomSeconds"]."""
+    first = 0
+    for i in range(1, len(sets) + 1):
+        if i < len(sets) and sets[i].get("room") == sets[first].get("room"):
+            continue
+        end = starts[i] if i < len(sets) else total
+        seconds = (end - starts[first]) / fps
+        if seconds > LIMITS["maxRoomSeconds"]:
+            which = f"Set {first + 1}" if i - first == 1 else f"Sets {first + 1} to {i}"
+            verb = "stays" if i - first == 1 else "stay"
+            err(f"{which} {verb} in the room {sets[first].get('room')!r} for {seconds:.1f} s; the longest in one room "
+                f"is {LIMITS['maxRoomSeconds']} s. Give a set in between the room its own idea is about (the "
+                "viewer's home, the server room, the bank), split at a word where the idea changes.")
+        first = i
 
 
 def _check_quiet(starts, change_frames, quiet, err) -> None:

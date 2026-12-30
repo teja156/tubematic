@@ -123,7 +123,7 @@ describe("ActionPane", () => {
     // "" is a real value for both, not an absence: no profile means the
     // generic style, and no model means the install default.
     expect(onAction).toHaveBeenCalledWith(video.id, "approve-topic", video,
-      { script_profile_id: "", agent_model: "", agent_effort: "", visual_style: "auto" });
+      { script_profile_id: "", agent_model: "", agent_effort: "", visual_style: "freestyle" });
 
     await act(async () => { vi.advanceTimersByTime(600); });
     vi.useRealTimers();
@@ -328,6 +328,78 @@ describe("ActionPane — voice at TOPIC_PROPOSED", () => {
     expect(extra.voice_id).toBe("v3voice");
     vi.useRealTimers();
   });
+
+  // ── the agent picks the voice (TMDEV-268) ──────────────────────────────────
+  // With a description in the roster, a topic nobody picked a voice for shows
+  // "Agent picks", because that is what will happen: showing the install
+  // default there would name a voice the video may never get.
+
+  const DESCRIBED = [
+    VOICES[0],
+    { ...VOICES[1], description: "Deep and slow. Horror stories." },
+  ];
+
+  function voiceOptions(videoId: string) {
+    return [...(screen.getByTestId(`voice-select-${videoId}`) as HTMLSelectElement).options]
+      .map((o) => o.textContent);
+  }
+
+  it("a topic with no voice shows Agent picks when a voice is described", () => {
+    const video = makeVideo("TOPIC_PROPOSED");
+    render(<ActionPane videos={[video]} onAction={() => {}} onOpenModal={() => {}}
+      voices={DESCRIBED} defaultVoiceId="abc123" />);
+    expect((screen.getByTestId(`voice-select-${video.id}`) as HTMLSelectElement).value).toBe("");
+    expect(voiceOptions(video.id)).toEqual(
+      ["Agent picks", "Narrator · eleven_multilingual_v2", "Expressive · eleven_v3"]);
+  });
+
+  it("approving it untouched sends no voice, so the agent picks", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout"] });
+    const onAction = vi.fn();
+    const video = makeVideo("TOPIC_PROPOSED");
+    render(<ActionPane videos={[video]} onAction={onAction} onOpenModal={() => {}}
+      voices={DESCRIBED} defaultVoiceId="abc123" />);
+    const extra = await approve(onAction);
+    expect(extra).not.toHaveProperty("voice_id");
+    vi.useRealTimers();
+  });
+
+  it("a person can still pick a voice, and hand it back to the agent", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout"] });
+    const onAction = vi.fn();
+    const video = makeVideo("TOPIC_PROPOSED");
+    render(<ActionPane videos={[video]} onAction={onAction} onOpenModal={() => {}}
+      voices={DESCRIBED} defaultVoiceId="abc123" />);
+    const select = screen.getByTestId(`voice-select-${video.id}`);
+    fireEvent.change(select, { target: { value: "v3voice" } });
+    fireEvent.change(select, { target: { value: "" } });
+    const extra = await approve(onAction);
+    expect(extra.voice_id).toBe("");
+    vi.useRealTimers();
+  });
+
+  it("a topic with its own voice shows it and offers no Agent picks", () => {
+    const video = { ...makeVideo("TOPIC_PROPOSED"), voice_id: "v3voice" };
+    render(<ActionPane videos={[video]} onAction={() => {}} onOpenModal={() => {}}
+      voices={DESCRIBED} defaultVoiceId="abc123" />);
+    expect((screen.getByTestId(`voice-select-${video.id}`) as HTMLSelectElement).value).toBe("v3voice");
+    expect(voiceOptions(video.id)).not.toContain("Agent picks");
+  });
+
+  it("a roster nobody described shows the install default, as before", () => {
+    const video = makeVideo("TOPIC_PROPOSED");
+    render(<ActionPane videos={[video]} onAction={() => {}} onOpenModal={() => {}}
+      voices={VOICES} defaultVoiceId="abc123" />);
+    expect((screen.getByTestId(`voice-select-${video.id}`) as HTMLSelectElement).value).toBe("abc123");
+    expect(voiceOptions(video.id)).not.toContain("Agent picks");
+  });
+
+  it("Script Ready never offers Agent picks: the script was written for its voice", () => {
+    const video = { ...makeVideo("SCRIPT_READY"), voice_id: "abc123" };
+    render(<ActionPane videos={[video]} onAction={() => {}} onOpenModal={() => {}}
+      voices={DESCRIBED} defaultVoiceId="abc123" />);
+    expect(voiceOptions(video.id)).not.toContain("Agent picks");
+  });
 });
 
 // ── The shown voice follows /settings (TMDEV-127) ────────────────────────────
@@ -424,7 +496,7 @@ describe("ActionPane — script profile picker", () => {
     fireEvent.click(screen.getByRole("button", { name: "Approve" }));
 
     expect(onAction).toHaveBeenCalledWith(video.id, "approve-topic", video,
-      { script_profile_id: "p1", agent_model: "", agent_effort: "", visual_style: "auto" });
+      { script_profile_id: "p1", agent_model: "", agent_effort: "", visual_style: "freestyle" });
     await act(async () => { vi.advanceTimersByTime(600); });
     vi.useRealTimers();
   });
@@ -454,7 +526,7 @@ describe("ActionPane — script profile picker", () => {
     fireEvent.change(select, { target: { value: "" } });
     fireEvent.click(screen.getByRole("button", { name: "Approve" }));
     expect(onAction).toHaveBeenCalledWith(video.id, "approve-topic", video,
-      { script_profile_id: "", agent_model: "", agent_effort: "", visual_style: "auto" });
+      { script_profile_id: "", agent_model: "", agent_effort: "", visual_style: "freestyle" });
     await act(async () => { vi.advanceTimersByTime(600); });
     vi.useRealTimers();
   });
@@ -514,7 +586,7 @@ describe("ActionPane — agent model picker", () => {
     fireEvent.click(screen.getByRole("button", { name: "Approve" }));
 
     expect(onAction).toHaveBeenCalledWith(video.id, "approve-topic", video,
-      { script_profile_id: "", agent_model: "haiku", agent_effort: "", visual_style: "auto" });
+      { script_profile_id: "", agent_model: "haiku", agent_effort: "", visual_style: "freestyle" });
     await act(async () => { vi.advanceTimersByTime(600); });
     vi.useRealTimers();
   });
@@ -526,7 +598,7 @@ describe("ActionPane — agent model picker", () => {
     render(<ActionPane videos={[video]} agents={[makeAgent()]} onAction={onAction} onOpenModal={() => {}} {...NO_VOICES} />);
     fireEvent.click(screen.getByRole("button", { name: "Approve" }));
     expect(onAction).toHaveBeenCalledWith(video.id, "approve-topic", video,
-      { script_profile_id: "", agent_model: "sonnet", agent_effort: "", visual_style: "auto" });
+      { script_profile_id: "", agent_model: "sonnet", agent_effort: "", visual_style: "freestyle" });
     await act(async () => { vi.advanceTimersByTime(600); });
     vi.useRealTimers();
   });
@@ -541,7 +613,7 @@ describe("ActionPane — agent model picker", () => {
     expect(screen.getByTestId(`model-input-${video.id}`).title).toBe("Agent uninstalled");
     fireEvent.click(screen.getByRole("button", { name: "Approve" }));
     expect(onAction).toHaveBeenCalledWith(video.id, "approve-topic", video,
-      { script_profile_id: "", agent_model: "", agent_effort: "", visual_style: "auto" });
+      { script_profile_id: "", agent_model: "", agent_effort: "", visual_style: "freestyle" });
     await act(async () => { vi.advanceTimersByTime(600); });
     vi.useRealTimers();
   });
@@ -677,7 +749,7 @@ describe("ActionPane — visual style picker", () => {
     };
   }
 
-  it("offers exactly the styles the API accepts, and defaults to Auto", () => {
+  it("offers exactly the styles the API accepts, and defaults to Freestyle", () => {
     // The list comes from the style packs the API reads (GET /visual-styles),
     // never a copy here. Offering one the API rejects produces a 400 on
     // approval, which surfaces to the human as a failed click with no
@@ -685,9 +757,9 @@ describe("ActionPane — visual style picker", () => {
     const video = makeVideo("TOPIC_PROPOSED");
     render(<ActionPane videos={[video]} onAction={() => {}} onOpenModal={() => {}} {...NO_VOICES} />);
     const id = `style-select-${video.id}`;
-    expect(styleValue(id)).toBe("auto");
+    expect(styleValue(id)).toBe("freestyle");
     expect([...styleOptionValues(id)].sort()).toEqual(PACK_STYLES.map((s) => s.id).sort());
-    expect(styleOptionValues(id)[0]).toBe("auto");
+    expect(styleOptionValues(id)[0]).toBe("freestyle");
     expect(styleOptionValues(id)).toContain("code_scenes");
   });
 
@@ -754,26 +826,27 @@ describe("ActionPane — visual style picker", () => {
       .toContain("Photo Explainer");
   });
 
-  it("says which canvas auto actually chose, and marks it automatic", () => {
+  it("says which canvas Freestyle actually chose", () => {
     // Without this the dashboard cannot explain why two videos look different,
     // which is the entire reason the resolution is recorded. It names the
-    // CANVAS rather than a register, because an auto video on a dark canvas
+    // CANVAS rather than a register, because a Freestyle video on a dark canvas
     // may still contain figures — "Photo Explainer" would be a lie.
     const video = {
       ...makeVideo("VIDEO_READY"),
-      visual_style: "auto" as const,
+      visual_style: "freestyle" as const,
       resolved_visual_style: "light",
     };
     render(<ActionPane videos={[video]} onAction={() => {}} onOpenModal={() => {}} {...NO_VOICES} />);
     const meta = screen.getByTestId(`choices-${video.id}`).textContent ?? "";
-    expect(meta.toLowerCase()).toContain("light canvas");
+    expect(meta).toContain("Freestyle — light canvas");
   });
 
-  it("does not imply a register before auto has chosen one", () => {
-    const video = { ...makeVideo("VOICE_READY"), visual_style: "auto" as const };
+  it("reads plain Freestyle before the agent has chosen a canvas", () => {
+    const video = { ...makeVideo("VOICE_READY"), visual_style: "freestyle" as const };
     render(<ActionPane videos={[video]} onAction={() => {}} onOpenModal={() => {}} {...NO_VOICES} />);
     expect(screen.getByTestId(`choices-${video.id}`).textContent ?? "")
-      .toContain("not yet chosen");
+      .toContain("Freestyle");
+    expect(screen.getByTestId(`choices-${video.id}`).textContent ?? "").not.toContain("canvas");
   });
 });
 
@@ -859,7 +932,7 @@ describe("ActionPane — agent effort picker", () => {
     fireEvent.change(screen.getByTestId(`effort-input-${video.id}`), { target: { value: "max" } });
     fireEvent.click(screen.getByRole("button", { name: "Approve" }));
     expect(onAction).toHaveBeenCalledWith(video.id, "approve-topic", video,
-      { script_profile_id: "", agent_model: "sonnet", agent_effort: "max", visual_style: "auto" });
+      { script_profile_id: "", agent_model: "sonnet", agent_effort: "max", visual_style: "freestyle" });
     await act(async () => { vi.advanceTimersByTime(600); });
     vi.useRealTimers();
   });
@@ -969,7 +1042,7 @@ describe("ActionPane — agent picker", () => {
     fireEvent.click(screen.getByRole("button", { name: "Approve" }));
     expect(onAction).toHaveBeenCalledWith(video.id, "approve-topic", video, {
       script_profile_id: "", agent_id: "codex", agent_model: "gpt-5-mini", agent_effort: "",
-      visual_style: "auto",
+      visual_style: "freestyle",
     });
     await act(async () => { vi.advanceTimersByTime(600); });
     vi.useRealTimers();
@@ -1303,7 +1376,7 @@ describe("ActionPane — Inserts at TOPIC_PROPOSED (TMDEV-224)", () => {
   afterEach(() => vi.restoreAllMocks());
 
   it("offers the setting beside the style, starting on the video's", () => {
-    const video = { ...makeVideo("TOPIC_PROPOSED"), insert_mode: "none" as const };
+    const video = { ...makeVideo("TOPIC_PROPOSED"), insert_mode: "none" as const, visual_style: "motion_graphics" };
     render(<ActionPane videos={[video]} onAction={() => {}} onOpenModal={() => {}} {...NO_VOICES} />);
     const select = screen.getByTestId(`inserts-select-${video.id}`) as HTMLSelectElement;
     expect([...select.options].map((o) => o.textContent)).toEqual(["Auto", "None"]);
@@ -1314,7 +1387,7 @@ describe("ActionPane — Inserts at TOPIC_PROPOSED (TMDEV-224)", () => {
   it("sends the setting with the approval only when it was changed", async () => {
     vi.useFakeTimers({ toFake: ["setTimeout"] });
     const onAction = vi.fn();
-    const video = makeVideo("TOPIC_PROPOSED");
+    const video = { ...makeVideo("TOPIC_PROPOSED"), visual_style: "motion_graphics" };
     render(<ActionPane videos={[video]} onAction={onAction} onOpenModal={() => {}} {...NO_VOICES} />);
     fireEvent.click(screen.getByRole("button", { name: "Approve" }));
     expect(onAction.mock.calls[0][3]).not.toHaveProperty("insert_mode");
@@ -1327,6 +1400,16 @@ describe("ActionPane — Inserts at TOPIC_PROPOSED (TMDEV-224)", () => {
     vi.useRealTimers();
   });
 
+  it("locks the setting to None for a Freestyle video, saying why", () => {
+    const video = makeVideo("TOPIC_PROPOSED");
+    render(<ActionPane videos={[video]} onAction={() => {}} onOpenModal={() => {}} {...NO_VOICES} />);
+    const select = screen.getByTestId(`inserts-select-${video.id}`) as HTMLSelectElement;
+    expect(styleValue(`style-select-${video.id}`)).toBe("freestyle");
+    expect(select.disabled).toBe(true);
+    expect(select.value).toBe("none");
+    expect(select.title).toBe("Freestyle takes no insert scenes: the agent draws every scene itself.");
+  });
+
   it("locks the setting to None for a style that takes no inserts", () => {
     const video = makeVideo("TOPIC_PROPOSED");
     render(<ActionPane videos={[video]} onAction={() => {}} onOpenModal={() => {}} {...NO_VOICES} />);
@@ -1335,5 +1418,90 @@ describe("ActionPane — Inserts at TOPIC_PROPOSED (TMDEV-224)", () => {
     expect(select.disabled).toBe(true);
     expect(select.value).toBe("none");
     expect(select.title).toBe("Cartoon 3D takes no inserts.");
+  });
+});
+
+describe("ActionPane — Allow 3D at TOPIC_PROPOSED (TMDEV-272)", () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  const gpuWith = (status: GpuStatus["status"]): GpuStatus => ({
+    status, rendering_on: "cpu", configured: true, gpu: null, host_gpus: [], probe: null,
+    requested_at: null, pending: false, waiting_for_render: false,
+  });
+  const base = { onOpenModal: () => {}, ...NO_VOICES };
+
+  it("shows the switch for a Freestyle video and hides it once a style is picked", () => {
+    const video = makeVideo("TOPIC_PROPOSED");
+    render(<ActionPane videos={[video]} gpu={gpuWith("working")} onAction={() => {}} {...base} />);
+    expect(styleValue(`style-select-${video.id}`)).toBe("freestyle");
+    const input = screen.getByTestId(`allow-3d-${video.id}`) as HTMLInputElement;
+    expect(input.checked).toBe(false);
+    expect(input.disabled).toBe(false);
+    pickStyle(`style-select-${video.id}`, "motion_graphics");
+    expect(screen.queryByTestId(`allow-3d-${video.id}`)).toBeNull();
+    pickStyle(`style-select-${video.id}`, "freestyle");
+    expect(screen.getByTestId(`allow-3d-${video.id}`)).toBeTruthy();
+  });
+
+  it("sends the switch with the approval only when it was changed", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout"] });
+    const onAction = vi.fn();
+    const video = makeVideo("TOPIC_PROPOSED");
+    render(<ActionPane videos={[video]} gpu={gpuWith("working")} onAction={onAction} {...base} />);
+    fireEvent.click(screen.getByRole("button", { name: "Approve" }));
+    expect(onAction.mock.calls[0][3]).not.toHaveProperty("allow_3d");
+
+    fireEvent.click(screen.getByTestId(`allow-3d-${video.id}`));
+    fireEvent.click(screen.getByRole("button", { name: "Approve" }));
+    expect(onAction.mock.calls[1][3]).toMatchObject({ allow_3d: true, visual_style: "freestyle" });
+
+    await act(async () => { vi.advanceTimersByTime(600); });
+    vi.useRealTimers();
+  });
+
+  it.each(["not_usable", "unknown"] as const)("cannot be turned on while the GPU is %s", (status) => {
+    const video = makeVideo("TOPIC_PROPOSED");
+    render(<ActionPane videos={[video]} gpu={gpuWith(status)} onAction={() => {}} {...base} />);
+    const input = screen.getByTestId(`allow-3d-${video.id}`) as HTMLInputElement;
+    expect(input.disabled).toBe(true);
+    // the row's switch is compact: its reason is in the hover text, like the Inserts picker's lock
+    expect(input.closest("label")!.title).toMatch(status === "unknown" ? /GPU not tested yet\.$/ : /Needs a working GPU\.$/);
+    expect(screen.queryByTestId(`allow-3d-${video.id}-note`)).toBeNull();
+  });
+
+  it("sits on the style field's caption line and leaves the style picker its name", () => {
+    const video = makeVideo("TOPIC_PROPOSED");
+    render(<ActionPane videos={[video]} gpu={gpuWith("working")} onAction={() => {}} {...base} />);
+    const input = screen.getByRole("switch", { name: "Allow 3D" });
+    expect(input).toBe(screen.getByTestId(`allow-3d-${video.id}`));
+    expect(input.closest("label")!.textContent).toBe("3D");
+    expect(screen.getByLabelText("Visual style")).toBe(screen.getByTestId(`style-select-${video.id}`));
+  });
+
+  it("approves a video whose switch is on without sending it again after the GPU has gone", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout"] });
+    const onAction = vi.fn();
+    const video = { ...makeVideo("TOPIC_PROPOSED"), allow_3d: 1 };
+    render(<ActionPane videos={[video]} gpu={gpuWith("not_usable")} onAction={onAction} {...base} />);
+    const input = screen.getByTestId(`allow-3d-${video.id}`) as HTMLInputElement;
+    expect(input.checked).toBe(true);
+    expect(input.disabled).toBe(false);
+    fireEvent.click(screen.getByRole("button", { name: "Approve" }));
+    expect(onAction.mock.calls[0][3]).not.toHaveProperty("allow_3d");
+    await act(async () => { vi.advanceTimersByTime(600); });
+    vi.useRealTimers();
+  });
+
+  it("sends nothing for the switch when the approval picks a style", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout"] });
+    const onAction = vi.fn();
+    const video = { ...makeVideo("TOPIC_PROPOSED"), allow_3d: 1 };
+    render(<ActionPane videos={[video]} gpu={gpuWith("working")} onAction={onAction} {...base} />);
+    pickStyle(`style-select-${video.id}`, "motion_graphics");
+    fireEvent.click(screen.getByRole("button", { name: "Approve" }));
+    expect(onAction.mock.calls[0][3]).toMatchObject({ visual_style: "motion_graphics" });
+    expect(onAction.mock.calls[0][3]).not.toHaveProperty("allow_3d");
+    await act(async () => { vi.advanceTimersByTime(600); });
+    vi.useRealTimers();
   });
 });

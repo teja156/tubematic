@@ -43,9 +43,11 @@ and `condition` filtering happens.
 
 - Every section maps to one step, and field keys are unique.
 - The default questionnaire and the required set are written out as lists, so widening either is
-  an edit to the test. The required set is the ElevenLabs key and the OpenAI key.
-- A required field is not `advanced`, and the postforme key is asked only after publishing is
-  switched on, in that order.
+  an edit to the test. The required set is the OpenAI key and, each under its own voice provider,
+  the ElevenLabs key, the speech server address and the server voice.
+- A required field is not `advanced`, and only those three provider questions may carry a
+  condition. The voice provider block leads the services section, followed by the unconditional
+  keys. The postforme key is asked only after publishing is switched on, in that order.
 - Every field has help text with no ticket identifier. The OpenAI help says it draws every scene
   image, and the Gemini help says what is off without it.
 
@@ -192,6 +194,10 @@ A voice's speed is kept when the roster is read and when the voice is entered ag
 voice moves to `eleven_v4`. A roster with a speed out of range reads as empty, as in the other two
 readers.
 
+A voice's description is kept the same way: when the roster is read, and when the voice is entered
+again under another name or model. A voice first entered in onboarding has none, the list of
+current voices shows each description, and a roster with a bad description reads as empty.
+
 ### `test_image_generation.py`
 
 Covers the image model question and the OpenAI-key gate in `apply_install_config`.
@@ -219,11 +225,53 @@ covers the local check.
 - OpenAI is probed on the image generation endpoint with an empty body, the one call Tubematic
   makes. A key that authenticates and lacks that permission is refused.
 - Gemini is probed for the text model that mining and review use, and for nothing about images.
-- Every secret field has a checker, and the postforme probe is read-only.
+- Every secret field has a checker, and the postforme probe is read-only. The speech server key
+  has the variant that also receives the answers, because its check needs the address asked just
+  before it.
 
 Trap: no checker may return the key in its message. OpenAI's `401` quotes part of the submitted
 key, so that message is replaced, and a long rejection body is scrubbed before it is cut to
 length.
+
+### `test_speech_server_onboarding.py`
+
+Covers using the install's own speech server (Chatterbox) as the voice provider, from the
+questions to the roster row. Each ElevenLabs case is a negative control.
+
+- The probe reads `<address>/audio/voices`, then `<address>/voices`, with the key as a Bearer
+  header and never in the address. A listing is valid and returns the voice names, also when the
+  body is not JSON (no names). A refusal is invalid, worded for a wrong key or a missing one.
+  A server that cannot be reached, or answers with no listing, is unknown. The unreachable
+  message carries the `localhost` and `host.docker.internal` advice, because a server on the
+  same machine is the usual case and the address that works inside a container is not the one
+  typed in a browser. An address at `host.docker.internal` is checked at `127.0.0.1`: the host
+  running onboarding cannot resolve the name the help text recommends. Its answer then says the
+  server must listen on all addresses, and an `https` address keeps its name. A voice name of only
+  dots is refused at the question and never written to the roster, because every roster reader
+  reads a roster that holds one as empty.
+- The key question runs the check on a blank answer too, since most servers have no key and the
+  request doubles as the reachability check. A refusal re-asks, an unknown answer is accepted
+  with a warning, and `--disable-verification` contacts nothing.
+- An ElevenLabs install is asked what it was asked before plus the provider question, and a
+  Chatterbox install is never asked for the ElevenLabs key. The model name is advanced. The
+  provider answer given in the same step decides, as for the postforme key.
+- The provider pick list shows `chatterbox (experimental)` and answers `chatterbox`, the value
+  every later question's condition reads. The roster editor's speech-server choice and the voice
+  list's help text carry the same word.
+- The voice question is a pick from the names the server listed and plain text otherwise, and
+  blank is refused.
+- A re-run pre-fills the provider (a stored address with no ElevenLabs key means Chatterbox), and
+  the server voice and model from the default voice when that voice is on a server model.
+- Applying: a fresh install ends with the server voice as the only voice and the default. With an
+  ElevenLabs key its voices stay. A voice already on the server keeps its name and takes the
+  model, a clashing name gets a suffix, and a full roster is left as it is with a warning. The
+  same values go back into the answers so `pipeline_settings`, which may run next, does not
+  write the old roster. An ElevenLabs install leaves the roster and the speech rows alone.
+- The roster editor can add and keep a server voice, and the verify screen accepts either an
+  ElevenLabs key or a speech server address.
+
+Trap: a roster with a server model name must not be read as one from before per-voice models,
+which would stamp it with an ElevenLabs model. A test holds that.
 
 ### `test_auto_pilot.py`
 
@@ -502,13 +550,20 @@ list proves the order ([`upgrade.py` in detail](../18-releases.md#upgradepy-in-d
   ([Pre-flight refusals](../18-releases.md#pre-flight-refusals)).
 - A voiced or rendered video that still uses a removed style or insert refuses the upgrade and is
   named in the message. `--force` goes ahead after saying that voicing the new script is charged
-  again, unvoiced and finished videos never refuse, and once `0032` has run nothing is checked.
+  again, unvoiced and finished videos never refuse, and once the migration has run nothing is
+  checked. An upgrade past both `0032` and `0035` lists the videos of both once, and the message names
+  only the styles a pending migration removes.
 - A voiced Stick Explainer video does not refuse the upgrade, because `0034` keeps its voice and
   render.
-- `--no-stop` is refused while a token file is missing, while one of five named migrations is
+- A voiced video that was on Auto does not refuse the upgrade and needs no `--force`, because
+  migration 36 rewrites `auto` to `freestyle` and discards nothing paid for.
+- `--no-stop` is refused while a token file is missing, while one of the named migrations is
   pending (each constant is checked against the real file), and while the running renderer was
   created with the combined loop ([`--no-stop`](../18-releases.md#--no-stop)). That last refusal
   reads the renderer container's own command, and a command that cannot be read counts as old.
+- While migration 36 is pending, `--no-stop` is refused and the message names `--no-stop` and
+  Freestyle. Once it is applied, `--no-stop` is not refused for that reason. `FREESTYLE_MIGRATION`
+  is the number of the migration named `freestyle`.
 - `upgrade.py` runs no migration: `tubematic_core.db.migrate` is replaced by a stub that fails
   the test, and the containers migrate under their own lock when they start. The command runs
   with no terminal.
@@ -551,6 +606,7 @@ Covers `onboard/plain.py`, the printed reports and the frame around each questio
 - `--steps` lists for each step the questions `fields_for_step` would ask.
 - A dry run continues past a failed hard prerequisite.
 - The question frame encloses the help, the progress and the prompt line.
+- The step summary shows a pick by the label its list showed, such as `chatterbox (experimental)`.
 
 Trap: the summary printed at the end of a step masks every secret (`_display_answer`), because it
 stays in the terminal's scrollback. `plain.py` must not import the interactive prompt library,

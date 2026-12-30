@@ -48,7 +48,7 @@ TIMING = {"morph": 15, "focus": 8, "callout": 10, "squiggle": 10, "outputStagger
           "typePerChar": 1}
 BAND = (200, 1340)
 # The Code Walkthrough video: a run of the same cards (mcp/code_walkthrough.py).
-WALKTHROUGH = {"maxCards": 10, "minCardFrames": 90, "maxStillSeconds": 5, "fade": 6}
+WALKTHROUGH = {"maxCards": 10, "minCardFrames": 90, "maxStillSeconds": 4, "fade": 6}
 LAYOUT = {"textWidth": 768, "codeBudget": 650, "maxFont": 40, "lineHeight": 1.4}
 # The watermark's keep-out line (renderer/remotion/src/watermarkBox.ts): the
 # header row (tag, step counter and label) ends here, because a lifted insert

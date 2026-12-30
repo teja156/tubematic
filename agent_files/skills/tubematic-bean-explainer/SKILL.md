@@ -144,6 +144,13 @@ redraw is held to them too.
 | `strike` | a red X over a prop: wrong, fake, don't | `target` |
 | `arrow` | a red arrow from one thing to another: cause and effect, this one not that one | `from`, `to` |
 
+**The camera goes where your events point.** It pushes in on a prop as it comes in, acts, is crossed out
+or is pointed at, on a label together with the prop beside it, and on the bean for a reaction (`shrug`,
+`think`, `facepalm`, `hands-hips`, `panic`, `cheer`), and pulls back between. A section opens on the
+whole stage under its header; a later shot in the section cuts straight to a close shot. In a close shot the
+header slides away. You write nothing for it: put each event on the thing the words are about, keep a
+label beside its prop, and use a new shot, not only new labels, when the idea changes.
+
 **Poses carry the meaning.** Match the pose and face to the line: `panic` + `shocked` on the scare,
 `point` at the prop being talked about (`at` names it, and the arm reaches it), `shrug` on "nobody
 knows", `facepalm` on the mistake, `cheer` + `happy` on the win, `think` + `squint` on the question.
@@ -213,7 +220,8 @@ and lettering, a video takes at most two, and what this section says about the t
    *Look before you submit* step says: frame 0, the first words of the turn and the payoff, and the way in and out of any
    insert. Fix what you see and look again. `submit_render` refuses with `preview_not_taken` until the current config
    has been looked at, and a config rewritten after the look needs a new look.
-4. **Have it judged.** Call `judge_frames(video_id)`. It draws stills across the video and returns `judge_prompt`.
+4. **Have it judged.** Call `judge_frames(video_id)`. It draws stills across the video and returns `judge_prompt`. It
+   also measures how long the picture stays the same: over 4 s, or 3 s at the opening, fails the round.
    Start a fresh subagent whose whole prompt is that text, verbatim: it reads the stills and records its own answers.
    Call `judge_frames` again and do the same for the next judge, until the status is PASS or FAIL. Two judges must
    agree, and you never answer the prompt or record a judge's answers yourself (the tool's `how` says what to do when

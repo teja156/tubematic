@@ -68,7 +68,7 @@ export const LIMITS = {
   minSceneSeconds: 1.5,
   // The longest stretch, in seconds, in which nothing new happens apart from
   // the running loops and the slow push. The AI review is told the same number.
-  maxStillSeconds: 5,
+  maxStillSeconds: 4,
 } as const;
 
 export const TIMING = {

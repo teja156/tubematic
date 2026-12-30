@@ -60,7 +60,7 @@ def test_the_skill_reads_every_field_the_candidates_carry():
     for field in candidate:
         assert f"`{field}`" in text, field
     for field in ("formula_routing.candidates", "formula_routing.decided",
-                  "formula_routing.recent", "formula_routing.choice", "style_routing.decided",
+                  "formula_routing.recent", "formula_routing.choice", "idea_owed",
                   "style.script"):
         assert field in text, field
 
@@ -91,7 +91,7 @@ def test_a_persons_choice_is_routed_around_never_overridden():
 
 def test_the_skill_handles_every_refusal_the_tool_makes():
     text = _text()
-    for case in ("already picked", "the style is not decided", "not available",
+    for case in ("already picked", "the idea is not written", "not available",
                  "a recent formula with no `repeat_reason`", "has no `formula_routing`",
                  "the domain's watch figures changed since you read `get_video`"):
         assert case in text, case
@@ -103,10 +103,10 @@ def test_the_angle_is_used_when_there_is_one_and_never_required():
     assert "All three are `\"\"` when the topic has no angle" in text
 
 
-def test_the_operator_runs_it_after_the_style_and_before_the_script():
+def test_the_operator_runs_it_after_the_idea_and_before_the_script():
     operator = (SKILLS / "tubematic-operator" / "SKILL.md").read_text(encoding="utf-8")
     row = next(line for line in operator.splitlines() if line.startswith("| `TOPIC_APPROVED` | **First"))
-    assert (row.index("tubematic-style-routing") < row.index("tubematic-formula-routing")
+    assert (row.index("tubematic-video-idea") < row.index("tubematic-formula-routing")
             < row.index("tubematic-script-writing-skill"))
     assert "formula_routing.decided" in row and "choose_script_formula" in row
 

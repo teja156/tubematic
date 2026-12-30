@@ -53,7 +53,8 @@ the `venv` module and Node.js.
 
 | Service | Needed | Used for | Where to get it |
 |---|---|---|---|
-| ElevenLabs | Yes | The voiceover | elevenlabs.io → Profile → API Keys |
+| ElevenLabs | Yes, unless you use your own speech server | The voiceover | elevenlabs.io → Profile → API Keys |
+| Your own speech server (experimental) | Yes, unless you use ElevenLabs | The voiceover, for free | A server you run. See [Voicing with Chatterbox](16-chatterbox.md) |
 | OpenAI | Yes | Scene images, and characters in the Illustrated style | platform.openai.com/api-keys |
 | Gemini | No | Finding topics in YouTube videos, and AI review | aistudio.google.com/app/apikey |
 | youtube-transcript.io | No | Script profiles | youtube-transcript.io |
@@ -98,7 +99,7 @@ The wizard creates its own Python environment in `.venv` and then works through 
 asks for:
 
 1. A dashboard password, twice. At least 12 characters.
-2. Your API keys. It checks each key with its provider as you enter it, and asks again if the
+2. Your API keys. The first question is **Voice provider**: `elevenlabs` or `chatterbox (experimental)`. It checks each key with its provider as you enter it, and asks again if the
    provider rejects one.
 3. Whether to enable publishing. Answer no unless you have a postforme.dev key ready. You can turn
    it on later.

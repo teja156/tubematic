@@ -83,7 +83,7 @@ Pipeline, Library, Projects and Profiles refresh every 5 seconds, so you can lea
 
 The page has three parts.
 
-![The Pipeline page: the Overview counts, then Quick Actions with four topics, each showing its angle, two scripts and one video waiting for a decision](../images/pipeline-quick-actions.png)
+![The Pipeline page: the Overview counts, then Quick Actions with four topics, each showing its angle and a small 3D box above its style, two scripts and one video waiting for a decision](../images/pipeline-quick-actions.png)
 
 **Overview** shows six counts: topics awaiting you, scripts ready, videos ready, videos in the
 pipeline, published and failed.
@@ -137,11 +137,11 @@ The panel on the right holds:
 - the buttons and pickers for the video's current status,
 - links to the live posts, under **Published to**,
 - the video's details: how the topic was found (for a curriculum video, with its domain), its score, its angle score, its script profile,
-  visual style, voice, any other voices its script uses, and agent,
+  visual style (a Freestyle video also shows its **Idea**, see [Freestyle](13-visual-styles-and-mascots.md#freestyle)), voice, any other voices its script uses, and agent,
 - the **Cost** panel,
 - the AI review's findings, if AI review ran.
 
-The **Cost** panel lists what the video spent, by provider and model. ElevenLabs is shown in credits.
+The **Cost** panel lists what the video spent, by provider and model. ElevenLabs is shown in credits, and your own speech server as **Own speech server** at $0.00.
 A call with no known price reads "unpriced" and is left out of the total. Dollar figures are each
 provider's API list price, so they differ from what a subscription bills you.
 
@@ -161,6 +161,7 @@ Creates a video from a topic you type.
 | **Angle** | Optional. One sentence, up to 300 characters, saying what the opening will use, and its kind. Leave it empty and the agent finds one. See [The angle](03-using-tubematic.md#the-angle) |
 | **Agent**, **Model**, **Effort** | Optional. **Automatic** lets Tubematic choose the agent by share. It reads **Domain default** when the Manual Videos domain has an agent of its own |
 | **Script profile**, **Formula**, **Visual style**, **Voice** | Optional. **Formula** on **Auto** lets the agent pick the script's structure for the topic |
+| **Allow 3D** | Shown while the style is Freestyle. On lets the agent draw the video in 3D where that suits it. It needs a renderer with a working GPU. See [Allow 3D](13-visual-styles-and-mascots.md#allow-3d) |
 | **Automatically approve topic** | Ticked by default, so the agent starts on the script. Untick it to review the topic on the Pipeline page first |
 
 The video is filed under a domain called **Manual Videos** and has no score. After you submit, the
@@ -247,8 +248,7 @@ on the row.
 |---|---|---|
 | Topic Proposed | **Approve Topic** | The agent writes the script next |
 | Topic Proposed | **Reject Topic** | The topic leaves the pipeline |
-| Script Ready | **Approve Script** | The agent voices the script. ElevenLabs charges from here |
-| Script Ready, when Auto picked the style | **Switch to …** | The video takes the style Auto ranked second, and the agent rewrites the script for it. See [How Auto picks](13-visual-styles-and-mascots.md#how-auto-picks) |
+| Script Ready | **Approve Script** | The agent voices the script. ElevenLabs charges from here, unless the voice is on your own speech server |
 | Video Ready | **Approve Video** | The video moves to Video Approved. Nothing is posted |
 | Any of the three above | **Request Revision** | Opens a dialog for your comment. The agent reworks the topic, script or video |
 | Video Approved | **Publish…** | Opens the publish dialog. See [Publishing](06-publishing.md#publishing-a-video) |
@@ -270,16 +270,17 @@ Pickers beside the buttons set how the next stage is done.
 
 | Status | Pickers |
 |---|---|
-| Topic Proposed | Script profile, visual style, mascot, voice, agent, model, effort. The video's window also has the formula |
+| Topic Proposed | Script profile, visual style, **Allow 3D** (while the style is Freestyle), mascot, voice, agent, model, effort. The video's window also has the formula |
 | Script Ready | Voice, agent, model, effort |
 | Video Ready | Agent, model, effort. These apply when you request a revision |
 
-- The script profile, visual style, mascot and formula are fixed once you approve the topic. At
-  Script Ready you can still switch to the runner-up style or formula, which has the script
+- The script profile, visual style, [**Allow 3D**](13-visual-styles-and-mascots.md#allow-3d), mascot and formula are fixed once you approve the topic. At
+  Script Ready you can still switch to the runner-up formula, which has the script
   rewritten (see [Script formulas](03-using-tubematic.md#changing-the-formula-at-script-ready)).
 - You can change the voice at Topic Proposed and at Script Ready. At Script Ready, a voice whose
   model cannot speak the script is greyed out. Each voice is labelled with its model. The **▶**
-  button beside the picker plays a sample.
+  button beside the picker plays a sample. At Topic Proposed the picker reads **Agent picks** when
+  the agent will choose the voice (see [Descriptions](05-settings.md#descriptions)).
 - You can change the agent, model and effort at each of the three statuses. Picking another agent
   resets the model to that agent's default.
 

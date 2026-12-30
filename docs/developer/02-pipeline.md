@@ -36,7 +36,6 @@ flowchart TD
     TP -->|reject| TR
     TA -->|agent writes script| SR
     SR -->|"approve: voicing is paid for"| VO
-    SR -->|"switch to Auto's runner-up style"| TA
     SR -->|"switch the formula or the opening"| TA
     VO -->|agent calls generate_voice| VR
     VR -->|agent authors scenes,<br/>validates, submits| RQ
@@ -78,7 +77,7 @@ flowchart TD
 | Status | Owner | Meaning |
 |---|---|---|
 | `TOPIC_PROPOSED` | Human | A researched, scored topic waits for a decision |
-| `TOPIC_APPROVED` | Agent | The agent picks a style when the video is on `auto`, decides on insert scenes, then writes a script |
+| `TOPIC_APPROVED` | Agent | The agent writes the idea of a Freestyle video, decides on insert scenes for a video in a style a person chose, picks the script formula, then writes a script |
 | `TOPIC_REJECTED` | none | Terminal. A human rejected the topic |
 | `SCRIPT_READY` | Human | A script exists. Approving it authorizes the paid voicing |
 | `VOICING` | Agent | The agent calls ElevenLabs |
@@ -95,15 +94,16 @@ flowchart TD
 | `FAILED` | none | Terminal, except after a failed publish: **Retry publishing** asks postforme and moves the video to `PUBLISHING` (a live post exists) or `VIDEO_APPROVED` (nothing is live) |
 
 There is no `SCRIPTING` status. The agent picks a video up at `TOPIC_APPROVED` and writes the
-script in one session. Before the script, the same session works through four decisions in order,
-because the script is written for them:
+script in one session. Before the script, the same session works through up to four decisions in
+order, because the script is written for them:
 
 1. The topic's angle, when the video has none ([Topic angle](#topic-angle)).
-2. The main style, when the video is on `auto`
-   ([How Auto picks a style](10-scene-authoring.md#how-auto-picks-a-style)).
-3. Which insert styles the script may use, when the Inserts setting is Auto and the main style takes
-   inserts (`choose_inserts`, [Main styles and inserts](10-scene-authoring.md#main-styles-and-inserts)).
-   The script then marks each insert segment with `insert`.
+2. The idea, for a Freestyle video: the three pictures the video is drawn from
+   (`record_video_idea`, [Freestyle](10-scene-authoring.md#freestyle)).
+3. Which insert styles the script may use, when the video is in a style a person chose that hosts
+   inserts and the Inserts setting is Auto (`choose_inserts`,
+   [Main styles and inserts](10-scene-authoring.md#main-styles-and-inserts)). The script then marks
+   each insert segment with `insert`. A Freestyle video takes no inserts.
 4. The script formula
    ([How a formula is picked](08-scripting-and-voice.md#how-a-formula-is-picked)).
 
@@ -255,7 +255,7 @@ control.
 
 | Group | Fields | Settable while the video is at |
 |---|---|---|
-| Topic | `script_profile_id`, `visual_style`, `mascot_id`, `formula_choice`, `insert_mode` | `TOPIC_PROPOSED` only |
+| Topic | `script_profile_id`, `visual_style`, `mascot_id`, `formula_choice`, `insert_mode`, `allow_3d` | `TOPIC_PROPOSED` only |
 | Agent | `agent_id`, `agent_model`, `agent_effort` | Any human checkpoint: `TOPIC_PROPOSED`, `SCRIPT_READY`, `VIDEO_READY` |
 
 The topic group shapes what the script is, so a later change would leave a script that does not
@@ -292,31 +292,32 @@ that lands in between fails the write with `409`.
 A brief for a posed figure differs from a brief for a photograph, so a later change would call for
 a new script.
 
-Three writes of `visual_style` happen after the topic checkpoint, each in one `UPDATE` that repeats
+Two things change a video's style choice after the topic checkpoint, each in one `UPDATE` that repeats
 its checks:
 
-- `choose_visual_style`, once, at `TOPIC_APPROVED`, on a video still on `auto`: the agent records
-  the style Auto picked, before any script exists.
-- [`POST /videos/<id>/switch-style`](05-http-api.md#post-videosvideo_idswitch-style), at
-  `SCRIPT_READY`: a person takes Auto's runner-up, and the video goes back to `TOPIC_APPROVED` for a
-  new script.
-- A move back to `TOPIC_PROPOSED` returns a style Auto picked to `auto`, so the revised topic is
-  routed again, and clears the renderer and canvas recorded for an `auto` video's old scenes. A
-  style a person chose is kept.
+- A move back to `TOPIC_PROPOSED` returns a video whose style an earlier version picked, or whose
+  style is an insert style, to `freestyle`, clears the idea, and clears the renderer and canvas
+  recorded for a Freestyle video's old scenes (`visual_styles.TOPIC_RESET_SET`). A style a person
+  chose is kept.
+- A person's write of a different `visual_style` replaces what was decided under the old one: the
+  idea, a pick from an earlier version, and the recorded renderer and canvas
+  (`visual_styles.style_change_clears_pick`). The same value sent again keeps everything.
+
+A sent `auto` is stored as `freestyle` (`visual_styles.normalize`).
 
 `formula_choice` is the script formula a person chose for the video, or `''` for Auto. It is
 frozen because the formula is picked from it at `TOPIC_APPROVED` and the script is written in that
 pick. Three writes of the formula decision happen after the topic checkpoint
 ([How a formula is picked](08-scripting-and-voice.md#how-a-formula-is-picked)):
 
-- `choose_script_formula`, at `TOPIC_APPROVED` once the style is decided: the agent records the
+- `choose_script_formula`, at `TOPIC_APPROVED` once a Freestyle video's idea is written: the agent records the
   pick, a runner-up and a reason, before any script exists.
 - [`POST /videos/<id>/switch-formula`](05-http-api.md#post-videosvideo_idswitch-formula) and
   [`POST /videos/<id>/switch-opening`](05-http-api.md#post-videosvideo_idswitch-opening), at
   `SCRIPT_READY`: a person takes the runner-up formula, or another of the script's drafted
   openings, and the video goes back to `TOPIC_APPROVED` for a new script.
-- A move back to `TOPIC_PROPOSED` and a style switch both drop the pick, so it is made again. A
-  person's `formula_choice` is kept.
+- A move back to `TOPIC_PROPOSED` drops the pick, so it is made again. A person's `formula_choice`
+  is kept.
 
 `insert_mode` is the video's Inserts setting: `auto` lets the agent decide whether short insert
 scenes help, and `none` forbids them. It is seeded from the domain's `default_insert_mode` and
@@ -324,24 +325,24 @@ frozen because the insert decision is made from it at `TOPIC_APPROVED` and the s
 insert segments from that decision. The decision itself, `insert_styles`, is written after the
 topic checkpoint:
 
-- `choose_inserts`, once, at `TOPIC_APPROVED` after the main style is decided: the agent records
+- `choose_inserts`, once, at `TOPIC_APPROVED` for a video in a style a person chose: the agent records
   which insert styles the script may use (`[]` for none) and a reason, before any script exists.
-- A new main style (Auto's pick, a switch to the runner-up) and a move back to `TOPIC_PROPOSED`
-  clear it, because whether an insert helps depends on the main style. It is decided again.
+- A new style written by a person and a move back to `TOPIC_PROPOSED` clear it, because whether an
+  insert helps depends on the main style. It is decided again.
 
-Auto never picks an insert style (`code_scenes`, `format_packs`), and a write that changes a video's
-`visual_style` to one is refused
+An insert style (`code_scenes`, `format_packs`) is never a video's style, and a write that changes a
+video's `visual_style` to one is refused
 ([Main styles and inserts](10-scene-authoring.md#main-styles-and-inserts)).
 
 Two fields that follow from `visual_style` are write-once. The agent writes them through
 `update_video`, HTTP cannot write them, and a second, different value is refused:
 
-- `resolved_visual_style` records which canvas (`dark` or `light`) `auto` settled on. The agent
+- `resolved_visual_style` records which canvas (`dark` or `light`) a Freestyle video settled on. The agent
   writes it at scene-config time, after `TOPIC_PROPOSED`, so a status freeze would make it
   unwritable. Write-once is what makes a revision round render on the canvas the video already
   uses. No code on the revision path reads the field.
-- `resolved_renderer` records which renderer an `auto` video uses (`dom`, or `cartoon_3d` on a
-  video that recorded it before Auto picked styles). The agent writes it before it authors any
+- `resolved_renderer` records which renderer a video with no style uses (`dom`, or `cartoon_3d` on a
+  video written by an earlier version). The agent writes it before it authors any
   scene, because a revision that changed the renderer would discard every scene.
 
 `title` is not frozen. It is a display name and stays writable at any status.

@@ -20,7 +20,8 @@ the topic, the script and the finished video on a web dashboard.
 
 ## Install
 
-You need Linux, Docker, Python 3.11 or newer, an ElevenLabs API key and an OpenAI API key. The
+You need Linux, Docker, Python 3.11 or newer, an OpenAI API key, and an ElevenLabs API key or your
+own speech server for the voice. The
 [Quickstart](https://docs.tubematic.ai/quickstart) lists the rest.
 
 ```bash

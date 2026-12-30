@@ -95,7 +95,7 @@ function paint(c: Paint, look: Look): string {
 }
 
 /** Draws one solid at prop origin (ox, oy, oz) with scale `sc` (a prop's size relative to its tile). */
-export function drawSolid(ctx: Ctx, pr: Proj, sd: Solid, ox: number, oy: number, oz: number, sc: number, look: Look, open = false) {
+export function drawSolid(ctx: Ctx, pr: Proj, sd: Solid, ox: number, oy: number, oz: number, sc: number, look: Look) {
   const z0 = oz + ((sd.z ?? 0) + (sd.s === "box" ? (sd.layer ?? 0) * look.spread : 0)) * sc;
   const X = (v: number) => ox + v * sc, Y = (v: number) => oy + v * sc;
   const P = (x: number, y: number, z: number) => project(pr, x, y, z);
@@ -103,10 +103,8 @@ export function drawSolid(ctx: Ctx, pr: Proj, sd: Solid, ox: number, oy: number,
   const t = tones(base);
   if (sd.s === "box") {
     const x0 = X(sd.x - sd.w / 2), x1 = X(sd.x + sd.w / 2), y0 = Y(sd.y - sd.d / 2), y1 = Y(sd.y + sd.d / 2), z1 = z0 + sd.h * sc;
-    if (!open) {
-      poly(ctx, [P(x0, y1, z0), P(x1, y1, z0), P(x1, y1, z1), P(x0, y1, z1)], t.left);
-      poly(ctx, [P(x1, y0, z0), P(x1, y1, z0), P(x1, y1, z1), P(x1, y0, z1)], t.right);
-    }
+    poly(ctx, [P(x0, y1, z0), P(x1, y1, z0), P(x1, y1, z1), P(x0, y1, z1)], t.left);
+    poly(ctx, [P(x1, y0, z0), P(x1, y1, z0), P(x1, y1, z1), P(x1, y0, z1)], t.right);
     poly(ctx, [P(x0, y0, z1), P(x1, y0, z1), P(x1, y1, z1), P(x0, y1, z1)], sd.top ? paint(sd.top, look) : t.top);
   } else if (sd.s === "cyl" || sd.s === "cone") {
     const [cx, cy] = P(X(sd.x), Y(sd.y), z0);
@@ -278,6 +276,15 @@ export const PROPS: Record<string, PropDef> = {
 };
 
 export const PROP_NAMES = Object.keys(PROPS);
+
+export const colorOf = (name: string | undefined, fallback: string) => (name && PALETTE[name]) || fallback;
+
+/** A prop's drawing: the video's own (a composition of solids) or the library's. */
+export function propDef(what: string, custom: { id: string; solids: Solid[]; main: string; height: number }[]): PropDef | null {
+  const own = custom.find((c) => c.id === what);
+  if (own) return { solids: own.solids, main: colorOf(own.main, PALETTE.cream), accent: PALETTE.slate, height: own.height };
+  return PROPS[what] ?? null;
+}
 
 /** Half the side of the square a prop's solids stand on, in tiles at scale 1: how far it reaches from its tile's centre. */
 export function footprint(solids: Solid[]): number {

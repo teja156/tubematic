@@ -722,6 +722,24 @@ RETIRED_STYLES_MIGRATION = 32
 # recreated last would let Stick be chosen again for a video the new code has
 # no pack for — see the --no-stop refusal in run_upgrade.
 STICK_REMOVAL_MIGRATION = 34
+# The migration that removes Process Cast, Comic Panels and Archive and
+# Engraving (TMDEV-265). Like 0032 it sends a voiced or rendered video in one
+# of them back for a new script, so the same check refuses it and --no-stop is
+# refused for the same reason.
+STILL_STYLES_MIGRATION = 35
+# The migration that replaces Auto with Freestyle (TMDEV-270). It rewrites the
+# stored 'auto' to 'freestyle' and discards nothing paid for, so the upgrade
+# has nothing to refuse. An old MCP server or API recreated last would not know
+# 'freestyle' and would keep writing 'auto', and an old poller's skills would
+# call a style-picking tool the new server no longer has — see the --no-stop
+# refusal in run_upgrade.
+FREESTYLE_MIGRATION = 36
+# The style removals that send voiced videos back for a paid re-voicing, and
+# the styles each removes. Each migration file has a read-only voiced_videos().
+VOICED_REMOVALS = {
+    RETIRED_STYLES_MIGRATION: ("System Flow", "Terminal Doc", "Whiteboard"),
+    STILL_STYLES_MIGRATION: ("Process Cast", "Comic Panels", "Archive and Engraving"),
+}
 
 
 def _worker_split_pending() -> bool:
@@ -781,34 +799,35 @@ def _report_external_styles(data_root: Path, rep) -> None:
 
 
 def _check_retired_styles(db_path, rep, *, force: bool, applied: int) -> bool:
-    """False when a voiced or rendered video still names a style this version
-    removed (TMDEV-262) and --force was not given.
+    """False when a voiced or rendered video still names a style a pending
+    migration removes (VOICED_REMOVALS) and --force was not given.
 
-    Migration 0032 sends such a video back to Topic Approved for a new script,
+    Such a migration sends the video back to Topic Approved for a new script,
     so its voice and render are no longer used and voicing it again is charged.
     The migration's own voiced_videos() says which: the list and the migration
-    can never disagree. Read-only, and only while 0032 is still to run."""
-    if applied >= RETIRED_STYLES_MIGRATION:
-        return True
+    can never disagree. Read-only, and only while the migration is still to run."""
     import importlib.util
     from tubematic_core import db as tdb
-    mig = next((m for m in tdb.discover() if m.version == RETIRED_STYLES_MIGRATION), None)
-    if mig is None:
-        return True
-    spec = importlib.util.spec_from_file_location("tubematic_migration_0032", mig.path)
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
+    styles, videos = [], {}
     con = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True)
     try:
-        videos = module.voiced_videos(con)
+        for mig in tdb.discover():
+            if mig.version not in VOICED_REMOVALS or applied >= mig.version:
+                continue
+            spec = importlib.util.spec_from_file_location(f"tubematic_migration_{mig.version:04d}", mig.path)
+            module = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(module)
+            styles += VOICED_REMOVALS[mig.version]
+            for v in module.voiced_videos(con):
+                videos.setdefault(v["id"], {**v, "styles": []})["styles"] += v["styles"]
     finally:
         con.close()
     if not videos:
         return True
     names = "; ".join(f"{v['topic'] or v['id']} ({v['status']}, {' and '.join(v['styles'])})"
-                      for v in videos)
+                      for v in videos.values())
     if not force:
-        rep.warn("This version removes the System Flow, Terminal Doc and Whiteboard styles, and "
+        rep.warn(f"This version removes the {', '.join(styles[:-1])} and {styles[-1]} styles, and "
                  f"these voiced videos still use one: {names}. Publish or schedule each one as it is, "
                  "or delete it, then re-run this upgrade. Or re-run with --force to send them back "
                  "for a new script: their voice and render are no longer used, and voicing the new "
@@ -976,6 +995,16 @@ def run_upgrade(*, dry_run: bool, force: bool, no_stop: bool, install_mode: str 
         rep.warn("--no-stop is refused for this upgrade: it removes the Stick Explainer style, and "
                  "old containers recreated one at a time could choose it again. Re-run without "
                  "--no-stop.")
+        return 1
+    if no_stop and applied < STILL_STYLES_MIGRATION:
+        rep.warn("--no-stop is refused for this upgrade: it removes the Process Cast, Comic Panels and "
+                 "Archive and Engraving styles, and old containers recreated one at a time could pick "
+                 "them again or render their scenes blank. Re-run without --no-stop.")
+        return 1
+    if no_stop and applied < FREESTYLE_MIGRATION:
+        rep.warn("--no-stop is refused for this upgrade: it replaces Auto with Freestyle, and old "
+                 "containers recreated one at a time would not know a Freestyle video and would keep "
+                 "storing Auto. Re-run without --no-stop.")
         return 1
 
     errors = [i for i in checks.check_prerequisites(mode=mode)

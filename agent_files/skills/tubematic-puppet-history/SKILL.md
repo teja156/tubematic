@@ -117,6 +117,11 @@ wrong. Fix every problem it lists, then write again.
 | `arrow` | a curved arrow grows from one country to another | `from`, `to` |
 | `label` | a hand-lettered label appears on a country | `region`, `text` |
 
+**The camera goes where your events point.** It pushes in on a puppet as it comes in, acts, swaps or holds
+something up, on a card's line as it is struck out and on a stamp as it lands, and pulls back to the whole
+stage for a date and an exit. A map is always shown whole. A set the video has shown before opens close. You
+write nothing for it. Several stamps in one beat land side by side, each smaller; one or two read best.
+
 **Pacing.** Something new every 1.5 to 3 seconds. Enter a puppet on the word that names it, act on the
 word that changes its mood, cut on the word that changes the place. A deadpan sign holds 2 to 4
 seconds. Do not put on screen anything the narration does not name.
@@ -187,7 +192,8 @@ and lettering, a video takes at most two, and what this section says about the t
    *Look before you submit* step says: frame 0, the first words of the turn and the payoff, and the way in and out of any
    insert. Fix what you see and look again. `submit_render` refuses with `preview_not_taken` until the current config
    has been looked at, and a config rewritten after the look needs a new look.
-4. **Have it judged.** Call `judge_frames(video_id)`. It draws stills across the video and returns `judge_prompt`.
+4. **Have it judged.** Call `judge_frames(video_id)`. It draws stills across the video and returns `judge_prompt`. It
+   also measures how long the picture stays the same: over 4 s, or 3 s at the opening, fails the round.
    Start a fresh subagent whose whole prompt is that text, verbatim: it reads the stills and records its own answers.
    Call `judge_frames` again and do the same for the next judge, until the status is PASS or FAIL. Two judges must
    agree, and you never answer the prompt or record a judge's answers yourself (the tool's `how` says what to do when

@@ -5,10 +5,11 @@ A Code Walkthrough video is one installed `CodeScenes` scene spanning every
 frame. Its `props.codeWalkthrough` holds `cards`: each card is one snippet in
 the shape of a Code Scenes insert (language, optional file and tag, one to
 four steps that change the code, move the highlight, open an error callout or
-show an output pane), plus the frame it starts on. The video hard-cuts to the
-next card, with a short fade, when the subject changes. The component is the
-Code Scenes one (renderer/remotion/src/scenes/installed/CodeScenes.tsx); the
-data contract is codeScenes/contract.ts.
+show an output pane), plus the frame it starts on. The renderer draws the cards
+as one editor with a camera: a card whose code is a version of the one before
+carries on from it, any other is a cut. The component is the Code Scenes one
+(renderer/remotion/src/scenes/installed/CodeScenes.tsx, which hands the cards to
+codeScenes/Walkthrough.tsx); the data contract is codeScenes/contract.ts.
 
 Each card is checked by mcp/code_scenes.py::check_insert, as an insert-shaped
 entry, so a card obeys every rule an insert does: the same limits, the same
@@ -96,8 +97,9 @@ def entries(config: dict) -> list[dict]:
     return out
 
 
-# Frames after a step starts that its morph, callout and output pane take to settle.
-SETTLE_FRAMES = 20
+# Frames after a step starts that its change, the camera's move and the lines dropping into the output pane take
+# to settle (codeScenes/plan.ts: CHANGE, MOVE and FALL). The audit measures text at rest.
+SETTLE_FRAMES = 44
 
 
 def scene_windows(config: dict) -> list[tuple[int, int]]:
@@ -218,7 +220,7 @@ def _check(config, fps, word_starts, words, quiet, run, silences, errors) -> lis
                 err(f"{where}: a step starts at frame {at}, inside an insert ({window_text(w)}), where the card is "
                     f"hidden; time it to a word at {w[1]} or later, or before {w[0]}.")
                 break
-        # Each card is an insert-shaped entry: every insert rule applies, with the walkthrough's longer
+        # Each card is an insert-shaped entry: every insert rule applies, with the walkthrough's own
         # stillness limit; a voiced pause or an insert window is not stillness.
         entry = {"startFrame": starts[i], "durationInFrames": ends[i] - starts[i],
                  "props": {code_scenes.PROPS_KEY: {k: v for k, v in c.items() if k != "start"}}}

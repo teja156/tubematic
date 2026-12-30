@@ -314,6 +314,86 @@ test.describe("Settings page", () => {
     }
   });
 
+  // TMDEV-271: a voice on the user's own speech server (Chatterbox).
+  test("a server voice is added with its model, and the address is saved and checked", async ({ page }) => {
+    await setSettings({ elevenlabs_voices: [], elevenlabs_voice_id: "", speech_api_url: "" });
+    try {
+      await gotoTab(page, "voice");
+      await expect(page.getByTestId("voice-add-row")).toBeVisible({ timeout: 10_000 });
+      await page.getByTestId("voice-add-name").fill("Emily");
+      await page.getByTestId("voice-add-id").fill("Emily.wav");
+      await page.getByTestId("voice-add-model").selectOption("__server__");
+      await expect(page.getByTestId("voice-add-server-model")).toHaveValue("chatterbox");
+      // Voicing with a speech server is experimental, and the row says so once it is chosen.
+      await expect(page.getByTestId("voice-add-server-experimental")).toHaveText(/experimental/i);
+      await page.getByTestId("voice-add").click();
+      await settled(page);
+      expect((await getSettings()).elevenlabs_voices).toEqual([
+        { name: "Emily", voice_id: "Emily.wav", model_id: "chatterbox" }]);
+      await expect(page.getByTestId("voice-server-experimental-0")).toHaveText(/experimental/i);
+      // No address yet: the roster says so.
+      await expect(page.getByTestId("voice-server-address-missing")).toBeVisible();
+
+      await page.getByTestId("tab-api-keys").click();
+      await expect(page.getByTestId("speech-server-experimental")).toHaveText(/experimental/i);
+      // A malformed address is refused with the API's reason beside the field.
+      await page.getByTestId("input-speech-api-url").fill("not a url");
+      await page.getByTestId("input-speech-api-url").blur();
+      await expect(page.getByTestId("status-input-speech-api-url")).toContainText("Not saved");
+      expect((await getSettings()).speech_api_url).toBe("");
+
+      await page.getByTestId("input-speech-api-url").fill("http://host.docker.internal:8004");
+      await page.getByTestId("input-speech-api-url").blur();
+      await settled(page);
+      expect((await getSettings()).speech_api_url).toBe("http://host.docker.internal:8004");
+
+      await page.getByTestId("tab-voice").click();
+      await expect(page.getByTestId("voice-model-0")).toHaveValue("__server__");
+      await expect(page.getByTestId("voice-server-address-missing")).toHaveCount(0);
+    } finally {
+      await setSettings({ elevenlabs_voices: [], elevenlabs_voice_id: "", speech_api_url: "" });
+    }
+  });
+
+  test("a voice's description persists, and clearing it removes it (TMDEV-268)", async ({ page }) => {
+    await setSettings({
+      elevenlabs_voices: [
+        { name: "Narrator", voice_id: "voice-abc123", model_id: "eleven_multilingual_v2" },
+        { name: "Teja", voice_id: "voice-t1", model_id: "eleven_v4" },
+      ],
+    });
+    try {
+      await gotoTab(page, "voice");
+      const box = page.getByTestId("voice-description-1");
+      await expect(box).toBeVisible({ timeout: 10_000 });
+      await expect(box).toHaveValue("");
+
+      await box.fill("Deep and slow. Horror stories.");
+      await box.blur();
+      await settled(page);
+      expect((await getSettings()).elevenlabs_voices).toEqual([
+        { name: "Narrator", voice_id: "voice-abc123", model_id: "eleven_multilingual_v2" },
+        { name: "Teja", voice_id: "voice-t1", model_id: "eleven_v4",
+          description: "Deep and slow. Horror stories." },
+      ]);
+
+      await page.reload();
+      await gotoTab(page, "voice");
+      await expect(page.getByTestId("voice-description-1")).toHaveValue("Deep and slow. Horror stories.");
+
+      // A blank description is not stored: the roster goes back to its old shape.
+      await page.getByTestId("voice-description-1").fill("");
+      await page.getByTestId("voice-description-1").blur();
+      await settled(page);
+      expect((await getSettings()).elevenlabs_voices).toEqual([
+        { name: "Narrator", voice_id: "voice-abc123", model_id: "eleven_multilingual_v2" },
+        { name: "Teja", voice_id: "voice-t1", model_id: "eleven_v4" },
+      ]);
+    } finally {
+      await setSettings({ elevenlabs_voices: [], elevenlabs_voice_id: "" });
+    }
+  });
+
   test("the Images tab offers the OpenAI catalog and no provider", async ({ page }) => {
     await setSettings({ image_model: "gpt-image-2.5-flare" });
     await gotoTab(page, "images");

@@ -126,12 +126,20 @@ Covers `app/topics/page.tsx`, [the Topics page](../15-dashboard.md#the-topics-pa
 - The Inserts default offers Auto and None in the Look group. A domain set to None shows an Inserts
   chip and one on Auto shows none, a change is saved, another edit re-sends the setting, and a new
   domain starts on Auto and is created with the one picked.
+- The [Allow 3D](../15-dashboard.md#allow-3d) switch of a domain: a click saves it at once, the summary
+  line names it only when it is on, it cannot be turned on while the GPU is not working (in the row and
+  in the add form), one already on stays on and is sent again with another edit after the GPU has gone,
+  picking a style hides it and saves it off, and a new domain is created with it. Every save body that
+  the other cases pin holds `default_allow_3d`.
 
 Trap: [`POST /projects`](../05-http-api.md#post-projects) replaces the whole row, so every edit
 re-sends every field. A field left out is reset by that edit: an omitted `default_mascot_id` returns
 the domain to the install default, an omitted `default_agent_id` returns it to Automatic, and an
 omitted `topic_cap` resets the cap to 100. An omitted `default_insert_mode` resets the domain to Auto,
 which is why every expected body in the file carries it.
+
+The empty option of a domain's voice select reads **Install default voice** on a roster nobody
+described and **Agent picks**, still with an empty value, once a voice has a description.
 
 Trap: a second change made before the first is answered must carry the first, and must leave out
 a first one that was refused. `saveDomain` queues the writes to one domain for that reason, a
@@ -150,7 +158,9 @@ Covers the request body of [the New Video page](../15-dashboard.md#the-new-video
 
 - Untouched pickers send no `agent_id` and `""` for `agent_model` and `agent_effort`. A picked
   agent pins its default model.
-- The voice picker's **Default** names the voice the API will give the video.
+- The voice picker's **Default** names the voice the API will give the video. It reads **Agent
+  picks** when a voice is described and the Manual Videos domain has no voice, and still names that
+  domain's voice when it has one.
 - The blank agent, model and effort choices name the Manual Videos domain's agent, model and effort
   while that agent is live, and the request for them is unchanged. An uninstalled domain agent
   reads as Automatic. A picked agent shows its own effort level and never the domain's model. With
@@ -158,12 +168,18 @@ Covers the request body of [the New Video page](../15-dashboard.md#the-new-video
   blank model choice when the domain names a model.
 - The formula picker offers Auto and every formula, and sends the one picked as `formula_choice`.
 - The Inserts picker shows the Manual Videos domain's setting and sends no `insert_mode` while
-  untouched, sends the one picked, and locks on None for a style that takes no inserts.
+  untouched, sends the one picked, and locks on None for a style that takes no inserts. A test that
+  sets the Inserts picker picks a style that hosts them first.
+- The style picker starts on Freestyle, and the request carries `freestyle` as `visual_style` and the
+  word `auto` nowhere. Freestyle locks the Inserts picker on None with its own reason as the hover text.
 - Submit is blocked with a title over 70 code points, and a refusal keeps the input.
 - The optional angle: an empty field sends no angle, a sentence is sent with its kind, and a
   sentence with no kind or over 300 characters blocks Submit. The field is not offered while the
   kinds cannot be loaded, and the form still submits. The text box and the kind picker each have
   their own label.
+- The [Allow 3D](../15-dashboard.md#allow-3d) switch shows under Freestyle and sends no `allow_3d` until
+  it is changed. It shows the Manual Videos domain's default while a GPU works and off otherwise, cannot be
+  turned on without a working GPU, and is hidden and not sent for a picked style.
 
 ### `script-profiles-page.test.tsx`
 
@@ -206,8 +222,8 @@ Covers the Styles page (`app/styles/page.tsx`), the install screen
   version it replaces.
 - The Styles page lists installed styles with the EXTERNAL and REVIEWED tags, an unavailable
   package's reason, its use by unfinished videos and the installs waiting for review. **Review** on a
-  hand-copied package stages it and opens the install screen. The Auto toggle keeps the other
-  opted-in styles. **Install from repo URL** needs a commit or tag, and the gallery offers Install or
+  hand-copied package stages it and opens the install screen. No row has a per-style switch or an Auto
+  line, since an installed style is used when a person picks it, and the rows carry no `in_auto`. **Install from repo URL** needs a commit or tag, and the gallery offers Install or
   Update from the installed version.
 
 Trap: the confirm sends the password in its body because the API token the dashboard relays with is
@@ -228,6 +244,10 @@ Covers `app/settings/page.tsx`, [the settings page](../15-dashboard.md#the-setti
   value while another save is on its way is still sent, and an answer to an older save does not
   overwrite what is being typed. A new id on the default voice moves the default with it, and a
   refused new voice keeps what was typed in the add row.
+- A voice's description is saved, trimmed, when its box loses focus, and a blank one is left out of
+  the roster. Another change to the voice keeps it, a new voice is added with the description
+  typed under it, and the box takes at most 300 characters. Text that differs from the stored
+  description only in spacing is not saved again.
 - A text field typed back to its stored value clears its refusal, and a focus and blur does not
   send the refused value again, while Enter does. A refused agent weight can be sent again, and its
   refusal survives a change to the agent's effort.
@@ -251,6 +271,26 @@ Covers `app/settings/page.tsx`, [the settings page](../15-dashboard.md#the-setti
   `elevenlabs_model_id` or `pronunciation_mode` key. A row's speed is saved with it and 1.00 is not
   sent. The speed works on `eleven_v4` too, its title saying the recording is stretched, and moving
   a voice to `eleven_v4` keeps its speed. A preview sends the row's model and speed.
+- Own speech server, API Keys tab: the **Chatterbox server address** and **Chatterbox server key**
+  rows sit right after ElevenLabs. The address is a plain text field that saves only its own key,
+  trimmed, and a `400` from the API shows its reason beside the field and keeps what was typed. The
+  key is a masked secret like the others: the mask round-trips as no change, and clearing it sends
+  an empty string because the key is optional. The ElevenLabs note says the key is needed only for
+  voices on ElevenLabs models, and the other keys' notes are unchanged. The address row carries the
+  **Experimental** tag and its note opens with the word, because that row turns the feature on.
+- Own speech server, Voice tab: a voice whose model is not an ElevenLabs one shows the **Own server
+  (Chatterbox)** option selected, a model-name field and a voice-id placeholder naming the server.
+  Choosing the option sets the model to `chatterbox`, and choosing an ElevenLabs model sets that
+  model. The model name commits on blur and Enter, and a name that breaks the rule (empty, a
+  leading symbol, a space, over 64 characters, an ElevenLabs model or one starting `eleven_`) is
+  reset, sends nothing and shows the reason. The add row works the same way. A server voice's row
+  carries the **Experimental** tag and an ElevenLabs row carries none, the add row shows it once
+  the option is chosen, and the tab's intro and legend both say the path is experimental. The roster warns while
+  a server voice is listed and no address is set, and not otherwise. A preview of `Emily.wav` sends
+  its model and speed.
+- Negative controls: an ElevenLabs row has the new option but no model-name field, an ElevenLabs
+  placeholder and its old title, and an ElevenLabs-only roster never shows the missing-address
+  warning.
 - Agents: the default, default model and effort each `PATCH` at once, the weight on blur or Enter,
   and a weight outside 0 to 100 is never sent and counts as not saved on the page line. The tab
   issues no `DELETE`.
@@ -351,6 +391,10 @@ Covers `app/analytics/page.tsx`, the **Videos** tab.
 - The table renders 50 rows and adds 50 when its end comes into view of the table's own scroll box.
   A browser with no `IntersectionObserver` gets every row.
 
+Trap: the page arms its scroll observer in an effect that runs after the rows are in the document.
+The lazy-row tests wait for a live observer (`liveObserver`) before they read or fire it. A test that
+takes the observer as soon as a row is on screen fails now and then on a busy machine.
+
 ### `analytics-charts.test.tsx`
 
 Covers `components/AnalyticsCharts.tsx`. Bars run highest first, scaled against the largest.
@@ -421,15 +465,21 @@ pickers on its rows.
 - [Agent, model and effort](../15-dashboard.md#agent-model-and-effort-pickers): a changed agent
   swaps in its own models, and all three are greyed while no agent can run the video. An untouched
   approval sends `""` for the effort.
-- [Visual style](../15-dashboard.md#visual-style-picker): a video left on Auto shows the style the
-  agent chose, marked automatic. A page that passes no key state leaves Illustrated enabled.
+- [Visual style](../15-dashboard.md#visual-style-picker): the picker starts on Freestyle, its first
+  option, and an untouched approval sends `freestyle`. A Freestyle video shows the label Freestyle
+  followed by the canvas once the agent chose one, and plain Freestyle before. A page that passes no key
+  state leaves Illustrated enabled.
 - [Mascot](../15-dashboard.md#mascot-picker): the picker is hidden when nothing can be picked.
   Mascots are disabled with the reason unless the GPU is working, and while the GPU status has not
   loaded. `mascot_id` travels with `approve-topic` only when the picker shows. Choosing Cartoon 3D
   or Under the Hood clears and locks the picker and sends an empty mascot.
 - [Inserts](../15-dashboard.md#inserts): the picker starts on the video's setting, `approve-topic`
-  carries `insert_mode` only when it was changed, and Cartoon 3D locks it on None with the reason
-  as its hover text.
+  carries `insert_mode` only when it was changed, and Cartoon 3D and Freestyle lock it on None with
+  the reason as its hover text.
+- **Agent picks**: on a roster with a described voice, a `TOPIC_PROPOSED` row with no voice
+  starts on an **Agent picks** option with an empty value. Approving it untouched sends no voice.
+  Picking a voice and then **Agent picks** again sends an empty `voice_id`. A row with its own
+  voice, a roster nobody described and a `SCRIPT_READY` row never offer the option.
 - A refused approval (`onAction` resolving `false`) brings the row back so the pick can be changed.
 - A `TOPIC_PROPOSED` row shows the topic's angle on one line with the full sentence as its tooltip,
   and the angle's kind and score in the meta line. A topic with none reads **No angle**, an unscored
@@ -438,6 +488,9 @@ pickers on its rows.
   accessible name.
 - Past `TOPIC_PROPOSED` a row names the video's formula beside its profile, by its label once the
   names load. A list with no formula on any video shows none and makes no request for the names.
+- The [Allow 3D](../15-dashboard.md#allow-3d) switch at Topic Proposed shows for a Freestyle video, on the
+  style field's caption line, and hides once a style is picked. The style picker keeps its name. The approval carries `allow_3d` only when it was changed, never with a
+  picked style, and never for a switch that was already on, also after the GPU has gone.
 
 Trap: a picker's shown value is recomputed on every render. A value captured at mount shows one
 voice and sends another when `/settings` answers late.
@@ -460,17 +513,21 @@ Covers `components/VideoModal.tsx`, [the video window](../15-dashboard.md#the-vi
 - The Actions block carries the same pickers as a Quick Actions row, under the same rules. The
   mascot cases cover its caption, the GPU gate, the `approve-topic` payload and the lock for Cartoon
   3D and Under the Hood.
+- At `TOPIC_PROPOSED` the voice select starts on **Agent picks** when a voice is described and the
+  video has none, with no **No voice set** entry beside it. At `SCRIPT_READY` it never offers it.
+- While `voice_info.agent_picks` is true the read-only Voice row reads **Agent picks** and the
+  model and speed rows are hidden.
 - Once the pickers are gone, their values show read-only. The Voice and Voice model rows come from
   `voice_info` and are hidden while the voice picker is up.
 - At Script Ready the **Voice speed** select shows the video's speed and names the voice's own as
   **Voice default**. **Approve Script** sends `voice_speed` only when it was changed, and `null`
   for the voice default. After voicing, Details shows the speed voiced, marked "(voice default)"
   when the video has none of its own.
-- The frozen style row carries a preview eye for the style the video uses, and none before Auto has
-  picked.
+- The frozen style row carries a preview eye for the style the video uses, and none for Freestyle.
 - [Inserts](../15-dashboard.md#inserts): at the topic the picker starts on the video's setting, an
   untouched approval sends no `insert_mode`, and a style that takes no inserts locks it on None and
-  gives the held choice back with another style. Past the topic the Inserts row names the insert
+  gives the held choice back with another style. A Freestyle video locks it on None with Freestyle's
+  reason as the hover text. Past the topic the Inserts row names the insert
   styles with the scene config's count and seconds and the reason under it, or None when a person
   turned inserts off. On the Script tab a segment marked `insert` shows an Insert mark with the
   style's name, or its id when the list lacks it, beside its beat.
@@ -481,6 +538,10 @@ Covers `components/VideoModal.tsx`, [the video window](../15-dashboard.md#the-vi
 - The Publishing Results tab lists a published post's counts and watch figures, with "not reported"
   in words where the platform gave none. A post with no snapshot shows one line saying so, and a
   failed target shows no figures.
+- The [Allow 3D](../15-dashboard.md#allow-3d) switch at the topic follows the same rules as on the
+  Quick Actions row, and the choice held under a picked style comes back with Freestyle. After the topic,
+  the **3D** row says allowed, allowed with no GPU working, or allowed with 3D scenes drawn, and a video
+  in a picked style has no such row.
 
 Trap: the component stays mounted between videos. A pick made for one video (agent, effort, voice)
 must be forgotten when another opens, or the second video's approval writes it.
@@ -533,14 +594,20 @@ install's watch figures said ([Learned routing](../08-scripting-and-voice.md#lea
 Trap: the record is the server's JSON. A record the page cannot read shows no line, because a
 line made up from a broken record would tell the person a pick leaned on figures it never read.
 
-### `video-modal-switch-style.test.tsx`
+### `video-modal-freestyle.test.tsx`
 
-Covers the video window's **Why this style** row and **Switch to …** button
-([Auto's style pick](../15-dashboard.md#autos-style-pick)).
+Covers the video window on a Freestyle video ([The idea](../15-dashboard.md#the-idea)).
 
-- An Auto pick shows its reason and runner-up. A style a person chose shows neither.
-- The switch is offered only at `SCRIPT_READY` with a runner-up, posts to `/switch-style` after a
-  confirm, does nothing when the confirm is declined, and shows the server's refusal.
+- A Freestyle video that has an idea shows an Idea block with its opening, middle and payoff as
+  three lines. No idea, an empty one, text that is not JSON and an idea with a line missing show no
+  block.
+- A video that still holds `style_pick`, `style_reason` and `style_runner_up` shows no reason, no
+  runner-up and no **Switch to …** button, makes no `switch-style` request, and reads its style as the
+  plain label. A Freestyle video marked `scenes` reads Mixed scenes.
+- The Inserts row of a Freestyle video says it takes none.
+
+Trap: a record written before 3.0 can carry a pick, a reason and a runner-up, and nothing serves the
+switch route any more. Rendering them would offer a button that fails.
 
 ### `video-modal-domain.test.tsx`
 
@@ -667,7 +734,10 @@ disabled until there is non-blank text.
 
 Covers `components/CostBreakdown.tsx`, the video window's cost card
 ([Components](../15-dashboard.md#components)). ElevenLabs shows as credits, unpriced calls are
-counted and not shown as `$0`, and a video with no recorded usage says so.
+counted and not shown as `$0`, and a video with no recorded usage says so. A line from the user's
+own speech server is labelled **Own speech server** and reads as `$0.00`: it is free, so it is not
+called unpriced and carries no credits. The ElevenLabs line keeps its label and its credits beside
+it.
 
 Trap: a shared agent session shows this video's share beside the whole session, and the total adds
 the share. Adding whole sessions counts one session once for every video in its batch.
@@ -715,6 +785,13 @@ Covers `components/VoicePreviewButton.tsx`.
   not selected any more is dropped.
 - A model is sent in a JSON body with its `Content-Type`, because the proxy refuses a body without
   one.
+- A voice id with a dot (`Emily.wav`), a space or a slash reaches the proxy as one encoded path
+  segment, so it cannot change the route. The proxy's own test (`proxy-route.test.ts`) pins that each
+  segment stays one segment upstream: a voice id holding a slash, `?` or `#` would otherwise send
+  the authenticated request to another route. A handler given a `.` or `..` segment answers
+  `400`. A browser resolves such a segment before it sends the request, so the roster refuses a
+  voice id of only dots when it is saved. Neither the button's label nor its title mentions credits
+  or ElevenLabs, because a preview of a server voice costs nothing.
 
 ### `timezone-provider.test.tsx`
 
@@ -915,23 +992,52 @@ Covers `lib/domains.ts`, the Topics page's helpers for a domain's defaults
   blank choice resolves to.
 - `domainDefaults` reads a missing `default_insert_mode` as Auto, and `domainChips` gives the
   Inserts setting a chip only when it is None.
+- `domainDefaults` reads a missing `default_allow_3d` as off, and `domainChips` gives Allow 3D a chip
+  only when it is on and the domain's style is none or Freestyle.
 
 Trap: a stored value the lists do not offer keeps its chip and its option, labelled removed,
 unavailable, uninstalled or not installed, and the option is disabled. Dropping it would show a
 domain as using the install defaults while the API still holds the value.
 
+### `allow3d.test.ts`
+
+Covers `lib/allow3d.ts` ([Allow 3D](../15-dashboard.md#allow-3d)).
+
+- `allow3dGate` opens only while a GPU is working and counts a status not loaded yet as closed.
+  `allow3dOn` reads the API's 1 as on. `allow3dApplies` is true for Freestyle only, and for no style
+  where the caller says a blank means Freestyle (a domain).
+- `allow3dDisabled` and `allow3dNote`: an off switch is disabled with its reason while no GPU works. An on
+  switch stays enabled and says videos are drawn in 2D until a GPU works.
+- `allow3dPayload` sends the switch only when it was changed, and nothing with a picked style.
+- `allow3dRowText` has no row for a video that is not Freestyle, and otherwise says off, allowed, allowed
+  with no GPU, allowed and drawn in 2D, or allowed with 3D scenes.
+
+Trap: a switch that is already on is never sent again. Sending it with every approval would have the
+API refuse the approval of a video whose GPU has gone since.
+
+### `allow-3d-switch.test.tsx`
+
+Covers `components/Allow3DSwitch.tsx` ([Allow 3D](../15-dashboard.md#allow-3d)).
+
+- It is a switch named Allow 3D that reports a click. Its compact form shows a checkbox and "3D" and keeps
+  the reason in the hover text.
+- It cannot be turned on while the GPU is not working or its status has not loaded, and says why.
+- One that is on stays clickable after the GPU has gone, so a person can turn it off.
+
 ### `inserts.test.ts`
 
 Covers `lib/inserts.ts` ([Inserts](../15-dashboard.md#inserts)).
 
-- `styleHostsInserts` follows the pack's `inserts.host`, and is true for Auto, for no style, for a
-  style the list lacks and before the list loads. `insertsLockedReason` names the style that locks
-  the picker.
+- `styleHostsInserts` follows the pack's `inserts.host`: false for Freestyle through its own row, and
+  for a stored `auto` read as Freestyle, true for no style, for a style the list lacks and before the
+  list loads. `insertsLockedReason` names the style that locks the picker, and Freestyle's reason says
+  the agent draws every scene itself.
 - `parseInsertStyles` reads the stored JSON text, takes a list as it is, and reads text that is not
   a list as undecided.
-- `insertsRowText` puts a person's None first, then a main style that takes none (Auto's Cartoon 3D
-  world included), then Auto before the topic is approved and Not decided yet after, then the
-  insert styles' names with the scene config's count and seconds.
+- `insertsRowText` puts a person's None first, then a main style that takes none (Freestyle, and a
+  Freestyle video that settled on Cartoon 3D), then Not decided yet for a mixed-scenes video at the topic, then the
+  insert styles' names with the scene config's count and seconds. A mixed-scenes video can still
+  host inserts, since it has no pack of its own.
 
 Trap: `insert_styles` is `""` while the agent has not decided and `"[]"` once it decided on none.
 Reading both as an empty list would show None on a video whose inserts are still to be chosen.
@@ -956,29 +1062,45 @@ the install default. `voiceMissing` detects a voice with no roster entry, so the
 `voiceLabel` names a speed only when it is not 1.00, and `segmentVoiceConflict` reads the API's
 per-segment conflicts.
 
+`agentPicksVoice` is true for a roster with a second voice and a description. `voiceOpen` is true
+for a `TOPIC_PROPOSED` video with no voice on such a roster, and `shownVoice` is then empty. A
+video with its own voice, a video past the topic stage, a topic that kept an old script and a
+roster nobody described all keep the voice they showed before, so a picker never reads **Agent
+picks** over a voice that was chosen.
+
 ### `visual-styles.test.ts`
 
 Covers `lib/visualStyles.ts` ([Visual-style picker](../15-dashboard.md#visual-style-picker)).
 
-- `styleGroups` lists Auto, then the 2D, 3D and insert styles, each group in pack order, from the
+- `styleGroups` lists Freestyle, then the 2D, 3D and insert styles, each group in pack order, from the
   pack fields `dimension`, `role` and `needs.gpu`. A style whose pack needs an OpenAI key or a GPU,
   and every insert style, cannot be picked, with the reason. A style an older API sends without a
   dimension or role counts as a 2D main style. Low-Poly Skit, a 3D style with `needs.gpu` false, carries no GPU tag and can be picked with no GPU. `previewableRows` is the order the preview window
   steps through, and `previewUrls` names the served files, the relay route for an external style. An
   external style whose package the API reports broken cannot be picked and shows the API's reason.
-- `videoStyleId` names the style a frozen video's preview plays: the chosen one, Auto's pick or
-  Cartoon 3D, and none before Auto has picked or under mixed scenes.
+- `videoStyleId` names the style a frozen video's preview plays: the pack it is in, or Cartoon 3D on
+  a Freestyle video that settled on that renderer, and none for Freestyle, a mixed-scenes video or a
+  stored `auto`.
+- `styleLabel` names a pack by its label and falls back to Freestyle for nothing, with or without the
+  list, and for a stored `auto` (also a literal "auto" in memory). A built-in style that a release
+  removed reads as its name with "(removed)", with or without the list, because a published video
+  keeps such a style. Any other value it does not know shows as itself. `normalizeStyle` reads `auto`
+  as `freestyle`.
+- `parseIdea` reads the three lines of a stored idea, drops other keys, and returns `null` for
+  nothing, for text that is not JSON and for anything but an object of three non-blank lines.
 - `illustratedAvailable` reads the masked `openai_api_key`, where `""` means unset, so the key
   never reaches the browser.
 - `cartoon3dAvailable` is true only while the GPU probe says working, and `styleGroups` tells an
   untested GPU apart from a missing one.
 - Before the list loads, a picker offers only the value it holds, and a label shows the raw id.
-- `videoStyleLabel` names the world an Auto video settled on, and marks a style Auto picked before
-  the script with the style's label, or Mixed scenes with its canvas, after the word Auto.
+- `videoStyleLabel` reads a pack as its plain label, also where an earlier version picked it, a
+  Freestyle video as Freestyle with its canvas once the agent chose one, and a mixed-scenes video as
+  Mixed scenes with its canvas. A Freestyle video that settled on Cartoon 3D reads as Cartoon 3D.
 
 `packStyles.ts` builds the style list from the real pack files in `tubematic_core/style_packs/`, and
 `vitest.setup.ts` makes `useVisualStyles()` return it in every test, so no test holds its own copy
-of the list. It carries each pack's `inserts` block (Auto's as the API serves it) but no `role`: the
+of the list. It carries each pack's `inserts` block (Freestyle's row as `public_list` serves it, first, with no
+inserts) but no `role`: the
 picker tests mark the insert styles themselves, from `INSERT_IDS`, the packs whose role is insert, so
 a new insert pack lands in the Inserts group without a test edit.
 

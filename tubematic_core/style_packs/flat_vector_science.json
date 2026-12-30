@@ -61,7 +61,8 @@
       "creatures and the body: deep-sea animals, cells, organs, viruses, what happens to your body somewhere",
       "space and Earth: planets, black holes, the atmosphere, the layers of the Earth",
       "a natural process in stages: how a storm forms, how a virus copies itself",
-      "what would happen to you in nature or in space, told with numbers"
+      "what would happen to you in nature or in space, told with numbers",
+      "a process inside the body told through its cells and organs (an immune response, a vaccine, digestion, bacteria surviving a drug)"
     ],
     "avoid_for": [
       "real, named products, buildings, people or places the viewer came to see as pictures",
@@ -72,6 +73,7 @@
       "a real accident or disaster told with its real machine or place"
     ],
     "cannot_show": "photographs, real likenesses or named people: every subject is a flat drawn shape from its library or drawn for the video",
+    "holds": "at most 3 things on screen at once, each in one of five places, or one ladder, zoom, descent or row of stages: no crowd, no stream of many things and no place that fills the frame",
     "signals": [
       "the script compares sizes, depths, distances or temperatures",
       "the subject is a creature, a cell, an organ, a planet or a particle",

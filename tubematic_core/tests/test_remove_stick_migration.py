@@ -100,7 +100,14 @@ def _rows(db) -> dict:
 def migrated(tmp_path):
     db = _db_before_0034(tmp_path)
     before = _rows(db)
-    result = tdb.migrate(db)
+    # Only up to 0034: this file asserts what 0034 writes ('auto'). Running on to 0036 would
+    # rename it to 'freestyle', which test_freestyle_migration.py holds.
+    upto = tmp_path / "migrations_to_0034"
+    upto.mkdir()
+    for mig in tdb.discover():
+        if mig.version <= 34:
+            shutil.copy(mig.path, upto / mig.path.name)
+    result = tdb.migrate(db, migrations_dir=upto)
     assert 34 in result.applied
     return db, before
 
@@ -161,10 +168,10 @@ def test_nothing_unfinished_names_stick_afterwards(migrated):
     assert left == ["archived", "partly", "published", "rejected"]
 
 
-def test_a_second_run_is_a_no_op(migrated):
+def test_a_second_run_is_a_no_op(migrated, tmp_path):
     db, _before = migrated
     first = _rows(db)
-    result = tdb.migrate(db)
+    result = tdb.migrate(db, migrations_dir=tmp_path / "migrations_to_0034")
     assert result.applied == [] and _rows(db) == first
 
 

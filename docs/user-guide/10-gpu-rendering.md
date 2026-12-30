@@ -16,6 +16,10 @@ or a [remote renderer](11-remote-renderers.md)'s. Tubematic sends such a video o
 whose GPU test passed. If the GPU stops working after you approved such a video, the video does not
 render on the CPU. It fails with a comment that says why. Create the video again once the GPU works.
 
+Freestyle's [**Allow 3D**](13-visual-styles-and-mascots.md#allow-3d) switch is tied to a GPU too. You can turn
+it on only while some renderer's GPU is working, and a Freestyle video with 3D scenes goes to a renderer with
+a GPU first. Such a video does not fail without one: a renderer without a GPU renders it, more slowly.
+
 Only NVIDIA GPUs are supported. Tubematic does not use Intel or AMD GPUs, integrated or separate.
 
 The steps below set up the GPU of the machine Tubematic is installed on. To render on a GPU in
@@ -167,7 +171,8 @@ a test frame showed that Chromium's graphics device is the card you chose. A con
 finished render does not count as proof. Any other test result, including another graphics device or
 no device, means CPU rendering.
 
-A GPU that stops working therefore slows ordinary videos down and does not fail them. Cartoon 3D and
+A GPU that stops working therefore slows ordinary videos down and does not fail them. A Freestyle video
+with 3D scenes is an ordinary video in this respect. Cartoon 3D and
 mascot videos are the exception, because they render on a GPU only. How the test works is in
 [GPU and Remote Renderers](../developer/20-gpu-and-remote-renderers.md#the-gpu-test).
 

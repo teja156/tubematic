@@ -501,7 +501,7 @@ test.describe("Pipeline board", () => {
       await expect(actionCard).toBeVisible({ timeout: 10_000 });
 
       const stylePicker = actionCard.getByTestId(`style-select-${video.id}`);
-      await expect(stylePicker).toHaveAttribute("data-value", "auto");
+      await expect(stylePicker).toHaveAttribute("data-value", "freestyle");
       await stylePicker.click();
       await page.getByTestId(`style-select-${video.id}-option-motion_graphics`).click();
       await expect(stylePicker).toHaveAttribute("data-value", "motion_graphics");
@@ -624,7 +624,7 @@ test.describe("Pipeline board", () => {
       await expect(preview).toBeHidden();
       await expect(actionCard.getByTestId(id)).toHaveAttribute("data-value", "bean_explainer");
       // Nothing is sent until Approve.
-      expect((await getVideo(video.id)).visual_style).toBe("auto");
+      expect((await getVideo(video.id)).visual_style).toBe("freestyle");
     });
 
     test("the frozen register is shown read-only once the picker is gone", async ({ page }) => {
@@ -645,17 +645,69 @@ test.describe("Pipeline board", () => {
       await expect(page.getByTestId(`choices-${video.id}`)).toContainText("Photo Explainer");
     });
 
-    test("Auto does not imply a register before one has been chosen", async ({ page }) => {
+    test("Freestyle names no canvas before one has been chosen", async ({ page }) => {
       // resolved_visual_style is written only by the agent, so the far side of
-      // this — "Photo Explainer (auto)" — is covered by the unit tests. What
+      // this, "Freestyle — dark canvas", is covered by the unit tests. What
       // matters here is that the board says nothing misleading in the gap.
-      const video = await createVideo({ topic: `[${uid}] Auto register` });
+      const video = await createVideo({ topic: `[${uid}] Freestyle canvas` });
       await patchVideo(video.id, { status: "SCRIPT_READY", script: "# Test" });
 
       await page.goto("/");
       const actionCard = page.getByTestId(`action-card-${video.id}`);
       await expect(actionCard).toBeVisible({ timeout: 10_000 });
-      await expect(page.getByTestId(`choices-${video.id}`)).toContainText("not yet chosen");
+      const choices = page.getByTestId(`choices-${video.id}`);
+      await expect(choices).toContainText("Freestyle");
+      await expect(choices).not.toContainText("canvas");
+    });
+
+    // TMDEV-272: Freestyle's Allow 3D switch needs a renderer with a working GPU, and
+    // the test stack has none. So what a real browser and a real API show here is the
+    // locked side: the switch is there under Freestyle, off, and neither the UI nor the
+    // server lets it be turned on. The unit suites cover the side with a GPU.
+    test("Allow 3D sits beside Freestyle, is locked with no GPU, and goes away for a picked style", async ({ page }) => {
+      const video = await createVideo({ topic: `[${uid}] Allow 3D` });
+      expect(video.allow_3d).toBe(0);
+      await page.goto("/");
+      const actionCard = page.getByTestId(`action-card-${video.id}`);
+      await expect(actionCard).toBeVisible({ timeout: 10_000 });
+
+      const allow3d = actionCard.getByTestId(`allow-3d-${video.id}`);
+      await expect(allow3d).toBeVisible();
+      await expect(allow3d).not.toBeChecked();
+      await expect(allow3d).toBeDisabled();
+      // The reason is in the hover text: "Needs a working GPU", or "GPU not tested yet" while the
+      // renderer is still starting.
+      await expect(page.locator(`label:has([data-testid="allow-3d-${video.id}"])`)).toHaveAttribute("title", /(Needs a working GPU|GPU not tested yet)\.$/, { timeout: 10_000 });
+      // It sits on the style field's caption line, so the row is no wider than without it.
+      const styleBox = (await actionCard.getByTestId(`style-select-${video.id}`).boundingBox())!;
+      const switchBox = (await allow3d.boundingBox())!;
+      expect(switchBox.y + switchBox.height).toBeLessThanOrEqual(styleBox.y + 2);
+      expect(switchBox.x + switchBox.width).toBeLessThanOrEqual(styleBox.x + styleBox.width + 1);
+
+      // Only inside Freestyle.
+      const stylePicker = actionCard.getByTestId(`style-select-${video.id}`);
+      await stylePicker.click();
+      await page.getByTestId(`style-select-${video.id}-option-motion_graphics`).click();
+      await expect(allow3d).toHaveCount(0);
+      await stylePicker.click();
+      await page.getByTestId(`style-select-${video.id}-option-freestyle`).click();
+      await expect(allow3d).toBeVisible();
+
+      // The server is the authority: it refuses the switch with the reason.
+      const res = await fetch(`${BASE}/videos/${video.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json", ...API_AUTH },
+        body: JSON.stringify({ allow_3d: true }),
+      });
+      expect(res.status).toBe(400);
+      expect((await res.json()).error).toContain("Allow 3D needs a working GPU");
+
+      // An approval with the switch untouched goes through and leaves it off.
+      await actionCard.getByRole("button", { name: "Approve" }).click();
+      await expect(actionCard).not.toBeVisible({ timeout: 5_000 });
+      const updated = await getVideo(video.id);
+      expect(updated.status).toBe("TOPIC_APPROVED");
+      expect(updated.allow_3d).toBe(0);
     });
   });
 });

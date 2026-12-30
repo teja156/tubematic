@@ -169,7 +169,7 @@ def test_get_pipeline_status_returns_user_preferences_verbatim(job_db):
 
 def test_illustrated_is_unavailable_without_an_openai_key(job_db, monkeypatch):
     """The scene-config skill reads this before deciding character fidelity
-    under "auto" — without it the agent reaches for generate_character and
+    under "freestyle" — without it the agent reaches for generate_character and
     only learns there is no key after the video has been voiced."""
     monkeypatch.delenv("OPENAI_API_KEY", raising=False)
     assert server.get_pipeline_status()["illustrated_available"] is False

@@ -328,6 +328,12 @@ def _frames_of(jobs_dir, video_id) -> int | None:
     return frames if frames > 0 else None
 
 
+# Written to a Freestyle video with 3D scenes when a renderer without a working GPU takes it.
+FREESTYLE_3D_ON_CPU = ("This video has 3D scenes, and no renderer with a working GPU was there to take it, so "
+                       "{name} is rendering it without one. The render will take longer than usual. Nothing "
+                       "needs doing.")
+
+
 def _scene_cartoon(jobs_dir, video_id) -> bool:
     try:
         return render_results.scene_config_is_cartoon3d(
@@ -829,7 +835,7 @@ def create_gateway_app(db_path, jobs_dir, output_dir, secrets_dir=None, remotion
         with db.conn(db_path) as con:
             return tmascots.code_for(con, remotion, video["mascot_id"], version)
 
-    _VIDEO_COLS = ("id, project_id, updated_at, visual_style, resolved_renderer, mascot_id, mascot_version, "
+    _VIDEO_COLS = ("id, project_id, updated_at, visual_style, resolved_renderer, mascot_id, mascot_version, drawn_in_3d, "
                    "voice_file_path, timeline_path, scene_config_path, render_started_at, renderer_id, "
                    "render_claim_id, archived_at")
     # A renderer's unfinished claim: what it is rendering, until it uploads.
@@ -934,6 +940,12 @@ def create_gateway_app(db_path, jobs_dir, output_dir, secrets_dir=None, remotion
                 continue
             log.info(f"[{vid}] claimed by renderer {me} ({renderers.video_kind(video)})",
                      extra={"video_id": vid})
+            if renderers.prefers_gpu(video) and not caller["gpu_verified"]:
+                # A Freestyle video with 3D scenes that no GPU renderer took (TMDEV-272): it renders
+                # all the same, and the person is told why this render is the slow kind.
+                db.add_comment(db_path, vid, "agent", FREESTYLE_3D_ON_CPU.format(name=caller["name"] or me))
+                log.warning(f"[{vid}] has 3D scenes and renders without a GPU on renderer {me}",
+                            extra={"video_id": vid})
             return claim_reply(video, claim_id)
         return "", 204
 

@@ -31,8 +31,9 @@
  * - Plates repaint their canvas only while something on them moves.
  * - No live SVG filter, gradient, pattern or stroke-dasharray.
  */
-import React, { useEffect, useState } from "react";
-import { AbsoluteFill, cancelRender, continueRender, delayRender, useCurrentFrame } from "remotion";
+import React, { useEffect, useMemo, useState } from "react";
+import { AbsoluteFill, cancelRender, continueRender, delayRender, useCurrentFrame, useVideoConfig } from "remotion";
+import { clearOfEdge, followAt, followTransform, type Framing } from "./followCamera";
 import { Bitmap, CanvasBitmap, type Drawing } from "./storybookAtlas/bitmap";
 import { backdropDrawing } from "./storybookAtlas/backdrops";
 import { PROPS, STAGE, TIMING, W, H, wrapTitle, type CastMember, type Chapter, type CustomProp, type PropSpec, type StorybookAtlasData } from "./storybookAtlas/contract";
@@ -46,11 +47,14 @@ import { PROPS as DRAWINGS } from "./storybookAtlas/props";
 import { propDrawing } from "./storybookAtlas/props/draw";
 import type { PropDrawing, PropEntry } from "./storybookAtlas/props/types";
 import {
-  actMotion, actorAt, chapterIndexAt, clamp01, ease, eventOrder, movesOf, plateAt, portalOf, propsAt, transitionAt,
+  CAMERA, actMotion, actorAt, chapterCameras, chapterIndexAt, clamp01, ease, eventOrder, movesOf, plaqueShown, plateAt, portalOf, propsAt, transitionAt,
   type ActorState, type PropState,
 } from "./storybookAtlas/stage";
 
 // ── the kit: library props plus the video's own ─────────────────────────────
+/** Bitmap pixels per page pixel for what the camera comes close to. */
+const CLOSE = 1.6;
+
 type Kit = { specs: Record<string, PropSpec>; drawing: (prop: string, state: number, density?: number) => Drawing | null };
 
 function makeKit(custom: CustomProp[], draws: Record<string, PropDrawing>): Kit {
@@ -66,8 +70,10 @@ function makeKit(custom: CustomProp[], draws: Record<string, PropDrawing>): Kit 
     specs[c.id] = c;
     if (draws[c.id]) entries[c.id] = { ...c, label: c.id, draw: draws[c.id] };
   }
-  return { specs, drawing: (prop, state, density) => (entries[prop] ? propDrawing(prop, entries[prop], state, density) : null) };
+  return { specs, drawing: (prop, state, density) => (entries[prop] ? propDrawing(prop, entries[prop], state, density ?? CLOSE) : null) };
 }
+
+const NO_PROPS: CustomProp[] = [];
 
 function useKit(list: CustomProp[]): Kit | null {
   const [draws, setDraws] = useState<Record<string, PropDrawing> | null>(list.length ? null : {});
@@ -83,7 +89,7 @@ function useKit(list: CustomProp[]): Kit | null {
     // The props are static for the whole render.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [handle]);
-  return draws === null ? null : makeKit(list, draws);
+  return useMemo(() => (draws === null ? null : makeKit(list, draws)), [list, draws]);
 }
 
 // ── pieces on stage ──────────────────────────────────────────────────────────
@@ -192,8 +198,8 @@ export const Tag: React.FC<{ x: number; y: number; text: string; op?: number }> 
 );
 
 /** Everything in one chapter at `frame`. */
-const ChapterView: React.FC<{ data: StorybookAtlasData; i: number; frame: number; kit: Kit; cast: Map<string, CastMember> }> = ({
-  data, i, frame, kit, cast,
+const ChapterView: React.FC<{ data: StorybookAtlasData; i: number; frame: number; kit: Kit; cast: Map<string, CastMember>; plan: Framing[] }> = ({
+  data, i, frame, kit, cast, plan,
 }) => {
   const c = data.chapters[i];
   const moves = movesOf(c.events);
@@ -220,8 +226,11 @@ const ChapterView: React.FC<{ data: StorybookAtlasData; i: number; frame: number
     tags.push({ key: `t-${on}`, x: p.x, y: spec.place === "wall" ? p.y + 12 : STAGE.floor + 14, text: e.text, op: clamp01((frame - e.at) / TIMING.tagIn) });
   }
   const title = wrapTitle(c.title).join("\n");
+  const view = followAt(plan, frame), camera = followTransform(view, CAMERA);
+  const plaque = plaqueShown(frame - c.start, view.scale);
   return (
     <AbsoluteFill>
+      <AbsoluteFill style={camera ? { transform: camera, transformOrigin: "0 0" } : undefined}>
       <CanvasBitmap d={backdropDrawing(c.backdrop)} />
       {wall.map((p) => <PropView key={p.id} p={p} kit={kit} frame={frame} />)}
       {floor.map((p) => <PropView key={p.id} p={p} kit={kit} frame={frame} />)}
@@ -230,8 +239,16 @@ const ChapterView: React.FC<{ data: StorybookAtlasData; i: number; frame: number
         return who ? <PersonView key={id} a={a} who={who} /> : null;
       })}
       <GuideView a={guide} coat={data.guide.coat} frame={frame} />
-      {tags.map((t) => <Tag key={t.key} x={t.x} y={t.y} text={t.text} op={t.op} />)}
-      <Plaque t={frame - c.start} numeral={NUMERALS[i]} title={title} byline={c.byline} />
+      {tags.map((t) => (
+        <Tag key={t.key} x={t.x} y={t.y} text={t.text}
+          op={t.op * clearOfEdge([t.x - t.text.length * 8 - 16, t.y, t.x + t.text.length * 8 + 16, t.y + 46], view, CAMERA, 8)} />
+      ))}
+      </AbsoluteFill>
+      {plaque > 0 && (
+        <div style={plaque < 1 ? { transform: `translateY(${(-420 * (1 - plaque)).toFixed(1)}px)` } : undefined}>
+          <Plaque t={frame - c.start} numeral={NUMERALS[i]} title={title} byline={c.byline} />
+        </div>
+      )}
     </AbsoluteFill>
   );
 };
@@ -267,7 +284,9 @@ export default function StorybookAtlas({ storybookAtlas }: { storybookAtlas?: St
   const frame = useCurrentFrame();
   useStorybookFonts("StorybookAtlas");
   const data = storybookAtlas;
-  const kit = useKit(data?.customProps ?? []);
+  const kit = useKit(data?.customProps ?? NO_PROPS);
+  const { durationInFrames: total } = useVideoConfig();
+  const plans = useMemo(() => (data && kit ? chapterCameras(data, total, kit.specs) : []), [data, kit, total]);
   if (!data || !kit || data.chapters.length === 0) return <AbsoluteFill style={{ background: IVORY }} />;
   // a story with no people may leave `cast` out; the validator allows it
   const cast = new Map((data.cast ?? []).map((m) => [m.id, m]));
@@ -281,7 +300,7 @@ export default function StorybookAtlas({ storybookAtlas }: { storybookAtlas?: St
     body = (
       <>
         <AbsoluteFill style={cam ? { transform: cam.transform, transformOrigin: cam.origin } : undefined}>
-          <ChapterView data={data} i={tr.from} frame={frame} kit={kit} cast={cast} />
+          <ChapterView data={data} i={tr.from} frame={frame} kit={kit} cast={cast} plan={plans[tr.from]} />
         </AbsoluteFill>
         {white > 0 && <AbsoluteFill style={{ background: "#FFFDF6", opacity: white }} />}
       </>
@@ -291,9 +310,9 @@ export default function StorybookAtlas({ storybookAtlas }: { storybookAtlas?: St
     const slope = 0.5 * H;
     body = (
       <>
-        <ChapterView data={data} i={tr.from} frame={frame} kit={kit} cast={cast} />
+        <ChapterView data={data} i={tr.from} frame={frame} kit={kit} cast={cast} plan={plans[tr.from]} />
         <AbsoluteFill style={{ clipPath: `polygon(0 0, ${p}px 0, ${p - slope}px ${H}px, 0 ${H}px)` }}>
-          <ChapterView data={data} i={tr.to} frame={frame} kit={kit} cast={cast} />
+          <ChapterView data={data} i={tr.to} frame={frame} kit={kit} cast={cast} plan={plans[tr.to]} />
         </AbsoluteFill>
         <WipeBand p={p} />
       </>
@@ -302,7 +321,7 @@ export default function StorybookAtlas({ storybookAtlas }: { storybookAtlas?: St
     const plate = plateAt(data.chapters[i].events, frame);
     body = (
       <>
-        <ChapterView data={data} i={i} frame={frame} kit={kit} cast={cast} />
+        <ChapterView data={data} i={i} frame={frame} kit={kit} cast={cast} plan={plans[i]} />
         {plate && (
           <Plate kind={plate.e.type} open={plate.open}>
             {plate.e.type === "constellation" && <Constellation e={plate.e} frame={frame} />}

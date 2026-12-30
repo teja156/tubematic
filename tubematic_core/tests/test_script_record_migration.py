@@ -16,7 +16,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2]))
 from tubematic_core import db as tdb  # noqa: E402
 
 NEW = ("formula_id", "hook_type", "hook_alternatives", "script_warnings")
-KEPT = ("status", "script", "script_segments", "publish_title", "visual_style")
+KEPT = ("status", "script", "script_segments", "publish_title")
 
 
 @pytest.fixture(autouse=True)
@@ -66,6 +66,8 @@ def test_existing_videos_have_no_record_and_keep_their_script(tmp_path):
     tdb.migrate(db)
     tdb.migrate(db)  # every process migrates on start; a second run is a no-op
     assert _rows(db, KEPT) == before
+    # Running every migration also runs 0036, which renames the default style 'auto' to 'freestyle'.
+    assert set(v[0] for v in _rows(db, ("visual_style",)).values()) == {"freestyle"}
     assert set(_rows(db, NEW).values()) == {("", "", "", "")}
 
 

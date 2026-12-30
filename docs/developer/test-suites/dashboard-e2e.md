@@ -109,17 +109,22 @@ Covers [the pipeline board](../15-dashboard.md#the-pipeline-board) and
 - The visual style travels in the same request as the topic approval, and the API answers `409` to
   a later change. Illustrated with no OpenAI key is a disabled option that the API refuses with
   `400`.
-- The style picker offers the list `GET /visual-styles` serves and nothing else, Photo Explainer and Code Scenes
-  included. Code Scenes is listed as an insert style that cannot be chosen, the server refuses it as a
+- The style picker starts on Freestyle, the default, and offers the list `GET /visual-styles` serves
+  and nothing else, Photo Explainer and Code Scenes included. Code Scenes is listed as an insert style that cannot be chosen, the server refuses it as a
   video's style, and a Photo Explainer pick is stored with the approval.
 - The picker groups Cartoon 3D under 3D with its GPU tag, and a style's preview loop is served and
   plays (`readyState` 2 or more). **Use this style** sets the picker and sends nothing until
-  **Approve**.
+  **Approve**, so the stored style stays `freestyle` until then.
 - A status pill that hides a group keeps it hidden across a poll.
 - At 1280px the `TOPIC_PROPOSED` row's buttons stay on screen and the title keeps its width.
 - A `TOPIC_PROPOSED` row shows the topic's angle with its kind and score. At 1280px a long angle
   stays on one line no wider than the title column, with the buttons on screen, and the row drops
   the angle once the video is at `SCRIPT_READY`.
+- Freestyle's [Allow 3D](../15-dashboard.md#allow-3d) switch on a Quick Actions row: it shows above the
+  style picker and inside its width, off and disabled with its reason in the hover text, because the stack
+  has no GPU. It goes away for a picked
+  style, the API answers `400` to `allow_3d: true`, and an approval with the switch untouched leaves it
+  off.
 
 Trap: assert a disabled `<option>` with `toHaveJSProperty("disabled", true)`. Playwright's
 `toBeDisabled()` reports a disabled option inside an enabled `<select>` as enabled.
@@ -152,10 +157,10 @@ Covers [the video window](../15-dashboard.md#the-video-window) against the real 
   published** moves it to `PUBLISHED`. The test serves the video's publication rows (one posted,
   one failed) with `page.route`, because the button stays disabled until the rows load and the
   stack cannot post.
-- A video whose style Auto picked shows the reason, and **Switch to …** moves it to
-  `TOPIC_APPROVED` with the runner-up as its style. The pick is seeded in the API container with
-  `docker compose exec`, because only the agent's `choose_visual_style` writes one and the test
-  stack runs no agent.
+- A Freestyle video shows its idea as an Idea block and shows no style reason and no **Switch to …**
+  button, though its row still holds a pick, a reason and a runner-up. The idea and those columns are
+  seeded in the API container with `docker compose exec`, because only the agent's `record_video_idea`
+  writes the idea and the test stack runs no agent.
 - A video with a script record shows the formula and the opening type by the labels the real
   `GET /script-formulas` returns, the openings and the warnings. A script written over HTTP then
   clears the record. The record is seeded the same way, because only `update_video` writes one.
@@ -281,6 +286,9 @@ Covers [the Topics page](../15-dashboard.md#the-topics-page).
   it. The box grows to show a multi-line text without scrolling, saves on blur, and the API and a
   reload both return the new text.
 - A mining source added or removed survives a reload.
+- A domain's [Allow 3D](../15-dashboard.md#allow-3d) switch sits under the style in the panel while the
+  domain has no picked style, disabled with its reason on a stack with no GPU. Picking a style takes it
+  away, and the API answers `400` to `default_allow_3d: true`.
 
 Trap: the row case asserts each position separately. A check that the row fits its container still
 passes when the pause button wraps to a second line or when the chips squeeze the name.
@@ -334,6 +342,14 @@ Covers [the settings page](../15-dashboard.md#the-settings-page) against the rea
   before any ElevenLabs call.
 - A voice's speed persists on every model, `eleven_v4` included, and the API refuses one past the
   roster range with a `400`.
+- A voice on the user's own speech server is added with its model name and stored on the roster.
+  The add row, the stored voice's row and the address on API Keys each show the **Experimental**
+  tag.
+  The roster warns while no server address is set, a malformed address is refused with the API's
+  reason beside the field, and a good one is stored and clears the warning. Nothing here reaches a
+  speech server, so only the API's address check and the stored values are covered.
+- A voice's description persists through a reload, and clearing it removes it from the stored
+  roster.
 - Auto Pilot: the stored switch stays off until the confirmation dialog is confirmed, and each
   change after it saves on its own. Switching the gap's unit shows the same gap in minutes.
 - The Renderers panel shows the built-in renderer's startup probe as CPU rendering with a

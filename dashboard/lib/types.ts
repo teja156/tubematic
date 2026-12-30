@@ -18,8 +18,8 @@ export type VideoStatus =
 
 export type Strategy = "curriculum" | "trending" | "mining" | "manual";
 export type ProjectStatus = "active" | "paused";
-/** Which visual style a video is produced in: "auto" (the agent picks) or the
- *  id of a style pack. The list is data (tubematic_core/style_packs/), served
+/** Which visual style a video is produced in: "freestyle" (no style: the agent
+ *  draws the whole video) or the id of a style pack. The list is data (tubematic_core/style_packs/), served
  *  by GET /visual-styles, so this is a plain string. */
 export type VisualStyle = string;
 
@@ -36,15 +36,15 @@ export interface VisualStyleInfo {
   mascot?: boolean;
   available?: boolean;
   unavailable_reason?: string;
-  /** The picker's group (TMDEV-226): "2d" or "3d"; null for Auto. Absent from an older API. */
+  /** The picker's group (TMDEV-226): "2d" or "3d"; null for Freestyle. Absent from an older API. */
   dimension?: "2d" | "3d" | null;
-  /** Stem of /style-previews/<stem>.mp4 and .webp; null for Auto. */
+  /** Stem of /style-previews/<stem>.mp4 and .webp; null for Freestyle. */
   preview?: string | null;
   /** One line under the preview: what the style is for. */
   tagline?: string;
   /** What the style is: how a video of it is authored ("free", "template", "world") and how many
    *  kinds of topic it was built for ("narrow", "medium", "broad"), each with the label and the
-   *  sentence the preview window shows. null for Auto and for an insert style; absent from an
+   *  sentence the preview window shows. null for Freestyle and for an insert style; absent from an
    *  older API. */
   kind?: "free" | "template" | "world" | null;
   kind_label?: string;
@@ -62,7 +62,7 @@ export interface VisualStyleInfo {
    *  and out of them. Absent on an insert style and from an API without inserts. */
   inserts?: { host: boolean; transition?: string };
 }
-/** Which renderer `auto` settled on (videos.resolved_renderer): "" until the agent chose. */
+/** Which renderer Freestyle settled on (videos.resolved_renderer): "" until the agent chose. */
 export type ResolvedRenderer = "" | "dom" | "cartoon_3d";
 export type CommentAuthor = "human" | "agent";
 export type ScriptProfileStatus = "PENDING" | "GENERATING" | "READY" | "FAILED";
@@ -102,13 +102,17 @@ export interface ScriptWarning {
 export interface Voice {
   name: string;
   voice_id: string;
-  /** The ElevenLabs model this voice speaks with (TMDEV-121). There is no
-   *  install-wide model: the model, and so the markup a script may use,
-   *  follows the voice. */
+  /** The model this voice speaks with (TMDEV-121): an ElevenLabs model, or any
+   *  other name for a voice spoken by the user's own speech server, which is
+   *  sent that name as the request's model. There is no install-wide model:
+   *  the model, and so the markup a script may use, follows the voice. */
   model_id: string;
   /** ElevenLabs speed (TMDEV-216). Absent means 1.0; only models in
    *  NATIVE_SPEED_MODELS honour it natively; on any other model the recording is stretched to it. */
   speed?: number;
+  /** What the voice suits, in a person's words (TMDEV-268). The agent picks a
+   *  video's voice and each character's voice by it. Absent means none. */
+  description?: string;
 }
 
 export interface VoiceInfo {
@@ -122,6 +126,9 @@ export interface VoiceInfo {
    *  before usage was recorded. "" when neither is known. */
   model_id: string;
   model_voiced: boolean;
+  /** True while nobody chose the voice and the agent will pick it with the
+   *  script (TMDEV-268): voice_id and name are then only the install default. */
+  agent_picks?: boolean;
   /** The other voices this video's segments name (TMDEV-216), in script
    *  order; name and model are "" for one no longer on the roster. */
   other_voices?: { voice_id: string; name: string; model_id: string }[];
@@ -168,25 +175,22 @@ export interface Video {
   /** Which script profile the script is written in; '' means the script-writing
    *  skill's own generic style. Optional for the same reason as tts_text. */
   script_profile_id?: string;
-  /** The register chosen at the topic checkpoint, frozen after it. "auto"
-   *  defers the choice to the agent. Optional for the same reason as tts_text:
+  /** The register chosen at the topic checkpoint, frozen after it. "freestyle"
+   *  means no style: the agent draws the whole video. Optional for the same reason as tts_text:
    *  older object literals stay valid. */
   visual_style?: VisualStyle;
   /** The mascot chosen at the topic checkpoint, frozen after it; '' means none.
    *  Optional for the same reason as tts_text. */
   mascot_id?: string;
-  /** What "auto" settled on, written once by the agent at scene-config time.
-   *  '' until it has. Meaningless unless visual_style is "auto". */
+  /** What Freestyle settled on, written once by the agent at scene-config time.
+   *  '' until it has. Meaningless unless visual_style is "freestyle". */
   resolved_visual_style?: string;
   resolved_renderer?: ResolvedRenderer;
-  /** What Auto picked for the style before the script (TMDEV-203): a style
-   *  id (then also the video's visual_style), "scenes" for the mixed scene
-   *  system, or '' when Auto has not decided or a person chose the style. */
+  /** Set only on videos from before 3.0: "scenes" under Freestyle is a mixed-scenes
+   *  video; a style id equal to visual_style is a video the old Auto picked a style for. */
   style_pick?: string;
-  /** The candidate that came second; the Switch button at Script Ready offers it. */
-  style_runner_up?: string;
-  /** Auto's one-sentence reason for the pick. */
-  style_reason?: string;
+  /** The video's idea under Freestyle: a JSON string {"opening","middle","payoff"}, '' when none. */
+  idea?: string;
   /** What the frame judges decided for the video that was queued: "passed", "handed_over" (they
    *  failed it three times and it was rendered for a person to see), or '' for a video queued
    *  before the judges existed. */
@@ -270,7 +274,8 @@ export interface Video {
   youtube_url: string | null;
   voice_id: string;
   /** The voice this video will be voiced with — its own voice_id, else the
-   *  install default — or '' when neither is in the roster. */
+   *  install default — or '' when neither is in the roster. Before the script
+   *  exists the agent may still pick another (voice_info.agent_picks). */
   effective_voice_id?: string;
   /** Roster voices whose model cannot speak this video's script, keyed by
    *  voice_id, with the reason. Computed by the API with the same check that
@@ -296,6 +301,12 @@ export interface Video {
   insert_styles?: string | string[];
   /** One sentence on that decision. */
   insert_reason?: string;
+  /** Freestyle's Allow 3D switch (TMDEV-272), chosen at the topic and frozen after
+   *  it: 1 lets the agent draw the video in 3D, 0 keeps it 2D. Read it through
+   *  lib/allow3d.ts::allow3dOn. Absent from an older API. */
+  allow_3d?: number | boolean;
+  /** 1 once a 3D scene of a Freestyle video was accepted. Written by the MCP server. */
+  drawn_in_3d?: number | boolean;
   /** What the scene config holds of inserts; null before one is written. Only
    *  on single-video responses. */
   insert_summary?: InsertSummary | null;
@@ -318,9 +329,9 @@ export interface Project {
   status: ProjectStatus;
   created_at: string;
   /** Register this domain's CURRICULUM videos start in; '' means the domain
-   *  has no preference. Deliberately not the same as "auto": auto is a
-   *  per-video instruction to the agent, this is the absence of a
-   *  domain-level one. Videos filed here by trending/mining/manual ignore it. */
+   *  has no preference. Deliberately not the same as "freestyle": Freestyle
+   *  is a style a video can hold (no style, the agent draws it), this is the absence of a
+   *  domain-level preference. Videos filed here by trending/mining/manual ignore it. */
   default_visual_style?: VisualStyle | "";
   /** The voice every new video filed into this domain starts with, whatever
    *  its sourcing mode; '' means the install default. Changing it never
@@ -348,6 +359,9 @@ export interface Project {
   /** The Inserts setting every new video filed into this domain starts with
    *  (TMDEV-224); absent from an older API, which reads as "auto". */
   default_insert_mode?: "auto" | "none";
+  /** Freestyle's Allow 3D switch for the domain's new videos (TMDEV-272): 1 or 0.
+   *  Absent from an older API, which reads as off. */
+  default_allow_3d?: number | boolean;
   /** How many topics the domain may ever hold, 25–750 (100 by default). */
   topic_cap?: number;
   /** Every video ever filed into the domain, archived and rejected included —
@@ -480,6 +494,12 @@ export interface Settings {
    *  the browser. POSTing the mask back unchanged is a no-op, so the page can
    *  round-trip these fields safely; POSTing "" clears the key. */
   elevenlabs_api_key: string;
+  /** The address of the user's own speech server (an OpenAI-style
+   *  /v1/audio/speech, e.g. Chatterbox), "" when none. Plain text, not a secret. */
+  speech_api_url: string;
+  /** That server's Bearer key: a secret like elevenlabs_api_key, masked by the
+   *  API, and optional since most such servers have no key. */
+  speech_api_key: string;
   gemini_api_key: string;
   openai_api_key: string;
   youtube_transcript_api_key: string;

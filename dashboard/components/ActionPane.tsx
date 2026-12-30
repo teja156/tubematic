@@ -4,7 +4,7 @@ import { useState } from "react";
 import type { Agent, GpuStatus, Mascot, ScriptProfile, Video, Voice } from "@/lib/types";
 import { useTimeZone } from "@/components/TimeZoneProvider";
 import { VoicePreviewButton } from "@/components/VoicePreviewButton";
-import { shownVoice, topicVoicePayload, voiceConflict, voiceLabel, voiceMissing } from "@/lib/voices";
+import { AGENT_PICKS_LABEL, shownVoice, topicVoicePayload, voiceConflict, voiceLabel, voiceMissing, voiceOpen } from "@/lib/voices";
 import { formatDateShort } from "@/lib/datetime";
 import { scoreLabel } from "@/lib/utils";
 import { angleKindLabel, angleScoreLabel, hasAngle } from "@/lib/angles";
@@ -13,9 +13,11 @@ import {
   effectiveAgent, effortLabel, effortOptionLabel, initialEffort, isUsable, modelLabel,
   pickedAgent, resolvedModel, topicApprovalPayload,
 } from "@/lib/agents";
-import { videoStyleLabel } from "@/lib/visualStyles";
+import { normalizeStyle, videoStyleLabel } from "@/lib/visualStyles";
 import { StylePicker } from "@/components/StylePicker";
 import { INSERT_MODE_OPTIONS, INSERTS_TITLE, insertMode, insertsLockedReason, type InsertMode } from "@/lib/inserts";
+import { allow3dApplies, allow3dOn, allow3dPayload } from "@/lib/allow3d";
+import { Allow3DSwitch } from "@/components/Allow3DSwitch";
 import { useVisualStyles } from "@/components/VisualStylesProvider";
 import { hasFormula, videoFormulaLabel, type ScriptFormulaNames } from "@/lib/scriptFormulas";
 import { useScriptFormulaNames } from "@/lib/useScriptFormulas";
@@ -167,14 +169,17 @@ function ActionButtons({ video, voices, defaultVoiceId, scriptProfiles = [], age
   // null = untouched: the shown voice is recomputed every render, so it follows
   // /settings when that answers after this row mounted (see lib/voices.ts).
   const [pickedVoice, setPickedVoice] = useState<string | null>(null);
-  const voice = shownVoice(pickedVoice, video, defaultVoiceId);
+  const voice = shownVoice(pickedVoice, video, defaultVoiceId, voices);
+  // Nobody picked a voice and the roster has descriptions: the agent picks it
+  // with the script (TMDEV-268), unless a person picks one here.
+  const agentVoice = voiceOpen(video, voices);
   // "" is a real choice, not an absence: it means the script-writing skill's
   // own generic style. So the picker shows whenever there is at least one
   // profile, and always carries the none option.
   const [selectedProfile, setSelectedProfile] = useState(video.script_profile_id ?? "");
   // Frozen after TOPIC_PROPOSED like the two above, so this select is the only
   // moment a human gets to choose the register.
-  const [selectedStyle, setSelectedStyle] = useState(video.visual_style ?? "auto");
+  const [selectedStyle, setSelectedStyle] = useState(normalizeStyle(video.visual_style));
   // The mascot the topic starts with (a domain or install default may have
   // seeded one). Cleared and locked while the style is Cartoon 3D.
   const [selectedMascot, setSelectedMascot] = useState(video.mascot_id ?? "");
@@ -182,6 +187,9 @@ function ActionButtons({ video, voices, defaultVoiceId, scriptProfiles = [], age
   // the approval only when it differs from what the video holds.
   const [selectedInsertMode, setSelectedInsertMode] = useState<InsertMode>(insertMode(video.insert_mode));
   const insertsLocked = insertsLockedReason(selectedStyle, visualStyles);
+  // Freestyle's Allow 3D switch (TMDEV-272), frozen with the style; sent with the
+  // approval only when it differs from what the video holds.
+  const [selectedAllow3d, setSelectedAllow3d] = useState(allow3dOn(video.allow_3d));
   // A dropdown of the video's own agent's models — the installer validated
   // that list against the real binary, and the API rejects anything outside
   // it. null = untouched, so the shown value tracks initialModel() until the
@@ -338,7 +346,10 @@ function ActionButtons({ video, voices, defaultVoiceId, scriptProfiles = [], age
             maxWidth: 220,
           }}
         >
-          {voiceMissing(voices, voice) && (
+          {agentVoice && (
+            <option value="" title="The agent picks the voice from the descriptions in Settings.">{AGENT_PICKS_LABEL}</option>
+          )}
+          {voiceMissing(voices, voice) && !(agentVoice && voice === "") && (
             <option value={voice} disabled>{voice ? `${voice} (not in roster)` : "No voice set"}</option>
           )}
           {/* A voice whose model cannot speak this script is shown but
@@ -406,6 +417,12 @@ function ActionButtons({ video, voices, defaultVoiceId, scriptProfiles = [], age
             </select>
           </PickerField>
         )}
+        {/* The Allow 3D switch sits on the style field's caption line, only inside Freestyle: the row gets no wider. */}
+        <div style={{ position: "relative" }}>
+        {allow3dApplies(selectedStyle) && (
+          <Allow3DSwitch compact testId={`allow-3d-${video.id}`} checked={selectedAllow3d} gpu={gpu}
+                         onChange={setSelectedAllow3d} style={{ position: "absolute", top: -2, right: 0 }} />
+        )}
         <PickerField label="Visual style">
           <StylePicker
             testId={`style-select-${video.id}`}
@@ -423,6 +440,7 @@ function ActionButtons({ video, voices, defaultVoiceId, scriptProfiles = [], age
             buttonStyle={{ fontFamily: "var(--mono)", fontSize: 11, padding: "6px 8px", width: 150 }}
           />
         </PickerField>
+        </div>
         {mascotShown && (
           <PickerField label="Mascot (exp.)">
             <MascotPicker
@@ -464,6 +482,7 @@ function ActionButtons({ video, voices, defaultVoiceId, scriptProfiles = [], age
             script_profile_id: selectedProfile, visual_style: selectedStyle,
             ...(mascotShown ? { mascot_id: approvalMascot(selectedStyle, selectedMascot, visualStyles) } : {}),
             ...(selectedInsertMode !== insertMode(video.insert_mode) ? { insert_mode: selectedInsertMode } : {}),
+            ...allow3dPayload(video.allow_3d, selectedStyle, selectedAllow3d),
             ...topicVoicePayload(pickedVoice),
             ...topicApprovalPayload(video, agentList, picks),
           })}

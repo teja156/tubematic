@@ -102,13 +102,16 @@ One row per video, from proposed topic to published file.
 | `voiced_speed` | REAL | `NULL` | The speed the audio was last made at, written by `generate_voice`. `NULL` until a voicing records it |
 | `notified_status` | TEXT NOT NULL | `''` | The arrival a Discord notification was last sent for, as `<status>@<updated_at>`. `''` means none. Nothing clears it: a marker for a status the video has left matches nothing. See [Notifications](02-pipeline.md#notifications) |
 | `script_profile_id` | TEXT NOT NULL | `''` | The script profile. `''` means the generic style |
-| `visual_style` | TEXT NOT NULL | `auto` | `auto` or the id of a main [style pack](10-scene-authoring.md#style-packs) (the packs list every id). Set while the video is `TOPIC_PROPOSED` and frozen after, except for the style Auto picks at `TOPIC_APPROVED`. See [Visual style columns](#visual-style-columns) |
-| `resolved_visual_style` | TEXT NOT NULL | `''` | The canvas `auto` settled on: `dark` or `light`. Written once by the agent |
-| `resolved_renderer` | TEXT NOT NULL | `''` | The renderer an `auto` video uses: `dom` or `cartoon_3d`. Written once by the agent, and not over HTTP |
-| `style_pick` | TEXT NOT NULL | `''` | What Auto picked before the script: a style pack id (then also `visual_style`), `scenes` for the mixed scene system, or `''` when Auto has not decided or a person chose the style |
-| `style_runner_up` | TEXT NOT NULL | `''` | The candidate that came second, offered as a switch at `SCRIPT_READY`, or `''` |
-| `style_reason` | TEXT NOT NULL | `''` | Auto's one-sentence reason for the pick, at most 300 characters |
+| `visual_style` | TEXT NOT NULL | `freestyle` | `freestyle` (no style: the agent draws every scene) or the id of a main [style pack](10-scene-authoring.md#style-packs). Set while the video is `TOPIC_PROPOSED` and frozen after. The SQL default `auto` is never used: every insert writes the value. See [Visual style columns](#visual-style-columns) |
+| `resolved_visual_style` | TEXT NOT NULL | `''` | The canvas a video with no style settled on: `dark` or `light`. Written once by the agent |
+| `resolved_renderer` | TEXT NOT NULL | `''` | The renderer a video with no style uses: `dom` or `cartoon_3d`. Written once by the agent, and not over HTTP |
+| `style_pick` | TEXT NOT NULL | `''` | `scenes` marks a mixed-scenes video, written by an earlier version. A style pack id (equal to `visual_style`) marks a style an earlier version picked before the script. `''` on every other video |
+| `style_runner_up` | TEXT NOT NULL | `''` | The runner-up style an earlier version recorded with its pick. Nothing writes it now |
+| `style_reason` | TEXT NOT NULL | `''` | The reason an earlier version recorded with its pick. Nothing writes it now |
+| `idea` | TEXT NOT NULL | `''` | A Freestyle video's idea, JSON `{"opening", "middle", "payoff"}`, one sentence each. `''` until `record_video_idea` writes it, and always `''` on a video in a style a person chose. See [Visual style columns](#visual-style-columns) |
 | `insert_mode` | TEXT NOT NULL | `auto` | The Inserts setting: `auto` (the agent decides whether insert scenes help) or `none`. Seeded from the domain's `default_insert_mode`. Set while the video is `TOPIC_PROPOSED` and frozen after |
+| `allow_3d` | INTEGER NOT NULL | `0` | Freestyle's [Allow 3D](10-scene-authoring.md#allow-3d) switch: `1` lets the agent draw scenes in 3D, `0` keeps the video 2D. Seeded from the domain's `default_allow_3d`. Set while the video is `TOPIC_PROPOSED` and frozen after |
+| `drawn_in_3d` | INTEGER NOT NULL | `0` | `1` while a Freestyle video has a 3D scene. Written by `write_scene_file`, `delete_scene_file` and `submit_render`, and cleared by a return to the topic |
 | `insert_styles` | TEXT NOT NULL | `''` | `''` while undecided, then a JSON list of the insert style ids the script may use (`[]` for none). Written once by `choose_inserts`. See [Insert columns](#insert-columns) |
 | `insert_reason` | TEXT NOT NULL | `''` | The agent's one-sentence reason for the insert decision, at most 300 characters |
 | `mascot_id` | TEXT NOT NULL | `''` | The [mascot](#mascots-and-mascot_versions) the video shows. `''` means none. Settable only while the video is `TOPIC_PROPOSED` |
@@ -165,9 +168,10 @@ vocabularies the video may draw from. `bean_explainer` makes the whole video one
 written as data, `storybook_atlas` one picture-book scene in chapters written as data,
 `under_the_hood` one scene of annotated
 close-up photographs written as data, and `case_file_story` one scene of painted stills with meters
-and number cards written as data (the last two need an OpenAI key), and `paper_diorama` one scene of cut-paper rooms with a clay critter written as data (it makes no pictures and needs no key), and `archive_engraving` one scene of engraved plates, name cards and charts on a parchment page written as data (it needs an OpenAI key), `editorial_collage` one scene of printed, cut-out cards on a light page written as data (it needs an OpenAI key), and `storybook_reveal` one scene of pencil-painted pages that reveal a story written as data (it needs an OpenAI key), `puppet_history` one scene of round-headed puppets in era costumes acting out beats on sets, cards and maps written as data, `midcentury_howto` one scene of a cartoon presenter and numbered steps written as data, `comic_panels` one scene of comic pages read panel by panel written as data, `process_cast` one scene of a drawn cast acting out a process at stations, written as data, and `flat_vector_science`, `isometric_infographic` and `night_signal` one scene each of glowing scale shots, an isometric board and pictogram warnings, written as data, and `code_walkthrough` one scene of code cards read step by step, written as data (none needs a key or a GPU). `cartoon_3d` selects a different renderer (one painted 3D world written as code for the
+and number cards written as data (the last two need an OpenAI key), and `paper_diorama` one scene of cut-paper rooms with a clay critter written as data (it makes no pictures and needs no key), `editorial_collage` one scene of printed, cut-out cards on a light page written as data (it needs an OpenAI key), and `storybook_reveal` one scene of pencil-painted pages that reveal a story written as data (it needs an OpenAI key), `puppet_history` one scene of round-headed puppets in era costumes acting out beats on sets, cards and maps written as data, `midcentury_howto` one scene of a cartoon presenter and numbered steps written as data, and `flat_vector_science`, `isometric_infographic` and `night_signal` one scene each of glowing scale shots, an isometric board and pictogram warnings, written as data, and `code_walkthrough` one scene of code cards read step by step, written as data (none needs a key or a GPU). `cartoon_3d` selects a different renderer (one painted 3D world written as code for the
 video) and needs a working GPU. `low_poly_skit` uses the same renderer with its own kit and needs no GPU.
-`auto` leaves the choice to the agent. The values are checked in
+`freestyle` is no style: the agent draws every scene itself ([Freestyle](10-scene-authoring.md#freestyle)).
+The values are checked in
 code against the style packs, and the column has no CHECK constraint, so a new style needs no
 migration.
 [Frozen choices](02-pipeline.md#frozen-choices) covers when each may change.
@@ -175,22 +179,19 @@ migration.
 `code_scenes` and `format_packs` are insert styles: they draw short insert scenes inside another
 style's video, and no write sets one as a new `visual_style`.
 
-Under `auto` the agent first picks a style, at `TOPIC_APPROVED` (`choose_visual_style`). A pack it
-picks becomes `visual_style`, and `style_pick`, `style_runner_up` and `style_reason` record that
-Auto made the choice ([How Auto picks a style](10-scene-authoring.md#how-auto-picks-a-style)). The
-three are cleared when a person changes `visual_style` and when the video goes back to
-`TOPIC_PROPOSED`, where a style Auto picked returns to `auto`. Every new style decision (Auto's
-pick, a switch to the runner-up, a return to the topic of a video on `auto` or with an Auto pick, a
-person changing the style) also clears
-`resolved_renderer` and `resolved_visual_style`: a new script and new scenes follow it, and a
-renderer recorded as `cartoon_3d` for the old scenes would send the new ones to the Cartoon 3D
-renderer.
+A style applies only when a person chose it. `idea` holds a Freestyle video's three pictures, written
+once at `TOPIC_APPROVED` and cleared when a person changes `visual_style` and when the video goes
+back to `TOPIC_PROPOSED` (`visual_styles.py::TOPIC_RESET_SET`, `style_change_clears_pick`). The
+same two events clear `style_pick`, `style_runner_up` and `style_reason`, and return a style an
+earlier version picked to `freestyle`. Each also clears `resolved_renderer` and `resolved_visual_style`:
+a new script and new scenes follow it, and a renderer recorded as `cartoon_3d` for the old scenes
+would send the new ones to the Cartoon 3D renderer.
 
-A video that stays on `auto` (the mixed scene system) records two more decisions, each once:
+A video with no style records two decisions, each once:
 
 - `resolved_visual_style` holds the canvas (the background the scenes are designed against). The
-  canvas is the one thing `auto` must fix for the life of the video, so a revision round renders on
-  the canvas the video already uses. The column means nothing unless `visual_style` is `auto`.
+  canvas is the one thing such a video must fix for its life, so a revision round renders on
+  the canvas the video already uses. The column means nothing unless `visual_style` is `freestyle`.
 - `resolved_renderer` is written before any scene is authored. A revision round that changed the
   renderer would discard every scene.
 
@@ -199,10 +200,10 @@ A video that stays on `auto` (the mixed scene system) records two more decisions
 `insert_mode`, `insert_styles` and `insert_reason` record whether a video uses
 [insert scenes](10-scene-authoring.md#main-styles-and-inserts). `tubematic_core/inserts.py::parse_styles`
 reads `insert_styles`: `''` is undecided (`None`), anything else a list. The agent decides at
-`TOPIC_APPROVED`, after the main style and before the script, with `choose_inserts`; it decides
-nothing when `insert_mode` is `none` or the main style takes no inserts. Every new main style
-decision and a return to `TOPIC_PROPOSED` clear `insert_styles` and `insert_reason`
-(`visual_styles.py::NEW_STYLE_CLEARS_SET`, `AUTO_PICK_RESET_SET`), because whether an insert helps
+`TOPIC_APPROVED`, before the script, with `choose_inserts`; it decides
+nothing when `insert_mode` is `none` or the main style takes no inserts, which includes a Freestyle video. A new
+style written by a person and a return to `TOPIC_PROPOSED` clear `insert_styles` and `insert_reason`
+(`visual_styles.py::style_change_clears_pick`, `TOPIC_RESET_SET`), because whether an insert helps
 depends on the main style.
 
 ### Judge verdict
@@ -307,6 +308,7 @@ A domain. Every video files into one, whatever its research mode.
 | `default_agent_effort` | TEXT NOT NULL | `''` | One of the five effort levels. `''` means the agent's own level |
 | `default_formula_id` | TEXT NOT NULL | `''` | The [formula](08-scripting-and-voice.md#formulas) every new video in the domain is written in, whatever its `strategy`. `''` means Auto: a formula is picked for each video |
 | `default_insert_mode` | TEXT NOT NULL | `auto` | The Inserts setting (`auto` or `none`) every new video in the domain starts with, whatever its `strategy` |
+| `default_allow_3d` | INTEGER NOT NULL | `0` | Freestyle's Allow 3D switch for the domain: what each new Freestyle video in it starts with, whatever its `strategy`, while a GPU works. `0` on a domain whose `default_visual_style` is a pack |
 | `topic_cap` | INTEGER NOT NULL | `100` | How many topics the domain may ever hold, 25 to 750. See [Topic cap](02-pipeline.md#topic-cap) |
 | `created_at` | TEXT NOT NULL | | |
 
@@ -323,8 +325,8 @@ The defaults are copied into the video's own columns (`videos.voice_id`,
 created. Changing one does not reach videos already filed.
 
 - `default_visual_style` and `default_script_profile_id` apply to `curriculum` videos only, because
-  curriculum is the one research mode that produces a series. A `default_visual_style` of `''` is
-  different from `auto`: `auto` is a per-video instruction to the agent.
+  curriculum is the one research mode that produces a series. A `default_visual_style` of `''` means
+  the domain sets no default, and its curriculum videos start on `freestyle` like every other video.
 - `default_voice_id` is skipped if the voice has left the roster. See
   [The model follows the voice](08-scripting-and-voice.md#the-model-follows-the-voice).
 - `default_script_profile_id` is skipped if the profile is deleted or not `READY`, because the
@@ -430,11 +432,11 @@ failure to record and does not raise, so bookkeeping cannot fail a video.
 | `id` | INTEGER PK AUTOINCREMENT | |
 | `created_at` | TEXT NOT NULL | |
 | `session_id` | TEXT | Groups the rows of one agent session, one row per model it used |
-| `service` | TEXT NOT NULL | `gemini`, `openai`, `anthropic`, `elevenlabs` and others |
+| `service` | TEXT NOT NULL | `gemini`, `openai`, `anthropic`, `elevenlabs`, `speech_server` (the install's own speech server) and others |
 | `model` | TEXT NOT NULL, `''` | The model id the call used |
 | `operation` | TEXT NOT NULL | `voice`, `voice_preview`, `ai_review`, `mining`, `image`, `character`, `agent_pipeline`, `agent_research`, `agent_profile` or `agent_mascot`. Readers also accept `publish_metadata` and `agent_unscoped`, which no current writer produces |
 | `units` | TEXT NOT NULL, `'{}'` | JSON counts: `input`, `input_audio`, `input_image`, `output`, `reasoning`, `output_image`, `cache_read`, `cache_write` and `cache_write_1h` tokens, or ElevenLabs `credits` |
-| `raw_usage` | TEXT | The provider's own usage object, verbatim. On ElevenLabs `voice` rows, `{"voice_id": ...}`: the voice the call spoke |
+| `raw_usage` | TEXT | The provider's own usage object, verbatim. On ElevenLabs `voice` rows, `{"voice_id": ...}`: the voice the call spoke. On `speech_server` rows, also `aligned`: the share of the words the recogniser timed, `null` with no recogniser |
 | `request_id` | TEXT | ElevenLabs' `request-id` response header on voice and preview rows. `NULL` elsewhere |
 | `cost_usd` | REAL | Dollars at API list price, or `NULL` when no rate was known |
 | `cost_basis` | TEXT NOT NULL | `priced` (units × rates), `reported` (the agent CLI's own figure), `credits` (ElevenLabs) or `unpriced` |
@@ -495,6 +497,7 @@ stages needs.
 | Claude Code sessions | `modelUsage` from `claude -p --output-format json` | Claude's own `costUSD` |
 | OpenCode sessions | Per-message tokens and `cost` from OpenCode's session API | OpenCode's own `cost` |
 | ElevenLabs (voice, previews) | Plan credits, from the `character-cost` response header | Not priced. Shown as credits |
+| The install's own speech server (voice) | `characters`, the text sent | Free: `cost_usd` 0, `cost_basis` `reported` |
 
 The `character-cost` header is the number of credits the call deducted from the plan's pool, after
 the model's discount (a Flash or Turbo call costs half). Installs are assumed to be on a
@@ -784,6 +787,9 @@ only in the pre-migration backup.
 | `0032_retired_styles.py` | Moves every unfinished video and domain default off `whiteboard`, `system_flow` and `terminal_doc`, the styles this version removes. Details below | Yes |
 | `0033_frame_judge.sql` | Adds `videos.judge_verdict`, `''` on every existing video | No |
 | `0034_remove_stick.py` | Moves every unfinished video and domain default off `stick`, the style this version removes. Details below | Yes |
+| `0035_remove_still_styles.py` | Moves every unfinished video and domain default off `process_cast`, `comic_panels` and `archive_engraving`, the styles this version removes. Details below | Yes |
+| `0036_freestyle.py` | Adds `videos.idea` and renames the stored `auto` style to `freestyle`. Details below | Yes |
+| `0037_freestyle_allow_3d.sql` | Adds `videos.allow_3d`, `videos.drawn_in_3d` and `projects.default_allow_3d`, `0` on every existing row | No |
 
 `0001_baseline.py` is Python because SQLite has no `ADD COLUMN IF NOT EXISTS`, and a `.sql` file
 cannot express an `ALTER TABLE` guarded by a pragma check. Every statement in it is idempotent, so
@@ -870,7 +876,40 @@ calls it before the stop and refuses while the list is not empty, unless you pas
   notifications on the status and `updated_at`, so a new value would announce a ready video twice
 - adds a `human` comment to each video it changes
 
-While `0016`, `0019`, `0029`, `0032` or `0034` is pending, `upgrade.py` refuses `--no-stop`, because containers
+`0035_remove_still_styles.py` leaves the same finished and archived videos as `0032`, and it:
+
+- sets a domain's `default_visual_style` of a removed style to `auto`, and clears a
+  `style_runner_up` that names one
+- sends a video whose `visual_style` or `style_pick` is a removed style back to `auto` the way `0032`
+  does, and returns one that has a script to `TOPIC_APPROVED`
+- empties the voice, timeline, scene-config, video path and `judge_verdict` of a voiced or rendered
+  one, because the code that draws its scenes is gone. The files stay on disk
+- changes `updated_at` and the stuck counter only on a video whose status changes, as `0034` does
+- adds a `human` comment to each video it changes
+
+It has a `voiced_videos()` of its own, and the same `upgrade.py` check reads it.
+
+Migrations before `0036` write the word `auto` for a video or domain default with no style chosen.
+`0036_freestyle.py` renames it to `freestyle` in every row, finished and archived rows included, and
+it:
+
+- adds `videos.idea`, `''` on every video
+- deletes the setting `external_styles_in_auto`
+- marks a video that has a script and no style pick as a mixed-scenes video (`style_pick` `scenes`), so it is
+  still revised, drawn and labelled as mixed scenes. One whose `resolved_renderer` is `cartoon_3d` is left as
+  it is. One at `TOPIC_PROPOSED` or `TOPIC_APPROVED` is left unmarked and is a Freestyle video: its script
+  is still to be written, and the text on its row is the old script of a video that `0035` or an earlier
+  style removal sent back
+- keeps the style of a video that has a script and a picked style, because the script was written for it
+- moves an unfinished video that has a picked style and no script to Freestyle: it clears the pick, the
+  runner-up, the reason, the recorded renderer and canvas, the insert decision and the formula pick
+  (`formula_choice`, a person's choice, stays), and adds a `human` comment saying so
+- leaves `updated_at` alone, because the worker keys its notifications on the status and `updated_at`
+
+It discards nothing that was paid for, so `upgrade.py` has no list to check. `FREESTYLE_MIGRATION`
+makes it refuse `--no-stop`, because an old MCP server or API would keep storing `auto`.
+
+While `0016`, `0019`, `0029`, `0032`, `0034`, `0035` or `0036` is pending, `upgrade.py` refuses `--no-stop`, because containers
 recreated one at a time would leave old code running against the new database. A row that was `RENDERING`
 when `0019` was applied keeps `renderer_id = ''`. The worker's lease sweep re-queues it, counts a
 retry and comments "Render interrupted by the upgrade".

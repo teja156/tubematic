@@ -76,14 +76,18 @@ STEP_DEFS = [
     ),
     Step(
         "install_config", "Install configuration",
-        "Seeds the settings table with API keys, publishing, per-run research cap, transcript "
-        "API key. Every API key is verified against "
-        "its provider as it is entered, and a rejected one is re-asked. Requires the OpenAI key, "
+        "Seeds the settings table with the voice provider (an ElevenLabs API key, or the "
+        "address and optional key of your own Chatterbox speech server (experimental), whose "
+        "voice joins the voice roster as the default), the other API keys, publishing, per-run research cap, "
+        "transcript API key. Every API key is verified against "
+        "its provider as it is entered, and a rejected one is re-asked; a speech server is "
+        "contacted once even with no key. Requires the OpenAI key, "
         "which draws every scene image. Runs after `database` because it "
         "writes rows, not a file. The MCP port, render retry budget and pending-topic "
         "cap are only asked under --full-questionnaire.",
         consumes=[
-            "ELEVENLABS_API_KEY", "GEMINI_API_KEY", "OPENAI_API_KEY",
+            "VOICE_PROVIDER", "ELEVENLABS_API_KEY", "SPEECH_API_URL", "SPEECH_API_KEY",
+            "SPEECH_VOICE", "SPEECH_MODEL", "GEMINI_API_KEY", "OPENAI_API_KEY",
             "GEMINI_REVIEW_ENABLED", "MAX_RENDER_RETRIES", "MCP_PORT",
             "RESEARCH_PENDING_CAP", "YOUTUBE_TRANSCRIPT_API_KEY",
         ],
@@ -92,7 +96,8 @@ STEP_DEFS = [
         "pipeline_settings", "Pipeline settings",
         "Seeds the rest of the dashboard-editable settings table: per-run topic caps, "
         "trending sources, the "
-        "ElevenLabs voice roster (each voice with its own model; pronunciation mode is "
+        "voice roster (each voice with its own model, an ElevenLabs model or the model name of "
+        "your speech server; pronunciation mode is "
         "auto-detected from the model, not asked) and default voice, the image-generation model, the render timeout, and the AI "
         "review model/sampling rate/loop cap, all asked fresh. Only the image model is asked by "
         "default; the rest need --full-questionnaire. A new install's voice roster starts with "

@@ -7,7 +7,7 @@ checks.
 The cards themselves are checked by code_scenes.check_insert (test_code_scenes);
 these tests cover what the whole video adds: card 1 at frame 0 with its code and
 no typed reveal, card starts on words and outside insert windows, a minimum card
-length, the longer stillness limit with voiced pauses and insert windows taken
+length, the style's own stillness limit with voiced pauses and insert windows taken
 out, a payoff that holds focus and an output pane, and a bound on the sandbox
 runs one config may cost.
 
@@ -86,15 +86,15 @@ def test_the_example_passes_and_is_not_changed_by_the_check():
     (lambda c: _cards(c)[0].update(start=30), "first card must start at frame 0"),
     (lambda c: _cards(c)[1].update(start=0), "Card starts must increase"),
     (lambda c: _cards(c)[1].update(start=5000), "Card starts must increase"),
-    (lambda c: _cards(c)[1].update(start=490), "not on a word"),
-    (lambda c: _cards(c)[1].update(bogus=1), "unknown keys"),
+    (lambda c: _cards(c)[-1].update(start=490), "not on a word"),
+    (lambda c: _cards(c)[-1].update(bogus=1), "unknown keys"),
     (lambda c: _cards(c)[0]["steps"][0].update(reveal="type"), "Card 1 shows its code at once"),
     (lambda c: _cards(c)[0]["steps"][0].pop("code"), "Step 1 must hold the code"),
     (lambda c: _cards(c)[0].update(lang="bash"), "codeScenes.lang must be one of"),
     (lambda c: _cards(c)[0]["steps"][1].update(at=_cards(c)[0]["steps"][0]["at"] + 20), "at least 45"),
-    (lambda c: _cards(c)[1]["steps"][-1].pop("focus"), "last step must highlight"),
-    (lambda c: _cards(c)[1]["steps"][-1].pop("output"), "must show an output pane"),
-    (lambda c: _cards(c)[1]["steps"][-1].update(output={"lines": [], "label": "no output"}), "must show an output pane"),
+    (lambda c: _cards(c)[-1]["steps"][-1].pop("focus"), "last step must highlight"),
+    (lambda c: _cards(c)[-1]["steps"][-1].pop("output"), "must show an output pane"),
+    (lambda c: _cards(c)[-1]["steps"][-1].update(output={"lines": [], "label": "no output"}), "must show an output pane"),
 ])
 def test_a_broken_config_is_refused_with_the_reason(change, fragment):
     problems = _check(_with(change))
@@ -103,48 +103,48 @@ def test_a_broken_config_is_refused_with_the_reason(change, fragment):
 
 def test_a_card_that_is_cut_before_it_can_be_read_is_refused():
     def short(c):
-        _cards(c)[1].update(start=705)
-        _cards(c)[1]["steps"] = _cards(c)[1]["steps"][:1]
-        _cards(c)[1]["steps"][0]["at"] = 705
+        _cards(c)[-1].update(start=705)
+        _cards(c)[-1]["steps"] = _cards(c)[-1]["steps"][:1]
+        _cards(c)[-1]["steps"][0]["at"] = 705
     problems = _check(_with(short))
     assert any("lasts" in p and "at least 90 frames" in p for p in problems), problems
 
 
-def test_the_stillness_limit_is_five_seconds_and_a_voiced_pause_does_not_count():
-    # a card that stays on one step for 6 s is refused; a pause of that stretch makes it fine
+def test_the_stillness_limit_is_four_seconds_and_a_voiced_pause_does_not_count():
+    # card 2 runs from 262 to 469 (6.9 s); with its first step alone nothing changes in it
     def still(c):
-        card = _cards(c)[0]
-        card["steps"] = card["steps"][:1]
-        card["steps"][0]["output"] = {"lines": ["x"]}
-        _cards(c)[1]["start"] = 469
-    cfg = _with(still)
-    # card 1: frames 0-469 with one step: still for 15.6 s
-    problems = _check(cfg)
-    assert any("Nothing changes for the last" in p and "card" in p for p in problems), problems
-    assert _check(cfg, silences=[(20, 450)]) == [] or all("Nothing changes" not in p for p in _check(cfg, silences=[(20, 450)]))
+        _cards(c)[1]["steps"] = _cards(c)[1]["steps"][:1]
+    problems = _check(_with(still))
+    assert any(p.startswith("Card 2: Nothing changes for the last 6.9 s of the card") for p in problems), problems
+    assert _check(_with(still), silences=[(300, 400)]) == []
+    # 121 frames between two steps are refused and 120 are not
+    def gap(at):
+        def change(c):
+            _cards(c)[0]["steps"][1]["at"] = at
+        return cw.check(_with(change), FPS, WORD_STARTS + [at], WORDS)
+    assert gap(120) == []
+    assert any("the longest still stretch is 4 s" in p for p in gap(121)), gap(121)
 
 
 def test_nothing_may_start_inside_an_insert_window():
-    assert _check(quiet=[(200, 250)]) == []                # the example has no start in 200-249
-    problems = _check(quiet=[(460, 480)])                  # card 2 starts at 469
-    assert any("Card 2 starts at frame 469, inside an insert (460-479)" in p for p in problems), problems
+    assert _check(quiet=[(210, 250)]) == []                # the example has no start in 210-249
+    problems = _check(quiet=[(460, 480)])                  # card 3 starts at 469
+    assert any("Card 3 starts at frame 469, inside an insert (460-479)" in p for p in problems), problems
     problems = _check(quiet=[(100, 130)])                  # step 2 of card 1 starts at 118
     assert any("a step starts at frame 118, inside an insert (100-129)" in p for p in problems), problems
 
 
 def test_an_insert_window_is_not_stillness():
     def still(c):
-        card = _cards(c)[0]
-        card["steps"] = [card["steps"][0], {**card["steps"][2], "at": 392}]   # 0 then 392: 13 s without a change
-        card["steps"][1]["output"] = {"lines": ["['a']", "['a', 'b']"]}
+        _cards(c)[0]["steps"] = _cards(c)[0]["steps"][:1]      # 0 to 262: 8.7 s without a change
     cfg = _with(still)
     assert any("Nothing changes" in p for p in _check(cfg))
-    assert not any("Nothing changes" in p for p in _check(cfg, quiet=[(20, 380)]))
+    assert not any("Nothing changes" in p for p in _check(cfg, quiet=[(20, 200)]))
 
 
 def test_the_payoff_may_use_the_output_a_step_before_it_opened():
     def inherit(c):
-        steps = _cards(c)[1]["steps"]
+        steps = _cards(c)[-1]["steps"]
         steps[2]["output"] = {"lines": ["['a']", "['b']"], "label": "2 calls"}
         steps[-1].pop("output")
     assert _check(_with(inherit)) == []
@@ -152,7 +152,7 @@ def test_the_payoff_may_use_the_output_a_step_before_it_opened():
 
 def test_a_final_step_that_changes_the_code_clears_the_pane():
     def clears(c):
-        steps = _cards(c)[1]["steps"]
+        steps = _cards(c)[-1]["steps"]
         steps[2]["output"] = {"lines": ["['a']", "['b']"], "label": "2 calls"}
         steps[-1].pop("output")
         steps[-1]["code"] = steps[0]["code"] + "\nx = 1"
@@ -162,7 +162,7 @@ def test_a_final_step_that_changes_the_code_clears_the_pane():
 def test_a_payoff_pane_of_blank_lines_is_refused():
     """A blank line passes the pane's own shape check, and would end the video
     on an empty pane."""
-    cfg = _with(lambda c: _cards(c)[1]["steps"][-1].update(output={"lines": ["   "]}))
+    cfg = _with(lambda c: _cards(c)[-1]["steps"][-1].update(output={"lines": ["   "]}))
     assert any("must show an output pane" in p for p in _check(cfg))
 
 
@@ -186,10 +186,10 @@ def test_the_last_pane_of_each_card_is_run_and_a_difference_is_refused_with_the_
         seen.append(language)
         return _ok(language, code)
     assert _check(run=run) == []
-    assert seen == ["python", "python"]
-    bad = _with(lambda c: _cards(c)[1]["steps"][-1].update(output={"lines": ["['a']", "['a', 'b']"]}))
+    assert seen == ["python", "python"]                    # card 1 shows no pane
+    bad = _with(lambda c: _cards(c)[-1]["steps"][-1].update(output={"lines": ["['a']", "['a', 'b']"]}))
     problems = _check(bad, run=_ok)
-    assert any(p.startswith("Card 2:") and "running the code prints" in p for p in problems), problems
+    assert any(p.startswith("Card 3:") and "running the code prints" in p for p in problems), problems
 
 
 def test_a_run_that_could_not_happen_refuses_nothing():
@@ -232,11 +232,11 @@ def test_only_a_code_walkthrough_video_uses_the_one_scene():
 
 def test_cards_become_insert_shaped_entries_and_step_windows():
     entries = cw.entries(EXAMPLE)
-    assert [(e["startFrame"], e["durationInFrames"]) for e in entries] == [(0, 469), (469, 291)]
+    assert [(e["startFrame"], e["durationInFrames"]) for e in entries] == [(0, 262), (262, 207), (469, 291)]
     assert "start" not in entries[0]["props"]["codeScenes"]
     windows = cw.scene_windows(EXAMPLE)
-    assert len(windows) == 8                                    # four steps in each card
-    assert windows[0] == (20, 118) and windows[-1] == (709, 760)   # settled 20 frames in, to the next step
+    assert len(windows) == sum(len(c["steps"]) for c in _cards(EXAMPLE))
+    assert windows[0] == (44, 118) and windows[-1] == (733, 760)   # settled 44 frames in, to the next step
     assert cw.scene_windows({"scenes": [{"src": "Other"}]}) == []
     assert cw.event_frames(EXAMPLE)[:3] == [0, 0, 118]
 

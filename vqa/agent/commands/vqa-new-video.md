@@ -23,26 +23,20 @@ conversation, then call `tubematic:set_video_status` yourself. Do not advance pa
 your own judgment.
 
   - `TOPIC_PROPOSED` → show the topic and producibility score, **and ask which visual style to
-    use** — `auto` (after approval, before the script, you pick the style that fits the topic
-    with the tubematic-style-routing skill, as the operator skill does at `TOPIC_APPROVED`; when
-    no style clearly fits, it stays mixed scenes: you pick the canvas later and use whichever
-    vocabularies the beats actually require), `motion_graphics` (dark canvas, no figures at all), `illustrated` (generated character artwork, you choose the canvas
+    use** — `freestyle` (no style: after approval, before the script, you write the topic's three strongest pictures
+    with the tubematic-video-idea skill, as the operator skill does at `TOPIC_APPROVED`, and you draw every scene
+    yourself with the tubematic-freestyle skill), `motion_graphics` (dark canvas, no figures at all), `illustrated` (generated character artwork, you choose the canvas
     and whether the art is playful or serious), `bean_explainer` (a cartoon bean reacting among props, written as
     data), `storybook_atlas` (a picture book told in chapters, written as data), `under_the_hood` (close-up photographs
     of one object with labels pinned to its parts, written as data; it needs an OpenAI key),
     `case_file_story` (a second-person suspense story in painted stills with meters and number
     cards, written as data; it needs an OpenAI key), `paper_diorama` (a playful explainer in paper
-    rooms with cut-paper props and a clay critter, written as data), `archive_engraving` (a grave
-    history told as museum cards with engraved plates and name cards, written as data; it needs an
-    OpenAI key), `editorial_collage` (a news or incident story pinned to a paper desk, clippings,
+    rooms with cut-paper props and a clay critter, written as data), `editorial_collage` (a news or incident story pinned to a paper desk, clippings,
     halftone prints and cut-out stickers the camera glides across, written as data; it needs an
     OpenAI key), `storybook_reveal` (a told tale on picture-book pages, each painted picture revealed in
     pencil and then in colour, written as data; it needs an OpenAI key), `puppet_history` (house
     puppets in era costumes on sets, cards and maps, written as data), `midcentury_howto` (a 1950s
-    classroom-film presenter walking through numbered steps, written as data), `comic_panels` (comic
-    pages read panel by panel, with a hero, a villain, balloons and sound effects, written as data),
-    `process_cast` (a cast of drawn parts with faces acting out a process station by station, written
-    as data), `night_signal` (a deadpan warning in glowing
+    classroom-film presenter walking through numbered steps, written as data), `night_signal` (a deadpan warning in glowing
     pictograms on black, one red threat per scene, written as data), `flat_vector_science`
     (flat glowing creatures, cells and planets drifting in the dark, showing scale, written as data),
     `isometric_infographic` (one thing's journey across an isometric board of blocks, written as data),
@@ -53,7 +47,7 @@ your own judgment.
     each with `available` and `unavailable_reason`: offer an unavailable one only by saying it is
     unavailable and why, rather than leaving it out silently.
 
-    If the user picks anything other than `auto`, call
+    If the user picks anything other than `freestyle`, call
     `update_video(video_id, visual_style="<choice>")` **before** approving — the server refuses it
     afterwards with a 409, because the scripting step reads the register before it writes a single
     visual brief.

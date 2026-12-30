@@ -24,7 +24,7 @@
     "openai_key": false,
     "gpu": false
   },
-  "review": "- This video is a Storybook Atlas, and the following are its intended, approved look: a vintage picture book on ivory paper with fine diagonal hatching inside a dark double-rule frame; a chapter plaque at the top with a Roman numeral, a typed title, an italic byline and a red wax seal; flat, stiff picture-book figures of people with thin dark outlines who walk on twos and hold simple poses (recognisable by name tag and costume, never by likeness); a small grey mouse in a waistcoat who walks beside the story and reacts without speaking; hatched flat props that pop, drop or slide in and stay; small italic name tags printed under people and props; framed plates that open behind brass shutters (gold star lettering on a navy sky, a brass gauge whose needle springs past its value and settles, ink dots that swirl and regroup into a picture or a word); a push through a door or porthole into white, or a hatched diagonal wipe, between chapters; one short phrase at a time on a small ivory caption label with a diamond each side, in place of large word-by-word captions. Do NOT report any of these as defects, and do not suggest photographs, realistic faces, smooth character animation, big captions or texture beyond the hatching: their absence is the style.\n- Do report: a prop, person or place that does not match what the narration names at that moment, a figure or prop that cannot be recognised, a tag or caption covering something, anything cut off at the frame edge, text too small to read on a phone, a plate whose lettering or number does not match the narration, and a stretch of more than about four seconds where nothing on screen changes.\n",
+  "review": "- This video is a Storybook Atlas, and the following are its intended, approved look: a vintage picture book on ivory paper with fine diagonal hatching inside a dark double-rule frame; a chapter plaque at the top with a Roman numeral, a typed title, an italic byline and a red wax seal; flat, stiff picture-book figures of people with thin dark outlines who walk on twos and hold simple poses (recognisable by name tag and costume, never by likeness); a small grey mouse in a waistcoat who walks beside the story and reacts without speaking; hatched flat props that pop, drop or slide in and stay; small italic name tags printed under people and props; framed plates that open behind brass shutters (gold star lettering on a navy sky, a brass gauge whose needle springs past its value and settles, ink dots that swirl and regroup into a picture or a word); a push through a door or porthole into white, or a hatched diagonal wipe, between chapters; a camera that pushes in on the prop or person being talked about and pulls back to the whole page, with the plaque, the page's frame and things at the side leaving the picture in a close framing; one short phrase at a time on a small ivory caption label with a diamond each side, in place of large word-by-word captions. Do NOT report any of these as defects, and do not suggest photographs, realistic faces, smooth character animation, big captions or texture beyond the hatching: their absence is the style.\n- Do report: a prop, person or place that does not match what the narration names at that moment, a figure or prop that cannot be recognised, a tag or caption covering something, the prop, person or tag being talked about cut off at the frame edge while the camera rests, text too small to read on a phone, a plate whose lettering or number does not match the narration, and a stretch of more than about four seconds where nothing on screen changes.\n",
   "captions": {
     "background": "label",
     "position": 0.805,
@@ -57,7 +57,8 @@
       "the history of an invention, a discovery or an idea, told as a story",
       "how a famous first happened: the first program, the first computer bug, the first flight",
       "a person from history and the thing they made or found",
-      "the origin story of an everyday thing (a keyboard layout, the paper clip, time zones)"
+      "the origin story of an everyday thing (a keyboard layout, the paper clip, time zones)",
+      "an old belief overturned or a long search settled, told in order with dates (the Sun at the centre, longitude at sea)"
     ],
     "avoid_for": [
       "a mechanism explained part by part with no story in it",
@@ -71,6 +72,7 @@
       "fast news, hype or data-heavy charts"
     ],
     "cannot_show": "photographs or real likenesses: people are flat figures and things are hatched drawings",
+    "holds": "3 to 5 chapters, each one stage with at most 2 people and 6 props on it",
     "signals": [
       "the script moves through time, chapter by chapter, and can open on a date or a place",
       "named people from the past appear by name and role, not by their faces",

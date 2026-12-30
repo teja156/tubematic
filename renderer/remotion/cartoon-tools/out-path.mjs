@@ -40,6 +40,19 @@ export const outPathError = (publicDir, p, { dir = false } = {}) => {
 
 const isFrame = (f) => Number.isInteger(f) && f >= 0;
 
+const inRange = (v, lo, hi) => typeof v === "number" && v >= lo && v <= hi;
+
+/** what is wrong with a /strip request (null when nothing is). Its pictures are new files in outDir, 00000.png on. */
+export const stripError = (publicDir, b) => {
+  if (!Number.isInteger(b.every) || b.every < 1) return "every must be a positive integer";
+  if (!inRange(b.scale, 0.05, 1)) return "scale must be from 0.05 to 1";
+  if (!inRange(b.budgetMs, 1000, 900_000)) return "budgetMs must be from 1000 to 900000";
+  if (b.alone !== undefined && !(Array.isArray(b.alone) && b.alone.length <= 24 && b.alone.every(isFrame))) {
+    return "alone must list at most 24 non-negative whole frame numbers";
+  }
+  return outPathError(publicDir, b.outDir, { dir: true });
+};
+
 /** the frames a /still or /stills request draws and the file each goes to, checked; {error} when any is refused.
  *  The server writes exactly these targets, so what is checked is what is written. */
 export const planRequest = (publicDir, route, b) => {

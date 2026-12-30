@@ -140,7 +140,7 @@ def test_every_template_style_takes_custom_scenes_and_no_other_style_does():
     for sid, p in tvs.MAIN_PACKS.items():
         takes = tvs.custom_scene(sid) is not None
         assert takes == (tvs.style_kind(p) == "template"), sid
-    assert tvs.custom_scene("auto") is None and tvs.custom_scene("") is None
+    assert tvs.custom_scene("freestyle") is None and tvs.custom_scene("") is None
 
 
 def test_the_style_view_carries_the_tokens_and_the_script_note():

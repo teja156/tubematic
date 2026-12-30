@@ -65,6 +65,11 @@ Its `build:` section names `renderer/Dockerfile`, with the repository root as th
 and tags the image `tubematic-renderer-image`. It depends on no other service, so the dashboard
 and the poller reach the pipeline through Flask while the MCP server is down.
 
+`tubematic-api` and `tubematic-mcp` carry `extra_hosts: host.docker.internal:host-gateway`. A
+speech server of the user's own may run on the same machine, where `localhost` names the
+container, and this entry makes `host.docker.internal` name the machine on Linux too. The API
+calls the server for voice previews and the MCP server for voicing.
+
 The process runs Flask on port 4000. A thread of the same process runs
 [the render gateway](19-render-gateway.md) on port 4443 (`TUBEMATIC_GATEWAY_PORT`), which every
 renderer calls. The healthcheck probes port 4000 only, so the container's health says nothing
@@ -636,6 +641,13 @@ does not invalidate the dependency layers:
 1. `renderer/remotion/package*.json`, then `npm ci`, then the rest of the Remotion project
 2. `renderer/api/requirements.txt`, then pip, then `renderer/api/`
 3. `mcp/requirements.txt`, then pip, then `mcp/`
+
+After the MCP requirements it downloads the speech recogniser's model, a small English Vosk model
+of about 70 MB unpacked, to `/opt/tubematic/speech-align-model`. The download is checked against a SHA-256
+in the Dockerfile and the model is loaded once, so a changed or broken file fails the build.
+`generate_voice` times the words of a voicing made by the install's own speech server with it (see
+[Word times](08-scripting-and-voice.md#word-times)). An image without the folder still voices such
+a video, with words spread by length.
 
 Last, it copies `tubematic_core/` and `VERSION` to `/app/lib` and sets `PYTHONPATH=/app/lib`. The
 path is `/app/lib` because `/app` also holds `api/`, `mcp/` and `remotion/`. With `/app` on

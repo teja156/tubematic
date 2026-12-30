@@ -27,9 +27,10 @@ from tubematic_core import usage as tusage
 V2 = {"name": "Rachel", "voice_id": "r1", "model_id": "eleven_multilingual_v2"}
 V3 = {"name": "Adam", "voice_id": "a1", "model_id": "eleven_v3"}
 # Neither voice nor video has a speed of its own (TMDEV-227).
-SPEED_1 = {"roster_speed": 1.0, "speed": 1.0}
+# agent_picks (TMDEV-268) is false in every case here: these rosters have no description.
+SPEED_1 = {"roster_speed": 1.0, "speed": 1.0, "agent_picks": False}
 # Voiced, but before the voiced speed was recorded: the window shows no speed.
-VOICED_UNRECORDED = {"roster_speed": 1.0, "speed": None}
+VOICED_UNRECORDED = {"roster_speed": 1.0, "speed": None, "agent_picks": False}
 
 
 @pytest.fixture

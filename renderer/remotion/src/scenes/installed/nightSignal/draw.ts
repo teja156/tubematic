@@ -14,10 +14,13 @@ import {
   type NightSignalData, type PhoneScreen, type RuleCard, type Scene, type Shape, type Slot, type StepsCard, type Tableau, type Tone,
 } from "./contract";
 import { libraryShapes, shapesBox } from "./parts";
-import { easeInOut, easeOutBack, itemAt, ramp } from "./stage";
+import { bubbleBox, easeInOut, easeOutBack, itemAt, ramp, ruleWords } from "./stage";
 
 export const BW = 1080;
 export const BH = GEOMETRY.bandHeight;
+
+/** How deep a close framing fades into the field at the band's top and bottom. */
+const EDGE = 56;
 
 export const COLORS = {
   bg: "#111316",
@@ -319,8 +322,8 @@ function connector(ctx: Ctx, c: Connector, frame: number, y: number, slotX: (sl:
 function bubble(ctx: Ctx, b: Bubble, custom: CustomPart[], frame: number) {
   const p = Math.max(0, easeOutBack(ramp(frame, b.at, TIMING.pop)));
   if (p <= 0) return;
-  const x = Math.min(1040 - 130, Math.max(40 + 130, GEOMETRY.slotX[b.over] + 60));
-  const cy = 166;
+  const [l, t, r] = bubbleBox(b.over);
+  const x = (l + r) / 2, cy = t + 92;
   ctx.save();
   ctx.translate(x, cy + 130);
   ctx.scale(p, p);
@@ -339,9 +342,9 @@ function bubble(ctx: Ctx, b: Bubble, custom: CustomPart[], frame: number) {
     ctx.fill();
   }
   ctx.beginPath();
-  ctx.roundRect(x - 125, cy - 110, 250, 250, 34);
+  ctx.roundRect(x - 105, cy - 92, 210, 210, 30);
   ctx.fill();
-  drawPartInBox(ctx, b.icon, custom, x, cy + 15, 190, { inverted: true });
+  drawPartInBox(ctx, b.icon, custom, x, cy + 13, 160, { inverted: true });
   // the scanner glint over a code, a running loop
   if (b.icon === "qr") {
     ctx.fillStyle = COLORS.core;
@@ -575,8 +578,9 @@ function personShapesBehindTable(): Shape[] {
   ];
 }
 
-function rule(ctx: Ctx, s: RuleCard, custom: CustomPart[], frame: number) {
+function rule(ctx: Ctx, s: RuleCard, custom: CustomPart[], frame: number, words: number) {
   const f = frame - s.start;
+  ctx.globalAlpha = words;
   text(ctx, "RULE", 96, 320, 128, COLORS.ink, { spacing: 6 });
   text(ctx, String(s.number).padStart(2, "0"), 100, 440, 96, "#c9ccd2", { spacing: 8 });
   ctx.fillStyle = COLORS.red;
@@ -584,6 +588,7 @@ function rule(ctx: Ctx, s: RuleCard, custom: CustomPart[], frame: number) {
   ctx.roundRect(100, 482, 350 * easeInOut(ramp(f, 1, TIMING.underline)), 8, 4);
   ctx.fill();
   s.lines.forEach((l, i) => text(ctx, l.toUpperCase(), 100, 566 + i * 52, 40, COLORS.grey, { weight: 600, spacing: 6, maxWidth: 400 }));
+  ctx.globalAlpha = 1;
   const cx = 770, cy = 385, R = 214;
   drawPartInBox(ctx, s.icon, custom, cx, cy, 250);
   const ring = easeInOut(ramp(f, TIMING.ringStart, TIMING.ringFrames));
@@ -675,13 +680,13 @@ function steps(ctx: Ctx, s: StepsCard, frame: number) {
   });
 }
 
-/** Draws scene `scene` at `frame` on a band-sized context, its own push applied around the band's centre. */
-export function drawScene(ctx: Ctx, data: NightSignalData, scene: Scene, index: number, frame: number, fps: number, push: number) {
+/** Draws scene `scene` at `frame` on a band-sized context, seen through `view`: the band point at its centre, and a scale. */
+export function drawScene(ctx: Ctx, data: NightSignalData, scene: Scene, index: number, frame: number, fps: number, view: { scale: number; x: number; y: number }) {
   const custom = data.customParts ?? [];
   ctx.save();
   ctx.translate(BW / 2, BH / 2);
-  ctx.scale(push, push);
-  ctx.translate(-BW / 2, -BH / 2);
+  ctx.scale(view.scale, view.scale);
+  ctx.translate(-view.x, -view.y);
   switch (scene.kind) {
     case "tableau":
       tableau(ctx, scene, custom, frame, 11 + index * 7);
@@ -693,7 +698,7 @@ export function drawScene(ctx: Ctx, data: NightSignalData, scene: Scene, index: 
       phone(ctx, scene, frame);
       break;
     case "rule":
-      rule(ctx, scene, custom, frame);
+      rule(ctx, scene, custom, frame, ruleWords(view));
       break;
     case "case":
       caseCard(ctx, scene, custom, frame);
@@ -703,4 +708,14 @@ export function drawScene(ctx: Ctx, data: NightSignalData, scene: Scene, index: 
       break;
   }
   ctx.restore();
+  // a close framing runs past the band: fade it into the field, never a straight cut
+  if (view.scale > 1.1) {
+    for (const [y, from] of [[0, 1], [BH - EDGE, 0]] as const) {
+      const g = ctx.createLinearGradient(0, y, 0, y + EDGE);
+      g.addColorStop(1 - from, COLORS.bg);
+      g.addColorStop(from, `${COLORS.bg}00`);
+      ctx.fillStyle = g;
+      ctx.fillRect(0, y, BW, EDGE);
+    }
+  }
 }

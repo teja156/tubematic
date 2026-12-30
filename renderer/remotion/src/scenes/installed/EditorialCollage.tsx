@@ -6,7 +6,7 @@
  * black card) over one hero: a taped halftone print, a cut-out sticker, a
  * typed index card, a big figure counting up, or a small stack of prints.
  * One camera glides diagonally from station to station along a zig-zag the
- * code lays out, a sagging red string drawing from the last station to the
+ * code lays out and, on a station, pushes in on what its events mark, a sagging red string drawing from the last station to the
  * new one, and red pen circles, underlines, strikes, highlighter bars, rubber
  * stamps and paper arrows land on the narration's words. Pieces move on
  * twelve steps a second; the camera is smooth. The captions are the shared
@@ -21,8 +21,7 @@
  * Kept cheap on the CPU renderer (software GL): the desk, every paper piece,
  * every print and sticker and the arrow are painted ONCE onto canvases
  * (./editorialCollage/paint.ts) and only moved; the desk layer is translated
- * (never scaled) and only while the camera glides, otherwise it is placed with
- * left/top and carries no transform; pen strokes are point lists that grow,
+ * (never scaled) and only while the camera moves; at rest nothing repaints; pen strokes are point lists that grow,
  * never stroke-dasharray; no <img>, SVG filter or blend mode. Only the
  * current station (and the one the camera is leaving, during a glide) is
  * mounted with its text.
@@ -33,22 +32,23 @@
  * method (2.2x, with the host busier by the end). The detailed desk, captured
  * and encoded on every frame, and the glides are most of it.
  */
-import React, { useEffect, useState } from "react";
-import { AbsoluteFill, cancelRender, continueRender, delayRender, useCurrentFrame } from "remotion";
+import React, { useEffect, useMemo, useState } from "react";
+import { AbsoluteFill, cancelRender, continueRender, delayRender, useCurrentFrame, useVideoConfig } from "remotion";
 import {
-  COLORS, DESK, H, HEADLINE, KICKER_H, TIMING, W, ZONES,
-  type CollageData, type CollageEvent, type FigureHero, type Headline, type Hero, type IndexHero, type Station,
+  COLORS, DESK, H, TIMING, W, ZONES,
+  type CollageData, type CollageEvent, type FigureHero, type Hero, type IndexHero, type Station,
 } from "./editorialCollage/contract";
 import {
-  cameraAt, cleanWord, clamp01, countProgress, figureSize, figureText, fired, gliding, glideProgress, headlineLayout,
-  heroBox, indexSize, INDEX, landScale, layoutKind, penEllipse, PRINT_BOX, quartOut, seeded, stackCells, stationCenter,
-  stationIndexAt, stepped, stringPoints, tiltOf, typedChars, upTo, fitBox,
+  cameraView, cleanWord, clamp01, countProgress, figureLabelSize, figurePill, figureSize, figureText, fired, FOLLOW, glideProgress, headlineBox,
+  heroBox, indexSize, INDEX, landScale, penEllipse, PRINT_BOX, quartOut, seeded, stackCells, stampAt, stampSize, stationCameras,
+  stationCenter, stationIndexAt, stepped, stringPoints, tiltOf, typedChars, upTo, fitBox,
 } from "./editorialCollage/stage";
 import {
   ARROW_TIP, GROTESK, SERIF, TYPED, paintArrow, paintBlack, paintClipping, paintDesk, paintIndex, paintLowScrap, paintPrint,
   paintScrap,
   paintSticker,
 } from "./editorialCollage/paint";
+import { clearOfEdge, followTransform, type Box, type View } from "./followCamera";
 import { loadFonts, type FontFile } from "./paper/fonts";
 import { PaperFinish } from "./paper/PaperFinish";
 
@@ -71,20 +71,6 @@ interface Assets {
 
 const f1 = (n: number) => n.toFixed(1);
 const isSticker = (src: string) => src.endsWith(".sticker.png");
-
-function headlineBox(h: Headline, hasHero: boolean) {
-  const lk = layoutKind(h.kind, hasHero);
-  const spec = HEADLINE[lk];
-  const { size, lines } = headlineLayout(h.text, lk, !!h.kicker);
-  const kick = h.kicker ? KICKER_H : 0;
-  const textH = lines.length * size * spec.line;
-  // the paper hugs the words (the layout's width estimate is generous), never narrower than the kicker
-  const longest = Math.max(...lines.map((l) => l.length)) * size * spec.charW;
-  const inner = lk === "blackFull" ? spec.width : Math.min(spec.width, Math.max(longest, (h.kicker?.length ?? 0) * 30 * 0.74, 300));
-  const width = inner + 2 * spec.pad;
-  const height = lk === "blackFull" ? spec.zone : 2 * spec.pad + kick + textH;
-  return { lk, spec, size, lines, kick, textH, inner, width, height, left: (W - width) / 2, top: ZONES.headTop };
-}
 
 /** Every picture loaded and every paper piece painted, before the first frame. */
 function useAssets(data: CollageData): Assets | null {
@@ -293,24 +279,27 @@ const IndexLines: React.FC<{ hero: IndexHero; box: [number, number, number, numb
   );
 };
 
-const Figure: React.FC<{ hero: FigureHero; box: [number, number, number, number]; frame: number }> = ({ hero, box, frame }) => {
+const Figure: React.FC<{ hero: FigureHero; box: [number, number, number, number]; frame: number; open: boolean }> = ({ hero, box, frame, open }) => {
   const final = figureText(hero.value, hero.prefix, hero.suffix);
   const size = figureSize(final);
   const text = figureText(hero.value, hero.prefix, hero.suffix, countProgress(hero.countAt, frame));
-  const pillW = Math.min(box[2], final.length * size * 0.6 + size * 0.7);
+  const pillW = figurePill(hero);
   const cx = box[0] + box[2] / 2;
+  // the number lands as it starts to count; until then the pill asks, since a figure waiting at zero says something false
+  const age = open ? TIMING.heroLand : stepped(frame - hero.countAt);
   return (
     <>
       <div style={{
+        transform: age >= 0 && age < TIMING.heroLand ? `scale(${landScale(age, TIMING.heroLand).toFixed(3)})` : undefined,
         position: "absolute", left: cx - pillW / 2, top: box[1], width: pillW, height: size * 1.2, borderRadius: size * 0.6,
         background: COLORS.highlight, boxShadow: "6px 9px 0 rgba(23,23,22,0.25)", display: "flex", alignItems: "center",
         justifyContent: "center", fontFamily: GROTESK, fontWeight: 800, fontSize: size, lineHeight: 1, color: COLORS.ink,
         whiteSpace: "nowrap", letterSpacing: "-0.01em",
-      }}>{text}</div>
+      }}>{age >= 0 ? text : "?"}</div>
       <div style={{
         position: "absolute", left: cx, top: box[1] + size * 1.2 + 40, transform: "translateX(-50%) rotate(-1.5deg)",
         background: COLORS.ink, color: COLORS.edge, padding: "12px 30px 14px", whiteSpace: "nowrap",
-        fontFamily: GROTESK, fontWeight: 800, fontSize: 52, letterSpacing: "0.04em", textTransform: "uppercase",
+        fontFamily: GROTESK, fontWeight: 800, fontSize: figureLabelSize(hero.label), letterSpacing: "0.04em", textTransform: "uppercase",
         boxShadow: "5px 7px 0 rgba(23,23,22,0.28)",
       }}>{hero.label}</div>
     </>
@@ -362,7 +351,7 @@ const HeroLayer: React.FC<{
   if (hero.kind === "figure") {
     return live ? (
       <div style={{ position: "absolute", left: 0, top: 0, width: W, height: H, transform: landT(a), transformOrigin: origin }}>
-        <Figure hero={hero} box={box} frame={frame} />
+        <Figure hero={hero} box={box} frame={frame} open={i === 0} />
       </div>
     ) : null;
   }
@@ -391,22 +380,15 @@ const Circle: React.FC<{ e: CollageEvent; box: [number, number, number, number];
   );
 };
 
-/** Where a stamp lands: on a picture's upper right, and off the words of a card or a figure. */
-export function stampAt(hero: Hero | undefined, box: [number, number, number, number]): [number, number] {
-  if (hero?.kind === "figure") return [ZONES.right - 150, box[1] + box[3] + 30];
-  if (hero?.kind === "index") return [Math.min(box[0] + box[2] - 90, ZONES.right - 150), box[1] - 6];
-  return [Math.min(box[0] + box[2] - 60, ZONES.right - 150), box[1] + 70];
-}
-
-const Stamp: React.FC<{ e: CollageEvent; hero?: Hero; box: [number, number, number, number]; frame: number }> = ({ e, hero, box, frame }) => {
+const Stamp: React.FC<{ e: CollageEvent; hero?: Hero; box: [number, number, number, number]; frame: number; seen: (b: Box) => number }> = ({ e, hero, box, frame, seen }) => {
   const age = stepped(frame - e.at);
   const s = age < TIMING.stamp ? 1.6 - 0.6 * (age / TIMING.stamp) : 1;
-  const [x, y] = stampAt(hero, box);
+  const [x, y] = stampAt(hero, box), [w, h] = stampSize(e.text ?? "");
   return (
     <div style={{
       position: "absolute", left: x, top: y,
       transform: `translate(-50%, -50%) rotate(-9deg) scale(${s.toFixed(3)})`,
-      border: `6px solid ${COLORS.red}`, borderRadius: 10, padding: 4, opacity: 0.94,
+      border: `6px solid ${COLORS.red}`, borderRadius: 10, padding: 4, opacity: 0.94 * seen([x - w / 2, y - h / 2, x + w / 2, y + h / 2]),
     }}>
       <div style={{
         border: `2.5px solid ${COLORS.red}`, borderRadius: 6, padding: "8px 22px 6px", color: COLORS.red, whiteSpace: "nowrap",
@@ -468,10 +450,12 @@ const StringLayer: React.FC<{ stations: Station[]; i: number; frame: number; asp
 };
 
 const StationLayer: React.FC<{
-  stations: Station[]; i: number; frame: number; assets: Assets; live: boolean;
-}> = ({ stations, i, frame, assets, live }) => {
+  stations: Station[]; i: number; frame: number; assets: Assets; live: boolean; view: View;
+}> = ({ stations, i, frame, assets, live, view }) => {
   const st = stations[i];
   const [sx, sy] = stationCenter(i);
+  // a stamp the framing would cut through is left out until it is back in
+  const seen = (b: Box) => clearOfEdge(b, { scale: view.scale, x: view.x - sx, y: view.y - sy }, FOLLOW, 4);
   // the first station is on the desk, settled, from frame 0
   const age = i === 0 ? 1e6 : stepped(frame - st.start);
   const box = heroBox(st.hero, assets.aspects);
@@ -496,7 +480,7 @@ const StationLayer: React.FC<{
       {glideDone && <Pin x={b[0] - sx + W / 2} y={b[1] - sy + H / 2} />}
       {circle && <Circle e={circle} box={box} frame={frame} seed={i + 5} />}
       {arrow && <Arrow e={arrow} box={box} frame={frame} sprites={assets.sprites} />}
-      {live && stamp && <Stamp e={stamp} hero={st.hero} box={box} frame={frame} />}
+      {live && stamp && <Stamp e={stamp} hero={st.hero} box={box} frame={frame} seen={seen} />}
     </div>
   );
 };
@@ -505,25 +489,28 @@ export default function EditorialCollage({ collage }: EditorialCollageProps) {
   const frame = useCurrentFrame();
   const data = collage;
   const assets = useAssets(data);
+  const { durationInFrames: total } = useVideoConfig();
+  const plans = useMemo(() => stationCameras(data.stations, total, assets?.aspects ?? {}), [data, total, assets]);
   if (!assets) return <AbsoluteFill style={{ background: COLORS.desk }} />;
-  const starts = data.stations.map((s) => s.start);
   const k = stationIndexAt(data.stations, frame);
-  const moving = gliding(starts, frame);
-  const [camX, camY] = cameraAt(starts, frame);
-  const ox = Math.round(W / 2 - camX), oy = Math.round(H / 2 - camY);
+  const view = cameraView(data.stations, plans, frame);
+  const gliding = k > 0 && frame < data.stations[k].start + TIMING.glide;
+  // the desk under the paper only slides: scaled, its full-frame texture is redrawn on every frame of a move
   const P = DESK.tile;
-  const dx = -(((Math.round(camX) % P) + P) % P), dy = -(((Math.round(camY) % P) + P) % P);
-  // a layer carries a transform only while the camera moves; at rest it is placed with left/top
-  const place = (x: number, y: number): React.CSSProperties =>
-    moving ? { left: 0, top: 0, transform: `translate(${x}px, ${y}px)` } : { left: x, top: y };
+  const dx = -(((Math.round(view.x) % P) + P) % P), dy = -(((Math.round(view.y) % P) + P) % P);
+  // the paper carries a transform only while the camera moves or is close; at rest it is placed with left/top
+  const [vx, vy] = [(FOLLOW.view[0] + FOLLOW.view[2]) / 2, (FOLLOW.view[1] + FOLLOW.view[3]) / 2];
+  const paper: React.CSSProperties = view.moving || view.scale !== 1
+    ? { left: 0, top: 0, transformOrigin: "0 0", transform: `${followTransform(view, FOLLOW) ?? ""} translate(${W / 2}px, ${H / 2}px)` }
+    : { left: Math.round(vx - view.x + W / 2), top: Math.round(vy - view.y + H / 2) };
   return (
     <AbsoluteFill style={{ background: COLORS.desk, overflow: "hidden" }}>
-      <Bitmap src={assets.desk} style={place(dx, dy)} />
+      <Bitmap src={assets.desk} style={view.moving ? { left: 0, top: 0, transform: `translate(${dx}px, ${dy}px)` } : { left: dx, top: dy }} />
       <PaperFinish grain={0.2} vignette={0.55} edge="#6E5E44" seed={2017} />
-      <div style={{ position: "absolute", width: 1, height: 1, ...place(ox, oy) }}>
-        {k > 0 && <StationLayer stations={data.stations} i={k - 1} frame={frame} assets={assets} live={moving} />}
+      <div style={{ position: "absolute", width: 1, height: 1, ...paper }}>
+        {k > 0 && <StationLayer stations={data.stations} i={k - 1} frame={frame} assets={assets} live={gliding} view={view} />}
         {k > 0 && <StringLayer stations={data.stations} i={k} frame={frame} aspects={assets.aspects} />}
-        <StationLayer stations={data.stations} i={k} frame={frame} assets={assets} live />
+        <StationLayer stations={data.stations} i={k} frame={frame} assets={assets} live view={view} />
       </div>
     </AbsoluteFill>
   );

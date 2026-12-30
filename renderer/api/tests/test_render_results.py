@@ -255,7 +255,7 @@ def test_the_review_is_told_the_videos_register(db_path, tmp_path, monkeypatch):
     monkeypatch.setenv("GEMINI_API_KEY", "test-key")
     _seed_video(db_path)
     con = sqlite3.connect(db_path)
-    con.execute("UPDATE videos SET visual_style = 'auto', resolved_renderer = 'cartoon_3d' WHERE id = 'vid-1'")
+    con.execute("UPDATE videos SET visual_style = 'freestyle', resolved_renderer = 'cartoon_3d' WHERE id = 'vid-1'")
     con.commit()
     con.close()
     _scene_config(tmp_path)
@@ -293,6 +293,38 @@ def test_a_style_without_review_text_passes_none(db_path, tmp_path, monkeypatch)
     with _review() as run:
         render_results.finish_render("vid-1")
     assert run.call_args.kwargs["style_block"] == ""
+
+
+def test_a_freestyle_video_is_reviewed_as_drawn_for_its_topic(db_path, tmp_path, monkeypatch):
+    """Freestyle has no pack, and the canvas text would describe photographs it does not have."""
+    from tubematic_core import visual_styles as tvs
+    monkeypatch.setenv("GEMINI_REVIEW_ENABLED", "true")
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+    _seed_video(db_path)
+    con = sqlite3.connect(db_path)
+    con.execute("UPDATE videos SET visual_style = 'freestyle', style_pick = '' WHERE id = 'vid-1'")
+    con.commit()
+    con.close()
+    _scene_config(tmp_path)
+    with _review() as run:
+        render_results.finish_render("vid-1")
+    assert run.call_args.kwargs["style_block"] == tvs.FREESTYLE_REVIEW
+
+
+def test_a_mixed_scenes_video_is_not_reviewed_as_freestyle(db_path, tmp_path, monkeypatch):
+    """A video from before 3.0 drawn as mixed scenes has the scene system's own review text."""
+    from tubematic_core import visual_styles as tvs
+    monkeypatch.setenv("GEMINI_REVIEW_ENABLED", "true")
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+    _seed_video(db_path)
+    con = sqlite3.connect(db_path)
+    con.execute("UPDATE videos SET visual_style = 'freestyle', style_pick = 'scenes' WHERE id = 'vid-1'")
+    con.commit()
+    con.close()
+    _scene_config(tmp_path)
+    with _review() as run:
+        render_results.finish_render("vid-1")
+    assert run.call_args.kwargs["style_block"] != tvs.FREESTYLE_REVIEW
 
 
 # ── Feedback storage vs comment truncation ────────────────────────────────────

@@ -34,7 +34,7 @@ flowchart LR
 1. A topic arrives. You type it in, or Tubematic's research proposes it.
 2. You approve the topic, and the agent writes the script.
 3. You approve the script. This is the approval that starts spending: the agent voices the script
-   with ElevenLabs, generates images with OpenAI, and writes the scenes.
+   with ElevenLabs or your own speech server, generates images with OpenAI, and writes the scenes.
 4. The renderer renders the video. If you turned AI review on, Gemini watches the result and can
    send it back to the agent, once by default.
 5. You watch the video and approve it.
@@ -80,6 +80,7 @@ Tubematic is free. The services it calls charge you:
 | Service | Charged for | When |
 |---|---|---|
 | ElevenLabs | The voiceover, by script length, from your plan's credits | After you approve a script |
+| Your own speech server (experimental) | Nothing. See [Voicing with Chatterbox](16-chatterbox.md) | After you approve a script |
 | OpenAI | Each scene image, and each character pose in the Illustrated style | While the agent writes scenes |
 | Your agent's provider | Each agent session: a script, a set of scenes, a revision, a research run | Whenever the agent works |
 | Gemini, if you add a key | Finding topics in YouTube videos, and AI review | During research, and after each render |
@@ -129,4 +130,4 @@ How the parts fit together is in [Architecture](../developer/01-architecture.md)
 | Script profile | A writing style learned from YouTube videos you choose |
 | Session | One run of the agent on one video and one stage |
 | Visual style | How a video looks. See [Visual Styles and Mascots](13-visual-styles-and-mascots.md) |
-| Voice | An ElevenLabs voice, with the model it speaks with |
+| Voice | An ElevenLabs voice or a voice on your own speech server, with the model it speaks with |

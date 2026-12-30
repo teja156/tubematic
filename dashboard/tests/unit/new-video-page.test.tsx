@@ -16,7 +16,7 @@ vi.mock("@/components/VoicePreviewButton", () => ({ VoicePreviewButton: () => nu
 
 import NewVideoPage from "@/app/new-video/page";
 import type { Agent, ScriptProfile } from "@/lib/types";
-import { isStyleDisabled, pickStyle } from "./stylePickerHelpers";
+import { isStyleDisabled, pickStyle, styleValue } from "./stylePickerHelpers";
 
 function agent(over: Partial<Agent>): Agent {
   return {
@@ -54,6 +54,8 @@ function mockApi({
   projects = [] as unknown[],
   post = { status: 201, body: { id: "v1", title: "T", status: "TOPIC_APPROVED" } as unknown },
   angleKinds = null as unknown,
+  gpuStatus = null as string | null,
+  voiceDescription = "",
 } = {}) {
   return vi.spyOn(global, "fetch").mockImplementation((url, init) => {
     const u = url.toString();
@@ -61,12 +63,15 @@ function mockApi({
     if (u.endsWith("/agents")) return agents === "fail" ? Promise.reject(new Error("x")) : ok(agents);
     if (u.endsWith("/settings")) {
       return ok({
-        elevenlabs_voices: [{ name: "Narrator", voice_id: "n1", model_id: "eleven_multilingual_v2" }, { name: "Other", voice_id: "o2", model_id: "eleven_multilingual_v2" }],
+        elevenlabs_voices: [{ name: "Narrator", voice_id: "n1", model_id: "eleven_multilingual_v2" },
+                            { name: "Other", voice_id: "o2", model_id: "eleven_multilingual_v2",
+                              ...(voiceDescription ? { description: voiceDescription } : {}) }],
         elevenlabs_voice_id: "n1",
         openai_api_key: openaiKey,
       });
     }
     if (u.endsWith("/projects")) return ok(projects);
+    if (u.endsWith("/render/gpu") && gpuStatus) return ok({ status: gpuStatus });
     if (u.endsWith("/angle-kinds")) return angleKinds === null ? ok({}, 500) : ok(angleKinds);
     if (u.endsWith("/script-profiles")) {
       return ok([profile({}), profile({ id: "p2", name: "Building", status: "GENERATING" })]);
@@ -120,6 +125,24 @@ describe("NewVideoPage", () => {
     mockApi({ projects: [{ id: "manual", name: "Manual Videos", default_voice_id: "gone" }] });
     await ready();
     await waitFor(() => expect(screen.getByRole("option", { name: "Default (Narrator)" })).toBeTruthy());
+  });
+
+  // TMDEV-268: with a described voice in the roster and no manual-domain
+  // voice, leaving the picker alone means the agent picks, and the option says
+  // so. A manual-domain voice is a person's choice and still wins.
+  it("says the agent picks when a voice is described and the manual domain has no voice", async () => {
+    mockApi({ voiceDescription: "Horror stories." });
+    await ready();
+    await waitFor(() => expect(screen.getByRole("option", { name: "Agent picks" })).toBeTruthy());
+    expect(screen.queryByRole("option", { name: "Default (Narrator)" })).toBeNull();
+  });
+
+  it("still names the manual domain's voice when voices are described", async () => {
+    mockApi({ voiceDescription: "Horror stories.",
+              projects: [{ id: "manual", name: "Manual Videos", default_voice_id: "o2" }] });
+    await ready();
+    await waitFor(() => expect(screen.getByRole("option", { name: "Default (Other)" })).toBeTruthy());
+    expect(screen.queryByRole("option", { name: "Agent picks" })).toBeNull();
   });
 
   // TMDEV-207: Automatic on this page is the manual domain's agent when it has
@@ -214,7 +237,7 @@ describe("NewVideoPage", () => {
       agent_effort: "",
       script_profile_id: "",
       formula_choice: "",
-      visual_style: "auto",
+      visual_style: "freestyle",
       voice_id: "",
     }));
   });
@@ -440,12 +463,27 @@ describe("NewVideoPage — Inserts (TMDEV-224)", () => {
   it("sends the setting once it is picked", async () => {
     const spy = mockApi();
     await ready();
+    pickStyle("new-video-style", "motion_graphics");
     const select = screen.getByLabelText("Inserts") as HTMLSelectElement;
     expect(select.value).toBe("auto");
     fill();
     fireEvent.change(select, { target: { value: "none" } });
     fireEvent.click(screen.getByRole("button", { name: /submit/i }));
     await waitFor(() => expect(posted(spy).insert_mode).toBe("none"));
+  });
+
+  it("starts on Freestyle, locks the setting to None with its reason, and never sends \"auto\"", async () => {
+    const spy = mockApi();
+    await ready();
+    expect(styleValue("new-video-style")).toBe("freestyle");
+    const select = screen.getByTestId("new-video-inserts-select") as HTMLSelectElement;
+    expect(select.disabled).toBe(true);
+    expect(select.value).toBe("none");
+    expect(select.title).toBe("Freestyle takes no insert scenes: the agent draws every scene itself.");
+    fill();
+    fireEvent.click(screen.getByRole("button", { name: /submit/i }));
+    await waitFor(() => expect(posted(spy).visual_style).toBe("freestyle"));
+    expect(JSON.stringify(posted(spy))).not.toContain('"auto"');
   });
 
   it("locks the setting to None for a style that takes no inserts", async () => {
@@ -456,5 +494,61 @@ describe("NewVideoPage — Inserts (TMDEV-224)", () => {
     expect(select.disabled).toBe(true);
     expect(select.value).toBe("none");
     expect(select.title).toBe("Cartoon 3D takes no inserts.");
+  });
+});
+
+describe("NewVideoPage — Allow 3D (TMDEV-272)", () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it("offers the switch under Freestyle, off, and sends nothing while untouched", async () => {
+    const spy = mockApi({ gpuStatus: "working" });
+    await ready();
+    const input = screen.getByTestId("new-video-allow-3d") as HTMLInputElement;
+    await waitFor(() => expect(input.disabled).toBe(false));
+    expect(input.checked).toBe(false);
+    fill();
+    fireEvent.click(screen.getByRole("button", { name: /submit/i }));
+    await waitFor(() => expect(posted(spy)).not.toHaveProperty("allow_3d"));
+  });
+
+  it("sends the switch once it is turned on", async () => {
+    const spy = mockApi({ gpuStatus: "working" });
+    await ready();
+    const input = screen.getByTestId("new-video-allow-3d") as HTMLInputElement;
+    await waitFor(() => expect(input.disabled).toBe(false));
+    fireEvent.click(input);
+    fill();
+    fireEvent.click(screen.getByRole("button", { name: /submit/i }));
+    await waitFor(() => expect(posted(spy)).toMatchObject({ allow_3d: true, visual_style: "freestyle" }));
+  });
+
+  it("shows the manual domain's default while a GPU works", async () => {
+    mockApi({ gpuStatus: "working", projects: [{ id: "manual", name: "Manual Videos", default_allow_3d: 1 }] });
+    await ready();
+    await waitFor(() => expect((screen.getByTestId("new-video-allow-3d") as HTMLInputElement).checked).toBe(true));
+  });
+
+  it.each(["not_usable", "unknown"])("cannot be turned on while the GPU is %s, and shows off", async (status) => {
+    mockApi({ gpuStatus: status, projects: [{ id: "manual", name: "Manual Videos", default_allow_3d: 1 }] });
+    await ready();
+    const input = screen.getByTestId("new-video-allow-3d") as HTMLInputElement;
+    await waitFor(() => expect(screen.getByTestId("new-video-allow-3d-note")).toBeTruthy());
+    expect(input.disabled).toBe(true);
+    // the API starts the video 2D while no GPU works, so that is what shows
+    expect(input.checked).toBe(false);
+  });
+
+  it("hides the switch for a picked style and sends nothing for it", async () => {
+    const spy = mockApi({ gpuStatus: "working" });
+    await ready();
+    const input = screen.getByTestId("new-video-allow-3d") as HTMLInputElement;
+    await waitFor(() => expect(input.disabled).toBe(false));
+    fireEvent.click(input);
+    pickStyle("new-video-style", "motion_graphics");
+    expect(screen.queryByTestId("new-video-allow-3d")).toBeNull();
+    fill();
+    fireEvent.click(screen.getByRole("button", { name: /submit/i }));
+    await waitFor(() => expect(posted(spy).visual_style).toBe("motion_graphics"));
+    expect(posted(spy)).not.toHaveProperty("allow_3d");
   });
 });

@@ -136,6 +136,13 @@ These videos render on a GPU only. If the GPU stops working after you approve th
 fails. Fix the GPU, using **Test GPU** on the renderer's card under **Settings → Rendering**, then
 create the video again. See [GPU Rendering](10-gpu-rendering.md#troubleshooting).
 
+### Allow 3D is greyed out, or a Freestyle video came out 2D with Allow 3D on
+
+The **Allow 3D** switch needs a renderer whose GPU test passed. Open **Settings → Rendering** and read each
+renderer's **GPU** line. Press **Test GPU** on a renderer that has not been tested. A video whose switch is on
+is drawn in 2D when no GPU is working at the time the agent draws it, and its window says so in the **3D**
+row. See [Allow 3D](13-visual-styles-and-mascots.md#allow-3d).
+
 ### Renders are slow on a machine with an NVIDIA GPU
 
 Open **Settings → Rendering** and read the built-in renderer's **GPU** line. A red reason means the
@@ -173,8 +180,9 @@ since the script was written. Give the segment another voice, or request a revis
 Tubematic adds a "Stuck in VOICING" comment when a video has waited in Voicing for three poll
 intervals. If a Discord webhook is set, it sends an alert as well. The usual causes:
 
-- The voiceover call fails, for example because the ElevenLabs key is missing or out of credits. The
-  agent's comment on the video gives the error.
+- The voiceover call fails, for example because the ElevenLabs key is missing or out of credits, or
+  because your own speech server does not answer. The agent's comment on the video gives the error.
+  For a server voice, see [When it does not work](16-chatterbox.md#when-it-does-not-work).
 - The scheduled job is not running. See [Nothing is happening](#nothing-is-happening).
 - The agent's skills are out of date. See [The agent has stale skills](#the-agent-has-stale-skills).
 

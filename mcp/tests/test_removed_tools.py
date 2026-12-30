@@ -25,6 +25,23 @@ def test_write_gif_script_is_not_offered_to_agents():
     assert "validate_job" in names   # the listing itself works
 
 
+def test_choose_visual_style_is_gone_and_record_video_idea_replaces_it():
+    """Nothing picks a style for a video since Freestyle (TMDEV-270): a style is a person's choice, and a Freestyle video
+    records its idea instead."""
+    from fastmcp import Client
+
+    async def go():
+        async with Client(server.mcp) as client:
+            return {t.name: t for t in await client.list_tools()}
+
+    tools = asyncio.run(go())
+    assert "choose_visual_style" not in tools
+    assert "record_video_idea" in tools
+    assert not hasattr(server, "choose_visual_style")
+    assert set(tools["record_video_idea"].inputSchema["properties"]) == {"video_id", "idea"}
+    assert "Freestyle" in tools["record_video_idea"].description
+
+
 def test_nothing_in_mcp_imports_the_gif_toolkit_or_its_dependencies():
     pattern = re.compile(r"^\s*(?:from|import)\s+(gif_core|numpy|imageio)\b", re.M)
     offenders = [str(p.relative_to(MCP_DIR)) for p in MCP_DIR.rglob("*.py")

@@ -2,7 +2,7 @@
 
 The truth table below is the point of this file. It is what the hand-written
 gates in mcp/server.py and renderer/api/pipeline.py answered before the packs
-existed, for every style that existed then, plus "auto", a blank value and an
+existed, for every style that existed then, plus "freestyle", a blank value and an
 unknown one. Moving the rules into data must not change one answer: each of
 them decides what an agent may draw or what the AI review is told is intended,
 and a flipped answer shows up only after a render.
@@ -21,7 +21,7 @@ from tubematic_core import visual_styles as tvs  # noqa: E402
 
 # style: (figures, line_art, generated_characters, fixed canvas, needs key, needs GPU)
 BEFORE_PACKS = {
-    "auto": (True, True, True, None, False, False),
+    "freestyle": (True, True, True, None, False, False),
     "motion_graphics": (False, False, False, "dark", False, False),
     "illustrated": (True, False, True, None, True, False),
     "cartoon_3d": (True, False, False, "dark", False, True),
@@ -43,23 +43,24 @@ def test_the_existing_styles_answer_as_they_did_before_packs(style):
 
 def test_surrounding_whitespace_is_ignored():
     assert tvs.figures_allowed("  motion_graphics ") is False
-    assert tvs.line_art_allowed(" auto ") is True
+    assert tvs.line_art_allowed(" freestyle ") is True
 
 
-def test_the_list_starts_with_auto_and_holds_every_pack():
-    assert tvs.VISUAL_STYLES[0] == "auto"
+def test_the_list_starts_with_freestyle_and_holds_every_pack():
+    assert tvs.VISUAL_STYLES[0] == "freestyle"
     assert set(tvs.VISUAL_STYLES[1:]) == {p.stem for p in tvs.PACKS_DIR.glob("*.json")}
     assert {"motion_graphics", "illustrated", "cartoon_3d",
             "bean_explainer", "storybook_atlas",
             "under_the_hood", "case_file_story"} <= set(tvs.VISUAL_STYLES)
     # the retired styles are no longer packs, so they are not styles
-    assert not {"system_flow", "terminal_doc", "whiteboard"} & set(tvs.VISUAL_STYLES)
+    assert not {"system_flow", "terminal_doc", "whiteboard", "process_cast", "comic_panels",
+                "archive_engraving"} & set(tvs.VISUAL_STYLES)
 
 
 def test_effective_canvas():
     assert tvs.effective_canvas("bean_explainer", "dark") == "light"  # a forced canvas wins
-    assert tvs.effective_canvas("auto", "") == ""
-    assert tvs.effective_canvas("auto", " light ") == "light"
+    assert tvs.effective_canvas("freestyle", "") == ""
+    assert tvs.effective_canvas("freestyle", " light ") == "light"
     assert tvs.effective_canvas("illustrated", "dark") == "dark"  # illustrated leaves it to the agent
     assert tvs.effective_canvas("under_the_hood", "") == "dark"
 
@@ -125,13 +126,12 @@ def test_under_the_hood():
     # its own presenter stands where a mascot would: no mascot, like Cartoon 3D
     assert p["mascot"] is False and "presenter" in p["messages"]["mascot"]
     assert set(tvs.NO_MASCOT_STYLES) == {"cartoon_3d", "under_the_hood", "case_file_story", "paper_diorama",
-                                         "archive_engraving", "editorial_collage", "storybook_reveal",
-                                         "midcentury_howto", "comic_panels", "process_cast", "puppet_history",
+                                         "editorial_collage", "storybook_reveal", "midcentury_howto", "puppet_history",
                                          "night_signal", "flat_vector_science", "isometric_infographic", "low_poly_skit",
                                          "code_walkthrough"}
     rows = {r["id"]: r for r in tvs.public_list(openai_key_set=True, gpu_status="working")}
     assert rows["under_the_hood"]["mascot"] is False and rows["cartoon_3d"]["mascot"] is False
-    assert rows["auto"]["mascot"] is True and rows["bean_explainer"]["mascot"] is True
+    assert rows["freestyle"]["mascot"] is True and rows["bean_explainer"]["mascot"] is True
 
 
 def test_paper_diorama():
@@ -148,31 +148,6 @@ def test_paper_diorama():
     assert "a list of separate tips" in " ".join(p["routing"]["avoid_for"])
     assert "acted out by generic roles" in " ".join(p["routing"]["avoid_for"])
     for phrase in ("room", "banner", "stressed word", "brand"):
-        assert phrase in p["script"], phrase
-
-
-def test_archive_engraving():
-    p = tvs.pack("archive_engraving")
-    assert p["renderer"] == "dom" and p["canvas"] == "light" and p["role"] == "main"
-    assert p["authoring_skill"] == "tubematic-archive-engraving"
-    assert p["experimental"] is True and p["order"] == 130 and p["dimension"] == "2d"
-    assert p["inserts"] == {"host": True, "transition": "dip"}
-    # built on generated engravings: refused without an OpenAI key, no GPU, no mascot
-    assert tvs.needs_openai_key("archive_engraving") is True and tvs.needs_gpu("archive_engraving") is False
-    assert "OpenAI" in tvs.openai_key_error("archive_engraving")
-    assert tvs.characters_allowed("archive_engraving") is False
-    assert "archive_engraving" in tvs.NO_MASCOT_STYLES and p["mascot"] is False
-    # ten engravings, each baked with the engraving treatment, every still tall
-    assert p["routing"]["images"] == 10
-    pics = p["pictures"]
-    assert pics["treatments"] == ["engraving"] and pics["still_aspect"] == "9:16"
-    assert "{count}" in pics["cap_message"] and "{cap}" in pics["cap_message"]
-    for phrase in ("engraving", "no detailed face", "No text"):
-        assert phrase in pics["still_style"], phrase
-    assert p["captions"]["look"] == "fill" and p["captions"]["background"] == "chip"
-    assert p["captions"]["position"] == 0.73 and p["captions"]["maxWords"] == 5
-    assert "face" in p["routing"]["cannot_show"]
-    for phrase in ("name card", "dates", "red", "brands"):
         assert phrase in p["script"], phrase
 
 
@@ -298,7 +273,8 @@ def test_code_walkthrough():
     assert p["inserts"] == {"host": True, "transition": "dip", "exclude": ["code_scenes"]}
     assert tvs.hosted_insert_styles("code_walkthrough") == ("format_packs",)
     assert tvs.hosted_insert_styles("bean_explainer") == tvs.INSERT_STYLES
-    assert tvs.hosted_insert_styles("auto") == tvs.INSERT_STYLES
+    assert tvs.hosted_insert_styles("freestyle") == ()  # Freestyle looks at no style, so it hosts no insert
+    assert tvs.hosted_insert_styles("freestyle", "scenes") == tvs.INSERT_STYLES  # a mixed-scenes video from before 3.0
     # it draws the card the Code Scenes insert draws, with its captions
     assert p["captions"] == tvs.pack("code_scenes")["captions"]
     assert p["sound"]["clock"] == "video"
@@ -308,9 +284,11 @@ def test_code_walkthrough():
 
 
 def test_the_insert_candidates_leave_out_what_the_main_style_excludes():
-    every = [r["id"] for r in tvs.insert_candidates(True, "working")]
+    every = [r["id"] for r in tvs.insert_candidates(True, "working", "", "scenes")]
     assert every == list(tvs.INSERT_PACKS)
-    assert [r["id"] for r in tvs.insert_candidates(True, "working", "auto")] == every
+    assert tvs.insert_candidates(True, "working") == []
+    assert tvs.insert_candidates(True, "working", "freestyle") == []
+    assert [r["id"] for r in tvs.insert_candidates(True, "working", "freestyle", "scenes")] == every
     assert [r["id"] for r in tvs.insert_candidates(True, "working", "bean_explainer")] == every
     assert [r["id"] for r in tvs.insert_candidates(True, "working", "code_walkthrough")] == ["format_packs"]
 
@@ -391,7 +369,7 @@ def test_a_pack_that_takes_no_mascot_must_say_why():
 
 def test_the_public_list_says_why_a_style_is_unavailable():
     rows = {r["id"]: r for r in tvs.public_list(openai_key_set=False, gpu_status="unknown")}
-    assert list(rows)[0] == "auto" and rows["auto"]["available"]
+    assert list(rows)[0] == "freestyle" and rows["freestyle"]["available"]
     assert rows["illustrated"]["unavailable_reason"] == "needs an OpenAI key"
     assert rows["under_the_hood"]["unavailable_reason"] == "needs an OpenAI key"
     assert rows["cartoon_3d"]["unavailable_reason"] == "GPU not tested yet"
@@ -408,8 +386,8 @@ def test_the_agent_view_names_the_authoring_skill():
     assert tvs.agent_view("bean_explainer")["authoring_skill"] == "tubematic-bean-explainer"
     assert tvs.agent_view("cartoon_3d")["authoring_skill"] == "tubematic-cartoon3d"
     assert tvs.agent_view("motion_graphics")["authoring_skill"] == "tubematic-scene-config"
-    assert tvs.agent_view("auto")["authoring_skill"] == "tubematic-scene-config"
-    assert tvs.agent_view("")["id"] == "auto"
+    assert tvs.agent_view("freestyle")["authoring_skill"] == "tubematic-freestyle"
+    assert tvs.agent_view("")["id"] == "freestyle"
 
 
 # ── the schema check ─────────────────────────────────────────────────────────
@@ -482,9 +460,16 @@ def test_a_pictures_block_needs_an_openai_key_and_a_cap():
         tvs._check_pack(pathlib.Path("case_file_story.json"), data)
 
 
-def test_auto_cannot_be_a_pack():
+@pytest.mark.parametrize("sid", ["freestyle", "auto"])
+def test_freestyle_and_the_old_auto_cannot_be_a_pack(sid):
     with pytest.raises(tvs.PackError, match="not a style"):
-        tvs._check_pack(pathlib.Path("auto.json"), _valid(id="auto"))
+        tvs._check_pack(pathlib.Path(f"{sid}.json"), _valid(id=sid))
+
+
+@pytest.mark.parametrize("sid", ["scenes", "free_drawing"])
+def test_the_names_an_older_version_stored_cannot_be_a_pack(sid):
+    with pytest.raises(tvs.PackError, match="older version stored"):
+        tvs._check_pack(pathlib.Path(f"{sid}.json"), _valid(id=sid))
 
 
 def test_every_shipped_pack_passes():
@@ -521,8 +506,9 @@ def test_every_style_says_how_it_shows_the_opening_the_turn_and_the_payoff():
         assert set(pack["picture"]) == set(tvs.PICTURE_KEYS), sid
         view = tvs.agent_view(sid)["picture"]
         assert view == pack["picture"] and view is not pack["picture"], sid
-    assert tvs.agent_view("auto")["picture"] == tvs.SCENES_PICTURE
-    assert tvs.agent_view("")["picture"] == tvs.SCENES_PICTURE
+    assert tvs.agent_view("freestyle")["picture"] == tvs.FREESTYLE_PICTURE
+    assert tvs.agent_view("")["picture"] == tvs.FREESTYLE_PICTURE
+    assert tvs.agent_view("freestyle", "scenes")["picture"] == tvs.SCENES_PICTURE
 
 
 def test_a_style_with_its_own_ending_says_so():
@@ -535,7 +521,8 @@ def test_a_style_with_its_own_ending_says_so():
 def test_the_agent_view_carries_the_style_script_guidance():
     assert "code" in tvs.agent_view("code_scenes")["script"]
     assert tvs.agent_view("motion_graphics")["script"] == ""
-    assert tvs.agent_view("auto")["script"] == ""
+    assert tvs.agent_view("freestyle")["script"] == tvs.FREESTYLE_SCRIPT
+    assert tvs.agent_view("freestyle", "scenes")["script"] == ""
 
 
 # ── main styles and insert styles (TMDEV-224) ────────────────────────────────
@@ -544,14 +531,20 @@ def test_the_insert_styles_are_the_insert_only_styles_and_the_rest_are_main():
     # The user's decision (TMDEV-223): these are only ever scenes inside another
     # style's video, never a whole video.
     assert set(tvs.INSERT_STYLES) == {"code_scenes", "format_packs"}
-    assert tvs.MAIN_STYLES == ("auto",) + tuple(s for s in tvs.PACKS if s not in tvs.INSERT_STYLES)
+    assert tvs.MAIN_STYLES == ("freestyle",) + tuple(s for s in tvs.PACKS if s not in tvs.INSERT_STYLES)
     assert set(tvs.INSERT_STYLES) <= set(tvs.VISUAL_STYLES)
 
 
 def test_every_main_style_hosts_inserts_except_the_3d_worlds():
     hosts = {sid: tvs.hosts_inserts(sid)["host"] for sid in tvs.MAIN_PACKS}
     assert {sid for sid, host in hosts.items() if not host} == set(tvs.WORLD_STYLES)
-    assert tvs.hosts_inserts("auto") == tvs.SCENES_INSERTS
+    assert tvs.hosts_inserts("freestyle") == {"host": False}
+    assert tvs.hosts_inserts("") == {"host": False}
+    assert tvs.hosts_inserts("freestyle", "scenes") == tvs.SCENES_INSERTS
+    assert tvs.hosts_inserts("", "scenes") == tvs.SCENES_INSERTS
+    # a pick only matters to a video with no style: a chosen pack answers for itself
+    assert tvs.hosts_inserts("cartoon_3d", "scenes") == {"host": False}
+    assert tvs.hosts_inserts("bean_explainer", "scenes") == tvs.PACKS["bean_explainer"]["inserts"]
     assert tvs.hosts_inserts("code_scenes") == {"host": False}  # an insert style is never a video's own style
     for sid, p in tvs.MAIN_PACKS.items():
         if p["inserts"]["host"]:
@@ -563,7 +556,7 @@ def test_an_insert_style_is_refused_as_a_video_style_with_a_reason():
     assert "insert style" in tvs.insert_style_error("code_scenes")
     assert "Format Packs" in tvs.insert_style_error(" format_packs ")
     assert tvs.insert_style_error("bean_explainer") == ""
-    assert tvs.insert_style_error("auto") == ""
+    assert tvs.insert_style_error("freestyle") == ""
 
 
 def test_the_public_list_and_the_agent_view_carry_the_role():
@@ -571,10 +564,11 @@ def test_the_public_list_and_the_agent_view_carry_the_role():
     assert rows["code_scenes"]["role"] == "insert"
     assert rows["bean_explainer"]["role"] == "main" and rows["bean_explainer"]["inserts"]["host"] is True
     assert rows["cartoon_3d"]["inserts"] == {"host": False}
-    assert rows["auto"]["role"] == "main"
+    assert rows["freestyle"]["role"] == "main" and rows["freestyle"]["inserts"] == {"host": False}
     view = tvs.agent_view("bean_explainer")
     assert view["role"] == "main" and view["inserts"] == {"host": True, "transition": "wipe"}
-    assert tvs.agent_view("auto")["inserts"] == tvs.SCENES_INSERTS
+    assert tvs.agent_view("freestyle")["inserts"] == {"host": False}
+    assert tvs.agent_view("freestyle", "scenes")["inserts"] == tvs.SCENES_INSERTS
 
 
 def _insert_pack(**over):
@@ -639,8 +633,8 @@ FOLDER_MAX_BYTES = 12 * 1024 * 1024
 
 def test_the_picker_fields_come_from_the_packs():
     rows = {r["id"]: r for r in tvs.public_list(openai_key_set=True, gpu_status="working")}
-    assert rows["auto"]["dimension"] is None and rows["auto"]["preview"] is None
-    assert rows["auto"]["tagline"].strip()
+    assert rows["freestyle"]["dimension"] is None and rows["freestyle"]["preview"] is None
+    assert rows["freestyle"]["tagline"] == tvs.FREESTYLE_TAGLINE
     assert rows["cartoon_3d"]["dimension"] == "3d"
     for sid, p in tvs.PACKS.items():
         assert rows[sid]["dimension"] == p["dimension"]
@@ -708,41 +702,6 @@ def test_midcentury_howto():
     assert "opened by its number" in p["script"] and "never invent a menu" in p["script"]
 
 
-def test_process_cast():
-    p = tvs.pack("process_cast")
-    assert p["renderer"] == "dom" and p["canvas"] == "light" and p["dimension"] == "2d"
-    assert p["authoring_skill"] == "tubematic-process-cast"
-    assert p["experimental"] is True and p["order"] == 180 and p["role"] == "main"
-    assert p["inserts"] == {"host": True, "transition": "cut"}
-    assert tvs.figures_allowed("process_cast") is True
-    assert tvs.line_art_allowed("process_cast") is False and tvs.characters_allowed("process_cast") is False
-    assert tvs.needs_openai_key("process_cast") is False and tvs.needs_gpu("process_cast") is False
-    assert p["routing"]["images"] == 0 and p["captions"]["background"] == "none"
-    # its cast are drawn characters; a mascot would be confused with them (user, 2026-11-12)
-    assert p["mascot"] is False and "cast" in p["messages"]["mascot"]
-    # told apart from the mascot feature: its label, tagline and routing never say "mascot" (user, 2026-11-12)
-    assert "mascot" not in (p["label"] + p["tagline"] + json.dumps(p["routing"])).lower()
-    # it hands processes acted out by generic people or roles to the styles built for them (user, 2026-11-12)
-    assert any("people or roles" in a for a in p["routing"]["avoid_for"])
-
-
-
-def test_comic_panels():
-    p = tvs.pack("comic_panels")
-    assert p["renderer"] == "dom" and p["canvas"] == "light" and p["dimension"] == "2d"
-    assert p["authoring_skill"] == "tubematic-comic-panels"
-    assert p["experimental"] is True and p["order"] == 170 and p["role"] == "main"
-    assert p["inserts"] == {"host": True, "transition": "push"}
-    assert tvs.figures_allowed("comic_panels") is True
-    assert tvs.line_art_allowed("comic_panels") is False and tvs.characters_allowed("comic_panels") is False
-    assert tvs.needs_openai_key("comic_panels") is False and tvs.needs_gpu("comic_panels") is False
-    assert p["routing"]["images"] == 0 and p["captions"]["background"] == "label"
-    # its own comic cast; a mascot would be one character too many (user, 2026-11-12)
-    assert p["mascot"] is False and "cast" in p["messages"]["mascot"]
-    # a balloon is a character's line, never the narration read twice
-    assert "never reads a balloon aloud" in p["script"]
-
-
 def test_puppet_history():
     p = tvs.pack("puppet_history")
     assert p["renderer"] == "dom" and p["canvas"] == "light" and p["dimension"] == "2d"
@@ -761,3 +720,344 @@ def test_puppet_history():
     assert "never a living person" in p["script"] and "Never play a tragedy for laughs" in p["script"]
     # maps show today's countries, and the agent names a historical region by them
     assert "today's countries" in p["routing"]["cannot_show"] and "today's countries" in p["script"]
+
+
+# ── Freestyle replaces Auto (TMDEV-270) ──────────────────────────────────────
+
+@pytest.mark.parametrize("sent, stored", [
+    ("auto", "freestyle"), (" Auto ", "freestyle"), ("AUTO", "freestyle"), ("freestyle", "freestyle"),
+    ("bean_explainer", "bean_explainer"), ("cartoon_3d", "cartoon_3d"), ("", ""), (" bean_explainer ", "bean_explainer"),
+])
+def test_normalize_reads_the_old_auto_as_freestyle_and_leaves_other_ids(sent, stored):
+    assert tvs.normalize(sent) == stored
+
+
+@pytest.mark.parametrize("value", [None, 7, ["auto"], {"a": 1}])
+def test_normalize_returns_a_non_string_as_it_is(value):
+    assert tvs.normalize(value) is value
+
+
+@pytest.mark.parametrize("style, pick, freestyle, mixed", [
+    ("freestyle", "", True, False),
+    ("", "", True, False),          # a blank style counts as Freestyle
+    (None, "", True, False),
+    ("freestyle", None, True, False),
+    (" freestyle ", " ", True, False),
+    ("freestyle", "scenes", False, True),
+    ("", "scenes", False, True),
+    (" freestyle ", " scenes ", False, True),
+    ("freestyle", "bean_explainer", True, False),   # only "scenes" is the mixed-scenes mark
+    ("bean_explainer", "", False, False),
+    ("bean_explainer", "scenes", False, False),     # a pack a person chose is neither
+    ("cartoon_3d", "cartoon_3d", False, False),
+])
+def test_is_freestyle_and_is_mixed_scenes_truth_table(style, pick, freestyle, mixed):
+    assert tvs.is_freestyle(style, pick) is freestyle
+    assert tvs.is_mixed_scenes(style, pick) is mixed
+
+
+def test_the_default_style_is_freestyle():
+    assert tvs.DEFAULT_VISUAL_STYLE == tvs.FREESTYLE == "freestyle"
+    assert tvs.MAIN_STYLES[0] == tvs.VISUAL_STYLES[0] == "freestyle"
+    assert not hasattr(tvs, "AUTO") and not hasattr(tvs, "is_free_drawing")
+
+
+def test_the_agent_view_of_freestyle():
+    view = tvs.agent_view("freestyle")
+    assert (view["id"], view["label"], view["authoring_skill"]) == ("freestyle", "Freestyle", "tubematic-freestyle")
+    assert view["inserts"] == {"host": False}
+    assert view["script"] == tvs.FREESTYLE_SCRIPT and view["picture"] == tvs.FREESTYLE_PICTURE
+    assert (view["kind"], view["scope"], view["renderer"], view["canvas"]) == ("free", "broad", None, None)
+    assert tvs.agent_view("")["id"] == "freestyle" and tvs.agent_view("")["inserts"] == {"host": False}
+
+
+def test_the_agent_view_of_a_freestyle_video_marked_mixed_scenes():
+    view = tvs.agent_view("freestyle", "scenes")
+    assert (view["id"], view["label"], view["authoring_skill"]) == ("freestyle", "Mixed scenes", "tubematic-scene-config")
+    assert view["inserts"] == tvs.SCENES_INSERTS and view["script"] == ""
+    assert view["picture"] == tvs.SCENES_PICTURE
+
+
+def test_hosted_insert_styles_follow_the_style_pick():
+    assert tvs.hosted_insert_styles("freestyle") == ()
+    assert tvs.hosted_insert_styles("") == ()
+    assert tvs.hosted_insert_styles("freestyle", "scenes") == tvs.INSERT_STYLES
+    assert tvs.hosted_insert_styles("bean_explainer", "") == tvs.INSERT_STYLES
+
+
+def test_freestyle_hosts_no_insert_candidates_and_mixed_scenes_hosts_them_all():
+    assert tvs.insert_candidates(True, "working", "freestyle") == []
+    assert tvs.insert_candidates(True, "working", "freestyle", "") == []
+    rows = tvs.insert_candidates(True, "working", "freestyle", "scenes")
+    assert [r["id"] for r in rows] == list(tvs.INSERT_PACKS)
+
+
+def test_every_insert_pack_is_an_insert_candidate_in_pack_order_with_its_routing():
+    rows = tvs.insert_candidates(True, "working", "bean_explainer")
+    assert [r["id"] for r in rows] == list(tvs.INSERT_PACKS)
+    for r in rows:
+        for key in ("best_for", "avoid_for", "signals", "moods"):
+            assert key in r["routing"], (r["id"], key)
+        assert r["max_seconds"] == tvs.PACKS[r["id"]]["insert"]["max_seconds"]
+        assert r["authoring_skill"] and r["available"]
+
+
+def test_a_main_style_only_gets_the_insert_candidates_it_hosts():
+    assert [r["id"] for r in tvs.insert_candidates(True, "working", "code_walkthrough")] == ["format_packs"]
+    assert [r["id"] for r in tvs.insert_candidates(True, "working", "bean_explainer")] == list(tvs.INSERT_PACKS)
+
+
+def test_a_main_style_that_hosts_no_inserts_gets_no_insert_candidates():
+    """get_video would otherwise offer inserts that choose_inserts refuses."""
+    host_false = [sid for sid, p in tvs.MAIN_PACKS.items() if not p["inserts"]["host"]]
+    assert host_false
+    for sid in host_false:
+        assert tvs.hosted_insert_styles(sid) == ()
+        assert tvs.insert_candidates(True, "working", sid) == []
+
+
+def test_an_insert_candidate_never_shares_state_with_the_packs():
+    rows = tvs.insert_candidates(True, "working", "bean_explainer")
+    rows[0]["routing"]["best_for"].append("mutated")
+    again = tvs.insert_candidates(True, "working", "bean_explainer")
+    assert "mutated" not in again[0]["routing"]["best_for"]
+    assert "mutated" not in tvs.PACKS[again[0]["id"]]["routing"]["best_for"]
+
+
+def test_the_public_list_starts_with_freestyle_which_hosts_no_inserts():
+    row = tvs.public_list(True, "working")[0]
+    assert (row["id"], row["label"], row["inserts"]) == ("freestyle", "Freestyle", {"host": False})
+    assert row["role"] == "main" and row["available"] is True and row["tagline"] == tvs.FREESTYLE_TAGLINE
+    assert [r["id"] for r in tvs.public_list(False, "unknown")].count("freestyle") == 1
+
+
+def test_route_label():
+    assert tvs.route_label("freestyle") == "Freestyle" and tvs.route_label("scenes") == "Mixed scenes"
+    assert tvs.route_label("code_scenes") == "Code Scenes"
+    assert tvs.route_label("not_a_style") == "not_a_style"
+
+
+def test_a_removed_style_reads_by_its_name_and_says_it_is_removed():
+    # A published video keeps the style a release removed, so the label is still shown.
+    assert tvs.route_label("comic_panels") == "Comic Panels (removed)"
+    assert tvs.route_label("stick") == "Stick Explainer (removed)"
+
+
+def test_the_removed_styles_are_the_ones_the_migrations_removed_and_none_has_a_pack():
+    import importlib.util
+    migrations = pathlib.Path(tvs.__file__).parent / "migrations"
+    removed = {"stick": "Stick Explainer"}  # 0034 removes one style and names it in its text only
+    for name in ("0032_retired_styles.py", "0035_remove_still_styles.py"):
+        spec = importlib.util.spec_from_file_location(name[:-3], migrations / name)
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        removed.update(mod._LABELS)
+    assert tvs.REMOVED_STYLE_LABELS == removed
+    assert "Stick Explainer" in (migrations / "0034_remove_stick.py").read_text()
+    assert not [sid for sid in tvs.REMOVED_STYLE_LABELS if tvs.pack(sid) or sid in tvs.PACKS]
+
+
+@pytest.mark.parametrize("idea, fragment", [
+    (None, "idea must be"),
+    ("an idea", "idea must be"),
+    ({"opening": "a", "middle": "b"}, "idea must be"),
+    ({"opening": "a", "middle": "b", "payoff": "c", "extra": "d"}, "idea must be"),
+    ({"opening": "a", "middle": " ", "payoff": "c"}, "idea must be"),
+    ({"opening": "a", "middle": 3, "payoff": "c"}, "idea must be"),
+    ({"opening": "a", "middle": "b", "payoff": "x" * 241}, "idea.payoff is longer than 240"),
+    ({"opening": "x " * 130, "middle": "b", "payoff": "c"}, "idea.opening is longer than 240"),
+])
+def test_idea_errors_refuse_a_bad_idea(idea, fragment):
+    assert fragment in tvs.idea_errors(idea)
+
+
+def test_idea_errors_accept_a_good_idea_at_the_limit():
+    assert tvs.idea_errors({"opening": "a", "middle": "b" * 240, "payoff": "c"}) == ""
+    # whitespace is collapsed before the length counts
+    assert tvs.idea_errors({"opening": "a" + " " * 300 + "b", "middle": "b", "payoff": "c"}) == ""
+    assert tvs.idea_errors({"opening": "a   \n  b", "middle": "b", "payoff": "c"}) == ""
+
+
+GOOD_IDEA = {"opening": "A  kettle\nboils.", "middle": "Steam lifts the lid.", "payoff": "The lid flies off."}
+
+
+def test_dump_idea_and_parse_idea_round_trip_with_collapsed_whitespace():
+    raw = tvs.dump_idea(GOOD_IDEA)
+    assert json.loads(raw) == {"opening": "A kettle boils.", "middle": "Steam lifts the lid.",
+                               "payoff": "The lid flies off."}
+    assert tvs.parse_idea(raw) == json.loads(raw)
+    assert list(tvs.parse_idea(raw)) == ["opening", "middle", "payoff"]
+
+
+@pytest.mark.parametrize("raw", [
+    "", "   ", None, "{not json", "[]", '"text"', "null", 5,
+    '{"opening": "a", "middle": "b"}',                       # a key missing
+    '{"opening": "a", "middle": "b", "payoff": "  "}',       # a blank value
+    '{"opening": "a", "middle": "b", "payoff": 3}',
+])
+def test_parse_idea_returns_none_when_there_is_no_readable_idea(raw):
+    assert tvs.parse_idea(raw) is None
+
+
+def test_parse_idea_drops_keys_it_does_not_know():
+    raw = json.dumps({"opening": "a", "middle": "b", "payoff": "c", "x": "y"})
+    assert tvs.parse_idea(raw) == {"opening": "a", "middle": "b", "payoff": "c"}
+
+
+def test_idea_comment_names_the_three_pictures_in_order():
+    assert tvs.idea_comment(GOOD_IDEA) == (
+        "The idea for this video. Opening: A kettle boils. Middle: Steam lifts the lid. Payoff: The lid flies off.")
+    assert "Payoff: A b." in tvs.idea_comment({**GOOD_IDEA, "payoff": "A \n  b."})
+
+
+# TOPIC_RESET_SET and style_change_clears_pick are SQL; run them on a real table.
+def _styled_db():
+    import sqlite3
+    con = sqlite3.connect(":memory:")
+    con.execute("CREATE TABLE videos (id TEXT, visual_style TEXT, style_pick TEXT, style_runner_up TEXT, "
+                "style_reason TEXT, idea TEXT, resolved_renderer TEXT, resolved_visual_style TEXT, "
+                "insert_styles TEXT, insert_reason TEXT, status TEXT)")
+    rows = [
+        ("freestyle", "freestyle", "", "", "", '{"opening":"a"}', "dom", "dark", "[]", "why"),
+        ("blank", "", "", "", "", "idea", "cartoon_3d", "light", "", ""),
+        ("pack", "bean_explainer", "", "", "", "", "dom", "light", '["code_scenes"]', "helps"),
+        ("legacy_pick", "bean_explainer", "bean_explainer", "night_signal", "because", "", "dom", "light", "[]", "x"),
+        ("mixed", "freestyle", "scenes", "", "", "", "dom", "dark", "", ""),
+        ("insert", "code_scenes", "", "", "", "", "dom", "dark", "", ""),
+    ]
+    con.executemany("INSERT INTO videos VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'SCRIPT_READY')", rows)
+    # every row has the Allow 3D switch on and a 3D scene drawn, so a reset shows which of the two it keeps
+    con.execute("ALTER TABLE videos ADD COLUMN allow_3d INTEGER DEFAULT 1")
+    con.execute("ALTER TABLE videos ADD COLUMN drawn_in_3d INTEGER DEFAULT 1")
+    return con
+
+
+COLS = "visual_style, style_pick, style_runner_up, style_reason, idea, resolved_renderer, resolved_visual_style, " \
+       "insert_styles, insert_reason"
+
+
+def _row(con, vid):
+    return con.execute(f"SELECT {COLS} FROM videos WHERE id = ?", (vid,)).fetchone()
+
+
+def test_topic_reset_set_clears_a_freestyle_videos_idea_and_recorded_canvas():
+    con = _styled_db()
+    con.execute(f"UPDATE videos SET {tvs.TOPIC_RESET_SET}")
+    for vid in ("freestyle", "blank"):
+        assert _row(con, vid)[1:] == ("",) * 8, vid
+    assert _row(con, "freestyle")[0] == "freestyle"
+
+
+def test_topic_reset_set_keeps_a_style_a_person_chose():
+    con = _styled_db()
+    con.execute(f"UPDATE videos SET {tvs.TOPIC_RESET_SET}")
+    # the renderer and canvas of a pack are the pack's own, so they stay; the pick, idea and insert decision go
+    assert _row(con, "pack") == ("bean_explainer", "", "", "", "", "dom", "light", "", "")
+
+
+def test_topic_reset_set_turns_a_legacy_pick_row_into_freestyle():
+    con = _styled_db()
+    con.execute(f"UPDATE videos SET {tvs.TOPIC_RESET_SET}")
+    assert _row(con, "legacy_pick") == ("freestyle", "", "", "", "", "", "", "", "")
+    assert _row(con, "mixed") == ("freestyle", "", "", "", "", "", "", "", "")
+
+
+def test_topic_reset_set_sends_an_insert_style_video_to_freestyle():
+    con = _styled_db()
+    con.execute(f"UPDATE videos SET {tvs.TOPIC_RESET_SET}")
+    assert _row(con, "insert") == ("freestyle", "", "", "", "", "", "", "", "")
+
+
+def test_style_change_clears_pick_clears_idea_and_the_scene_choices_on_a_changed_value():
+    con = _styled_db()
+    sql, params = tvs.style_change_clears_pick("bean_explainer")
+    con.execute(f"UPDATE videos SET {sql} WHERE id IN ('freestyle', 'legacy_pick')", params)
+    # Freestyle -> a pack: the idea, the renderer and the canvas recorded for the old scenes are dropped
+    assert _row(con, "freestyle") == ("freestyle", "", "", "", "", "", "", "[]", "why")
+    # the same value sent again keeps everything
+    assert _row(con, "legacy_pick") == ("bean_explainer", "bean_explainer", "night_signal", "because", "",
+                                        "dom", "light", "[]", "x")
+
+
+def test_style_change_clears_pick_keeps_the_idea_when_the_value_is_the_same():
+    con = _styled_db()
+    sql, params = tvs.style_change_clears_pick("freestyle")
+    con.execute(f"UPDATE videos SET {sql} WHERE id = 'freestyle'", params)
+    assert _row(con, "freestyle") == ("freestyle", "", "", "", '{"opening":"a"}', "dom", "dark", "[]", "why")
+
+
+def test_topic_reset_set_forgets_the_3d_scenes_and_keeps_the_persons_switch():
+    con = _styled_db()
+    con.execute(f"UPDATE videos SET {tvs.TOPIC_RESET_SET}")
+    assert set(con.execute("SELECT allow_3d, drawn_in_3d FROM videos")) == {(1, 0)}
+
+
+# Freestyle's Allow 3D switch (TMDEV-272)
+
+@pytest.mark.parametrize("status, message", [
+    ("working", ""),
+    ("unknown", tvs.ALLOW_3D_GPU_UNKNOWN),
+    ("not_usable", tvs.ALLOW_3D_NEEDS_GPU),
+    ("not_configured", tvs.ALLOW_3D_NEEDS_GPU),
+])
+def test_allow_3d_can_be_turned_on_only_while_a_gpu_is_working(status, message):
+    assert tvs.allow_3d_gpu_error(status) == message
+
+
+def test_the_two_gpu_refusals_say_what_to_do():
+    assert "onboard.py --step gpu" in tvs.ALLOW_3D_NEEDS_GPU and "Test GPU" in tvs.ALLOW_3D_GPU_UNKNOWN
+
+
+@pytest.mark.parametrize("raw, value", [(None, None), (True, 1), (False, 0), (1, 1), (0, 0)])
+def test_allow_3d_arg_reads_a_boolean_and_none_as_not_sent(raw, value):
+    assert tvs.allow_3d_arg(raw) == (value, None)
+
+
+@pytest.mark.parametrize("raw", ["true", "on", 2, [], {}, 1.5])
+def test_allow_3d_arg_refuses_anything_else(raw):
+    assert tvs.allow_3d_arg(raw) == (None, "allow_3d must be true or false")
+
+
+def test_three_d_is_only_for_a_freestyle_video():
+    assert tvs.three_d("cartoon_3d", "", 1, 0, "working") is None
+    assert tvs.three_d("bean_explainer", "", 1, 0, "working") is None
+    # a mixed-scenes video from before 3.0 is not a Freestyle one
+    assert tvs.three_d("freestyle", "scenes", 1, 0, "working") is None
+    assert tvs.three_d("", "", 0, 0, "working")["allowed"] is False
+
+
+def test_three_d_is_allowed_with_the_switch_on_and_a_working_gpu():
+    assert tvs.three_d("freestyle", "", 1, 0, "working") == {"allowed": True, "switch": True, "drawn": False,
+                                                             "reason": ""}
+
+
+def test_three_d_is_refused_with_the_switch_off_whatever_the_gpu():
+    for status in ("working", "unknown", "not_usable", "not_configured"):
+        assert tvs.three_d("freestyle", "", 0, 0, status) == {"allowed": False, "switch": False, "drawn": False,
+                                                              "reason": tvs.ALLOW_3D_OFF}
+
+
+@pytest.mark.parametrize("status", ["unknown", "not_usable", "not_configured"])
+def test_a_gpu_gone_since_the_switch_was_turned_on_means_2d_for_a_video_not_drawn_yet(status):
+    view = tvs.three_d("freestyle", "", 1, 0, status)
+    assert view == {"allowed": False, "switch": True, "drawn": False, "reason": tvs.ALLOW_3D_GPU_GONE}
+    assert "not waiting" in view["reason"]
+
+
+@pytest.mark.parametrize("status", ["working", "unknown", "not_usable", "not_configured"])
+def test_a_video_already_drawn_in_3d_keeps_its_3d_scenes_when_the_gpu_goes(status):
+    assert tvs.three_d("freestyle", "", 1, 1, status) == {"allowed": True, "switch": True, "drawn": True,
+                                                          "reason": ""}
+
+
+@pytest.mark.parametrize("status, available, reason", [
+    ("working", True, ""), ("unknown", False, "GPU not tested yet"),
+    ("not_usable", False, "needs a working GPU"), ("not_configured", False, "needs a working GPU"),
+])
+def test_only_the_freestyle_row_of_the_public_list_carries_the_switch(status, available, reason):
+    rows = tvs.public_list(False, status)
+    assert rows[0]["id"] == "freestyle"
+    assert rows[0]["allow_3d"] == {"available": available, "unavailable_reason": reason}
+    # Freestyle itself stays available: only its switch needs the GPU
+    assert rows[0]["available"] is True and rows[0]["needs"]["gpu"] is False
+    assert not any("allow_3d" in r for r in rows[1:])

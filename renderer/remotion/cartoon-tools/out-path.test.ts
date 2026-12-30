@@ -3,7 +3,7 @@ import os from "node:os";
 import path from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 // @ts-expect-error a plain .mjs module beside the stills server, which node runs untranspiled
-import { outPathError, planRequest } from "./out-path.mjs";
+import { outPathError, planRequest, stripError } from "./out-path.mjs";
 
 const PUBLIC = "/jobs";
 
@@ -105,5 +105,33 @@ describe("planRequest", () => {
     expect(planRequest(PUBLIC, "/stills", { outDir: "/jobs/v/cartoon", frames: [1], prefix: "../../../app/x" }).error).toMatch(/is not under/);
     expect(planRequest(PUBLIC, "/stills", { outDir: "/jobs/v/cartoon", frames: [1], prefix: 7 }).error).toMatch(/prefix must be/);
     expect(planRequest(PUBLIC, "/still", { out: "/jobs/v/timeline.png" }).error).toMatch(/is not under/);
+  });
+});
+
+describe("stripError", () => {
+  const ok = { every: 10, scale: 0.2, budgetMs: 300_000, outDir: "/jobs/v/preview/judge/strip" };
+
+  it("allows the stillness check's request", () => {
+    expect(stripError(PUBLIC, ok)).toBeNull();
+  });
+
+  it("holds a strip to the folders a still may be written in", () => {
+    for (const outDir of ["/jobs/v", "/jobs/v/images", "/tmp/x", "/jobs/v/preview/../..", undefined]) {
+      expect(stripError(PUBLIC, { ...ok, outDir }), String(outDir)).toMatch(/is not under|no output path/);
+    }
+  });
+
+  it("refuses a rate, a size or a budget that is not a sane number", () => {
+    for (const every of [0, -1, 1.5, "10", undefined]) expect(stripError(PUBLIC, { ...ok, every })).toMatch(/every/);
+    for (const scale of [0, 9, "0.2", undefined, NaN]) expect(stripError(PUBLIC, { ...ok, scale })).toMatch(/scale/);
+    for (const budgetMs of [0, 1e9, null, undefined]) expect(stripError(PUBLIC, { ...ok, budgetMs })).toMatch(/budgetMs/);
+  });
+
+  it("takes a short list of frames to draw alone, and nothing else under that name", () => {
+    expect(stripError(PUBLIC, { ...ok, alone: [160, 410] })).toBeNull();
+    expect(stripError(PUBLIC, { ...ok, alone: [] })).toBeNull();
+    for (const alone of [[-10], [1.5], ["160"], "160", { 0: 160 }, Array.from({ length: 25 }, (_, i) => i * 10), null]) {
+      expect(stripError(PUBLIC, { ...ok, alone }), JSON.stringify(alone)).toMatch(/alone/);
+    }
   });
 });

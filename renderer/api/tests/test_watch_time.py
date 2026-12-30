@@ -252,7 +252,7 @@ def _one(env, query, params=()):
     return row[0] if row else None
 
 
-def _video(env, vid, *, project="proj-1", style="auto", profile="", script="one two three",
+def _video(env, vid, *, project="proj-1", style="freestyle", profile="", script="one two three",
            duration=None, archived_at=None, status="PUBLISHED"):
     _sql(env, "INSERT OR IGNORE INTO projects (id, name, created_at) VALUES (?, ?, 'now')",
          (project, f"Domain {project}"))
@@ -470,32 +470,35 @@ def test_videos_counts_every_post_and_n_counts_the_ones_that_report(client, env)
 
 
 def test_grouping_by_visual_style_uses_the_packs_label(client, env):
-    """A style id that is a pack shows its label. "auto" that never became a
-    pack is the mixed scene system, and so is a blank from an old row."""
-    for vid, style in (("vid_a", "code_scenes"), ("vid_b", "auto"), ("vid_c", ""),
-                       ("vid_d", "a_style_since_removed")):
+    """A style id that is a pack shows its label. A Freestyle video, and a blank
+    from an old row, are "Freestyle". A mixed-scenes video from before 3.0 (style_pick
+    "scenes") is a group of its own, or the two would be compared as one."""
+    for vid, style in (("vid_a", "code_scenes"), ("vid_b", "freestyle"), ("vid_c", ""),
+                       ("vid_d", "a_style_since_removed"), ("vid_e", "freestyle")):
         _video(env, vid, style=style)
         _post(env, vid, "youtube", "spc_yt", YOUTUBE)
+    _sql(env, "UPDATE videos SET style_pick = 'scenes' WHERE id = 'vid_e'")
     groups = _dimension(_watch(client), "visual_style")
     assert groups[pipeline.tvs.route_label("code_scenes")]["videos"] == 1
-    assert groups["Mixed scenes"]["videos"] == 2
+    assert groups["Freestyle"]["videos"] == 2
+    assert groups["Mixed scenes"]["videos"] == 1
     assert groups["a_style_since_removed"]["videos"] == 1
 
 
 def test_a_video_auto_took_to_the_cartoon_3d_renderer_is_grouped_as_cartoon_3d(client, env):
-    """Such a video keeps visual_style "auto" and records the renderer alone.
+    """Such a video (from before 3.0) is Freestyle with the renderer recorded alone.
     It is a 3D video, and the tab exists to compare looks, so it must not sit
-    with the mixed scenes."""
-    _video(env, "vid_auto3d", style="auto")
+    with the Freestyle ones."""
+    _video(env, "vid_auto3d", style="freestyle")
     _video(env, "vid_forced3d", style="cartoon_3d")
-    _video(env, "vid_mixed", style="auto")
+    _video(env, "vid_mixed", style="freestyle")
     _sql(env, "UPDATE videos SET resolved_renderer = 'cartoon_3d' WHERE id = 'vid_auto3d'")
     _sql(env, "UPDATE videos SET resolved_renderer = 'dom' WHERE id = 'vid_mixed'")
     for vid in ("vid_auto3d", "vid_forced3d", "vid_mixed"):
         _post(env, vid, "youtube", "spc_yt", YOUTUBE)
     groups = _dimension(_watch(client), "visual_style")
     assert groups[pipeline.tvs.route_label("cartoon_3d")]["videos"] == 2
-    assert groups["Mixed scenes"]["videos"] == 1
+    assert groups["Freestyle"]["videos"] == 1
 
 
 def test_grouping_by_script_profile_names_the_profile(client, env):

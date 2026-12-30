@@ -63,6 +63,7 @@ LIMITS = {
     "optionChars": 10,
     "minShotSeconds": 1,
     "maxStillSeconds": 4,
+    "maxTermAloneSeconds": 2,
 }
 TIMING = {
     "snap": 2,
@@ -78,6 +79,9 @@ TIMING = {
     "definitionDelay": 20,
     "stampDelay": 25,
     "stampIn": 4,
+    "termIn": 8,
+    "termUp": 10,
+    "stampShake": 6,
     "citationDelay": 10,
     "optionFirst": 8,
     "optionStep": 20,
@@ -594,6 +598,10 @@ def _check_beat(b, where, start, end, fps, meters, video_id, images, on_word, ex
     if not _int(b.get("definitionFrame", 0)):
         return
     definition = b.get("definitionFrame", start + T["definitionDelay"])
+    if definition - start > L["maxTermAloneSeconds"] * fps:
+        err(f"{where}: the term is alone on the card for {(definition - start) / fps:.1f} s; the longest is "
+            f"{L['maxTermAloneSeconds']} s. Start the card on the word that names the term and put definitionFrame "
+            "on the first word the narration explains it with.")
     _timed(b, where, "stampFrame", definition + 1, end, on_word, err, "after the definition")
     if not _int(b.get("stampFrame", 0)):
         return

@@ -232,7 +232,7 @@ def ensure_builtin(con, now=None) -> None:
 # ── videos ────────────────────────────────────────────────────────────────────
 
 def _style_pack(video) -> dict | None:
-    """The video's chosen style pack, or None for auto or an unknown id."""
+    """The video's chosen style pack, or None for Freestyle or an unknown id."""
     return tvs.pack(_get(video, "visual_style", "") or "")
 
 
@@ -257,13 +257,22 @@ def requires_gpu(video) -> bool:
     """Cartoon 3D and mascots render on the GPU only (policy: on the CPU they
     take hours). A 3D style whose pack says needs.gpu is false (Low-Poly Skit:
     flat shading, no ink or lens passes) renders anywhere, as does every other
-    video. A world with no chosen pack (auto that resolved to cartoon_3d)
+    video. A world with no chosen pack (an old video with no style that resolved to cartoon_3d)
     keeps the policy."""
     kind = video_kind(video)
     if kind == "cartoon_3d":
         pack = _style_pack(video)
         return True if pack is None or pack["renderer"] != "cartoon_3d" else bool(pack["needs"]["gpu"])
     return kind != "dom"
+
+
+def prefers_gpu(video) -> bool:
+    """A Freestyle video with a 3D scene of its own (videos.drawn_in_3d, written by the MCP server
+    when Allow 3D let one in). It is an ordinary 'dom' video, and any renderer can draw it: three.js
+    runs in software on a renderer without a GPU, only many times slower. So it is offered to a
+    renderer with a working GPU first, and to the others once none exists or it has waited
+    GPU_WAIT_SECS (pick_video). It never fails for a missing GPU."""
+    return bool(_get(video, "drawn_in_3d", 0)) and not requires_gpu(video)
 
 
 # ── renderer state ────────────────────────────────────────────────────────────
@@ -459,7 +468,7 @@ def pick_video(queue, renderers, timings, me, now, main_version) -> str | None:
     """The video renderer `me` should take now, or None.
 
     queue: RENDER_QUEUED videos as dicts (id, updated_at, visual_style,
-      resolved_renderer, mascot_id, optional scene_cartoon, frames).
+      resolved_renderer, mascot_id, drawn_in_3d, optional scene_cartoon, frames).
     renderers: renderer dicts (rows of `renderers`), each optionally carrying
       "current": {"kind", "frames", "started_at"} while it renders.
     timings: render_timings rows (renderer_id, kind, frames, seconds, id).
@@ -467,7 +476,8 @@ def pick_video(queue, renderers, timings, me, now, main_version) -> str | None:
       calling, and it only claims when idle.
 
     In queue order (updated_at, id), skipping any video the caller may not take
-    (a GPU video on a renderer without a verified GPU). A candidate goes to the
+    (a GPU video on a renderer without a verified GPU, and a Freestyle video
+    drawn in 3D while it is held for a GPU renderer: prefers_gpu). A candidate goes to the
     caller when its estimated finish is within FINISH_TOLERANCE of the best
     finish across every eligible online renderer (time until free + estimate),
     or when the video has waited longer than STARVATION_SECS — so a slow
@@ -493,8 +503,12 @@ def pick_video(queue, renderers, timings, me, now, main_version) -> str | None:
         return bool(_get(r, "gpu_verified", 0)) or not gpu
 
     ordered = sorted(queue, key=lambda v: (_get(v, "updated_at", ""), _get(v, "id", "")))
+    some_gpu = any(gpu_capable(r) and _get(r, "version", "") == main_version for r in renderers)
     for video in ordered:
-        gpu = requires_gpu(video)
+        waited = age_secs(_get(video, "updated_at", ""), now) or 0.0
+        # A Freestyle video drawn in 3D is held for a GPU renderer while one exists (online or not)
+        # and the video has not waited GPU_WAIT_SECS; after that any renderer takes it.
+        gpu = requires_gpu(video) or (prefers_gpu(video) and some_gpu and waited <= GPU_WAIT_SECS)
         if not eligible(caller, gpu):
             continue
         kind, frames = video_kind(video), _frames(_get(video, "frames"))
@@ -506,7 +520,6 @@ def pick_video(queue, renderers, timings, me, now, main_version) -> str | None:
                 continue
             finish = time_until_free(r, timings, now) + estimate_secs(grouped.get((rid, kind), []), frames, r)
             best = min(best, finish)
-        waited = age_secs(_get(video, "updated_at", ""), now) or 0.0
         if mine <= best * FINISH_TOLERANCE or waited > STARVATION_SECS:
             return _get(video, "id")
     return None

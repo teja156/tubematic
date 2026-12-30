@@ -108,7 +108,7 @@ after the card and run for 36. Without
 | `definition` | text | 1 to 110 characters, one sentence |
 | `stamp` | text | 1 to 16 characters, in capitals |
 | `citation` | text | Optional, 1 to 34 characters: the law or rule, as the script gives it |
-| `definitionFrame` | frame | Optional. On a word. Without it, 20 frames after the card starts |
+| `definitionFrame` | frame | Optional. On a word, at most 60 frames (2 s) after the card starts. Without it, 20 frames after the card starts |
 | `stampFrame` | frame | Optional. On a word, after the definition. Without it, 25 frames after the definition |
 
 The citation appears 14 frames after the stamp lands.

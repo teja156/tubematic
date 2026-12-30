@@ -9,19 +9,92 @@ To move an install to a newer version, follow [Upgrading](user-guide/07-upgradin
 
 ---
 
-## v2.5.0
+## v3.0.0
 
 ### Upgrade notes
 
-1. Close and reopen any agent session you had open (Claude Code, Codex or OpenCode) after you
-   upgrade. The script-writing skill and the script tools changed, and a session started before the
-   upgrade writes scripts the old way.
-2. Going back to 2.4.x: a script that uses the new voice tags is voiced there with each tag shown
-   as a word in the captions. Before you go back, voice those videos, or request a revision on each
-   one that is at **Script Ready** and ask for the tags to be removed.
+1. Auto is removed and Freestyle takes its place. The upgrade moves everything that was set to Auto:
+   - a video whose style was Auto is now a Freestyle video
+   - a domain whose default style was Auto now has Freestyle as its default
+   - a video Auto had already picked a style for keeps that style when it has a script, and is finished
+     in it. One with no script yet becomes a Freestyle video and gets a comment saying so
+   - a video Auto had left to mixed scenes is finished as mixed scenes and is labelled **Mixed scenes**
+   - an API or MCP call that still sends `auto` as a visual style is accepted and stored as `freestyle`
+   - nothing is voiced again, and published videos are not changed
+2. Nothing picks a style for a video any more. A topic or a domain that should be made in a style needs
+   that style chosen in the picker. A domain description that asks for a style by name does not select
+   one: set the domain's default style.
+3. A Freestyle video is drawn for its topic alone, which can take longer to render than a style's video, most of
+   all without a GPU. Pick a style for the topic, or for the domain's curriculum topics, to keep a style's speed.
+4. A Freestyle video is drawn in 2D unless you turn on its **Allow 3D** switch, and the upgrade leaves the
+   switch off on every video and domain. To let Freestyle videos be drawn in 3D, turn it on for a topic
+   before you approve it, or under **Edit domain** for a domain's new videos. It needs a renderer with a
+   working GPU.
+5. Process Cast, Comic Panels and Archive and Engraving are removed. When you upgrade:
+   - a domain that used one of them as its default style now uses Freestyle
+   - a video not yet voiced in one of them becomes a Freestyle video, and its agent writes a new script
+   - the upgrade stops while a voiced or rendered video that is not finished uses one of them, and
+     lists those videos. Publish or schedule each one, or delete it, then run the upgrade again. With
+     `--force` they go back to **Topic Approved** for a new script, and ElevenLabs charges for
+     voicing it again
+   - published and scheduled videos are not changed
+6. `--no-stop` is refused for this upgrade.
+7. Close and reopen any agent session you had open, because the tools, the styles and the skills changed.
+8. A video that is voiced but not in the render queue yet is judged again, with the new checks, even if it
+   had passed. Its style's new rules may refuse it too. The agent is told what to change, and it costs no
+   voice credits.
+9. The setting that let Auto use an installed external style is gone, and so is the **Auto may pick it**
+   checkbox on the **Styles** page. An external style is used when you pick it. A call that still sends
+   `external_styles_in_auto` to the settings API is accepted and the key is ignored.
+10. `POST /videos/<id>/switch-style` is removed. A client that calls it gets a 404.
+11. If you use Auto Pilot with **Most videos in progress** set, check for Partially Published
+    videos before you upgrade. They stop counting towards that limit (see Changed), so an install
+    they were holding back starts voicing new scripts, which costs ElevenLabs credits, as soon as
+    the upgrade finishes. To keep it waiting, pause the pipeline or lower the limit first.
+12. A dialogue script now uses several of your voices without being asked. If your voice list has
+    two or more voices, the agent gives each character in a dialogue its own voice. To keep a voice
+    out of dialogues, say so in its description on **Settings → Voice** ("narration only"), or
+    change a line's voice on the **Script** tab before you approve the script.
+13. Nothing changes for an install that voices with ElevenLabs. Chatterbox, which is
+    experimental, is used only after you set a server address and add a voice for it.
+14. The backend image is about 100 MB larger. It carries a small English speech recogniser that
+    times the captions of videos voiced by your own server.
+15. Going back to 2.4.x means restoring the database backup the upgrade took. Follow the
+    [rollback policy](https://docs.tubematic.ai/user-guide/upgrading#rollback-policy). A database that
+    3.0 has written to does not work on 2.4.x:
+    - a voice list in which a voice has a description, or is on your own speech server, reads as
+      empty there, and videos then have no voice
+    - a script that uses the new voice tags is voiced there with each tag shown as a word in the
+      captions
 
 ### Added
 
+- Freestyle. A Freestyle video has no visual style: the agent looks at none and is limited by none. It writes
+  the three pictures a viewer should remember (the idea), then the script, then draws every scene for that
+  topic alone. Freestyle is the first choice in the style picker and the default for a new topic. The script
+  rules, the captions, the text and stillness checks and the frame judges apply as in any other video. See
+  [Freestyle](https://docs.tubematic.ai/user-guide/visual-styles-and-mascots#freestyle).
+- The idea of a Freestyle video is shown in its video window and in its comments.
+- **Allow 3D**, a switch inside Freestyle. With it on, the agent films the whole video in 3D: it builds a
+  place for the topic, lights it and moves a camera through it, with shadows, depth of field and glow. It draws
+  everything itself, so the video takes the look of no 3D style. With it off, the video is 2D. You can turn it on only while a renderer's GPU test has passed, on the built-in renderer or a remote
+  one. If the GPU stops working afterwards, a video not drawn yet is drawn in 2D, and a video that already
+  has 3D scenes still renders, more slowly, on a renderer without a GPU. A 3D video is checked for more
+  than a 2D one before it renders: captions that lie across the subject or are hard to read, a part of the frame
+  left plain black, a large figure built from a few bare shapes or looking like a toy, a place that looks like
+  a model on a table, and a frame that the playing video draws differently from its preview. API clients set it with `allow_3d`
+  on a video and `default_allow_3d` on a domain. See
+  [Allow 3D](https://docs.tubematic.ai/user-guide/visual-styles-and-mascots#allow-3d).
+- The frame judges now check the video as a whole, after its frames. They answer whether the pictures,
+  taken together, show what the narration is about, and, for a Freestyle video, whether each picture of
+  its idea is on screen. A video that fails either goes back to the agent with what to change, like a
+  frame that fails. After three failed rounds the video comes to you. The first check runs on every video
+  the judges see. Cartoon 3D and Low-Poly Skit have their own check and are not included.
+- Tubematic now checks that the picture keeps changing before it renders a video. One whose screen
+  stays the same for over 4 seconds, or that shows nothing new in its first 3, goes back to the agent
+  with the seconds and the words spoken then. It counts as a round of the frame judges, so after three
+  the video comes to you. The check runs on your machine and costs nothing. Cartoon 3D and Low-Poly Skit
+  are not included.
 - Narration can change its delivery inside a video. On a voice set to Eleven v3 or Eleven v4, the
   agent may mark a line of the script with one of twelve ElevenLabs voice tags: `[curious]`,
   `[excited]`, `[surprised]`, `[serious]`, `[thoughtful]`, `[sarcastic]`, `[deadpan]`,
@@ -35,12 +108,99 @@ To move an install to a newer version, follow [Upgrading](user-guide/07-upgradin
   text in a script is still refused, so a stage direction is never read aloud.
   [Audio tags](https://docs.tubematic.ai/developer/scripting-and-voice#audio-tags-eleven_v3-eleven_v4)
   has the measurements behind the list.
+- Voice your videos with Chatterbox (experimental), a free open source voice model, in place of
+  ElevenLabs. Tubematic does not install Chatterbox. You run a Chatterbox server yourself and give
+  Tubematic its address and, if it has one, its key. Any server that answers OpenAI's speech route
+  works. It is experimental: its captions are timed less closely than with ElevenLabs, voicing is
+  slow without a GPU, and nobody maintains Chatterbox itself. Onboarding lists the choice as
+  `chatterbox (experimental)`, and **Settings** shows an **Experimental** tag beside the server
+  address and beside each voice on your server.
+  See [Voicing with Chatterbox](https://docs.tubematic.ai/user-guide/chatterbox).
+- Onboarding asks which voice provider you use. ElevenLabs asks for the API key, as before.
+  Chatterbox asks for the server's address, its key and the voice to start with, and checks that
+  the server answers.
+- **Settings → API Keys** has **Chatterbox server address** and **Chatterbox server key**. On
+  **Settings → Voice**, a voice's model can be **Own server (Chatterbox)**. ElevenLabs voices and
+  Chatterbox voices sit in one list, and a video can use both.
+- A cloned Chatterbox voice works like any other voice of your server. You upload the reference
+  clip to your server and add the voice in Tubematic by the clip's name there.
+- A video voiced by your own server costs nothing for its voiceover. Its cost list shows an
+  **Own speech server** line at $0.00.
+- Captions and scene timing for those videos come from a speech recogniser inside Tubematic,
+  because a speech server returns no word timings. It works for English narration. In another
+  language the captions can run slightly ahead of or behind the voice.
+- A server on the same machine as Tubematic is reached at `http://host.docker.internal:<port>`,
+  on Linux too.
+- A description for each voice. **Settings → Voice** has a box under every voice for what the
+  voice suits, for example "Deep, slow male voice. Horror stories and true crime." It is optional
+  and holds up to 300 characters. See
+  [Descriptions](https://docs.tubematic.ai/user-guide/settings#descriptions).
+- The agent picks a video's voice from the descriptions. When your list has at least two voices
+  and one of them has a description, the agent chooses the voice of every video that nobody picked
+  a voice for: the voice whose description fits the topic, or your default voice when none fits
+  better. A voice you picked for a video, and a domain's own voice, are kept. Until you describe a
+  voice, such a video uses your default voice, as before.
+- **Agent picks** in the voice pickers. Where the agent will choose the voice, the picker on a
+  proposed topic, the **Voice** choice on the New Video page and a domain's **Default voice** say
+  so. Pick a voice there to choose it yourself.
+
+### Changed
+
+- A style is used only when you pick it, and then the whole video is made in it. Before, Auto could pick a
+  style for a topic, and a video that followed that style's rules could show pictures that did not match
+  its narration.
+- A Freestyle video has no insert scenes. Before, a video with no style could carry Code Scenes or Format
+  Packs inserts. A video in a style that takes inserts still can.
+- New videos with no style are drawn freely. A video that was left to mixed scenes before the upgrade keeps
+  that name and is finished the way it was started.
+- Isometric Infographic videos move across their board. The camera goes to each place as it is
+  named, follows the moving thing and draws back for the ending.
+- Code Walkthrough videos move with the narration. The camera goes in to the lines being read at a
+  size a phone can show, a marker follows what is named, and output drops out of the line that
+  prints it.
+- Paper Diorama, Bean Explainer, Editorial Collage, Night Signal, Storybook Atlas and Puppet History
+  now move in on what the narrator is talking about.
+- A Case File Story definition appears word by word as it is spoken.
+- A Paper Diorama video changes rooms at least every 15 seconds.
+- Scenes now cut straight to the next. A video rendered again loses the short fade between scenes.
+- The agent cannot fill a quiet stretch with scenery or a camera move that goes nowhere in
+  Isometric Infographic, and Code Walkthrough and Night Signal may hold still for 4 seconds, down from 5.
+- A Partially Published video does not count towards Auto Pilot's **Most videos in progress**
+  limit. Before, it held a place until you marked it Published, so a few such videos left unmarked
+  could fill the limit and stop Auto Pilot from starting new videos. The video still waits for you
+  to post it to the failed accounts and mark it Published.
+  [The in-progress limit](https://docs.tubematic.ai/user-guide/auto-pilot#the-in-progress-limit)
+  lists what counts.
+- A dialogue is spoken by one voice per character. When a script is a dialogue, for example a skit
+  between two characters, the agent gives each character its own voice from your list, chosen by
+  description, and the character keeps it on every line. Before, the agent used at most one voice
+  besides the video's, for a few short lines, so a skit was read by one narrator. It costs no
+  extra credits, and at Script Ready you can still change the voice of any line. A script with one
+  speaker keeps one voice. See
+  [Read and approve scripts](https://docs.tubematic.ai/user-guide/using-tubematic#3-read-and-approve-scripts).
 
 ### Fixed
 
+- Videos made of several scenes blinked through an empty frame at every scene change.
+- A building cut away to show its inside in an Isometric Infographic video faded to a near-invisible
+  ghost, and labels could run off the frame.
+- Several stamps in one Puppet History scene landed on top of each other.
+- A long Paper Diorama stamp was cut off at the frame edge.
 - A script line with a square bracket that was never closed, such as `[Show Card` with no `]`, was
   accepted, and the voice could read the words after it aloud. Such a line is now refused when the
   agent writes the script.
+- A published video in a style that a release had removed showed the style's internal id, such as
+  `comic_panels` or `whiteboard`, as its visual style in the video window and in the watch-time
+  table on **Analytics**. It now shows the style's name followed by "(removed)".
+
+### Removed
+
+- Auto, the style choice that picked a style for each topic. Freestyle replaces it.
+- The runner-up style and the **Switch to** button for it at **Script Ready**. Changing a video's style is
+  done at the topic, before it is approved. The formula's runner-up and its button are unchanged.
+- The **Auto may pick it** checkbox for installed external styles.
+- The Process Cast, Comic Panels and Archive and Engraving styles. Their videos stood still for too
+  long.
 
 ## v2.4.0
 

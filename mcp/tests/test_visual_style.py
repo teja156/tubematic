@@ -27,6 +27,7 @@ import pytest
 import server
 from sample_angle import ANGLE
 from builtin_gpu import store_builtin_probe
+from tubematic_core import visual_styles as tvs
 
 
 def _now() -> str:
@@ -45,7 +46,7 @@ def db(tmp_path, monkeypatch):
     return tmp_path / "test.db"
 
 
-def _video(video_id="vid_1", status="TOPIC_PROPOSED", style="auto", resolved=""):
+def _video(video_id="vid_1", status="TOPIC_PROPOSED", style="freestyle", resolved=""):
     with server._conn() as con:
         con.execute(
             "INSERT INTO videos (id, project_id, topic, status, visual_style, "
@@ -54,6 +55,13 @@ def _video(video_id="vid_1", status="TOPIC_PROPOSED", style="auto", resolved="")
             (video_id, status, style, resolved, _now(), _now()),
         )
     return video_id
+
+
+def _legacy_3d(video_id):
+    """A video from before Freestyle with no style that settled on Cartoon 3D: the one kind a Cartoon 3D scene is still
+    written to without the cartoon_3d style."""
+    with server._conn() as con:
+        con.execute("UPDATE videos SET resolved_renderer = 'cartoon_3d' WHERE id = ?", (video_id,))
 
 
 def _project(pid="proj_1", default_style=""):
@@ -107,7 +115,7 @@ def test_an_unknown_visual_style_is_refused(db):
     _video("vid_c")
     result = server.update_video("vid_c", visual_style="watercolour")
     assert "Invalid visual_style" in result["error"]
-    assert _read("vid_c", "visual_style") == "auto"
+    assert _read("vid_c", "visual_style") == "freestyle"
 
 
 def test_illustrated_is_a_value(db):
@@ -124,7 +132,7 @@ def test_illustrated_is_refused_without_an_openai_key(db):
     _video("vid_k")
     result = server.update_video("vid_k", visual_style="illustrated")
     assert result == {"error": server.ILLUSTRATED_NEEDS_OPENAI_KEY}
-    assert _read("vid_k", "visual_style") == "auto"
+    assert _read("vid_k", "visual_style") == "freestyle"
 
 
 def test_a_key_from_the_environment_counts(db, monkeypatch):
@@ -135,7 +143,7 @@ def test_a_key_from_the_environment_counts(db, monkeypatch):
 
 def test_the_other_styles_need_no_key(db):
     _video("vid_n")
-    for style in ("auto", "motion_graphics", "bean_explainer"):
+    for style in ("freestyle", "motion_graphics", "bean_explainer"):
         assert "error" not in server.update_video("vid_n", visual_style=style), style
 
 
@@ -146,7 +154,7 @@ def test_illustrated_does_not_fix_a_canvas(db):
     forcing one would be the coupling this design already removed once.
 
     So the settled-yet test is membership in CANVAS_BY_STYLE, never equality
-    with "auto": "illustrated" is the second style that has to resolve one.
+    with "freestyle": "illustrated" is the second style that has to resolve one.
     """
     assert "illustrated" not in server.CANVAS_BY_STYLE
     assert server.effective_canvas("illustrated", "") == ""
@@ -168,12 +176,12 @@ def test_illustrated_may_record_its_canvas(db):
     assert _read("vid_d3", "resolved_visual_style") == "dark"
 
 
-def test_only_auto_and_illustrated_may_generate_characters(db):
+def test_only_freestyle_and_illustrated_may_generate_characters(db):
     """The narrower of the two permissions. A style such as Bean Explainer draws
     its own figures — that IS the difference between it and the illustrated
     option, so letting it reach for generated art would erase the human's
     choice."""
-    assert server.characters_allowed("auto") is True
+    assert server.characters_allowed("freestyle") is True
     assert server.characters_allowed("illustrated") is True
     assert server.characters_allowed("bean_explainer") is False
     assert server.characters_allowed("motion_graphics") is False
@@ -189,8 +197,8 @@ def test_freezing_visual_style_does_not_freeze_other_fields(db):
 
 # ── the write-once resolution ────────────────────────────────────────────────
 
-def test_auto_can_record_what_it_resolved(db):
-    _video("vid_f", status="VOICE_READY", style="auto")
+def test_freestyle_can_record_what_it_resolved(db):
+    _video("vid_f", status="VOICE_READY", style="freestyle")
     result = server.update_video("vid_f", resolved_visual_style="light")
     assert "error" not in result
     assert _read("vid_f", "resolved_visual_style") == "light"
@@ -199,7 +207,7 @@ def test_auto_can_record_what_it_resolved(db):
 def test_recording_a_resolution_is_not_blocked_by_the_status_freeze(db):
     """It is written at scene-config time, long past TOPIC_PROPOSED — a status
     freeze here would make the field unwritable in practice."""
-    _video("vid_g", status="REVISION_REQUESTED", style="auto")
+    _video("vid_g", status="REVISION_REQUESTED", style="freestyle")
     assert "error" not in server.update_video("vid_g", resolved_visual_style="dark")
 
 
@@ -207,7 +215,7 @@ def test_a_recorded_resolution_cannot_be_changed(db):
     """The regression that makes a video look broken rather than different:
     re-rolling the register mid-video mixes two registers' assets in one
     render. A revision round must reuse what is already recorded."""
-    _video("vid_h", status="REVISION_REQUESTED", style="auto", resolved="light")
+    _video("vid_h", status="REVISION_REQUESTED", style="freestyle", resolved="light")
     result = server.update_video("vid_h", resolved_visual_style="dark")
     assert "written once" in result["error"]
     assert _read("vid_h", "resolved_visual_style") == "light"
@@ -215,7 +223,7 @@ def test_a_recorded_resolution_cannot_be_changed(db):
 
 def test_rewriting_the_same_resolution_is_allowed(db):
     """A retried call is not an error — only a *change* is."""
-    _video("vid_i", status="VOICE_READY", style="auto", resolved="light")
+    _video("vid_i", status="VOICE_READY", style="freestyle", resolved="light")
     assert "error" not in server.update_video("vid_i", resolved_visual_style="light")
 
 
@@ -225,33 +233,34 @@ def test_a_forced_style_has_nothing_to_resolve(db):
     assert "nothing to resolve" in result["error"]
 
 
-def test_auto_is_not_a_resolution(db):
+def test_freestyle_is_not_a_resolution(db):
     """resolved_visual_style records which concrete register was chosen, so
-    'auto' and '' are not values it can hold."""
-    _video("vid_k", style="auto")
-    assert "Invalid resolved_visual_style" in server.update_video(
-        "vid_k", resolved_visual_style="auto")["error"]
+    'freestyle', 'auto' and '' are not values it can hold."""
+    _video("vid_k", style="freestyle")
+    for bad in ("auto", "freestyle"):
+        assert "Invalid resolved_visual_style" in server.update_video(
+            "vid_k", resolved_visual_style=bad)["error"]
     assert "Invalid resolved_visual_style" in server.update_video(
         "vid_k", resolved_visual_style="")["error"]
     # A register name is not a canvas — the column holds the canvas, and only
-    # the canvas, because that is the one thing "auto" must fix for the life
+    # the canvas, because that is the one thing "freestyle" must fix for the life
     # of the video.
     assert "Invalid resolved_visual_style" in server.update_video(
         "vid_k", resolved_visual_style="bean_explainer")["error"]
 
 
 def test_effective_canvas_prefers_the_forced_choice(db):
-    """A video switched off auto is not held to an older automatic decision."""
+    """A video switched off Freestyle is not held to an older automatic decision."""
     assert server.effective_canvas("bean_explainer", "dark") == "light"
     assert server.effective_canvas("motion_graphics", "light") == "dark"
-    assert server.effective_canvas("auto", "light") == "light"
-    assert server.effective_canvas("auto", "") == ""
+    assert server.effective_canvas("freestyle", "light") == "light"
+    assert server.effective_canvas("freestyle", "") == ""
 
 
 def test_only_a_forced_motion_graphics_excludes_figures(db):
-    """auto permits everything — that is the whole point of it. A dark canvas
-    reached via auto may still carry figures, drawn as white line art."""
-    assert server.figures_allowed("auto") is True
+    """Freestyle permits everything — that is the whole point of it. A dark canvas
+    reached via Freestyle may still carry figures, drawn as white line art."""
+    assert server.figures_allowed("freestyle") is True
     assert server.figures_allowed("bean_explainer") is True
     assert server.figures_allowed("motion_graphics") is False
 
@@ -268,24 +277,24 @@ def test_a_curriculum_video_inherits_its_domains_default(db):
 def test_a_trending_video_in_the_same_domain_does_not_inherit(db):
     """The register reads as a series identity, and curriculum is the one
     strategy that produces a series. A one-off filed into the same domain
-    starts at auto like any other."""
+    starts at Freestyle like any other."""
     _project("proj_seed2", default_style="bean_explainer")
     result = server.create_video("proj_seed2", "A topic", "trending", 7, **ANGLE)
-    assert result["visual_style"] == "auto"
+    assert result["visual_style"] == "freestyle"
 
 
-def test_a_domain_with_no_default_leaves_curriculum_videos_on_auto(db):
+def test_a_domain_with_no_default_leaves_curriculum_videos_on_freestyle(db):
     _project("proj_plain", default_style="")
     result = server.create_video("proj_plain", "A topic", "curriculum", 7, **ANGLE)
-    assert result["visual_style"] == "auto"
+    assert result["visual_style"] == "freestyle"
 
 
-def test_a_corrupt_stored_default_falls_back_to_auto(db):
+def test_a_corrupt_stored_default_falls_back_to_freestyle(db):
     """A hand-edited or downgraded row must not be able to make create_video
     write a style nothing understands."""
     _project("proj_bad", default_style="watercolour")
     result = server.create_video("proj_bad", "A topic", "curriculum", 7, **ANGLE)
-    assert result["visual_style"] == "auto"
+    assert result["visual_style"] == "freestyle"
 
 
 def test_upsert_project_stores_a_default(db):
@@ -407,10 +416,10 @@ def test_a_matching_canvas_is_accepted(db):
     assert server.write_scene_config("vid_o", _config(canvas="dark"))["canvas"] == "dark"
 
 
-def test_the_canvas_records_what_auto_resolved_to(db):
-    """The backstop for "auto must resolve once and record it": if the agent
+def test_the_canvas_records_what_freestyle_resolved_to(db):
+    """The backstop for "Freestyle must resolve once and record it": if the agent
     picked a canvas but never called update_video, the canvas IS the choice."""
-    _video("vid_p", status="VOICE_READY", style="auto")
+    _video("vid_p", status="VOICE_READY", style="freestyle")
     result = server.write_scene_config("vid_p", _config(canvas="light"))
     assert result["canvas"] == "light"
     assert _read("vid_p", "resolved_visual_style") == "light"
@@ -419,14 +428,14 @@ def test_the_canvas_records_what_auto_resolved_to(db):
 def test_the_backstop_never_overwrites_an_explicit_resolution(db):
     """Write-once holds here too — otherwise a revision's second config write
     could quietly move the video to the other register."""
-    _video("vid_q", status="REVISION_REQUESTED", style="auto", resolved="light")
+    _video("vid_q", status="REVISION_REQUESTED", style="freestyle", resolved="light")
     result = server.write_scene_config("vid_q", _config())
     assert result["canvas"] == "light"
     assert _read("vid_q", "resolved_visual_style") == "light"
 
 
-def test_a_revision_cannot_flip_the_canvas_after_auto_resolved(db):
-    _video("vid_r", status="REVISION_REQUESTED", style="auto", resolved="light")
+def test_a_revision_cannot_flip_the_canvas_after_freestyle_resolved(db):
+    _video("vid_r", status="REVISION_REQUESTED", style="freestyle", resolved="light")
     result = server.write_scene_config("vid_r", _config(canvas="dark"))
     assert "cannot mix canvases" in result["error"]
 
@@ -461,7 +470,7 @@ def test_cartoon_3d_is_refused_without_a_working_gpu_with_the_state_named(db):
     assert server.update_video("vid_c4", visual_style="cartoon_3d") == {"error": server.CARTOON3D_NEEDS_GPU}
     _probe(db, configured=True, ok=False, error="Chromium is rendering on another device")
     assert server.update_video("vid_c4", visual_style="cartoon_3d") == {"error": server.CARTOON3D_NEEDS_GPU}
-    assert _read("vid_c4", "visual_style") == "auto"
+    assert _read("vid_c4", "visual_style") == "freestyle"
     assert "onboard.py --step gpu" in server.CARTOON3D_NEEDS_GPU and "Test GPU" in server.CARTOON3D_GPU_UNKNOWN
 
 
@@ -500,7 +509,7 @@ def test_a_project_default_of_cartoon_3d_is_refused_only_on_change(db):
     assert server.upsert_project("dom3d2", "New", default_visual_style="cartoon_3d") == {"error": server.CARTOON3D_NEEDS_GPU}
 
 
-# ── resolved_renderer: what auto settled on, written once ───────────────────
+# ── resolved_renderer: what a video with no style settled on, written once ───────────────────
 
 def _cartoon_config(vid, total_frames=300, beats=None):
     """A Cartoon 3D config (TMDEV-185): the video's own generated CartoonShort
@@ -521,15 +530,15 @@ def test_a_cartoon_scene_must_agree_with_the_video_renderer(db):
     # a DOM style never takes a Cartoon 3D scene (motion_graphics: a dark canvas, so the canvas check stays quiet)
     _video("vid_c1", style="motion_graphics")
     assert "needs visual_style 'cartoon_3d'" in server.write_scene_config("vid_c1", _cartoon_config("vid_c1"))["error"]
-    # auto already resolved to dom: written once, so no
+    # a Freestyle video never takes one, whatever it resolved to: a 3D world is a style a person chooses
     _video("vid_c2")
     server.update_video("vid_c2", resolved_renderer="dom")
-    assert "written once" in server.write_scene_config("vid_c2", _cartoon_config("vid_c2"))["error"]
+    assert "cartoon_3d" in server.write_scene_config("vid_c2", _cartoon_config("vid_c2"))["error"]
     # a cartoon video never takes DOM scenes
     _video("vid_c3", style="cartoon_3d")
     assert "single Cartoon 3D scene" in server.write_scene_config("vid_c3", _config())["error"]
     _video("vid_c4")
-    server.update_video("vid_c4", resolved_renderer="cartoon_3d")
+    _legacy_3d("vid_c4")
     assert "single Cartoon 3D scene" in server.write_scene_config("vid_c4", _config())["error"]
     # the matching cases write
     assert "error" not in server.write_scene_config("vid_c3", _cartoon_config("vid_c3"))
@@ -555,23 +564,34 @@ def test_a_low_poly_skit_video_shares_the_3d_scene_and_needs_no_gpu(db):
     assert "error" not in server.update_video("vid_lp4", visual_style="low_poly_skit")
 
 
-def test_an_unresolved_auto_video_is_resolved_by_its_cartoon_scene_under_the_gpu_gate(db):
-    _video("vid_c5")
-    assert server.write_scene_config("vid_c5", _cartoon_config("vid_c5")) == {"error": server.CARTOON3D_GPU_UNKNOWN}
-    assert _read("vid_c5", "resolved_renderer") == ""
+def test_a_cartoon_scene_is_refused_on_a_freestyle_video_and_the_message_names_the_style(db):
+    """A 3D world is a style a person chooses: the agent of a Freestyle video is told which, and the refusal records
+    nothing, so the video can still take DOM scenes."""
     _probe(db, configured=True, ok=True)
-    assert "error" not in server.write_scene_config("vid_c5", _cartoon_config("vid_c5"))
-    assert _read("vid_c5", "resolved_renderer") == "cartoon_3d"
+    _video("vid_c5")
+    err = server.write_scene_config("vid_c5", _cartoon_config("vid_c5"))["error"]
+    assert "cartoon_3d" in err and "Freestyle" in err
+    assert _read("vid_c5", "resolved_renderer") == ""
+    assert _read("vid_c5", "scene_config_path") in ("", None)
+    assert "error" not in server.write_scene_config("vid_c5", _config())
 
 
-def test_a_dom_config_resolves_an_unresolved_auto_video_to_dom(db):
+def test_a_legacy_video_that_settled_on_cartoon_3d_still_takes_a_cartoon_scene(db):
+    _probe(db, configured=True, ok=True)
+    _video("vid_c6a")
+    _legacy_3d("vid_c6a")
+    assert "error" not in server.write_scene_config("vid_c6a", _cartoon_config("vid_c6a"))
+    assert _read("vid_c6a", "resolved_renderer") == "cartoon_3d"
+
+
+def test_a_dom_config_resolves_an_unresolved_freestyle_video_to_dom(db):
     """Otherwise a later Cartoon 3D config could resolve it to cartoon_3d and
     throw away the DOM scenes already authored."""
     _probe(db, configured=True, ok=True)
     _video("vid_c7")
     assert "error" not in server.write_scene_config("vid_c7", _config())
     assert _read("vid_c7", "resolved_renderer") == "dom"
-    assert "written once" in server.write_scene_config("vid_c7", _cartoon_config("vid_c7"))["error"]
+    assert "cartoon_3d" in server.write_scene_config("vid_c7", _cartoon_config("vid_c7"))["error"]
     assert "error" not in server.write_scene_config("vid_c7", _config())   # more DOM scenes: fine
 
 
@@ -581,8 +601,6 @@ def test_a_refused_config_never_resolves_the_renderer(db, monkeypatch):
     _probe(db, configured=True, ok=True)
     _video("vid_c8")
     monkeypatch.setattr(server, "_guard_scene_work", lambda vid: {"error": "scene_work_claimed"})
-    assert server.write_scene_config("vid_c8", _cartoon_config("vid_c8")) == {"error": "scene_work_claimed"}
-    assert _read("vid_c8", "resolved_renderer") == ""
     assert server.write_scene_config("vid_c8", _config()) == {"error": "scene_work_claimed"}
     assert _read("vid_c8", "resolved_renderer") == ""
 
@@ -596,12 +614,13 @@ def test_a_row_resolved_under_the_check_refuses_a_contradicting_config(db, monke
     real_guard = server._guard_scene_work
 
     def guard_then_resolve_elsewhere(vid):
-        server._update_fields(vid, resolved_renderer="dom")   # as if another process got there first
+        server._update_fields(vid, resolved_renderer="cartoon_3d")   # as if another process got there first
         return real_guard(vid)
     monkeypatch.setattr(server, "_guard_scene_work", guard_then_resolve_elsewhere)
-    result = server.write_scene_config("vid_c10", _cartoon_config("vid_c10"))
-    assert "resolved to the 'dom' renderer while this config was being checked" in result["error"]
-    assert _read("vid_c10", "resolved_renderer") == "dom"
+    result = server.write_scene_config("vid_c10", _config())
+    assert "resolved to the 'cartoon_3d' renderer while this config was being checked" in result["error"]
+    assert "DOM scene-config cannot follow" in result["error"]
+    assert _read("vid_c10", "resolved_renderer") == "cartoon_3d"
     assert _read("vid_c10", "scene_config_path") in ("", None)
 
 
@@ -616,7 +635,7 @@ def test_a_failed_write_leaves_the_renderer_unresolved(db, monkeypatch):
     def refuse(src, dst):
         raise OSError(28, "No space left on device")
     monkeypatch.setattr(server.os, "replace", refuse)
-    result = server.write_scene_config("vid_c11", _cartoon_config("vid_c11"))
+    result = server.write_scene_config("vid_c11", _config())
     assert "could not be written" in result["error"]
     assert _read("vid_c11", "resolved_renderer") == ""
     assert _read("vid_c11", "scene_config_path") in ("", None)
@@ -693,11 +712,11 @@ def test_a_cartoon_video_is_one_scene_whose_beats_tile_it(db):
         {"start": 0, "end": 99, "shot": "a"}, {"start": 100, "end": 299, "shot": "b"}]))
 
 
-def test_resolved_renderer_is_written_once_under_auto(db):
+def test_resolved_renderer_is_written_once_for_a_video_with_no_style(db):
     _probe(db, configured=True, ok=True)
     _video("vid_r1")
-    assert "error" not in server.update_video("vid_r1", resolved_renderer="cartoon_3d")
-    assert _read("vid_r1", "resolved_renderer") == "cartoon_3d"
+    with server._conn() as con:   # an old video that an earlier version took to the Cartoon 3D renderer
+        con.execute("UPDATE videos SET resolved_renderer = 'cartoon_3d' WHERE id = 'vid_r1'")
     assert "error" not in server.update_video("vid_r1", resolved_renderer="cartoon_3d")   # the same again is fine
     result = server.update_video("vid_r1", resolved_renderer="dom")
     assert "written once" in result["error"]
@@ -705,7 +724,24 @@ def test_resolved_renderer_is_written_once_under_auto(db):
     assert "Invalid resolved_renderer" in server.update_video("vid_r1", resolved_renderer="css")["error"]
 
 
-def test_resolved_renderer_needs_the_gpu_too_and_only_auto_resolves(db):
+def test_a_video_with_no_style_cannot_settle_on_cartoon_3d(db):
+    """A 3D world is a style a person chooses: neither a Freestyle video (with or without its idea) nor a
+    mixed-scenes one becomes one through resolved_renderer."""
+    _probe(db, configured=True, ok=True)
+    _video("vid_r7")
+    assert "cartoon_3d style" in server.update_video("vid_r7", resolved_renderer="cartoon_3d")["error"]
+    assert _read("vid_r7", "resolved_renderer") == ""
+    _video("vid_r5")
+    with server._conn() as con:
+        con.execute("UPDATE videos SET idea = ? WHERE id = 'vid_r5'", (json.dumps({"opening": "a", "middle": "b", "payoff": "c"}),))
+    assert "cartoon_3d style" in server.update_video("vid_r5", resolved_renderer="cartoon_3d")["error"]
+    _video("vid_r6")
+    with server._conn() as con:
+        con.execute("UPDATE videos SET style_pick = 'scenes' WHERE id = 'vid_r6'")
+    assert "cartoon_3d style" in server.update_video("vid_r6", resolved_renderer="cartoon_3d")["error"]
+
+
+def test_resolved_renderer_needs_the_gpu_too_and_only_a_video_with_no_style_resolves(db):
     _video("vid_r2")
     assert server.update_video("vid_r2", resolved_renderer="cartoon_3d") == {"error": server.CARTOON3D_GPU_UNKNOWN}
     _video("vid_r3", style="motion_graphics")
@@ -719,7 +755,6 @@ def test_the_mcp_server_uses_the_shared_style_rules():
     """Style packs (TMDEV-196): the MCP server imports the style list and its
     gates from tubematic_core.visual_styles instead of carrying a copy, so the
     agent and the dashboard cannot disagree about what a style allows."""
-    from tubematic_core import visual_styles as tvs
     for name in ("VISUAL_STYLES", "CANVAS_BY_STYLE", "RENDERERS", "effective_canvas", "figures_allowed",
                  "line_art_allowed", "characters_allowed", "cartoon_3d_gpu_error", "gpu_probe_status",
                  "ILLUSTRATED_NEEDS_OPENAI_KEY", "CARTOON3D_NEEDS_GPU", "CARTOON3D_GPU_UNKNOWN"):
@@ -728,6 +763,9 @@ def test_the_mcp_server_uses_the_shared_style_rules():
 
 def test_get_video_names_the_skill_that_authors_the_style(db):
     vid = _video()
+    assert server.get_video(vid)["style"]["authoring_skill"] == "tubematic-freestyle"
+    with server._conn() as con:
+        con.execute("UPDATE videos SET style_pick = 'scenes' WHERE id = ?", (vid,))
     assert server.get_video(vid)["style"]["authoring_skill"] == "tubematic-scene-config"
     assert server.update_video(vid, visual_style="bean_explainer").get("error") is None
     style = server.get_video(vid)["style"]
@@ -746,3 +784,64 @@ def test_get_video_names_the_flat_vector_science_skill(db):
 def test_the_pipeline_status_lists_every_style(db):
     rows = server.get_pipeline_status()["visual_styles"]
     assert [r["id"] for r in rows] == list(server.VISUAL_STYLES)
+
+
+# ── what a style says it can hold ────────────────────────────────────────────
+
+def test_the_agent_view_says_what_each_style_is():
+    views = {sid: tvs.agent_view(sid) for sid in ("case_file_story", "motion_graphics", "cartoon_3d")}
+    assert (views["case_file_story"]["kind"], views["case_file_story"]["scope"]) == ("template", "narrow")
+    assert views["case_file_story"]["custom_scene"]
+    assert views["motion_graphics"]["kind"] == "free" and views["motion_graphics"]["custom_scene"] is None
+    assert views["cartoon_3d"]["kind"] == "world"
+    free = tvs.agent_view("freestyle")
+    assert (free["kind"], free["scope"], free["custom_scene"]) == ("free", "broad", None)
+
+
+def test_a_template_style_says_how_much_it_holds():
+    for sid, p in tvs.PACKS.items():
+        assert isinstance(p.get("routing", {}).get("holds", ""), str), sid
+        if tvs.style_kind(p) == "template" and p.get("role") == "main":
+            assert p["routing"]["holds"], f"{sid}: a template says how much it can put on screen"
+
+
+HOLDS = {   # the numbers a pack's routing.holds states, and where its validator keeps them
+    "bean_explainer": [("bean_explainer", "maxElementsPerShot", "at most {} props")],
+    "case_file_story": [("case_file_story", "maxImages", "at most {} in the video"), ("case_file_story", "maxMeters", "2 or {} number meters"),
+                        ("case_file_story", "maxBars", "at most {} bars")],
+    "editorial_collage": [("editorial_collage", "maxImages", "at most {} pictures")],
+    "flat_vector_science": [("flat_vector_science", "maxItems", "at most {} things")],
+    "isometric_infographic": [("isometric_infographic", "maxBoards", "1 to {} boards"), ("isometric_infographic", "maxProps", "at most {} props"),
+                              ("isometric_infographic", "maxRoutes", "{} routes"), ("isometric_infographic", "maxMovers", "{} moving things"),
+                              ("isometric_infographic", "maxPins", "{} pins")],
+    "midcentury_howto": [("midcentury_howto", "maxElementsPerShot", "at most {} objects"), ("midcentury_howto", "maxSteps", "2 to {} numbered steps")],
+    "night_signal": [("night_signal", "maxItems", "at most {} pictograms")],
+    "paper_diorama": [("paper_diorama", "maxItemsPerSet", "at most {} paper props")],
+    "puppet_history": [("puppet_history", "maxCast", "{} in the whole video"), ("puppet_history", "maxArrows", "at most {} arrows")],
+    "storybook_atlas": [("storybook_atlas", "onStage", "at most {} people"), ("storybook_atlas", "propsOnStage", "{} props")],
+    "storybook_reveal": [("storybook_reveal", "maxImages", "at most {} in the video")],
+    "under_the_hood": [("under_the_hood", "maxImages", "at most {} in the video"), ("under_the_hood", "maxElementsPerPlate", "at most {} callouts")],
+}
+
+
+@pytest.mark.parametrize("style", sorted(HOLDS))
+def test_what_a_style_holds_is_what_its_validator_allows(style):
+    """A person reads these numbers when choosing a style, so a limit changed in a validator changes the pack's sentence too."""
+    import importlib
+    said = tvs.pack(style)["routing"]["holds"]
+    for module, key, phrase in HOLDS[style]:
+        assert phrase.format(importlib.import_module(module).LIMITS[key]) in said, (key, said)
+
+
+# ── _check_cartoon_renderer on a row ─────────────────────────────────────────
+
+def test_check_cartoon_renderer_refuses_a_freestyle_row_and_names_the_style():
+    scenes = [{"type": "generated", "src": "vid_1/CartoonShort", "props": {"cartoon3d": {"beats": []}}}]
+    row = {"visual_style": "freestyle", "resolved_renderer": "", "mascot_id": "", "style_pick": ""}
+    err, resolve = server._check_cartoon_renderer(row, scenes)
+    assert "cartoon_3d" in err and "Freestyle" in err and resolve == ""
+    # a row from before Freestyle that settled on Cartoon 3D still takes it, and a 3D style takes it
+    assert server._check_cartoon_renderer(dict(row, resolved_renderer="cartoon_3d"), scenes) == ("", "")
+    assert server._check_cartoon_renderer(dict(row, visual_style="cartoon_3d"), scenes) == ("", "")
+    # and its DOM scenes settle a video with no style on "dom"
+    assert server._check_cartoon_renderer(row, [{"type": "generated", "src": "intro"}]) == ("", "dom")

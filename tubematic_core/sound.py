@@ -227,7 +227,7 @@ def _sound(role: str, palette: dict):
 def cues(config: dict, timeline: dict, main_pack, insert_pack_for) -> list[dict]:
     """The video's cues: [{frame, role, id, align, dur, pitch, level_db}], by frame.
 
-    main_pack is the video style's pack (None for Auto or mixed scenes);
+    main_pack is the video style's pack (None for Freestyle or mixed scenes);
     insert_pack_for(style) gives an insert style's pack."""
     total = int(config.get("totalFrames") or timeline.get("totalFrames") or 0)
     main_sound = (main_pack or {}).get("sound") or {}

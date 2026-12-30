@@ -120,7 +120,7 @@ def cartoon_mascot_clash_sql(style: str = "COALESCE(videos.visual_style, '')",
                              renderer: str = "COALESCE(videos.resolved_renderer, '')",
                              mascot: str = "COALESCE(videos.mascot_id, '')") -> str:
     """An SQL condition: the video would be of a style that takes no mascot
-    (Cartoon 3D, by its style or the renderer `auto` settled on, or a pack with
+    (Cartoon 3D, by its style or the renderer an old video with no style settled on, or a pack with
     "mascot": false) and hold a mascot, a pair the pipeline refuses.
     Each argument is an expression for the value the row will have once the
     UPDATE lands: a column, a literal, or "?" (bound in the order style,

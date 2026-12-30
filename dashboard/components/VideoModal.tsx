@@ -19,7 +19,7 @@ import { PublishDialog } from "@/components/PublishDialog";
 import { PublicationFigures } from "@/components/PublicationFigures";
 import { useTimeZone } from "@/components/TimeZoneProvider";
 import { VoicePreviewButton } from "@/components/VoicePreviewButton";
-import { segmentVoiceConflict, shownVoice, speedLabel, topicVoicePayload, VIDEO_SPEED_OPTIONS, voiceConflict, voiceLabel, voiceMissing } from "@/lib/voices";
+import { AGENT_PICKS_LABEL, segmentVoiceConflict, shownVoice, speedLabel, topicVoicePayload, VIDEO_SPEED_OPTIONS, voiceConflict, voiceLabel, voiceMissing, voiceOpen } from "@/lib/voices";
 import { LogList } from "@/components/LogList";
 import { CostBreakdown } from "@/components/CostBreakdown";
 import { formatDateTime, formatScheduled } from "@/lib/datetime";
@@ -30,7 +30,7 @@ import {
   effectiveAgent, effortLabel, effortOptionLabel, initialEffort, isUsable, modelLabel,
   pickedAgent, resolvedModel, topicApprovalPayload,
 } from "@/lib/agents";
-import { routeLabel, styleLabel, videoStyleId, videoStyleLabel } from "@/lib/visualStyles";
+import { FREESTYLE, normalizeStyle, parseIdea, styleLabel, videoStyleId, videoStyleLabel } from "@/lib/visualStyles";
 import { StylePicker, StylePreviewButton } from "@/components/StylePicker";
 import { MascotPicker } from "@/components/MascotPicker";
 import { formatRenderDuration } from "@/lib/renderers";
@@ -42,6 +42,8 @@ import { useScriptFormulaNames } from "@/lib/useScriptFormulas";
 import { TopicAngle } from "@/components/TopicAngle";
 import { angleScoreLabel } from "@/lib/angles";
 import { INSERT_MODE_OPTIONS, INSERTS_TITLE, insertMode, insertsLockedReason, insertsRowText, type InsertMode } from "@/lib/inserts";
+import { allow3dApplies, allow3dOn, allow3dPayload, allow3dRowText } from "@/lib/allow3d";
+import { Allow3DSwitch } from "@/components/Allow3DSwitch";
 
 interface VideoModalProps {
   video: Video | null;
@@ -388,8 +390,10 @@ export function VideoModal({ video: seed, initialTab, openRevise = false, initia
   // The video's Inserts setting chosen at the topic (TMDEV-224). Sent with the
   // approval only when it differs from what the video holds, like the formula.
   const [selectedInsertMode, setSelectedInsertMode] = useState<InsertMode>("auto");
+  // Freestyle's Allow 3D switch (TMDEV-272), frozen with the style.
+  const [selectedAllow3d, setSelectedAllow3d] = useState(false);
   // Frozen after TOPIC_PROPOSED alongside the profile and the model.
-  const [selectedStyle, setSelectedStyle] = useState<Video["visual_style"]>("auto");
+  const [selectedStyle, setSelectedStyle] = useState<Video["visual_style"]>(FREESTYLE);
   const [selectedMascot, setSelectedMascot] = useState("");
   // A dropdown of the video's own agent's models (the API rejects anything
   // else). null = untouched, so the shown value tracks initialModel() until
@@ -424,11 +428,9 @@ export function VideoModal({ video: seed, initialTab, openRevise = false, initia
   const [retryError, setRetryError] = useState("");
   const [cancellingSchedule, setCancellingSchedule] = useState(false);
   const [cancelScheduleError, setCancelScheduleError] = useState("");
-  const [switchingStyle, setSwitchingStyle] = useState(false);
   // The Topic tab's angle editor is open: Approve Topic waits until it is
   // saved or cancelled, since the approval does not carry the draft.
   const [angleEditorOpen, setAngleEditorOpen] = useState(false);
-  const [switchStyleError, setSwitchStyleError] = useState("");
   const [switchingFormula, setSwitchingFormula] = useState(false);
   const [switchFormulaError, setSwitchFormulaError] = useState("");
   const [retryingAgent, setRetryingAgent] = useState(false);
@@ -518,8 +520,9 @@ export function VideoModal({ video: seed, initialTab, openRevise = false, initia
     setSelectedProfile(seed.script_profile_id ?? "");
     setSelectedFormula(seed.formula_choice ?? "");
     setSelectedInsertMode(insertMode(seed.insert_mode));
+    setSelectedAllow3d(allow3dOn(seed.allow_3d));
     setSwitchFormulaError("");
-    setSelectedStyle(seed.visual_style ?? "auto");
+    setSelectedStyle(normalizeStyle(seed.visual_style));
     setSelectedMascot(seed.mascot_id ?? "");
     // Seeded from the inbox row's picks when its Revise opened this modal,
     // otherwise cleared: this modal stays mounted between videos, and a pick
@@ -534,7 +537,6 @@ export function VideoModal({ video: seed, initialTab, openRevise = false, initia
     setPublishOpen(false);
     setRetryError("");
     setCancelScheduleError("");
-    setSwitchStyleError("");
     setReviseOpen(openRevise);
     setPublications([]);
     setPublicationsState("loading");
@@ -627,7 +629,10 @@ export function VideoModal({ video: seed, initialTab, openRevise = false, initia
     onClose();
   };
 
-  const voice = shownVoice(pickedVoice, video, defaultVoiceId);
+  const voice = shownVoice(pickedVoice, video, defaultVoiceId, voices);
+  // Nobody picked a voice and the roster has descriptions: the agent picks it
+  // with the script (TMDEV-268), unless a person picks one here.
+  const agentVoice = voiceOpen(video, voices);
   // At TOPIC_PROPOSED (TMDEV-127) and SCRIPT_READY. The API lists no
   // voice_conflicts at TOPIC_PROPOSED — the script is written after approval,
   // for whichever voice is picked — so nothing is greyed out there.
@@ -641,7 +646,10 @@ export function VideoModal({ video: seed, initialTab, openRevise = false, initia
             onChange={(e) => setPickedVoice(e.target.value)}
             className="w-full rounded border border-[#2a2a42] bg-[#131325] px-3 py-2 text-sm text-[#f0f0ff]"
           >
-            {voiceMissing(voices, voice) && (
+            {agentVoice && (
+              <option value="" title="The agent picks the voice from the descriptions in Settings.">{AGENT_PICKS_LABEL}</option>
+            )}
+            {voiceMissing(voices, voice) && !(agentVoice && voice === "") && (
               <option value={voice} disabled>{voice ? `${voice} (not in roster)` : "No voice set"}</option>
             )}
             {/* A voice whose model cannot speak this script is
@@ -909,33 +917,8 @@ export function VideoModal({ video: seed, initialTab, openRevise = false, initia
     }
   };
 
-  // Switch to Auto's runner-up (TMDEV-203). Auto picked the style before the
-  // script; at Script Ready, before the script is approved, the runner-up can be
-  // taken instead. The video goes back to its agent to rewrite the script.
-  const runnerUp = video.style_runner_up ?? "";
-  const switchable = !archived && video.status === "SCRIPT_READY"
-    && (video.style_pick ?? "") !== "" && runnerUp !== "";
-  const handleSwitchStyle = async () => {
-    if (switchingStyle) return;
-    const to = routeLabel(runnerUp, visualStyles);
-    if (!window.confirm(`Switch this video to ${to}? The script is discarded and the agent rewrites it for ${to}.`)) return;
-    setSwitchingStyle(true);
-    setSwitchStyleError("");
-    try {
-      const res = await fetch(`/api/proxy/videos/${video.id}/switch-style`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: "{}",
-      });
-      const body = await res.json().catch(() => ({}));
-      if (!res.ok) setSwitchStyleError(body.error ?? "Switching the style failed.");
-      refreshVideo(video.id);
-    } catch {
-      setSwitchStyleError("Switching the style failed.");
-    } finally {
-      setSwitchingStyle(false);
-    }
-  };
+  // The video's Freestyle idea (null when it has none or it does not read).
+  const idea = parseIdea(video.idea);
 
   // Switch to the formula that came second. The formula is picked before the
   // script; at Script Ready, before the script is approved, the runner-up can
@@ -1539,7 +1522,7 @@ export function VideoModal({ video: seed, initialTab, openRevise = false, initia
                           styles={visualStyles}
                           canUseOpenAI={illustratedAvailable}
                           gpu={gpu}
-                          value={selectedStyle ?? "auto"}
+                          value={normalizeStyle(selectedStyle)}
                           onChange={(next) => {
                             setSelectedStyle(next as Video["visual_style"]);
                             if (!styleTakesMascot(next, visualStyles)) setSelectedMascot("");
@@ -1549,6 +1532,13 @@ export function VideoModal({ video: seed, initialTab, openRevise = false, initia
                                          padding: "8px 12px", fontSize: 14 }}
                         />
                       </PickerField>
+                      {/* Only inside Freestyle; the choice held underneath comes back with it. */}
+                      {allow3dApplies(selectedStyle) && (
+                        <PickerField label="3D" readOnly>
+                          <Allow3DSwitch testId="video-modal-allow-3d" checked={selectedAllow3d} gpu={gpu}
+                                         onChange={setSelectedAllow3d} />
+                        </PickerField>
+                      )}
                       <PickerField label="Inserts">
                         {/* A style that takes no inserts shows None, locked; the
                             choice held underneath comes back with another style. */}
@@ -1617,7 +1607,7 @@ export function VideoModal({ video: seed, initialTab, openRevise = false, initia
                           Save or cancel the angle on the Topic tab first.
                         </div>
                       )}
-                      <ActionBtn fullWidth variant="primary" disabled={angleEditorOpen} onClick={() => { onAction(video.id, "approve-topic", video, { script_profile_id: selectedProfile, visual_style: selectedStyle, ...(selectedFormula !== (video.formula_choice ?? "") ? { formula_choice: selectedFormula } : {}), ...(selectedInsertMode !== insertMode(video.insert_mode) ? { insert_mode: selectedInsertMode } : {}), ...(showMascotPicker(mascots, video.mascot_id ?? "") ? { mascot_id: approvalMascot(selectedStyle, selectedMascot, visualStyles) } : {}), ...topicVoicePayload(pickedVoice), ...topicApprovalPayload(video, agentList, picks) }); onClose(); }}>
+                      <ActionBtn fullWidth variant="primary" disabled={angleEditorOpen} onClick={() => { onAction(video.id, "approve-topic", video, { script_profile_id: selectedProfile, visual_style: selectedStyle, ...(selectedFormula !== (video.formula_choice ?? "") ? { formula_choice: selectedFormula } : {}), ...(selectedInsertMode !== insertMode(video.insert_mode) ? { insert_mode: selectedInsertMode } : {}), ...allow3dPayload(video.allow_3d, selectedStyle, selectedAllow3d), ...(showMascotPicker(mascots, video.mascot_id ?? "") ? { mascot_id: approvalMascot(selectedStyle, selectedMascot, visualStyles) } : {}), ...topicVoicePayload(pickedVoice), ...topicApprovalPayload(video, agentList, picks) }); onClose(); }}>
                         Approve Topic
                       </ActionBtn>
                       <ActionBtn fullWidth variant="danger" onClick={() => { onAction(video.id, "reject-topic", video); onClose(); }}>
@@ -1913,20 +1903,20 @@ export function VideoModal({ video: seed, initialTab, openRevise = false, initia
                         }
                       />
                     )}
-                    {(video.style_pick ?? "") !== "" && (
+                    {idea && (
                       <MetaRow
-                        label="Why this style"
+                        label="Idea"
                         value={
-                          <span data-testid="style-pick-reason">
-                            {video.style_reason || "—"}
-                            {runnerUp && (
-                              <span style={{ display: "block", color: "var(--dim)", marginTop: 4 }}>
-                                Runner-up: {routeLabel(runnerUp, visualStyles)}
-                              </span>
-                            )}
+                          <span data-testid="video-idea">
+                            <span style={{ display: "block" }}>Opening: {idea.opening}</span>
+                            <span style={{ display: "block", marginTop: 4 }}>Middle: {idea.middle}</span>
+                            <span style={{ display: "block", marginTop: 4 }}>Payoff: {idea.payoff}</span>
                           </span>
                         }
                       />
+                    )}
+                    {allow3dRowText(video, gpu) !== null && (
+                      <MetaRow label="3D" value={<span data-testid="video-allow-3d">{allow3dRowText(video, gpu)}</span>} />
                     )}
                     <MetaRow
                       label="Inserts"
@@ -1941,23 +1931,6 @@ export function VideoModal({ video: seed, initialTab, openRevise = false, initia
                         </span>
                       }
                     />
-                    {switchable && (
-                      <div data-testid="switch-style" style={{ padding: "10px 0", borderBottom: "1px solid var(--border)" }}>
-                        <ActionBtn
-                          fullWidth
-                          variant="ghost"
-                          disabled={switchingStyle}
-                          onClick={handleSwitchStyle}
-                        >
-                          {switchingStyle ? "Switching…" : `Switch to ${routeLabel(runnerUp, visualStyles)}`}
-                        </ActionBtn>
-                        {switchStyleError && (
-                          <p data-testid="switch-style-error" className="font-mono text-[11px] text-amber-400">
-                            {switchStyleError}
-                          </p>
-                        )}
-                      </div>
-                    )}
                   </>
                 )}
                 {/* voice_info comes with the single-video fetch, not the list
@@ -1966,21 +1939,23 @@ export function VideoModal({ video: seed, initialTab, openRevise = false, initia
                   <>
                     <MetaRow
                       label="Voice"
-                      value={video.voice_info.name
+                      value={video.voice_info.agent_picks
+                        ? <span data-testid="video-modal-voice-agent-picks">{AGENT_PICKS_LABEL} <span style={{ color: "var(--dim)" }}>(with the script)</span></span>
+                        : video.voice_info.name
                         ? video.voice_info.name
                         : video.voice_info.voice_id
                           ? <span>{video.voice_info.voice_id} <span style={{ color: "var(--dim)" }}>(not in roster)</span></span>
                           : <span style={{ color: "var(--dim)" }}>None set</span>}
                     />
-                    <MetaRow
+                    {!video.voice_info.agent_picks && <MetaRow
                       label="Voice model"
                       value={!video.voice_info.model_id
                         ? <span style={{ color: "var(--dim)" }}>—</span>
                         : video.voice_info.model_voiced
                           ? video.voice_info.model_id
                           : <span>{video.voice_info.model_id} <span style={{ color: "var(--dim)" }}>(current setting)</span></span>}
-                    />
-                    {typeof video.voice_info.speed === "number" && (
+                    />}
+                    {!video.voice_info.agent_picks && typeof video.voice_info.speed === "number" && (
                       <MetaRow
                         label="Voice speed"
                         value={

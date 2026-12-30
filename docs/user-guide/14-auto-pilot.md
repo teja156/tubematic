@@ -138,13 +138,13 @@ approvals stop while the limit is full as well, because each one starts a paid a
 What counts as in progress:
 
 - A video in an Auto Pilot domain that has been voiced and has not yet published or failed. A video
-  sent back for a revision keeps its place. A Partially Published video counts until you mark it
-  Published, so Auto Pilot slows down while an account is failing.
+  sent back for a revision keeps its place.
 - A post waiting to go out, anywhere on the install. That includes posts you schedule by hand, so
   a week of hand-scheduled posts can hold Auto Pilot back.
 
 A video counts once, however many accounts it posts to. Archived videos, and videos you took off
-Auto Pilot, do not count.
+Auto Pilot, do not count. A Partially Published video does not count either: it is live on some
+accounts and waits only for you.
 
 Size the limit in days of posting. N is roughly the number of days you want buffered, multiplied by
 your posts per day. At 5 posts a day, a limit of 5 covers one day, and one slow render then leaves a

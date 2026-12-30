@@ -28,7 +28,7 @@
   "messages": {
     "mascot": "Mascots are not available in the Paper Diorama style: it has its own clay critter, which stands where a mascot would. Choose another visual style, or no mascot."
   },
-  "review": "- This video is a Paper Diorama, and the following are its intended, approved look: rooms built of flat cut paper with visible grain; props that are flat pieces of coloured paper with slightly rough edges and soft shadows, popping, sliding or dropping into place and swapping state in a single frame; one small boxy clay-coloured critter with eyes and no mouth, a cap or a hat, four stubby legs, bobbing gently and blinking, swapping whole expressions in one frame; a cream paper banner taped across the top in heavy capitals, changing with each room; dark label pills over props; red rubber stamps that slam in at an angle; red hand-drawn rings around a prop, left unclosed; a dotted paper route between two props; captions as torn coral paper tags, one word per tag, tilted a little, popping in as each word is spoken, low on the floor. The props are simplified paper models, not realistic pictures, and the banner, labels and stamps carry their own words. Do NOT report any of these as defects, and do not suggest realistic images, smoother character animation, a mouth for the critter, or more on-screen text: their absence is the style.\n- Do report: a prop that does not show what the narration names at that moment, a label, stamp or banner that contradicts the narration, two props or a prop and the critter covering each other, a prop cut off at the frame edge, a stamp or label over the captions, garbled lettering, a real logo or brand on a prop, and a stretch of more than about three seconds where nothing on the stage changes apart from the critter's idle bob.\n",
+  "review": "- This video is a Paper Diorama, and the following are its intended, approved look: rooms built of flat cut paper with visible grain; props that are flat pieces of coloured paper with slightly rough edges and soft shadows, popping, sliding or dropping into place and swapping state in a single frame; one small boxy clay-coloured critter with eyes and no mouth, a cap or a hat, four stubby legs, bobbing gently and blinking, swapping whole expressions in one frame; a cream paper banner taped across the top in heavy capitals, changing with each room; dark label pills over props; red rubber stamps that slam in at an angle; red hand-drawn rings around a prop, left unclosed; a dotted paper route between two props; captions as torn coral paper tags, one word per tag, tilted a little, popping in as each word is spoken, low on the floor; a camera that pushes in on the prop or the critter being talked about, travels to the next one and pulls back to the whole room, with the banner and things at the side leaving the picture in a close framing. The props are simplified paper models, not realistic pictures, and the banner, labels and stamps carry their own words. Do NOT report any of these as defects, and do not suggest realistic images, smoother character animation, a mouth for the critter, or more on-screen text: their absence is the style.\n- Do report: a prop that does not show what the narration names at that moment, a label, stamp or banner that contradicts the narration, two props or a prop and the critter covering each other, the prop being talked about, a label or a stamp cut off at the frame edge while the camera rests, a stamp or label over the captions, garbled lettering, a real logo or brand on a prop, and a stretch of more than about three seconds where nothing on the stage changes apart from the critter's idle bob.\n",
   "captions": {
     "look": "tags",
     "background": "none",
@@ -63,7 +63,8 @@
       "a tech, product or security idea explained playfully inside one familiar room or format: a heist in a bank vault, a server room, a courtroom, a diner",
       "how an everyday digital thing works told as a small situation with stand-in props (a note for data, a padlock for encryption, a vault for a password manager)",
       "light, comedy-tinged explainers of a concept with a clear before and after",
-      "privacy and safety tips told as a scene the viewer recognises (cafe Wi-Fi, a stranger at the door, a lost phone)"
+      "privacy and safety tips told as a scene the viewer recognises (cafe Wi-Fi, a stranger at the door, a lost phone)",
+      "two sides agreeing, or one fooling the other, by what they hand over in one place (a browser and a server's handshake, two devices pairing, a request that lies about its size)"
     ],
     "avoid_for": [
       "sombre history, a tragedy or a serious documentary subject",
@@ -76,6 +77,7 @@
       "an invented character's everyday story with no tech or safety idea in it"
     ],
     "cannot_show": "real photographs, real people or real logos: everything is a simple paper model",
+    "holds": "one small room at a time, with at most 6 paper props and figures in it",
     "signals": [
       "the topic can be told as one familiar situation or place: a heist, a cafe, a courtroom, a vault",
       "plain objects can stand in for the abstract parts (a note, a padlock, a key, a server)",

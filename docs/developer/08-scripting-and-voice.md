@@ -25,7 +25,7 @@ A script is an ordered list of segments:
 - `voice_id` is optional. It names a roster voice that speaks this segment in place of the video's
   voice (see [A voice per segment](#a-voice-per-segment)).
 - `visual` is a brief for the scene author. Its kind depends on the video's
-  [visual style](10-scene-authoring.md#visual-styles): under `illustrated` and `auto`, a beat about a generic
+  [visual style](10-scene-authoring.md#visual-styles): under `illustrated` and `freestyle`, a beat about a generic
   role gets a pose brief ("scientist at a console, shocked, red alert pops in"), and otherwise a
   photographic or diagrammatic one. The visual style is frozen at the topic checkpoint for this
   reason. It must be known before the first brief is written, and changing it afterwards means a
@@ -185,8 +185,9 @@ other session.
 
 `choose_script_formula` enforces these rules:
 
-- The visual style is decided first. At `TOPIC_APPROVED` the tool refuses a video still on `auto`
-  with no `style_pick`. A revision is past that point, so the check does not apply there.
+- A Freestyle video's idea is written first. At `TOPIC_APPROVED` the tool refuses a video whose
+  `idea_owed` is `true`, and the error names `record_video_idea`. A revision is past that point, so the
+  check does not apply there.
 - The pick is made once at `TOPIC_APPROVED`. At `REVISION_REQUESTED` the agent may call the tool
   again for a revision whose comment asks for another structure, which replaces the pick, and for
   a video scripted before picks existed, which gets its first one. A video whose pick is a
@@ -205,7 +206,6 @@ These events change a pick:
 | Event | What happens |
 |---|---|
 | The video returns to `TOPIC_PROPOSED` (`set_video_status` or `PATCH /videos/<id>`) | `formulas.py::PICK_RESET_SET` empties `formula_pick`, `formula_runner_up`, `formula_reason` and `formula_evidence`. `formula_choice` stays |
-| [`POST /videos/<id>/switch-style`](05-http-api.md#post-videosvideo_idswitch-style) | The same reset, so the formula is picked again for the new style |
 | [`POST /videos/<id>/switch-formula`](05-http-api.md#post-videosvideo_idswitch-formula) | The pick and the runner-up swap, `formula_choice` becomes the new pick, `formula_evidence` is emptied, and the video returns to `TOPIC_APPROVED` to be rewritten |
 | A `script` written through [`PATCH /videos/<id>`](05-http-api.md#patch-videosvideo_id) | `PICK_RESET_SET` empties the pick with the script's record, because a script written by hand follows no formula. `formula_choice` stays |
 | [`POST /videos/<id>/switch-opening`](05-http-api.md#post-videosvideo_idswitch-opening) | The pick stays, or becomes the script's `formula_id` on a video with no pick. Another stored opening is marked as the one in use, `formula_id` is cleared, and the video returns to `TOPIC_APPROVED` to be rewritten from it |
@@ -215,8 +215,7 @@ the video is picked for again. A video scripted before picks existed has an empt
 stored `formula_id`, and one with no stored `formula_id` runs the routing skill first. An agent
 running an older skill against the current server writes its own formula, or none, which is
 accepted unless a person chose a formula for the video; then it is refused and the video waits for
-a session that runs the current skills. Both switches refuse a video still on `auto` with no
-`style_pick`, because sending it back to `TOPIC_APPROVED` would pick its style again.
+a session that runs the current skills.
 
 `scripts/eval_formula_routing.py` runs the skill over a fixed topic set with the Claude Code CLI
 and scores the picks. You run it by hand; see
@@ -426,16 +425,19 @@ the belief named in its hand-off comment.
 
 ## Voicing
 
-`generate_voice(video_id, script)` calls `POST /v1/text-to-speech/{voice_id}/with-timestamps` and
-writes `audio.mp3` and `timeline.json` into the job directory. It returns
+`generate_voice(video_id, script)` calls ElevenLabs'
+`POST /v1/text-to-speech/{voice_id}/with-timestamps` and
+writes `audio.mp3` and `timeline.json` into the job directory. A voice on the install's own speech
+server is voiced by that server (see [A speech server of your own](#a-speech-server-of-your-own)). It returns
 `{audio_path, timeline_path, credits, duration_secs, total_frames}` and sets the corresponding
 columns itself. See [The MCP Server](06-mcp-server.md#generate_voice) for the request and the
 credit accounting.
 
-Voicing is the pipeline's one non-refundable spend, so the script checkpoint sits immediately
-before it. The spend is recorded as ElevenLabs plan credits and is not converted to dollars,
-because installs are assumed to be on a subscription that prepays them (see
-[Settings](../user-guide/05-settings.md#costs)).
+Voicing with ElevenLabs is the pipeline's one non-refundable spend, so the script checkpoint sits
+immediately before it. The spend is recorded as ElevenLabs plan credits and is not converted to
+dollars, because installs are assumed to be on a subscription that prepays them (see
+[Settings](../user-guide/05-settings.md#costs)). A voicing by the install's own speech server costs
+nothing and is recorded at $0.
 
 The voice is the video's own `voice_id` if set, otherwise `elevenlabs_voice_id`, and the model is
 that voice's `model_id`. A video that names a voice that has left the roster, or an install default
@@ -484,6 +486,14 @@ because a run's own text holds respellings and, on `eleven_v3` and `eleven_v4`, 
 slashes, which another model would read as text. `eleven_v3` answers these fields
 with a 400 (`voice_models.py::CONTEXT_REFUSED_MODELS`), so a run on that model goes without them.
 
+A script may use as many roster voices as it has speakers. The script-writing skill casts a
+dialogue: the video's voice speaks the narrator, or with no narrator one of the characters, and
+every other speaker gets one roster voice, chosen by its [description](#descriptions), on each of
+its segments. A segment has one voice, so a change of speaker starts a new segment and a dialogue
+is voiced as one run per change of speaker. The requests are made one after another, so the time
+`generate_voice` takes grows with the number of runs. A change of the video's voice moves the
+speaker it speaks, because that speaker's segments carry no `voice_id`.
+
 `_join_voice_audio` decodes each run to WAV, measures its length from the WAV's frame count, joins
 the WAVs and encodes one mp3. Each run's words are offset by the decoded length of the runs before
 it. The alignment's last time is not used for the offset, because on `eleven_v4` it can end about
@@ -518,7 +528,8 @@ it resets when the voice or model it is given changes.
 
 - A preview is generated on demand and cached. Saving settings generates none, because that would
   tie a database write to up to ten paid, slow calls that can fail.
-- The cache key is `(voice_id, model_id, speed, sample_text)`, with the speed left out at 1.0 so a
+- The cache key is `(voice_id, model_id, speed, sample_text)`, plus the server's address for a
+  voice on the install's own speech server, with the speed left out at 1.0 so a
   preview cached before speeds existed is still found. A model or speed change therefore produces a
   fresh sample, and the human-typed `voice_id` is not used in a file path.
 - The speed follows the same [speed plan](#speed) as a voicing: the native part is sent, and the
@@ -529,6 +540,12 @@ it resets when the voice or model it is given changes.
   before the call when the API container has no `ffmpeg`.
 - Its credits are recorded with no video. The usage ledger treats that as a normal case, and the
   preview appears in the Analytics page's Spend tab. Do not invent a video id for it.
+- A preview of a voice on the install's own speech server is one request to that server, cut to its
+  speech and levelled like one sentence of a voicing. It is free, so the ledger records nothing for
+  it. It waits up to `VOICE_PREVIEW_SERVER_TIMEOUT` seconds, and it is refused with a `503` when no
+  address is set or the API container has no `ffmpeg`.
+- A `voice_id` in this route may hold letters, digits, `.`, `-` and `_`. The dot is for a server
+  voice named after a file.
 
 ---
 
@@ -586,6 +603,7 @@ The model of the video's voice decides which markup its script may carry.
 | `eleven_multilingual_v2`, `eleven_flash_v2_5`, `eleven_turbo_v2_5` | `respell` | yes | refused | refused | `<break time="0.6s" />` |
 | `eleven_flash_v2`, `eleven_turbo_v2` | `phoneme` | yes | yes | refused | `<break time="0.6s" />` |
 | `eleven_v3`, `eleven_v4` | `ipa` | yes | refused | yes | `[pause]`, `[short pause]`, `[long pause]` |
+| A model of the install's own speech server | `respell` | yes | refused | refused | `<break time="0.6s" />` |
 
 Every model also takes an ellipsis, at most three dots, attached to the preceding word. `eleven_v3`
 and `eleven_v4` also take the [audio tags](#audio-tags-eleven_v3-eleven_v4).
@@ -595,7 +613,7 @@ import. The dashboard keeps its own copy for the Settings notes, pinned by a cro
 
 | Constant | Models |
 |---|---|
-| `DICTIONARY_COMPATIBLE_MODELS` | Every model a voice may be set to: the seven above |
+| `DICTIONARY_COMPATIBLE_MODELS` | Every ElevenLabs model a voice may be set to: the seven above |
 | `PHONEME_COMPATIBLE_MODELS` | `eleven_flash_v2`, `eleven_turbo_v2` |
 | `IPA_COMPATIBLE_MODELS` | `eleven_v3`, `eleven_v4` |
 | `V3_PAUSE_MODELS` | `eleven_v3`, `eleven_v4` |
@@ -710,6 +728,10 @@ How ElevenLabs treats the markup:
 - On `eleven_v4`, `[long pause]` adds about 2.0s of silence. A `[pause]` right after a full stop
   adds about 0.14s over the sentence break, so the skill uses `[long pause]` for a clear beat.
 
+A voice on the install's own speech server takes `<break>` tags with the same limits. The tag is
+never sent: `generate_voice` puts that much silence between two requests (see
+[A speech server of your own](#a-speech-server-of-your-own)).
+
 ---
 
 ## Audio tags (`eleven_v3`, `eleven_v4`)
@@ -772,15 +794,19 @@ prose alone wrote one tag or none per script.
 
 ## The model follows the voice
 
-Tubematic has no install-wide ElevenLabs model. Every voice in the roster carries its own
-`model_id`, and a video is voiced with the model of its voice. The agent reads the video's
+Tubematic has no install-wide model and no provider setting. Every voice in the roster carries its
+own `model_id`, and a video is voiced with the model of its voice. A voice on an ElevenLabs model is
+spoken by ElevenLabs. A voice on any other model is spoken by the install's own speech server. The agent reads the video's
 `pronunciation_mode` and `elevenlabs_model_id` from `get_video`. Two videos can be scripted for
 different models.
 
 ### The roster
 
 The roster is the `elevenlabs_voices` setting, a list of `{name, voice_id, model_id}` with an
-optional `speed`. It holds at most 10 voices (`MAX_VOICES`, copied in onboarding, the API, the MCP
+optional `speed` and an optional `description`. `model_id` is one of the ElevenLabs models or the model name of the install's own
+speech server (`voice_models.py::is_server_model`): 1 to 64 letters, digits and `. _ : / -`,
+starting with a letter or digit. A name that starts with `eleven_` and is not an ElevenLabs model is
+refused, so a mistyped ElevenLabs model is an error when the roster is saved. It holds at most 10 voices (`MAX_VOICES`, copied in onboarding, the API, the MCP
 server and the Settings page). The API, the MCP server and onboarding read it with the same rules,
 `voice_models.py::roster_entry_error`, and read a roster with a malformed entry as empty.
 
@@ -789,7 +815,7 @@ server and the Settings page). The API, the MCP server and onboarding read it wi
 A voice speaks at one speed per video. It is the video's own `videos.voice_speed` when it has one,
 else the voice's roster `speed`, else 1.0 (`voice_models.py::effective_speed`). The agent picks the
 video's speed with the script (the script-writing skill's Step 9b), and a person may change it at
-Script Ready. Every voice in a two-voice script speaks at the video's speed.
+Script Ready. Every voice in a script with several voices speaks at the video's speed.
 
 | Speed | Range | Set by |
 |---|---|---|
@@ -837,6 +863,24 @@ A roster speed of 1.0 is never stored (`voice_models.py::normalize_roster_entry`
 no voice has a speed keeps the shape older versions read, and older versions read a roster with any
 other key as empty. Onboarding does not ask for a speed. It keeps one set on the dashboard.
 
+### Descriptions
+
+A voice's `description` is what a person wrote about it on **Settings → Voice**: what the voice
+suits and who it could play. It is at most `DESCRIPTION_MAX_LEN` 300 characters
+(`voice_models.py::description_error`), stored on one line, and a blank one is not stored, for the
+same reason a speed of 1.0 is not. Onboarding does not ask for a description. It lists the ones
+stored and keeps the description of a voice that is entered again.
+
+The agent reads each description in `get_pipeline_status`'s `elevenlabs_voices` and chooses by
+them in two places, both in the script-writing skill's Step 1b:
+
+- The video's voice, when `get_video`'s `voice_pick` is `agent`
+  (see [Which voice a video uses](#which-voice-a-video-uses)).
+- The voice of each speaker in a dialogue (see [A voice per segment](#a-voice-per-segment)).
+
+No code reads the text of a description. The skill does the matching, and a person sees the
+result at `SCRIPT_READY`, where every voice can still be changed.
+
 A fresh install starts with two voices, `tubematic_core/voice_models.py::DEFAULT_VOICES`: Bill on
 `eleven_v4` as the install default, and Adam on `eleven_v3`. Onboarding offers them as the default
 answers of its voice questions, which it asks under `--full-questionnaire`, and a default answer
@@ -852,6 +896,26 @@ video is created, on every creation path and for every `strategy`, and is not lo
 Changing a domain's default voice therefore does not affect videos already filed there, and the
 dashboard's pickers, which start from the video's `voice_id` or the install default, agree with the
 server.
+
+An empty `voice_id` means nobody chose the video's voice: no person picked one and its domain has
+none. `voice_models.py::agent_picks_voice` is true for such a video while it has no script and the
+roster holds at least two voices, one of them with a [description](#descriptions). `get_video` then reports
+`voice_pick` as `agent`, and the script writer picks the voice whose description fits the video,
+or keeps the install default when none fits better. It sends the pick as `voice_id` in the same
+`update_video` call as the script, so the script is checked against the picked voice's model.
+Every other video reports `voice_pick` as `set`. The first script write records a voice on the
+row (see [Keeping a script and its voice together](#keeping-a-script-and-its-voice-together)), so
+a video's voice is picked once and a rewrite keeps it. A scripted video whose `voice_id` is empty
+also reports `set` and uses the install default, because its script was written for that voice's
+model.
+
+`GET /videos/<id>` reports the same answer as `voice_info.agent_picks` for a video at
+`TOPIC_PROPOSED` or `TOPIC_APPROVED` that is not archived. While it is true, the `voice_id` and
+`name` in `voice_info` are the install default, which the agent may replace, and the video window
+shows **Agent picks** in their place.
+
+The dashboard mirrors the rule in `dashboard/lib/voices.ts::agentPicksVoice`. While the rule holds,
+the empty option of a voice picker reads **Agent picks**. Otherwise it names the install default.
 
 ### Keeping a script and its voice together
 
@@ -912,6 +976,105 @@ new script alone is checked against the old voice. `get_video` still reports the
 the rewrite, so the skill reads the new voice's `model_id` and `pronunciation_mode` from its entry
 in `get_pipeline_status`'s `elevenlabs_voices`. The rewrite returns the video to `SCRIPT_READY`,
 because a new voice is a new voicing spend.
+
+---
+
+## A speech server of your own
+
+A roster voice whose model is not an ElevenLabs model is spoken by the server at the
+`speech_api_url` setting: Chatterbox, or any server that answers OpenAI's `POST /v1/audio/speech`.
+Chatterbox ships no server and no login, so the community servers around it copy that route, and
+talking to the route reaches all of them. The user runs the server. Tubematic installs none.
+Onboarding and the Settings page label this path experimental, because its word timings come from a
+recogniser and the model is unmaintained.
+`tubematic_core/speech_server.py` holds the client, shared by `generate_voice` and the voice
+preview.
+
+```mermaid
+flowchart LR
+    T[tts_text of one run] --> P[plan_chunks]
+    P -->|one sentence| S[POST /v1/audio/speech]
+    P -->|break tag or sentence end| G[silence]
+    S --> D[decode, trim, level]
+    D --> R[recognise]
+    R --> W[place_words]
+    D --> J[join]
+    G --> J
+    W --> O[words with times]
+    J --> O
+```
+
+### The request
+
+`synthesize` sends `{model, input, voice, response_format: "wav"}` and nothing else, because every
+server adds its own extra fields and refuses or ignores the others'. `voice` is the roster entry's
+`voice_id` and `model` its `model_id`. The key in `speech_api_key`, when one is set, goes in an
+`Authorization: Bearer` header. `base_url` reads the address in any of the forms a person pastes:
+with or without `/v1`, a trailing slash, or the whole route. `address_error` refuses an address that
+does not start with `http://` or `https://`, or that holds a user name, a password, a query or a
+fragment: the address is shown unmasked and quoted in errors, and the key has its own setting.
+
+### One sentence per request
+
+A speech server returns audio and no timings, where ElevenLabs returns the time of every character.
+`plan_chunks` therefore cuts a run's text at sentence ends and sends each sentence as its own
+request. The length of every piece is then known from its samples, so every sentence starts where
+the timeline says it does.
+
+- A sentence longer than `MAX_CHUNK_CHARS` is cut at its last comma. Chatterbox makes about 40
+  seconds of audio per request.
+- A full stop after a title (`Dr.`) or initials (`U.S.`) does not end a sentence.
+- A `<break time="x.xs" />` tag is never sent. It becomes that much silence between two pieces, on
+  top of the pause after the sentence before it, so a break is as long as written.
+- Each piece is cut to its speech (`trim_and_level`) and the pause between two pieces is put in by
+  the join: `SENTENCE_GAP` after a sentence, `CLAUSE_GAP` after a cut inside one.
+- Each piece is brought to one loudness. Two requests for the same voice can differ by 6 dB.
+
+The joined run is encoded as the same mono 128 kbps mp3 an ElevenLabs run arrives as. From there a
+server run is handled like any other: kept for a free speed-only re-voice, stretched to its speed,
+and joined with the runs of other voices.
+
+### Word times
+
+`recognise` runs a small speech recogniser (Vosk) over each piece, and `place_words` matches what
+it heard to the piece's own words:
+
+- A word it heard takes the time it was heard at.
+- A run of words it heard as the same number of other words takes those times one for one. This
+  covers a name and a spelling such as "metres".
+- Every other word is spread by length between the timed words around it, so one misheard word
+  never moves the rest.
+
+The words written to `timeline.json` are the script's own, as for ElevenLabs. Their count equals the
+count `_lockstep_segment_frames` expects by construction, because both come from the same text.
+
+The recogniser's model is English and ships in the backend image at
+`/opt/tubematic/speech-align-model` (`TUBEMATIC_SPEECH_ALIGN_MODEL` names another folder). Without
+it, and for narration in another language, every word is spread by length inside its sentence.
+Measured against ElevenLabs' own alignment of the same recordings, the recogniser's word starts are
+0.06 s off at the median and 0.15 s at the 90th percentile. Spreading by length is 0.12 s and
+0.35 s. The share of words the recogniser timed is recorded with the call as `aligned`.
+
+### What a server voice takes
+
+| | A server voice |
+|---|---|
+| Lexicon and `<respell>` | Applied before the request, as for every model |
+| `<break>` | Yes, as silence put in by `generate_voice` |
+| `[pause]` tags, [audio tags](#audio-tags-eleven_v3-eleven_v4), `<ipa>`, `<phoneme>` | Refused when the script is written, and again before voicing. Chatterbox Turbo has bracketed tags of its own, which are not mapped |
+| Speed | A stretch of the recording, as on `eleven_v3`. No `speed` is sent, because it means something different on every server |
+| Neighbouring text (`previous_text`, `next_text`) | Not sent |
+| Cost | None. One `speech_server` usage event per run, at $0, with the characters sent |
+
+A video needs only what its voices use. `generate_voice` asks for the ElevenLabs key when a run is
+on an ElevenLabs model and for the server's address when a run is on a server model, and refuses
+before the first request when either is missing.
+
+### Cloned voices
+
+Chatterbox clones a voice from a short reference clip. The clip is uploaded to the user's server,
+and the roster names it like any other voice of that server. Tubematic uploads nothing: the upload
+route is different on every community server.
 
 ---
 

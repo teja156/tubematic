@@ -81,7 +81,7 @@ set's foreground band (from y 1600). The three slots are at x 210, 540 and 870, 
 right slot faces left, the others right. A puppet is about 330 wide and 470 tall from the waist, its
 hat included. Name plates sit on the foreground band near y 1735; a sign is held in front of the
 chest near y 1440 (a wide sign from a side slot is pulled in from the frame's edge, and two signs
-on stage may not overlap); a stamp lands near y 860 (y 1285 on a card, under its lines); the date sits
+on stage may not overlap); a stamp lands near y 860 (y 1285 on a card, under its lines), several of one beat side by side; the date sits
 near the top left (y 400). Captions sit near the top, about y 270. A map fills x 40 to 1040, y 500 to
 1080, under the date; a card x 150
 to 930, y 430 to 1370.
